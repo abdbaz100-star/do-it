@@ -669,6 +669,7 @@ html,body{overflow-x:clip}
 @media(prefers-color-scheme:dark){.mcIcon{background:linear-gradient(145deg,#12351f,#0d2a18);border-color:#1e4d2e}}
 .mcMain{flex:1;min-width:0}
 .mcName{margin:0;font-size:19px;font-weight:900;line-height:1.25;overflow-wrap:anywhere}
+.mcSubName{font-size:13px;font-weight:700;color:var(--muted);line-height:1.3;overflow-wrap:anywhere;margin-top:1px}
 .mcNameBtn{border:0;background:transparent;color:inherit;font:inherit;font-weight:900;text-align:start;padding:0;min-height:0;cursor:pointer;overflow-wrap:anywhere}
 .mcMeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:5px}
 .mcType{color:var(--muted);font-weight:700;font-size:13.5px}
@@ -1095,6 +1096,130 @@ body.on-results #aiFab,body.on-results #aiPanel{bottom:calc(14px + max(env(safe-
   button,.card,.catcard,input,select,textarea{transition:none}
   button:active{transform:none}
 }
+/* ===== NEON DARK DESIGN (user-approved reference, 28.12.2026) =====
+   Deep navy, glowing neon borders, colorful category tiles, a big
+   orange AI button raised at the bottom centre, and a live-tracking
+   card. Hebrew RTL and the search/results flow are unchanged. */
+:root{--bg:#04081c;--card:#0a1230;--ink:#f4f7ff;--muted:#a9b8e8;--line:rgba(96,165,250,.35);
+ --navy:#060b26;--violet:#8b5cf6;--lime:#a3e635;--teal:#2dd4bf;--orange:#ff8a00;
+ --soft:#101c46;--shadow:0 18px 45px rgba(0,0,20,.55);color-scheme:dark}
+body{background:
+ radial-gradient(900px 500px at 85% -10%,rgba(37,99,235,.28),transparent 60%),
+ radial-gradient(800px 480px at 8% 8%,rgba(168,85,247,.20),transparent 60%),
+ radial-gradient(700px 520px at 50% 110%,rgba(255,138,0,.12),transparent 60%),
+ #04081c;color:var(--ink)}
+.top{background:rgba(4,8,28,.82);border-bottom:1px solid rgba(96,165,250,.30)}
+.hero{background:linear-gradient(160deg,rgba(13,27,76,.92),rgba(6,11,38,.96));
+ border:1.5px solid rgba(96,165,250,.55);border-radius:30px;
+ box-shadow:0 0 0 1px rgba(59,130,246,.25),0 24px 60px rgba(0,0,30,.6),0 0 42px rgba(37,99,235,.28)}
+.hero h1 .hl{color:#38bdf8;text-shadow:0 0 18px rgba(56,189,248,.65)}
+.askbox{background:#0a1230;border:1.5px solid rgba(96,165,250,.5);
+ box-shadow:0 0 26px rgba(37,99,235,.30),inset 0 0 18px rgba(37,99,235,.08)}
+#ask{color:var(--ink)}#ask::placeholder{color:#8ea3d8}
+.doitbtn{background:linear-gradient(120deg,#ff8a00,#ff5e00);color:#fff;
+ box-shadow:0 12px 30px rgba(255,110,0,.45),0 0 24px rgba(255,138,0,.35)}
+.card,.modernCard{background:linear-gradient(165deg,rgba(16,28,70,.92),rgba(7,13,40,.96));
+ border:1.5px solid rgba(96,165,250,.38);color:var(--ink);
+ box-shadow:0 14px 36px rgba(0,0,25,.5),inset 0 0 22px rgba(37,99,235,.06)}
+.sub,.mcSubName,.matchMeta{color:var(--muted)}
+.note{background:rgba(16,28,70,.85);border:1px solid rgba(96,165,250,.4);color:var(--ink)}
+.empty{border-color:rgba(96,165,250,.45);color:var(--muted)}
+.field input,.field select,.field textarea,.searchrow input,.searchrow select,
+.locrow input,.navManualRow input{background:#0a1230;color:var(--ink);
+ border:1.5px solid rgba(96,165,250,.45)}
+.field label{color:var(--ink)}
+.mini{background:linear-gradient(120deg,#2563eb,#06b6d4);color:#fff;border:0;
+ box-shadow:0 8px 22px rgba(37,99,235,.4)}
+.ghost,.pillbtn,.iconbtn,.backBtn{background:rgba(16,28,70,.9);color:var(--ink);
+ border:1.5px solid rgba(96,165,250,.45)}
+.radiusChip,.fchip{background:rgba(16,28,70,.9);color:var(--muted);
+ border:1.5px solid rgba(96,165,250,.4)}
+.radiusChip.on{background:linear-gradient(120deg,#ff8a00,#ff5e00);border-color:#ff8a00;color:#fff}
+.chip{background:rgba(16,28,70,.9);border:1.5px solid rgba(96,165,250,.5);color:#fff}
+/* colorful neon category + hub tiles, like the reference */
+#catGrid .catcard,#hubGrid .card{position:relative;overflow:hidden;text-align:start}
+#catGrid .catcard .ic{font-size:30px;background:rgba(4,8,28,.65)!important;
+ border:1.5px solid currentColor!important;border-radius:18px}
+#catGrid .catcard:nth-child(8n+1),#hubGrid .card:nth-child(8n+1),#homeHubs .chip:nth-child(8n+1){--neon:#22ff88}
+#catGrid .catcard:nth-child(8n+2),#hubGrid .card:nth-child(8n+2),#homeHubs .chip:nth-child(8n+2){--neon:#c084fc}
+#catGrid .catcard:nth-child(8n+3),#hubGrid .card:nth-child(8n+3),#homeHubs .chip:nth-child(8n+3){--neon:#38bdf8}
+#catGrid .catcard:nth-child(8n+4),#hubGrid .card:nth-child(8n+4),#homeHubs .chip:nth-child(8n+4){--neon:#ff8a00}
+#catGrid .catcard:nth-child(8n+5),#hubGrid .card:nth-child(8n+5),#homeHubs .chip:nth-child(8n+5){--neon:#fb7185}
+#catGrid .catcard:nth-child(8n+6),#hubGrid .card:nth-child(8n+6),#homeHubs .chip:nth-child(8n+6){--neon:#f43f5e}
+#catGrid .catcard:nth-child(8n+7),#hubGrid .card:nth-child(8n+7),#homeHubs .chip:nth-child(8n+7){--neon:#fbbf24}
+#catGrid .catcard:nth-child(8n+8),#hubGrid .card:nth-child(8n+8),#homeHubs .chip:nth-child(8n+8){--neon:#2dd4bf}
+#catGrid .catcard,#hubGrid .card{border-color:color-mix(in srgb,var(--neon) 55%,transparent);
+ box-shadow:0 0 20px color-mix(in srgb,var(--neon) 22%,transparent),inset 0 -3px 0 var(--neon)}
+#catGrid .catcard .ic{color:var(--neon);filter:drop-shadow(0 0 9px var(--neon))}
+#hubGrid .card h3{text-shadow:0 0 14px color-mix(in srgb,var(--neon) 65%,transparent)}
+#homeHubs{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
+#homeHubs .chip{background:linear-gradient(165deg,rgba(16,28,70,.95),rgba(7,13,40,.97));
+ border:1.5px solid color-mix(in srgb,var(--neon) 60%,transparent);color:#fff;
+ border-radius:18px;padding:15px 12px;font-size:15px;font-weight:900;text-align:center;
+ box-shadow:0 0 18px color-mix(in srgb,var(--neon) 22%,transparent),inset 0 -3px 0 var(--neon)}
+/* bottom bar with the big orange AI button raised at the centre */
+.bnav{background:linear-gradient(180deg,rgba(13,27,76,.96),rgba(5,9,32,.98));
+ border:1.5px solid rgba(96,165,250,.55);
+ box-shadow:0 -6px 34px rgba(37,99,235,.35),0 0 30px rgba(37,99,235,.25)}
+.bnavin{grid-template-columns:repeat(6,1fr);align-items:end}
+.bnav button{color:#a9b8e8;background:transparent}
+.bnav button.on{color:#38bdf8;background:rgba(56,189,248,.14);
+ text-shadow:0 0 12px rgba(56,189,248,.7)}
+.hpNav{grid-template-columns:repeat(6,1fr);align-items:end;overflow:visible;
+ background:linear-gradient(180deg,rgba(13,27,76,.96),rgba(5,9,32,.98));
+ border:1.5px solid rgba(96,165,250,.55);
+ box-shadow:0 -6px 34px rgba(37,99,235,.35),0 0 30px rgba(37,99,235,.25)}
+.hpSearch{background:#0a1230;border:1.5px solid rgba(96,165,250,.55);
+ box-shadow:0 0 28px rgba(37,99,235,.35),inset 0 0 18px rgba(37,99,235,.08)}
+#splashAsk{color:var(--ink);background:transparent}
+#splashAsk::placeholder{color:#8ea3d8}
+.bnav button.aiCenter,.hpNav button.aiCenter{position:relative;z-index:2;margin:0 auto;min-height:58px;
+ width:66px;height:66px;border-radius:50%;transform:translateY(-20px);
+ background:radial-gradient(circle at 32% 26%,#ffd28a 0%,#ffb020 34%,#ff8a00 62%,#f25c00 100%);
+ color:#fff;font-size:25px;font-weight:900;letter-spacing:.5px;
+ box-shadow:0 14px 34px rgba(255,110,0,.55),0 0 34px rgba(255,138,0,.55),
+  0 0 0 5px rgba(255,138,0,.18),0 0 0 10px rgba(56,189,248,.14)}
+.bnav button.aiCenter:active,.hpNav button.aiCenter:active{transform:translateY(-20px) scale(.96)}
+/* live tracking card */
+.liveTrack{margin-top:16px;border-radius:24px;padding:18px;
+ background:linear-gradient(160deg,rgba(10,20,58,.96),rgba(5,9,32,.98));
+ border:1.5px solid rgba(56,189,248,.55);
+ box-shadow:0 0 28px rgba(56,189,248,.25),inset 0 0 26px rgba(37,99,235,.10)}
+.liveTrack .ltHead{display:flex;align-items:center;gap:9px;font-weight:900;font-size:18px}
+.liveTrack .ltDot{width:12px;height:12px;border-radius:50%;background:#22ff88;
+ box-shadow:0 0 14px #22ff88;flex:none}
+.liveTrack .ltRoute{height:54px;margin:12px 0 4px;border-radius:16px;position:relative;
+ background:linear-gradient(120deg,rgba(37,99,235,.16),rgba(168,85,247,.12));
+ border:1px solid rgba(96,165,250,.35);overflow:hidden}
+.liveTrack .ltRoute:before{content:"";position:absolute;inset:auto 6% 34% 6%;height:4px;
+ border-radius:99px;background:linear-gradient(90deg,#38bdf8,#ff8a00);
+ box-shadow:0 0 16px rgba(255,138,0,.8)}
+.liveTrack .ltRoute:after{content:"🛵";position:absolute;inset-inline-end:8%;bottom:44%;font-size:26px;
+ filter:drop-shadow(0 0 10px rgba(255,138,0,.8))}
+.liveTrack .ltPin{position:absolute;inset-inline-start:6%;bottom:22%;font-size:22px;
+ filter:drop-shadow(0 0 10px rgba(56,189,248,.9))}
+.resultsBar{background:#0a1230;border:1.5px solid rgba(96,165,250,.5)}
+.resultsBar textarea{color:var(--ink);background:transparent}
+.mcName,.mcNameBtn{color:var(--ink)}
+.mcTypeDist{color:#7dd3fc}.mcRow .val{color:var(--ink)}.mcSrc{color:var(--muted)}
+.tag{background:rgba(56,189,248,.16);color:#bae6fd}
+#view-results .card{--muted:#a9b8e8;--line:rgba(96,165,250,.38);--soft:#101c46;
+ --card:#0a1230;--ink:#f4f7ff;color:#f4f7ff;
+ background:linear-gradient(165deg,rgba(16,28,70,.94),rgba(7,13,40,.97));
+ border:1.5px solid rgba(96,165,250,.42);
+ box-shadow:0 14px 36px rgba(0,0,25,.5),0 0 22px rgba(37,99,235,.16)}
+#view-results .card .sub,#view-results .card .srcNote,#view-results .card .matchMeta{color:#a9b8e8}
+#view-results .card .note{background:rgba(16,28,70,.9);color:#f4f7ff;
+ border:1px solid rgba(96,165,250,.4)}
+#view-results .card .ghost,#view-results .card .bigOption,
+#view-results .card .bizActions a,#view-results .card .bizActions button{
+ background:rgba(16,28,70,.92);color:#f4f7ff;border:1.5px solid rgba(96,165,250,.45)}
+#view-results .modernCard{background:linear-gradient(165deg,rgba(16,28,70,.94),rgba(7,13,40,.97));
+ border:1.5px solid rgba(96,165,250,.42);color:#f4f7ff}
+.mcIcon{background:rgba(4,8,28,.7)!important;border:1.5px solid rgba(56,189,248,.55)!important;
+ filter:drop-shadow(0 0 8px rgba(56,189,248,.45))}
+.mcLink{color:#38bdf8}.mcLink.off{color:#64748b}
+.nearBadge{background:rgba(34,255,136,.16);color:#4ade80}
 </style>
 </head>
 <body class="splash-open">
@@ -1152,6 +1277,7 @@ body.on-results #aiFab,body.on-results #aiPanel{bottom:calc(14px + max(env(safe-
   <nav class="hpNav" aria-label="DO IT">
     <button type="button" class="on" onclick="splashGo('home')"><span class="bi">🏠</span><span data-he="בית" data-en="Home">בית</span></button>
     <button type="button" onclick="splashGo('services')"><span class="bi">🧩</span><span data-he="שירותים" data-en="Services">שירותים</span></button>
+    <button type="button" class="aiCenter" onclick="aiCenterTap()" aria-label="DO IT AI">Ai</button>
     <button type="button" onclick="splashGo('raider')"><span class="bi">🚗</span>Raider</button>
     <button type="button" onclick="splashGo('market')"><span class="bi">🛍</span><span data-he="קניות" data-en="Market">קניות</span></button>
     <button type="button" onclick="splashGo('assistant')"><span class="bi">✦</span><span data-he="עוד" data-en="More">עוד</span></button>
@@ -1212,6 +1338,13 @@ body.on-results #aiFab,body.on-results #aiPanel{bottom:calc(14px + max(env(safe-
   </div>
 
   <section>
+    <h2 data-he="מרכזי DO IT" data-en="DO IT Centers">מרכזי DO IT</h2>
+    <p class="sub" data-he="חופשה, משפחה, חירום, בריאות, בית, למידה ועוד — 15 מרכזים, כל אחד עם פעולות אמיתיות וסטטוס כנה." data-en="Vacation, Family, Emergency, Health, Home, Learning and more — 15 centers, each with real actions and an honest status.">חופשה, משפחה, חירום, בריאות, בית, למידה ועוד — 15 מרכזים, כל אחד עם פעולות אמיתיות וסטטוס כנה.</p>
+    <div class="chips" id="homeHubs" style="margin-top:4px"></div>
+    <div id="liveTrack"></div>
+  </section>
+
+  <section>
     <h2 data-he="בקשות אחרונות" data-en="Recent requests">בקשות אחרונות</h2>
     <div class="recent" id="recent"><div class="empty" style="width:100%" data-he="עדיין אין בקשות. כתוב למעלה מה אתה צריך — ונתחיל." data-en="No requests yet. Tell us above what you need — and we start.">עדיין אין בקשות. כתוב למעלה מה אתה צריך — ונתחיל.</div></div>
   </section>
@@ -1241,6 +1374,20 @@ body.on-results #aiFab,body.on-results #aiPanel{bottom:calc(14px + max(env(safe-
   <div class="resultsHead" id="resultsHead"></div>
   <div id="localCard" style="display:none"></div>
   <div id="resultsRegistry"></div>
+</div>
+
+<!-- ===== HUBS: the 15 DO IT centers =====
+     Vacation, Control, Family, Emergency, Smart Deals, Marketplace,
+     Business, Learning, Health, Home, Travel, Translate, Documents,
+     Opportunities, Smart Automation — each hub opens its real actions
+     and states honestly what works now and what waits for a connection. -->
+<div class="view" id="view-hubs">
+  <section>
+    <h2 data-he="מרכזי DO IT" data-en="DO IT Centers">מרכזי DO IT</h2>
+    <p class="sub" data-he="15 מרכזים במקום אחד. כל מרכז מחובר לפעולות אמיתיות באפליקציה, עם סטטוס כנה: מה עובד עכשיו ומה ממתין לחיבור." data-en="15 centers in one place. Each center connects to real actions in the app, with an honest status: what works now and what waits for a connection.">15 מרכזים במקום אחד. כל מרכז מחובר לפעולות אמיתיות באפליקציה, עם סטטוס כנה: מה עובד עכשיו ומה ממתין לחיבור.</p>
+    <div class="grid g3" id="hubGrid"></div>
+    <div id="hubDetail" style="margin-top:16px"></div>
+  </section>
 </div>
 
 <!-- ===== ORDERS / QUOTES: one dedicated page =====
@@ -1326,6 +1473,7 @@ body.on-results #aiFab,body.on-results #aiPanel{bottom:calc(14px + max(env(safe-
   <section>
     <h2 data-he="העוזר האישי שלי" data-en="My personal assistant">העוזר האישי שלי</h2>
     <p class="sub" data-he="משימות, תזכורות ותכנון יומי — הכול במקום אחד, בשליטה שלך." data-en="Tasks, reminders and daily planning — all in one place, under your control.">משימות, תזכורות ותכנון יומי — הכול במקום אחד, בשליטה שלך.</p>
+    <div class="card" style="margin-bottom:14px"><h3 style="margin-top:0">🧭 <span data-he="מרכזי DO IT — 15 מרכזים" data-en="DO IT Centers — 15 centers">מרכזי DO IT — 15 מרכזים</span></h3><p class="sub" data-he="חופשה, מרכז שליטה, Family, Emergency, Smart Deals, Marketplace, Business, Learning, Health, Home, Travel, Translate, Documents, Opportunities, Smart Automation." data-en="Vacation, Control Center, Family, Emergency, Smart Deals, Marketplace, Business, Learning, Health, Home, Travel, Translate, Documents, Opportunities, Smart Automation.">חופשה, מרכז שליטה, Family, Emergency, Smart Deals, Marketplace, Business, Learning, Health, Home, Travel, Translate, Documents, Opportunities, Smart Automation.</p><button class="mini" onclick="go('hubs')" data-he="פתח את כל המרכזים" data-en="Open all centers">פתח את כל המרכזים</button></div>
     <div class="grid g2">
       <div class="card">
         <h3 style="margin-top:0" data-he="משימות להיום" data-en="Today's tasks">משימות להיום</h3>
@@ -2023,6 +2171,7 @@ var AR_DICT={
 'כביסה וניקוי יבש':'غسيل وتنظيف جاف','חדר כושר':'نادي رياضي','בית ספר':'مدرسة',
 'גן ילדים':'روضة أطفال','צלם':'مصوّر','טלפונים סלולריים':'هواتف خلوية','מחשבים':'حواسيب',
 'חנות פרחים':'محل زهور','חומרי בניין וכלי עבודה':'مواد بناء وأدوات','חנות רהיטים':'محل أثاث',
+'ברזל ומתכות':'حديد ومعادن','מפעלי ברזל וחנויות למכירת ברזל':'مصانع حديد ومحلات بيع الحديد',
 'הובלות ומובילים':'نقل وناقلون','דואר':'بريد','סוכנות ומגרש רכבים':'وكالة ومعرض سيارات',
 'חנות מוצרי חשמל':'محل أجهزة كهربائية','מקררים':'ثلاجات','מכונות כביסה':'غسالات ملابس',
 'מייבשי כביסה':'مجففات ملابس','מדיחי כלים':'غسالات أطباق','תנורים וכיריים':'أفران ومواقد',
@@ -2849,15 +2998,27 @@ function navSpeakArabic(text){
 /* ================= NAV ================= */
 var NAV=[['home','🏠','בית','Home'],['services','🧩','שירותים','Services'],['raider','🚗','Raider','Raider'],['market','🛍','קניות','Market'],['assistant','✦','עוד','More']];
 function renderNav(){
-  $('bnav').innerHTML=NAV.map(function(n){return '<button class="'+(curView===n[0]?'on':'')+'" onclick="go(\''+n[0]+'\')"><span class="bi">'+n[1]+'</span>'+t(n[2],n[3])+'</button>'}).join('');
-  $('topnav').innerHTML=NAV.concat([['orders','','הזמנות/הצעות','Orders / Quotes'],['business','','עסקים','Business'],['bizdb','','מאגר עסקים','Business DB'],['admin','','ניהול','Admin'],['profile','','פרופיל','Profile']]).map(function(n){return '<button class="'+(curView===n[0]?'on':'')+'" onclick="go(\''+n[0]+'\')">'+t(n[2],n[3])+'</button>'}).join('');
+  /* bottom bar like the approved reference: the big orange AI button
+     raised at the centre, between the navigation items */
+  $('bnav').innerHTML=NAV.map(function(n,i){
+    var btn='<button class="'+(curView===n[0]?'on':'')+'" onclick="go(\''+n[0]+'\')"><span class="bi">'+n[1]+'</span>'+t(n[2],n[3])+'</button>';
+    if(i===1)btn+='<button type="button" class="aiCenter" onclick="aiCenterTap()" aria-label="DO IT AI">Ai</button>';
+    return btn;
+  }).join('');
+  $('topnav').innerHTML=NAV.concat([['hubs','','מרכזים','Centers'],['orders','','הזמנות/הצעות','Orders / Quotes'],['business','','עסקים','Business'],['bizdb','','מאגר עסקים','Business DB'],['admin','','ניהול','Admin'],['profile','','פרופיל','Profile']]).map(function(n){return '<button class="'+(curView===n[0]?'on':'')+'" onclick="go(\''+n[0]+'\')">'+t(n[2],n[3])+'</button>'}).join('');
+}
+function aiCenterTap(){
+  if(curView==='results'&&typeof openAiPanel==='function'&&lastShownBiz&&lastShownBiz.length){openAiPanel();return}
+  if(typeof closeSplash==='function')closeSplash();
+  go('home');
+  setTimeout(function(){var a=$('ask');if(a){a.focus();a.scrollIntoView({behavior:'smooth',block:'center'})}},80);
 }
 function go(v){curView=v;document.querySelectorAll('.view').forEach(function(el){el.classList.remove('on')});$('view-'+v).classList.add('on');
   /* the bottom menu stays on the home screen; on the search-results
      page it is hidden so the results get the full screen
      (28.12.2026, user marked it in a screenshot) */
   document.body.classList.toggle('on-results',v==='results');
-  renderNav();window.scrollTo({top:0,behavior:'smooth'});if(v==='admin')renderBrainReport();if(v==='bizdb')renderBizDb();
+  renderNav();window.scrollTo({top:0,behavior:'smooth'});if(v==='admin')renderBrainReport();if(v==='bizdb')renderBizDb();if(v==='hubs'&&typeof renderHubs==='function')renderHubs();
   if(v==='orders'&&typeof renderOrdersPage==='function')renderOrdersPage($('bkWhat')?bookingRawFields():undefined);
   if(typeof renderAiFab==='function')renderAiFab()}
 
@@ -3198,6 +3359,15 @@ LT('computer',['תיקון מחשב','חנות מחשבים','computer repair','
 LT('clothes',['חנות בגדים','בגדים','clothes shop','clothing store'],'חנות בגדים','Clothes shop','fashion',['shop=clothes'],['shop=shoes|חנות נעליים|Shoe shop|shoes','craft=tailor|תפירה ותיקוני בגדים|Tailor & clothing repair|tailor'],['בגדים','אופנה'],[]),
 LT('florist',['חנות פרחים','זר פרחים','florist','flowers'],'חנות פרחים','Florist','shopping',['shop=florist'],[],['פרחים'],[]),
 LT('hardware',['חומרי בניין','כלי עבודה','טמבוריה','hardware store'],'חומרי בניין וכלי עבודה','Hardware','home',['shop=hardware','shop=doityourself'],['shop=trade|ציוד מקצועי|Trade supplies'],['שיפוצים','תיקונים'],[]),
+/* ברזל is a material, not a building-supply store (28.12.2026 screenshot:
+   "ברזל" answered with אייס and home-center). A material word means the
+   makers and sellers of that material: iron factories and shops that
+   sell iron and metals. Exact results must state iron/metal/steel in
+   their own name (or carry a steel/metal product/industry tag) — the
+   isIronBiz gate below enforces it in every source, so a general
+   hardware chain can never pose as an iron factory or iron shop. The
+   two rectangles are the closest trades: welder/metalwork, aluminium. */
+LT('iron',['מפעלי ברזל','מפעל ברזל','חנויות למכירת ברזל','חנות למכירת ברזל','חנות ברזל','חנויות ברזל','מכירת ברזל','ברזל למכירה','ברזל בניין','פרופילי ברזל','צינורות ברזל','מפעלי מתכות','מפעל מתכות','חנות מתכות','חנויות מתכות','מפעל פלדה','מפעלי פלדה','ברזל ומתכות','מתכות','פלדה','נחושת','פליז','ברזל','iron factory','steel factory','metal factory','iron shop','steel shop','metal shop','steel supplier','metal supplier','iron and steel','steel','iron','مصنع حديد','مصانع حديد','محل حديد','محلات حديد','بيع الحديد','معادن','فولاذ','حديد'],'ברזל ומתכות','Iron & metals','home',['name~מפעלי? ברזל|מפעלי? מתכות|מפעלי? פלדה|חנות ברזל|חנויות ברזל|מכירת ברזל|ברזל ומתכות|מתכות וברזל|תעשיות מתכת|תעשיית המתכת|מתכות|פלדות|ברזל|حديد|للحديد|للمعادن|للفولاذ|لبيع الحديد|صناعة الحديد|تجارة الحديد|صناعة المعادن|تجارة المعادن|steel (store|factory|factories|industr|supplier|trading|company|works)|metal (factory|factories|industr|store|supplier|works|storage)|metallic industr|iron (store|factory|recycling|supplier|trading|works)','product~steel|iron|metal','industry~steel|iron|metal|metallurgy'],['craft=metal_construction|מסגר ורתך|Welder & metalwork|welder','name~אלומיניום|אלומיניום וחלונות|Aluminium & windows|aluminium'],['ברזל','מתכות','פלדה','מפעל'],['חומרי בניין','טמבוריה','אייס','הום סנטר','home center']),
 LT('furniture',['חנות רהיטים','רהיטים','furniture store'],'חנות רהיטים','Furniture','shopping',['shop=furniture'],['craft=carpenter|נגר|Carpenter|carpenter','shop=houseware|כלי בית ומטבח|Housewares & kitchenware|housewares'],['רהיטים'],[]),
 LT('mover',['מוביל','מובילים','חברת הובלה','הובלות','הובלה','moving company','movers'],'הובלות ומובילים','Movers','home',['office=moving_company','name~הובלות|מוביל|moving'],['shop=storage|אחסון|Storage'],['הובל','אחסון'],['ביטוח']),
 LT('post',['דואר','סניף דואר','post office'],'דואר','Post office','comm',['amenity=post_office'],[],['דואר'],[])
@@ -3683,7 +3853,7 @@ LOCAL_TYPES.push(
 LT('elevator',['מעלית','מעליות','טכנאי מעליות','elevator','lift repair'],'מעליות','Elevators','home',['name~מעליות|מעלית|elevator'],['craft=builder|שיפוצים ותיקונים|Renovation|renovation','craft=electrician|חשמלאי|Electrician|electrician'],['שיפוצים'],[]),
 LT('roofer',['נזילה מהתקרה','נזילה מהגג','רטיבות בתקרה','רטיבות בקיר','גג','גגות','איטום','איטום גג','רעפים','roofer','roof repair','waterproofing','ceiling leak'],'גגות ואיטום','Roofing & waterproofing','home',['craft=roofer','name~גגות','name~איטום','name~רעפים','name~roofing'],['craft=plumber|אינסטלטור|Plumber|plumber','craft=builder|שיפוצים ותיקונים|Renovation|renovation'],['שיפוצים','תיקונים'],[]),
 LT('pestcontrol',['הדברה','מדביר','חרקים','נמלים','ג׳וקים','תיקנים','עכבר','עכברים','יונים','pest control','exterminator'],'הדברה','Pest control','home',['craft=pest_control','name~הדברה|מדביר|pest control'],['office=cleaning|ניקיון בית|Home cleaning|cleaning','craft=gardener|גנן וגינון|Gardener|gardener'],['ניקיון'],[]),
-LT('gastech',['טכנאי גז','גז ביתי','חברת גז','בלון גז','גז','gas technician','gas company'],'טכנאי גז','Gas technician','home',['name~טכנאי גז|גז ביתי|חברת גז|gas'],['craft=plumber|אינסטלטור|Plumber|plumber','craft=hvac|טכנאי מזגנים|AC technician|hvac'],['אינסטלטור'],[]),
+LT('gastech',['טכנאי גז','גז ביתי','חברת גז','בלון גז','בלוני גז','שירותי גז','התקנת גז','גז מרכזי','אמישראגז','פזגז','סופרגז','דורגז','גז','gas technician','gas company','فني غاز','شركة غاز','غاز'],'טכנאי גז','Gas technician','home',['name~טכנאי גז|גז ביתי|חברת גז|שירותי גז|התקנת גז|גז מרכזי|מרכז הגז|בלוני גז|אמישראגז|פזגז|סופרגז|דורגז|gas (company|technician|service|supplier)|فني غاز|شركة غاز|خدمات الغاز'],['craft=plumber|אינסטלטור|Plumber|plumber','craft=hvac|טכנאי מזגנים|AC technician|hvac'],['אינסטלטור'],[]),
 LT('heating',['חימום','קמין','אח','רדיאטור','חימום תת רצפתי','תנור חימום','heating','fireplace'],'חימום וקמינים','Heating & fireplaces','home',['name~קמין|חימום|fireplace|heating'],['craft=hvac|טכנאי מזגנים|AC technician|hvac','shop=hardware|חומרי בניין וכלי עבודה|Hardware|hardware'],['מיזוג'],[])
 );
 /* "מטאטא כביש" is a road-sweeping vehicle / street-cleaning service:
@@ -3771,7 +3941,7 @@ Object.keys(SYNONYM_KEYS).forEach(function(id){
    word so they land on the right page instead of clarification. */
 var WORD_KEYS={
  furniture:['כיסא','כסאות','כיסאות','שולחן','שולחנות','ארון','ארונות','כורסה','שידה','מזנון','סלון','chair','wardrobe','table','מצעים','שמיכה','כרית','מזרן','מזרון'],
- hardware:['מלט','בטון','גבס','בלוקים','חול בנייה','חצץ','ברזל בניין','ברזל','cement','concrete','gypsum'],
+ hardware:['מלט','בטון','גבס','בלוקים','חול בניין','חצץ','cement','concrete','gypsum'],
  garage:['בלמים','שמן מנוע','מנוע','גיר','מצמד','brakes','engine oil'],
  carelectric:['מצבר','מצברים','החלפת מצבר','car battery'],
  cleaning:['מנקה','עוזרת בית','מנקה לבית'],
@@ -4495,7 +4665,7 @@ var TYPE_ACTIONS={
  realestate:['buy','rent','sell'],hairdresser:['book','clean'],beauty:['book'],laundry:['clean','order'],
  gym:['learn','book'],school:['learn'],kindergarten:['learn','book'],photographer:['book','order'],
  mobile:['buy','repair'],computer:['buy','repair'],clothes:['buy'],florist:['buy','order'],
- hardware:['buy'],furniture:['buy'],mover:['book','order'],packing:['book','order'],post:['order'],
+ hardware:['buy'],iron:['buy','compare'],furniture:['buy'],mover:['book','order'],packing:['book','order'],post:['order'],
  fastfood:['order'],cardealer:['buy','sell','compare'],electronics:['buy','compare'],petshop:['buy','order'],
  shawarma:['order'],falafel:['order'],pizza:['order'],sushi:['order'],burger:['order'],
  hummus:['order'],knafeh:['order'],icecream:['order'],grill:['order'],
@@ -4594,6 +4764,7 @@ var CONCEPT_LEXICON={
  houseware:['כלי בית','כלי מטבח','houseware','kitchenware'],
  flowers:['פרחים','זר','flowers','bouquet','florist'],
  hardware:['חומרי בניין','כלי עבודה','ברגים','מקדחה','hardware','tools','screws','drill'],
+ material:['ברזל','מתכות','מתכת','פלדה','נחושת','אלומיניום','זכוכית','בטון','מלט','iron','steel','metal','metals','حديد','معادن','فولاذ'],
  furniture:['רהיטים','ספה','מיטה','שולחן','furniture','sofa','bed','table'],
  moving:['הובלה','מוביל','מעבר דירה','ארגזים','home','movers','boxes','relocation'],
  mail:['דואר','חבילה','לשלוח','post office','package','parcel','send a']
@@ -4612,7 +4783,7 @@ var TYPE_CONCEPTS={
  laundry:{laundry:1,cleaning:.5},gym:{fitness:1,health:.3},school:{education:1,kids:.3},
  kindergarten:{kids:1,education:.5},photographer:{photo:1},mobile:{phone:1,tech:.3,shopping:.3},
  computer:{computing:1,tech:.3,shopping:.3},clothes:{clothes:1,shopping:.5},florist:{flowers:1,shopping:.3},
- hardware:{hardware:1,home_repair:.4,shopping:.3},furniture:{furniture:1,housing:.3,shopping:.3},
+ hardware:{hardware:1,material:.35,home_repair:.4,shopping:.3},iron:{material:1,hardware:.35,home_repair:.3,shopping:.4},furniture:{furniture:1,housing:.3,shopping:.3},
  mover:{moving:1,housing:.3},post:{mail:1},fastfood:{food:.9},cardealer:{vehicle:.8,shopping:.4,money:.2},
  shawarma:{food:.95},falafel:{food:.95},pizza:{food:.95},sushi:{food:.95},burger:{food:.95},
  hummus:{food:.95},knafeh:{food:.85,bakery:.4},icecream:{food:.85,bakery:.3},grill:{food:.95},
@@ -4636,8 +4807,8 @@ var TYPE_CONCEPTS={
  solarheater:{water:1,shopping:.5,home_repair:.3},
  tree:{garden:1,shopping:.3},carpenter:{home_repair:1,furniture:.3},painter:{home_repair:1},
  paintshop:{home_repair:.7,shopping:.5,hardware:.4},flooring:{home_repair:1,shopping:.3},
- plasterer:{home_repair:1},welder:{home_repair:.8,hardware:.3},glazier:{home_repair:.8,shopping:.3},
- aluminium:{home_repair:.9},doors:{home_repair:.8,shopping:.3},curtains:{furniture:.7,shopping:.5},
+ plasterer:{home_repair:1},welder:{home_repair:.8,hardware:.3,material:.4},glazier:{home_repair:.8,shopping:.3,material:.4},
+ aluminium:{home_repair:.9,material:.5},doors:{home_repair:.8,shopping:.3},curtains:{furniture:.7,shopping:.5},
  lighting:{electric:.6,shopping:.5},carpet:{furniture:.7,shopping:.5,cleaning:.2},
  bathroom:{water:.8,shopping:.5},butcher:{food:.8,shopping:.4},fishshop:{food:.8,shopping:.4},
  greengrocer:{grocery:.9,food:.4},toyshop:{kids:.8,shopping:.5},babyshop:{kids:1,shopping:.5},
@@ -4731,6 +4902,7 @@ var CONCEPT_GRAPH={
  perfume:{beauty:.7,shopping:.5},beauty:{perfume:.5,clothes:.3},
  houseware:{furniture:.6,shopping:.6,housing:.3},furniture:{houseware:.6,housing:.4,shopping:.4},
  cleaning:{home_repair:.3,garden:.25,hardware:.3},hardware:{home_repair:.6,cleaning:.25,shopping:.3},
+ material:{hardware:.35,home_repair:.3,shopping:.25},
  water:{home_repair:.55},home_repair:{water:.35,hardware:.5,housing:.35,electric:.3},
  electric:{home_repair:.4,tech:.3},lock:{home_repair:.3},
  vehicle:{vehicle_repair:.7,tyre:.4,fuel:.35,parking:.3,transport:.3},
@@ -4878,6 +5050,54 @@ function negatedTypeIds(q){
    embedding similarity + action compatibility + negation, reranked
    into a confidence score per domain. This is the reranker: nothing
    below the relevance threshold is ever claimed as the answer. */
+/* ===== General meaning understanding (28.12.2026) =====
+   Every request is first read for WHAT KIND of thing was named, and
+   that kind decides who can answer it:
+     material (ברזל, מתכות)  -> its makers and sellers (מפעלי ברזל,
+                                 חנויות למכירת ברזל — never a general
+                                 building-supply store)
+     product  (מעיל, מקרר)   -> shops that sell it (rectangles: the
+                                 mechanic / installer for appliances)
+     dish     (גחנון)        -> restaurants and bakeries that serve it
+     problem  (המקרר לא עובד) -> the professional who fixes it
+     place    (סורוקה)       -> navigation to that place
+   The kind boosts same-kind candidates in the reranker below and is
+   stated plainly on the results page ("הבנתי: ברזל הוא חומר…"), so the
+   user sees the meaning DO IT acted on. */
+var MATERIAL_TYPE_IDS={iron:1,aluminium:1,glazier:1};
+var PRODUCT_TYPE_IDS={clothes:1,shoes:1,furniture:1,electronics:1,mobile:1,computer:1,
+ florist:1,petshop:1,toyshop:1,babyshop:1,bicycle:1,motorcycle:1,jewelry:1,
+ watchshop:1,bagshop:1,bookshop:1,sportshop:1,gift:1,perfume:1,housewares:1,
+ lighting:1,carpet:1,curtains:1,paintshop:1,bathroom:1,doors:1,hardware:1};
+var PROFESSIONAL_TYPE_IDS={plumber:1,electrician:1,locksmith:1,garage:1,mechanic:1,
+ carelectric:1,bodyshop:1,tyres:1,towing:1,welder:1,carpenter:1,painter:1,
+ plasterer:1,flooring:1,renovation:1,gardener:1,cleaning:1,doctor:1,dentist:1,
+ vet:1,lawyer:1,notary:1,hairdresser:1,beauty:1,photographer:1,tailor:1,
+ shoerepair:1,roofer:1,gastech:1,elevator:1,pestcontrol:1,contractor:1,
+ engineer:1,architect:1,accountant:1,appraiser:1,psychologist:1,dietitian:1,
+ massage:1,tutor:1,childcare:1,dogtrainer:1};
+function typeMeaningKind(lt){
+  if(!lt)return 'service';
+  var base=String(lt.id||'').replace(/-(shops|tech|install)$/,'');
+  if(typeof DISH_DEFS!=='undefined'&&DISH_DEFS[base])return 'dish';
+  if(MATERIAL_TYPE_IDS[base])return 'material';
+  if(typeof FAMILIES!=='undefined'&&FAMILIES[base])
+    return /-tech$|-install$/.test(lt.id)?'professional':'product';
+  if(PRODUCT_TYPE_IDS[base])return 'product';
+  if(PROFESSIONAL_TYPE_IDS[base])return 'professional';
+  return 'service';
+}
+function queryMeaningKind(q,lt,problem){
+  if(problem)return 'problem';
+  return typeMeaningKind(lt);
+}
+var MEANING_WHY={
+ material:['חומר ← יצרנים ומוכרים שלו','material → its makers & sellers'],
+ product:['מוצר ← חנויות שמוכרות אותו','product → shops that sell it'],
+ dish:['מאכל ← מסעדות ומאפיות שמגישות אותו','dish → restaurants & bakeries that serve it'],
+ problem:['בעיה ← איש מקצוע שמתקן אותה','problem → the professional who fixes it'],
+ place:['מקום ← ניווט אליו','place → navigation to it'],
+ professional:['איש מקצוע','professional']};
 var _analyzeCache={},_analyzeCacheN=0,_learnVersion=0;
 function analyzeQuery(q){
   var cacheKey=_learnVersion+'|'+normalizeSearch(q);
@@ -4943,6 +5163,16 @@ function analyzeQueryUncached(q){
     }
     if(pc&&!negated[pc.type.id]){pc.score=Math.max(pc.score,0.93);pc.problem=true}
   }
+  /* Meaning-kind boost: the kind of thing named (material / product /
+     dish / problem) lifts candidates of the same kind, so "ברזל" can
+     never settle on a general store and "גחנון" never on a place. */
+  var exactKindCand=candidates.filter(function(c){return c.exactLen})
+    .sort(function(a,b){return b.exactLen-a.exactLen})[0];
+  var qKind=probHit?'problem':(exactKindCand?typeMeaningKind(exactKindCand.type):null);
+  if(qKind&&qKind!=='service')candidates.forEach(function(c){
+    if(c.score>0.18&&typeMeaningKind(c.type)===qKind)
+      c.score=Math.min(0.98,c.score+0.03);
+  });
   candidates.sort(function(a,b){return b.score-a.score||b.exactLen-a.exactLen||b.semantic-a.semantic});
   var top=candidates[0]||null,second=candidates[1]||null;
   var multi=detectAllLocalTypes(q).filter(function(lt){return !negated[lt.id]});
@@ -4968,7 +5198,8 @@ function analyzeQueryUncached(q){
   var analysis={action:action,candidates:candidates,top:top,second:second,
     confidence:top?Math.max(0,Math.min(0.98,top.score)):0,
     margin:top&&second?top.score-second.score:(top?top.score:0),
-    ambiguous:ambiguous,multiCount:multi.length,multiTypes:multi,negated:negated,qVec:qVec};
+    ambiguous:ambiguous,multiCount:multi.length,multiTypes:multi,negated:negated,qVec:qVec,
+    meaningKind:qKind||'service'};
   analysis.slots=extractSlots(q,analysis);
   return analysis;
 }
@@ -4991,10 +5222,117 @@ function svcSemanticScore(sv,qVec){
   if(!qVec||!Object.keys(qVec).length)return 0;
   return cosineVec(qVec,svcConcepts(sv));
 }
+/* ===== Near + Hebrew first (user rule, 28.12.2026) =====
+   "כל הזמן מופיע רחוק ובערבית, צריך קרוב ובעברית גם": in a Hebrew
+   interface a business whose name is in Hebrew leads a similar-distance
+   Arabic-named one, and a far result never pads the first screen when
+   near results exist. The language factor is a mild effective-distance
+   discount — a near Arabic business still beats a far Hebrew one, and
+   the real distance stays printed on every card. An Arabic-only name is
+   shown in Hebrew (trade words translated, the rest transliterated)
+   with the original name kept right under it — never deleted. */
+function nameScript(name){
+  var s=String(name||''),he=(s.match(/[\u0590-\u05FF]/g)||[]).length,
+      ar=(s.match(/[\u0600-\u06FF]/g)||[]).length,
+      lat=(s.match(/[A-Za-z]/g)||[]).length;
+  if(!he&&!ar&&!lat)return 'other';
+  if(he>=ar&&he>=lat)return 'he';
+  if(ar>he&&ar>=lat)return 'ar';
+  return 'lat';
+}
+function bizLangFactor(b){
+  var sc=(b&&b.nameHe&&lang==='he')?'he':nameScript(b&&b.name);
+  if(lang==='he')return sc==='he'?0.72:sc==='lat'?0.9:sc==='ar'?1.12:1;
+  if(lang==='ar')return sc==='ar'?0.72:sc==='lat'?0.9:sc==='he'?0.95:1;
+  return sc==='lat'?0.8:sc==='he'?0.95:sc==='ar'?1.05:1;
+}
+function bizEffDist(b){
+  if(!b||b.dist==null||!isFinite(b.dist))return Infinity;
+  var d=b.dist*bizLangFactor(b);
+  if(b.phone&&b.address)d-=200; /* a callable, navigable business leads near-ties */
+  return d;
+}
+function compareBizNear(a,b){
+  var ea=bizEffDist(a),eb=bizEffDist(b);
+  if(ea!==eb)return ea-eb;
+  return (b.richness||0)-(a.richness||0);
+}
+/* Far results are held back while near ones exist: the first screen
+   shows up to max(12 km, 2.2x the nearest) and a "show more" tap
+   reveals the rest — nothing is deleted, only not padded in front. */
+function trimFarBiz(list){
+  var withDist=(list||[]).filter(function(b){return b.dist!=null&&isFinite(b.dist)});
+  if(withDist.length<2||typeof bizShowFar!=='undefined'&&bizShowFar)return{list:list,hidden:0,cutoff:0};
+  var nearest=Math.min.apply(null,withDist.map(function(b){return b.dist}));
+  /* tight relative band: 300 m near -> up to 3 km shown, 3.8 km near
+     -> up to 7.6 km, 22 km near -> up to 35 km; the band widens only
+     until at least 3 results show, so far never pads a near screen */
+  var cutoff=nearest<=1000?Math.max(3000,nearest*3)
+    :nearest<=5000?nearest*2
+    :nearest<=15000?nearest*1.6:Math.min(50000,nearest*1.6);
+  var kept=list.filter(function(b){return b.dist==null||!isFinite(b.dist)||b.dist<=cutoff});
+  while(kept.length<3&&cutoff<50000){
+    cutoff=Math.min(50000,cutoff*1.8);
+    kept=list.filter(function(b){return b.dist==null||!isFinite(b.dist)||b.dist<=cutoff});
+  }
+  if(kept.length===list.length||!kept.length)return{list:list,hidden:0,cutoff:0};
+  return{list:kept,hidden:list.length-kept.length,cutoff:cutoff};
+}
+var AR_HE_WORDS={'للتبريد':'לקירור','التبريد':'הקירור','تبريد':'קירור','والتكييف':'ומיזוג אוויר','التكييف':'מיזוג אוויר','تكييف':'מיזוג','شركة':'חברת','شركه':'חברת','محلات':'חנויות','محل':'חנות','لتجارة':'למסחר','تجارة':'מסחר','وصناعة':'ותעשיית','صناعة':'תעשיית','الحديد':'הברזל','للحديد':'לברזל','حديد':'ברזל','المعادن':'המתכות','للمعادن':'למתכות','معادن':'מתכות','الفولاذ':'הפלדה','فولاذ':'פלדה','السباكة':'האינסטלציה','سباكة':'אינסטלציה','سباك':'אינסטלטור','أدوات':'כלי','لوازم':'ציוד','مواد':'חומרי','البناء':'הבנייה','بناء':'בנייה','الكهربائية':'החשמל','كهرباء':'חשמל','السيارات':'הרכב','سيارات':'רכב','ورشة':'מוסך','كراج':'מוסך','مطعم':'מסעדה','مقهى':'בית קפה','فندق':'מלון','صيدلية':'בית מרקחת','مستشفى':'בית חולים','عيادة':'מרפאה','سوبر':'סופר','ماركت':'מרקט','مخبز':'מאפייה','حلويات':'ממתקים','أثاث':'רהיטים','مفروشات':'ריהוט','إطارات':'צמיגים','بناشر':'פנצ׳ריה','دهان':'צבע','سمكرة':'פחחות','حداد':'מסגר','لحام':'ריתוך','مخرطة':'מחרטה','ألومنيوم':'אלומיניום','زجاج':'זכוכית','أبو':'אבו','أم':'אום','ابن':'בן','أولاده':'ובניו','وأولاده':'ובניו','إخوان':'האחים','الأخوة':'האחים','مركز':'מרכז','مؤسسة':'מוסד','مجموعة':'קבוצה','العالمية':'העולמית','الحديثة':'החדשה','الجديد':'החדש','النور':'האור','السلام':'השלום','القدس':'ירושלים','الخليل':'חברון','النقب':'הנגב','بئر':'באר','السبع':'שבע','رهط':'רהט','غزة':'עזה','فلسطين':'פלסטין','غاز':'גז','للغاز':'לגז','فني':'טכנאי','صيانة':'תחזוקה','خدمات':'שירותי','أعمال':'עבודות','لأعمال':'לעבודות','الطبار':'הטפסנות','مقاولات':'קבלנות','هندسة':'הנדסה','اتصالات':'תקשורת','للأجهزة':'למכשירי','أجهزة':'מכשירי','الإلكترونية':'האלקטרוניקה','الكرمل':'הכרמל','الشجاعية':'א-שג׳אעיה','الترقمان':'א-תורקמאן'};
+var AR_HE_LETTERS={'ا':'א','ب':'ב','ت':'ת','ث':'ת׳','ج':'ג׳','ح':'ח','خ':'ח׳','د':'ד','ذ':'ד׳','ر':'ר','ز':'ז','س':'ס','ش':'ש','ص':'צ','ض':'ד','ط':'ט','ظ':'ט׳','ع':'ע','غ':'ע׳','ف':'פ','ق':'ק','ك':'כ','ل':'ל','م':'מ','ن':'נ','ه':'ה','و':'ו','ي':'י','ة':'ה','ى':'א','ؤ':'ו','ئ':'י','ء':'','آ':'א','أ':'א','إ':'א','ٱ':'א','پ':'פ','چ':'צ׳','گ':'ג','ڤ':'ו'};
+function arabicWordToHebrew(w){
+  if(AR_HE_WORDS[w])return AR_HE_WORDS[w];
+  var prefix='';
+  if(w.length>3&&w.indexOf('ال')===0){prefix='אל-';w=w.slice(2);
+    if(AR_HE_WORDS[w])return prefix+AR_HE_WORDS[w];}
+  else if(w.length>3&&w.indexOf('لل')===0){prefix='ל';w=w.slice(2);
+    if(AR_HE_WORDS[w])return prefix+AR_HE_WORDS[w];}
+  else if(w.length>2&&w.charAt(0)==='و'&&AR_HE_WORDS[w.slice(1)])return 'ו'+AR_HE_WORDS[w.slice(1)];
+  var out=prefix;
+  for(var i=0;i<w.length;i++){
+    var ch=w.charAt(i);
+    if(/[\u064B-\u0652\u0640]/.test(ch))continue;
+    out+=AR_HE_LETTERS[ch]!==undefined?AR_HE_LETTERS[ch]:ch;
+  }
+  return out;
+}
+function arabicToHebrewName(name){
+  return String(name||'').split(/(\s+|[-/·,()]+)/).map(function(part){
+    if(!part||/^[\s\-/·,()]+$/.test(part))return part;
+    if(!/[\u0600-\u06FF]/.test(part))return part;
+    return arabicWordToHebrew(part);
+  }).join('').replace(/\s+/g,' ').trim();
+}
+var LATIN_HE_BRANDS=[[/^home[-\s]?center$/i,'הום סנטר'],[/^ace(\s+hardware)?$/i,'אייס'],[/^big box$/i,'ביג בוקס'],[/^super[-\s]?pharm$/i,'סופר פארם']];
+/* The name as the user reads it: Hebrew first when the source has a
+   Hebrew name or the name is Arabic-only (translated/transliterated),
+   the original always kept as the sub-line. */
+function displayBizName(b){
+  var name=String((b&&b.name)||'');
+  if(!name)return{main:name,sub:''};
+  if(lang==='he'&&b.nameHe&&b.nameHe!==name)return{main:b.nameHe,sub:name};
+  if(lang==='he'&&nameScript(name)==='ar'){
+    var he=arabicToHebrewName(name);
+    if(he&&he!==name)return{main:he,sub:name};
+  }
+  if(lang==='he'){
+    for(var i=0;i<LATIN_HE_BRANDS.length;i++)
+      if(LATIN_HE_BRANDS[i][0].test(name.trim()))return{main:LATIN_HE_BRANDS[i][1],sub:name};
+  }
+  return{main:name,sub:''};
+}
+function displayBizAddr(addr){
+  var a=String(addr||'');
+  if(lang==='he'&&a&&nameScript(a)==='ar'){
+    var he=arabicToHebrewName(a);
+    if(he&&he!==a)return he+' · '+a;
+  }
+  return a;
+}
 /* Business reranking: relevance first (exact domain tier only, names
-   that belong to a denied neighbouring domain are dropped), then real
-   distance nearest-first. A sourced rating only leads when the user
-   asked for quality. Completeness breaks near-ties, never distance. */
+   that belong to a denied neighbouring domain are dropped), then near
+   + Hebrew first (bizEffDist). A sourced rating only leads when the
+   user asked for quality. */
 function rerankBusinesses(list,type){
   var deny=(type&&type.deny)||[];
   var kept=list.filter(function(b){
@@ -5009,10 +5347,7 @@ function rerankBusinesses(list,type){
       var ra=parseFloat(a.rating)||0,rb=parseFloat(b.rating)||0;
       if(rb!==ra)return rb-ra;
     }
-    var da=(typeof a.dist==='number'&&isFinite(a.dist))?a.dist:Infinity;
-    var db=(typeof b.dist==='number'&&isFinite(b.dist))?b.dist:Infinity;
-    if(Math.abs(da-db)>25)return da-db;
-    return (b.richness||0)-(a.richness||0)||da-db;
+    return compareBizNear(a,b);
   });
   return kept;
 }
@@ -7986,6 +8321,29 @@ function isPlumbingSuppliesShop(name,kind){
   if(/(^|\s)سباك(\s|$)|سباكين/.test(n))return false;
   return /חומרי אינסטלציה|אביזרי אינסטלציה|חנות אינסטלציה|כלי אינסטלציה|ציוד אינסטלציה|חומרי בניין|טמבור|הספקה טכנית|אספקה טכנית|أدوات السباكة|لوازم السباكة|مواد السباكة|أدوات صحية|لوازم صحية|مواد البناء|محلات[^ ]* [^ ]*سباكة|plumbing supplies|plumbing supply|plumbing tools|plumbing store|plumbing shop|bathroom supplies|sanitary ware/i.test(n);
 }
+/* An iron result is a factory or a shop that sells iron/metals — its
+   own name states ברזל / מתכות / פלדה / حديد / steel / iron / metal
+   (word-bounded in Latin, so "Environmental" and "Virona" state
+   nothing). General building-supply chains (אייס, הום סנטר), streets
+   and squares named הפלדה/הברזל, a gym called נادي الحديد, and
+   gate/fence welders (שערי ברזל, מסגר) are not iron sellers and are
+   dropped in every source; a steel/metal product or industry tag in
+   the source also passes (checked in classifyBiz). */
+var IRON_EVIDENCE_RE=/ברזל|מתכות|מתכת|פלדה|פלדות|حديد|معادن|فولاذ|(^|[^a-z])(steel|iron|metal|metals|metallic)([^a-z]|$)/i;
+function isIronBiz(name,kind){
+  var n=String(name||'');
+  if(!n||!IRON_EVIDENCE_RE.test(n))return false;
+  if(/אייס|הום סנטר|home ?center|ace hardware/i.test(n)&&
+     !/מפעל|מכירת ברזל|ברזל ומתכות|מתכות/.test(n))return false;
+  if(/^(רחוב|שדרות|סמטת|כיכר|דרך|אנדרטת|شارع|الجدار)/.test(n))return false;
+  if(/מסילת ברזל|תחנת רכבת|נחל|وادي|جبل|הר הברזל/.test(n))return false;
+  if(/^(ה)?(ברזל|פלדה|מתכת|حديد)(\s*\/|\s*$)/.test(n))return false;
+  if(/נادي|מועדון|חדר כושר|\bgym\b|fitness/i.test(n))return false;
+  if(/מסגר|ריתוך|שערי ברזל|סורגים|סורגי|מעקות|גדרות|גדרי|مخرطة|حداد|لحام/i.test(n)&&
+     !/מפעל|מכירת|חנות|חנויות|تجارة|صناعة|محل|محلات/.test(n))return false;
+  if(kind&&/^(fitness_centre|sports_centre|stadium|hospital|school|kindergarten|restaurant|cafe|fast_food|bar|pub|hotel|museum|memorial|residential|primary|secondary|tertiary|unclassified|service|footway|path|construction|bus_stop|parking|fuel|pharmacy|supermarket|clothes|bakery|hairdresser)$/.test(kind))return false;
+  return true;
+}
 function bizMatchesSubtype(b,type){
   if(!type)return true;
   var st=b.subtype||vehicleSubtype(b.name,{});
@@ -8023,12 +8381,22 @@ function classifyBiz(el,type){
   if((tags.highway||tags.waterway||tags.railway||tags.natural||tags.place||
       tags.boundary||tags.landuse||tags.public_transport)&&
      !(tags.shop||tags.amenity||tags.craft||tags.office||tags.tourism||
-       tags.leisure||tags.healthcare))return null;
+       tags.leisure||tags.healthcare||tags.man_made||tags.industrial))return null;
   if(type.id==='electrician'&&tags.craft!=='electrician'&&
      (tags.shop||/سيارات|רכב|auto|car electric/i.test(tags.name||'')))return null;
-  var name=tags['name:'+lang]||tags.name||tags['name:he']||tags['name:ar']||tags['name:en']||'';
+  /* Hebrew interface reads the Hebrew name first; an Arabic-only
+     name is kept whole and shown with a Hebrew rendering above it
+     (displayBizName) — the original is never replaced or deleted. */
+  var name=(lang==='he'?(tags['name:he']||tags.name||tags['name:en']||tags['name:ar'])
+           :lang==='ar'?(tags['name:ar']||tags.name||tags['name:he']||tags['name:en'])
+           :(tags['name:en']||tags.name||tags['name:he']||tags['name:ar']))||'';
   if(type.id==='plumber'&&tags.craft!=='plumber'&&
      (tags.shop||isPlumbingSuppliesShop(name,tags.shop||'')))return null;
+  var ironTag=/steel|iron|metal/i.test(tags.product||'')||
+    /steel|iron|metal|metallurgy/i.test(tags.industry||'');
+  if(type.id==='iron'&&!ironTag&&!isIronBiz(name,
+     tags.shop||tags.craft||tags.office||tags.man_made||tags.amenity||
+     tags.leisure||tags.tourism||''))return null;
   var addr=tags['addr:full']||[
     [tags['addr:street'],tags['addr:housenumber']].filter(Boolean).join(' '),
     tags['addr:city']||tags['addr:town']||tags['addr:village']||'',
@@ -8038,13 +8406,13 @@ function classifyBiz(el,type){
   var site=tags['contact:website']||tags.website||'';
   if(site&&!/^https?:\/\//i.test(site))site='https://'+site;
   return{
-    id:el.type+'/'+el.id,name:name,unnamed:!name,tier:tier,
+    id:el.type+'/'+el.id,name:name,nameHe:tags['name:he']||'',nameAr:tags['name:ar']||'',nameEn:tags['name:en']||'',unnamed:!name,tier:tier,
     labelHe:labelHe,labelEn:labelEn,lat:lat,lng:lng,
     dist:userLoc?haversine(userLoc.lat,userLoc.lng,lat,lng):null,
     address:addr,phone:phone,city:tags['addr:city']||tags['addr:town']||tags['addr:village']||'',hours:tags.opening_hours||'',
     website:site,rating:tags.rating||'',
     subtype:vehicleSubtype(name,tags),status:'pending',
-    kind:tags.amenity||tags.shop||tags.office||tags.craft||tags.tourism||tags.leisure||'',
+    kind:tags.amenity||tags.shop||tags.office||tags.craft||tags.man_made||tags.tourism||tags.leisure||'',ironTag:ironTag,
     cuisine:tags.cuisine||((tags.amenity==='ice_cream'||tags.shop==='ice_cream')?'ice_cream':''),
     source:'OpenStreetMap (live)',
     price:tags.charge||tags.price||tags.fee||'',brand:tags.brand||'',
@@ -8110,7 +8478,8 @@ var SOLUTION_POOLS={
  photographer:['florist','eventhall'],mobile:['computer','electronics'],
  computer:['mobile','electronics'],electronics:['mobile','computer','hardware'],
  clothes:['shoes','bagshop'],shoes:['clothes','shoerepair'],florist:['gift','photographer'],
- hardware:['renovation','furniture'],furniture:['hardware','carpenter'],
+ hardware:['renovation','furniture'],iron:['welder','aluminium'],furniture:['hardware','carpenter'],
+ gastech:['hardware','plumber','hvac'],
  mover:['packing','storage'],packing:['mover','storage'],storage:['mover','packing'],
  post:['bank','mover'],petshop:['vet','supermarket'],gift:['florist','jewelry','clothes'],
  tree:['gardener','hardware'],carpenter:['furniture','hardware'],painter:['hardware','renovation']
@@ -8241,7 +8610,11 @@ var SOLUTION_WHY={
  supermarket:['מאפייה, קצב או ירקן קרובים הם הפתרון הקרוב ביותר למצרכים באזור',
               'a nearby bakery, butcher or greengrocer is the closest groceries solution in the area'],
  hairdresser:['סלון יופי קרוב הוא הפתרון הקרוב ביותר לתספורת באזור',
-              'a nearby beauty salon is the closest haircut solution in the area']
+              'a nearby beauty salon is the closest haircut solution in the area'],
+ iron:['מסגר ורתך או אלומיניום קרובים עובדים עם מתכות ויכולים להפנות למפעל או לחנות ברזל באזור',
+       'a nearby welder/metalworker or aluminium shop works with metals and can point to an iron factory or shop in the area'],
+ gastech:['חנות חומרי בניין קרובה מחזיקה ציוד גז ובלונים ויכולה להפנות לטכנאי גז באזור, ואינסטלטור או טכנאי מזגנים קרובים מטפלים בצנרת ובחיבורים',
+          'a nearby hardware store carries gas equipment and cylinders and can point to a gas technician in the area, and a nearby plumber or AC technician handles piping and connections']
 };
 function solutionNoteHtml(type,radius,solTypes,loading){
   var labels=solTypes.map(function(st){return t(st.he,st.en)}).join(' · ');
@@ -8555,7 +8928,7 @@ function firstPhone(phone){
    actions. A missing phone or address is stated plainly and never
    shown as verified; there is no verified badge without real
    verification (status==='verified'). */
-var TYPE_ICONS={garage:'🔧',mechanic:'🔧',carelectric:'⚡',bodyshop:'🚗',tyres:'🛞',towing:'🪝',carwash:'🧽',fuel:'⛽',charging:'🔌',parking:'🅿️',taxi:'🚕',carrental:'🚙',cardealer:'🚗',plumber:'🔩',electrician:'💡',locksmith:'🔑',hvac:'❄️',renovation:'🏗️',cleaning:'🧹',gardener:'🌿',restaurant:'🍽️',cafe:'☕',bakery:'🥐',fastfood:'🍔',shawarma:'🌯',falafel:'🧆',pizza:'🍕',sushi:'🍣',burger:'🍔',hummus:'🥙',knafeh:'🍮',icecream:'🍦',grill:'🍖',chinese:'🥡',italian:'🍝',indian:'🍛',thai:'🍜',japanese:'🍱',mexican:'🌮',middleeastern:'🥘',homestyle:'🍲',jachnun:'🫓',malawach:'🫓',sabich:'🥙',shakshuka:'🍳',bourekas:'🥐',sambusak:'🥟',baklava:'🍯',malabi:'🍮',hamin:'🍲',kubbeh:'🧆',couscous:'🍚',schnitzel:'🍗',steak:'🥩',sandwich:'🥪',toast:'🥪',croissant:'🥐',bagel:'🥯',pancake:'🥞',waffle:'🧇',donut:'🍩',soup:'🍲',salad:'🥗',breakfast:'🍳',seafood:'🦐',fries:'🍟',juice:'🧃',mansaf:'🍚',maqluba:'🍚',musakhan:'🫓',arayes:'🥙',manakish:'🫓',fatayer:'🥟',qatayef:'🥟',supermarket:'🛒',pharmacy:'💊',doctor:'🩺',dentist:'🦷',hospital:'🏥',vet:'🐾',optician:'👓',hotel:'🏨',travelagency:'✈️',lawyer:'⚖️',notary:'📜',insurance:'🛡️',bank:'🏦',realestate:'🏠',hairdresser:'💈',beauty:'💅',laundry:'👕',gym:'🏋️',school:'🎓',kindergarten:'🧸',photographer:'📷',mobile:'📱',computer:'💻',electronics:'🔌',clothes:'👗',shoes:'👟',florist:'💐',hardware:'🛠️',furniture:'🛋️',mover:'🚚',packing:'📦',post:'📮',petshop:'🐶',firealarm:'🚨'};
+var TYPE_ICONS={garage:'🔧',mechanic:'🔧',carelectric:'⚡',bodyshop:'🚗',tyres:'🛞',towing:'🪝',carwash:'🧽',fuel:'⛽',charging:'🔌',parking:'🅿️',taxi:'🚕',carrental:'🚙',cardealer:'🚗',plumber:'🔩',electrician:'💡',locksmith:'🔑',hvac:'❄️',renovation:'🏗️',cleaning:'🧹',gardener:'🌿',restaurant:'🍽️',cafe:'☕',bakery:'🥐',fastfood:'🍔',shawarma:'🌯',falafel:'🧆',pizza:'🍕',sushi:'🍣',burger:'🍔',hummus:'🥙',knafeh:'🍮',icecream:'🍦',grill:'🍖',chinese:'🥡',italian:'🍝',indian:'🍛',thai:'🍜',japanese:'🍱',mexican:'🌮',middleeastern:'🥘',homestyle:'🍲',jachnun:'🫓',malawach:'🫓',sabich:'🥙',shakshuka:'🍳',bourekas:'🥐',sambusak:'🥟',baklava:'🍯',malabi:'🍮',hamin:'🍲',kubbeh:'🧆',couscous:'🍚',schnitzel:'🍗',steak:'🥩',sandwich:'🥪',toast:'🥪',croissant:'🥐',bagel:'🥯',pancake:'🥞',waffle:'🧇',donut:'🍩',soup:'🍲',salad:'🥗',breakfast:'🍳',seafood:'🦐',fries:'🍟',juice:'🧃',mansaf:'🍚',maqluba:'🍚',musakhan:'🫓',arayes:'🥙',manakish:'🫓',fatayer:'🥟',qatayef:'🥟',supermarket:'🛒',pharmacy:'💊',doctor:'🩺',dentist:'🦷',hospital:'🏥',vet:'🐾',optician:'👓',hotel:'🏨',travelagency:'✈️',lawyer:'⚖️',notary:'📜',insurance:'🛡️',bank:'🏦',realestate:'🏠',hairdresser:'💈',beauty:'💅',laundry:'👕',gym:'🏋️',school:'🎓',kindergarten:'🧸',photographer:'📷',mobile:'📱',computer:'💻',electronics:'🔌',clothes:'👗',shoes:'👟',florist:'💐',hardware:'🛠️',iron:'🏭',furniture:'🛋️',mover:'🚚',packing:'📦',post:'📮',petshop:'🐶',firealarm:'🚨'};
 function typeIcon(type){
   if(type&&TYPE_ICONS[type.id])return TYPE_ICONS[type.id];
   var c=type&&CATS.filter(function(x){return x.id===type.cat})[0];
@@ -8630,6 +9003,7 @@ function businessCardHtml(o){
         '<h3 class="mcName">'+(o.onclick
           ?'<button type="button" class="mcNameBtn" onclick="event.stopPropagation();'+o.onclick+'" aria-label="'+esc((o.tapLabel||t('פרטי העסק','Business details'))+': '+o.name)+'">'+esc(o.name)+'</button>'
           :esc(o.name))+'</h3>'+
+        (o.subName?'<div class="mcSubName" dir="auto">'+esc(o.subName)+'</div>':'')+
         '<div class="mcMeta">'+
           ((o.typeLabel||o.distText)?'<span class="mcTypeDist">'+esc([o.typeLabel,o.distText].filter(Boolean).join(' · '))+'</span>':'')+
           (o.near?'<span class="nearBadge">'+t('קרוב','Near')+'</span>':'')+
@@ -8658,7 +9032,8 @@ function bizNavUrl(b){
    when contact details were actually verified; found-externally and
    partial info are labeled as exactly that. */
 function bizCardHtml(b,num){
-  var name=b.unnamed?t(b.labelHe,b.labelEn)+' ('+t('ללא שם במקור','unnamed in source')+')':b.name;
+  var dn=b.unnamed?{main:t(b.labelHe,b.labelEn)+' ('+t('ללא שם במקור','unnamed in source')+')',sub:''}:displayBizName(b);
+  var name=dn.main;
   var distText=(userLoc&&b.dist!=null&&isFinite(b.dist))?fmtDist(b.dist):'';
   var st=bizVerifyStatus(b);
   var badge=st==='verified'?t('✓ מאומת','✓ Verified')
@@ -8676,11 +9051,11 @@ function bizCardHtml(b,num){
   if(plan&&plan.localType&&typeLabel===t(plan.localType.he,plan.localType.en))typeLabel='';
   return businessCardHtml({
     biz:true,dataBiz:num-1,onclick:'openBizDetails('+(num-1)+')',
-    name:name,icon:(b._solTypeId&&TYPE_ICONS[b._solTypeId])||typeIcon(plan&&plan.localType),photo:b.photo||b.image||'',
+    name:name,subName:dn.sub,icon:(b._solTypeId&&TYPE_ICONS[b._solTypeId])||typeIcon(plan&&plan.localType),photo:b.photo||b.image||'',
     typeLabel:typeLabel,
     distText:distText,near:!!(userLoc&&b.dist!=null&&isFinite(b.dist)&&b.dist<=5000),
     badge:badge,badgeCls:st==='verified'?'ok':(st==='partial'||st==='reported')?'warn':'',
-    address:addr,phone:b.phone||'',hours:b.hours||'',rating:b.rating||'',
+    address:displayBizAddr(addr),phone:b.phone||'',hours:b.hours||'',rating:b.rating||'',
     /* source + full verification status stay in the details sheet
        and in the source counts under the list; the compact card
        face carries the honest badge (partial/verified/…) only */
@@ -9090,13 +9465,13 @@ function switchLocalOption(i){
 var wideCache={},wideToken=0,searchDiag=null,bizShownCount=0;
 /* Verification separation + progressive loading, shared by the
    nationwide and nearby result lists on the one results page. */
-var bizFilter='all',bizShowLimit=8,bizSort='nearest',bizFilterOpen=false;
+var bizFilter='all',bizShowLimit=8,bizSort='nearest',bizFilterOpen=false,bizShowFar=false;
 function initialBizLimit(){return (plan&&(plan.acMode||plan.familyMode))?6:8}
-function resetBizView(){bizFilter=(plan&&plan.open24)?'h24':'all';bizSort='nearest';bizFilterOpen=false;bizShowLimit=initialBizLimit()}
+function resetBizView(){bizFilter=(plan&&plan.open24)?'h24':'all';bizSort='nearest';bizFilterOpen=false;bizShowLimit=initialBizLimit();bizShowFar=false}
 function toggleBizFilterBar(){bizFilterOpen=!bizFilterOpen;renderLocalPanel()}
 function setBizFilter(f){bizFilter=f;bizShowLimit=initialBizLimit();renderLocalPanel()}
 function setBizSort(v){bizSort=v;bizShowLimit=initialBizLimit();renderLocalPanel()}
-function showMoreBiz(){bizShowLimit+=8;renderLocalPanel()}
+function showMoreBiz(){bizShowLimit+=8;bizShowFar=true;renderLocalPanel()}
 /* Every filter/sort option below works on the real received results.
    "Open now" appears only when some result carries parseable opening
    hours, and rating sort only when some result carries a real rating
@@ -9140,7 +9515,7 @@ function applyBizSort(list){
         var oa=aiOpenNow(a.hours)===true?0:1,ob=aiOpenNow(b.hours)===true?0:1;
         if(oa!==ob)return oa-ob;
       }
-      return distKey(a)-distKey(b);
+      return compareBizNear(a,b);
     });
   }
   return out;
@@ -9248,16 +9623,16 @@ function sortWide(list,type){
   list.sort(function(a,b){
     var ba=cityBand(a),bb=cityBand(b);
     if(ba!==bb)return ba-bb;
-    /* With a real approved/manual location the order is strictly by
-       computed distance — nearest first, no quality band jumping a
-       farther business ahead of a nearer one. Completeness only
-       orders results that have no distance at all. */
     /* Ranking: absolute relevance first (the domain gate already
        removed everything unrelated; a name-matching business leads
-       its band), then real distance, then contact completeness. */
+       its band), then near + Hebrew first (bizEffDist: a mild
+       language discount on the real distance, so a Hebrew-named
+       business leads a similar-distance Arabic-named one in a
+       Hebrew interface, while a near business always beats a far
+       one), then contact completeness. */
     var sa=a._nameScore||0,sb=b._nameScore||0;
     if(sa!==sb)return sb-sa;
-    if(a.dist!=null&&b.dist!=null)return (a.dist-b.dist)||(bizScore(b,type)-bizScore(a,type));
+    if(a.dist!=null&&b.dist!=null)return compareBizNear(a,b)||(bizScore(b,type)-bizScore(a,type));
     if(a.dist!=null)return -1;
     if(b.dist!=null)return 1;
     return bizScore(b,type)-bizScore(a,type);
@@ -9287,7 +9662,7 @@ function mergeWide(live,db,type){
       /* contact completion: the same business from two sources fills
          each other's missing phone/address/website/hours — only real
          sourced values, existing values are never overwritten */
-      ['phone','address','website','hours','city','rating','cuisine'].forEach(function(f){
+      ['phone','address','website','hours','city','rating','cuisine','nameHe','nameAr','nameEn'].forEach(function(f){
         if(!prev[f]&&b[f]){prev[f]=b[f];prev.completedFrom=b.source||'';prev.updatedAt=new Date().toISOString().slice(0,10)}
       });
       prev._nameScore=Math.max(prev._nameScore||0,b._nameScore||0);
@@ -9326,7 +9701,7 @@ var NOMINATIM_PHRASES={garage:'car repair',mechanic:'car repair',carelectric:'ca
   bank:'bank',realestate:'estate agent',hairdresser:'hairdresser',beauty:'beauty salon',
   laundry:'laundry',gym:'gym',school:'school',kindergarten:'kindergarten',photographer:'photographer',
   mobile:'mobile phone shop',computer:'computer shop',clothes:'clothes shop',florist:'florist',
-  hardware:'hardware store',furniture:'furniture store',mover:'moving company',post:'post office',
+  hardware:'hardware store',iron:'steel factory',furniture:'furniture store',mover:'moving company',post:'post office',
   fastfood:'fast food',cardealer:'car dealer',electronics:'electronics store',petshop:'pet shop',
   shawarma:'shawarma',falafel:'falafel',pizza:'pizza',sushi:'sushi',burger:'burger',
   hummus:'hummus',knafeh:'knafeh',icecream:'ice cream',grill:'kebab',
@@ -9732,7 +10107,8 @@ function supabaseSearch(type,opts){
         supermarket:/סופר|supermarket|מכולת|market|מרקט/i,
         clothes:/בגדים|בגדי|לבוש|הלבשה|clothes|clothing|אופנה|fashion|בוטיק|boutique|ملابس|أزياء|ازياء|ألبسة|البسة/i,
         shoes:/נעליים|נעלי|shoes|footwear/i,
-        hvac:/מזגן|מיזוג|air condition|תדיראן|אלקטרה/i,
+        hvac:/מזגן|מיזוג|air condition|תדיראן|אלקטרה|تبريد|تكييف/i,
+        gastech:/טכנאי גז|חברת גז|גז ביתי|שירותי גז|התקנת גז|גז מרכזי|מרכז הגז|בלוני גז|אמישראגז|פזגז|סופרגז|דורגז|gas (company|technician|service|supplier)|فني غاز|شركة غاز|خدمات الغاز/i,
         plumber:/אינסטל|שרברב|plumb|צנרת|سباك/i,
         electrician:/חשמלאי|electrician/i,
         hotel:/מלון|hotel|אכסניה|hostel|צימר|guest/i,
@@ -9749,6 +10125,7 @@ function supabaseSearch(type,opts){
         laundry:/כביסה|מכבסה|laundry|dry clean/i,
         locksmith:/מנעולן|locksmith|מפתח/i,
         firealarm:/גלאי|גלאים|גילוי אש|כיבוי אש|אזעק|אבטחה|fire|alarm|smoke detector|security/i,
+        iron:/ברזל|מתכות|מתכת|פלדה|פלדות|حديد|معادن|فولاذ|(^|[^a-z])(steel|iron|metal|metals|metallic)([^a-z]|$)/i,
         chinese:/סיני|סינית|אסייתי|אסייתית|נודלס|ווק|chinese|asian|noodle|wok|صيني|آسيوي/i,
         italian:/איטלקי|איטלקית|פסטה|italian|pasta|trattoria|ristorante/i,
         indian:/הודי|הודית|טנדורי|indian|tandoori/i,
@@ -10465,6 +10842,14 @@ function filterLiveBiz(list,type){
   });
   if(type.id==='plumber')out=out.filter(function(b){
     return !isPlumbingSuppliesShop(b.name,b.kind);
+  });
+  if(type.id==='iron')out=out.filter(function(b){
+    return b.ironTag||isIronBiz(b.name,b.kind);
+  });
+  if(type.id==='gastech')out=out.filter(function(b){
+    /* a gas result states the trade or a real gas company — a wadi
+       named נחל גז or a surname like גזית is not a gas technician */
+    return /טכנאי גז|חברת גז|גז ביתי|שירותי גז|התקנת גז|גז מרכזי|מרכז הגז|בלוני גז|אמישראגז|פזגז|סופרגז|דורגז|gas (company|technician|service|supplier)|فني غاز|شركة غاز|خدمات الغاز/i.test(b.name);
   });
   if(type.id==='doctor'||type.id==='hospital')out=out.filter(function(b){
     /* a kindergarten/school mis-tagged as a hospital in the source
@@ -11346,7 +11731,7 @@ function aiBoxHtml(shown,type,indexOffset){
   renderAiFab();
   return '<div class="aiRecStrip">🤖 <b>'+
     t('המלצת DO IT AI','DO IT AI recommendation')+(fromServer?t(' (שרת)',' (server)'):t(' (מקומי)',' (local)'))+': '+
-    '<button type="button" class="mini" onclick="openBizDetails('+(rec.index+(indexOffset||0))+')">'+esc(rec.b.name)+'</button></b> — '+
+    '<button type="button" class="mini" onclick="openBizDetails('+(rec.index+(indexOffset||0))+')">'+esc(displayBizName(rec.b).main)+'</button></b> — '+
     esc(rec.reasons.slice(0,1).join(' · '))+
     (aiMissingWarning(rec.b)?' '+esc(aiMissingWarning(rec.b)):'')+
     (missing&&!aiMissingWarning(rec.b)?' <span class="matchMeta">⚠️ '+t(missing+' מהתוצאות בלי טלפון/כתובת במקור — לא מאומתות.',
@@ -11972,7 +12357,7 @@ function resTitleRow(note){
 }
 function resSortNote(){
   if(bizSort==='rating')return t('ממוינות לפי דירוג','Sorted by rating');
-  return userLoc?t('ממוינות לפי מרחק','Sorted by distance')
+  return userLoc?t('קרוב ובעברית קודם','Near & Hebrew first')
                 :t('בלי מיקום — לא לפי מרחק','No location — not by distance');
 }
 function renderLocalPanel(){
@@ -12000,6 +12385,12 @@ function renderLocalPanel(){
     card.style.display='block';
     card.innerHTML=nameSearchHtml(plan.nameSearch);
     if(typeof renderAiFab==='function')renderAiFab();
+    return;
+  }
+  if(plan&&plan.vacation){
+    card.style.display='block';
+    card.innerHTML=vacationHtml();
+    updateResultsRegistry();
     return;
   }
   if(!plan||!plan.localType){card.style.display='none';card.innerHTML='';updateResultsRegistry();return}
@@ -12073,7 +12464,7 @@ function renderLocalPanel(){
     return;
   }
   if(st.status==='error'){
-    var errSol=((st.fallback&&st.fallback.list)||[]).slice(0,bizShowLimit);
+    var errSol=trimFarBiz((st.fallback&&st.fallback.list)||[]).list.slice(0,bizShowLimit);
     lastShownBiz=errSol;bizShownCount=errSol.length;
     card.innerHTML=head+radiusChipsHtml(st.radius)+
       liveBlockedNoteHtml('runLocalSearch(0,true)')+
@@ -12097,25 +12488,42 @@ function renderLocalPanel(){
   /* 8 balls first on the results page; "show more" loads the next 8
      in place. The verification filter applies to the same list. */
   var filteredExact=applyBizSort(st.exact.filter(bizFilterMatch));
-  var shownExact=filteredExact.slice(0,bizShowLimit);
+  /* Near first, far held back: while near results exist, far ones do
+     not pad the first screen ("אל תציג רחוק כשיש קרוב") — the show-more
+     tap reveals them, with the held-back count stated honestly. */
+  var trimExact=trimFarBiz(filteredExact);
+  var shownExact=trimExact.list.slice(0,bizShowLimit);
   /* Closest-solution list, exact duplicates removed: it leads the
      page when the exact type is empty, and complements the few exact
      results when fewer than three exist within 50 km. */
   var exactKeys={};st.exact.forEach(function(b){exactKeys[bizKeyOf(b)]=1});
-  var fbList=((st.fallback&&st.fallback.list)||[])
+  var fbListRaw=((st.fallback&&st.fallback.list)||[])
     .filter(function(b){return !exactKeys[bizKeyOf(b)]&&bizFilterMatch(b)});
+  var trimFb=trimFarBiz(fbListRaw);
+  var fbList=trimFb.list;
   var fbShown=fbList.slice(0,bizShowLimit);
   var shownRel=st.exact.length?fbShown.slice(0,initialBizLimit()):[];
+  var farHidden=trimExact.hidden+trimFb.hidden;
+  var farNoteHtml=farHidden?'<p class="matchMeta" style="font-weight:800;margin:8px 0">'+
+    t('מוצגים הקרובים קודם — '+farHidden+' תוצאות רחוקות יותר מוסתרות כרגע. לחץ ״הצג עוד״ כדי לראות גם אותן.',
+      'Nearest shown first — '+farHidden+' farther results are held back for now. Tap "Show more" to see them too.')+'</p>':'';
+  /* Exact results exist only far away while real solutions are near
+     (ברזל: מפעל בערבית 22 ק״מ, מסגרים בעברית 5 ק״מ): the near
+     solutions lead the page and the far exact results follow, labeled. */
+  var exactNearest=shownExact.length&&shownExact[0].dist!=null?shownExact[0].dist:Infinity;
+  var relNearest=shownRel.length&&shownRel[0].dist!=null?shownRel[0].dist:Infinity;
+  var solutionsFirst=!!(shownExact.length&&shownRel.length&&!plan.cityHint&&
+    exactNearest>15000&&relNearest<exactNearest/2);
   enrichAddresses(shownExact.concat(st.exact.length?shownRel:fbShown),
     function(){renderLocalPanel()});
   enrichContacts(shownExact.concat(st.exact.length?shownRel:fbShown),
     function(){renderLocalPanel()});
-  var shown=shownExact.concat(st.exact.length?shownRel:fbShown);
+  var shown=solutionsFirst?shownRel.concat(shownExact)
+    :shownExact.concat(st.exact.length?shownRel:fbShown);
   if(plan.cityHint)shown=shown.slice().sort(function(a,b){
     var ba=cityBand(a),bb=cityBand(b);
     if(ba!==bb)return ba-bb;
-    return ((a.dist!=null&&isFinite(a.dist))?a.dist:Infinity)-
-           ((b.dist!=null&&isFinite(b.dist))?b.dist:Infinity);
+    return compareBizNear(a,b);
   });
   lastShownBiz=shown;bizShownCount=shown.length;
   var html=head;
@@ -12133,26 +12541,37 @@ function renderLocalPanel(){
     foundCountHtml(st.exact.length,st.radius)+
     (st.supabaseError?supabaseErrorNoteHtml(st.supabaseError)
       :partialSourceNoteHtml((st.failedSources||[]).filter(function(f){return !/^Supabase:/.test(f)})));
-  if(shownExact.length){
+  if(shownExact.length&&solutionsFirst){
+    html+=solutionNoteHtml(type,st.radius,(st.fallback&&st.fallback.types)||solutionTypesFor(type),
+        !!(st.fallback&&st.fallback.loading))+
+      aiBoxHtml(shownRel,type,0)+
+      '<div class="bizGrid">'+shownRel.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'+
+      '<h4 class="localGroup">'+t(type.he+' שנמצאו — רחוק יותר','Found '+type.en+' — farther away')+'</h4>'+
+      '<p class="matchMeta" style="margin:2px 0 8px">'+
+      t('הקרוב ביותר במרחק '+fmtDist(exactNearest)+' — לכן הפתרונות הקרובים מופיעים ראשונים:',
+        'The nearest is '+fmtDist(exactNearest)+' away — so the near solutions appear first:')+'</p>'+
+      '<div class="bizGrid">'+shownExact.map(function(b,i){return bizCardHtml(b,shownRel.length+i+1)}).join('')+'</div>'+
+      farNoteHtml+optionsHtml(type)+moreBizHtml(filteredExact.length+fbListRaw.length,shown.length)+localDetails;
+  }else if(shownExact.length){
     var mainList=plan.cityHint?shown:shownExact;
     html+=aiBoxHtml(mainList,type)+verifyChipsHtml(st.exact)+
       (plan.cityHint?'<p class="matchMeta" style="font-weight:800;margin:6px 0">'+
-        t('תוצאות ב'+plan.cityHint+' קודם, אחר כך הסביבה — ממוינות לפי מרחק:',
-          'Results in '+plan.cityHint+' first, then the surroundings — sorted by distance:')+'</p>':'')+
+        t('תוצאות ב'+plan.cityHint+' קודם, אחר כך הסביבה — קרוב ובעברית קודם:',
+          'Results in '+plan.cityHint+' first, then the surroundings — near & Hebrew first:')+'</p>':'')+
       '<div class="bizGrid">'+mainList.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'+
-      optionsHtml(type)+moreBizHtml(filteredExact.length,shownExact.length)+localDetails;
+      farNoteHtml+optionsHtml(type)+moreBizHtml(filteredExact.length,shownExact.length)+localDetails;
   }else if(!st.exact.length&&fbShown.length){
     html+=solutionNoteHtml(type,st.radius,(st.fallback&&st.fallback.types)||solutionTypesFor(type),
         !!(st.fallback&&st.fallback.loading))+
       aiBoxHtml(fbShown,type,0)+verifyChipsHtml(fbList)+
       '<div class="bizGrid">'+fbShown.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'+
-      optionsHtml(type)+moreBizHtml(fbList.length,fbShown.length)+localDetails;
+      farNoteHtml+optionsHtml(type)+moreBizHtml(fbListRaw.length,fbShown.length)+localDetails;
   }else if(st.exact.length){
     html+='<div class="note" style="margin-top:12px">'+t('אין עסקים בסינון הזה ברדיוס הנוכחי — בחר "הכל" או הרחב רדיוס.','No businesses match this filter at this radius — choose "All" or expand the radius.')+'</div>';
   }else{
     var nearestDb=dbMatchesForType(type).filter(function(b){return b.dist!=null})[0];
     html+='<div class="note" style="margin-top:12px"><b>'+t('לא נמצא '+type.he+' ברדיוס '+(st.radius/1000)+' ק״מ.','No '+type.en+' found within '+(st.radius/1000)+' km.')+'</b><br>'+
-      (nearestDb?t('הקרוב ביותר במאגר: '+esc(nearestDb.name)+' · '+fmtDist(nearestDb.dist)+' ממך. ','Nearest in the database: '+esc(nearestDb.name)+' · '+fmtDist(nearestDb.dist)+' from you. '):'')+
+      (nearestDb?t('הקרוב ביותר במאגר: '+esc(displayBizName(nearestDb).main)+' · '+fmtDist(nearestDb.dist)+' ממך. ','Nearest in the database: '+esc(displayBizName(nearestDb).main)+' · '+fmtDist(nearestDb.dist)+' from you. '):'')+
       t('אפשר להרחיב רדיוס, להציג תוצאות ארציות או לשנות חיפוש.','Expand the radius, show nationwide results, or change the search.')+
       '<div class="bizActions" style="margin-top:10px">'+
       '<button class="mini" onclick="focusResultsSearch()">'+t('שנה חיפוש','Change search')+'</button>'+
@@ -12160,12 +12579,12 @@ function renderLocalPanel(){
       aiNoResultsHtml(type);
   }
   if(!shownExact.length&&!fbShown.length)html+=optionsHtml(type);
-  if(shownRel.length&&!plan.cityHint){
+  if(shownRel.length&&!plan.cityHint&&!solutionsFirst){
     html+='<h4 class="localGroup">'+
       t('הפתרונות הקרובים ביותר באזור','The closest solutions in the area')+'</h4>'+
       '<p class="matchMeta" style="margin:2px 0 8px">'+
-      t('נמצאו מעט '+type.he+' ברדיוס '+(st.radius/1000)+' ק״מ — אלה פתרונות קרובים ורלוונטיים, ממוינים לפי מרחק:',
-        'Few '+type.en+' were found within '+(st.radius/1000)+' km — these are nearby relevant solutions, sorted by distance:')+'</p>'+
+      t('נמצאו מעט '+type.he+' ברדיוס '+(st.radius/1000)+' ק״מ — אלה פתרונות קרובים ורלוונטיים, קרוב ובעברית קודם:',
+        'Few '+type.en+' were found within '+(st.radius/1000)+' km — these are nearby relevant solutions, near & Hebrew first:')+'</p>'+
       '<div class="bizGrid">'+shownRel.map(function(b,i){return bizCardHtml(b,shownExact.length+i+1)}).join('')+'</div>';
   }
   /* the cards first; the map below them, always centered on the
@@ -12223,7 +12642,8 @@ var lastDetailBiz=null;
 function openBizDetailsObj(b,idx){
   if(!b)return;
   lastDetailBiz=b;
-  var name=b.unnamed?t(b.labelHe,b.labelEn)+' ('+t('ללא שם במקור','unnamed in source')+')':b.name;
+  var dn=b.unnamed?{main:t(b.labelHe,b.labelEn)+' ('+t('ללא שם במקור','unnamed in source')+')',sub:''}:displayBizName(b);
+  var name=dn.main;
   var address=b.address||'';
   if(address&&b.city&&address.indexOf(b.city)===-1)address=address+', '+b.city;
   var phone=firstPhone(b.phone),tel=phone.replace(/[^+0-9]/g,'');
@@ -12261,7 +12681,8 @@ function openBizDetailsObj(b,idx){
   openSheetHtml(
     ((b.labelHe||b.labelEn)?'<span class="tag in bizDetailTag">'+esc(t(b.labelHe||'',b.labelEn||b.labelHe||''))+'</span>':'')+
     '<h3>'+esc(name)+'</h3>'+
-    '<p style="margin-top:0">'+(address?esc(address):t('כתובת לא זמין במקור המידע.','Address not available in the data source.'))+'</p>'+
+    (dn.sub?'<p class="mcSubName" dir="auto" style="margin:-6px 0 8px">'+esc(dn.sub)+'</p>':'')+
+    '<p style="margin-top:0">'+(address?esc(displayBizAddr(address)):t('כתובת לא זמין במקור המידע.','Address not available in the data source.'))+'</p>'+
     rows+
     '<div class="bizDetailActions">'+callBtn+navBtn+'</div>'+
     '<button type="button" class="bigbtn" style="margin-top:10px" onclick="openBookingRequest(lastDetailBiz)">📩 '+
@@ -12751,6 +13172,10 @@ function extraQueryWords(q,localType,cityHint){
 }
 function destinationPlan(q,brain,dest,placeQuery,fallbackType){
   brain.action={id:'navigate',he:'ניווט למקום',en:'Navigation to a place'};
+  brain.meaningKind='place';
+  brain.understoodHe='🧠 הבנתי: זה מקום — מחשב מסלול נסיעה אליו';
+  brain.understoodEn='🧠 I understood: this is a place — computing a driving route to it';
+  brain.understoodAr='🧠 فهمت: هذا مكان — أحسب مسار القيادة إليه';
   brain.labelHe=dest?('יעד: '+dest.label+' — מסלול נסיעה'):'יעד — מאתר את המקום ומחשב מסלול';
   brain.labelEn=dest?('Destination: '+(dest.labelEn||dest.label)+' — driving route'):'Destination — locating the place and computing a route';
   return{q:q,
@@ -12761,6 +13186,154 @@ function destinationPlan(q,brain,dest,placeQuery,fallbackType){
     cityRoute:{dest:dest||null,query:placeQuery||q,status:dest?'ready':'searching',
       correctedName:(dest&&dest.correctedName)||null,
       fallbackType:fallbackType||null,route:null,routeSig:'',choices:null,gpsState:'idle'}};
+}
+/* ===== VACATION PLANNER — "תארגן לי חופשה" =====
+   One flow that prepares the whole trip: flights, hotels, transport,
+   restaurants, attractions, travel insurance and a budget split of
+   the user's own budget. Nothing is booked and no price is invented:
+   each part opens a real external search or an in-app business search,
+   and the booking search of every part opens only after the user's
+   explicit approval tap for that part. */
+var vacState=null;
+function detectVacationPlan(q){
+  var qn=normalizeSearch(q);
+  var vacWord=/(חופשה|חופשת|vacation|holiday|טיול|trip)/.test(qn);
+  if(!vacWord)return null;
+  var organize=/(תארגן|ארגן|תארגני|תכנן|תכנני|בנה|הכן|הכין|plan|organize|organise|arrange|إجازة|رحلة)/.test(qn);
+  var specific=/(מלון|מלונות|טיסה|טיסות|מסעדה|מסעדות|hotel|flight|restaurant)/.test(qn);
+  var words=qn.split(' ').filter(Boolean);
+  if(!organize&&!(words.length<=4&&!specific))return null;
+  if(specific&&!organize)return null;
+  var dest='';
+  var dm=qn.match(/(?:חופשה|חופשת|טיול|vacation|holiday|trip)\s+(?:ל|ב|אל|to|in)\s*([^\s]+)/);
+  if(dm)dest=dm[1].replace(/^(ל|ב)/,'').trim();
+  var hintDest=detectCityHint(q);
+  if(hintDest&&(qn.indexOf(normalizeSearch(hintDest))>-1))dest=hintDest;
+  if(!dest)dest=detectCityHint(q)||'';
+  var nightsM=qn.match(/([0-9]{1,2})\s*(לילות|לילה|ימים|nights?|days?)/);
+  var travM=qn.match(/([0-9]{1,2})\s*(אנשים|נוסעים|מבוגרים|people|travelers?)/);
+  return{dest:dest,nights:nightsM?parseInt(nightsM[1],10):3,
+    travelers:travM?parseInt(travM[1],10):(/זוג|couple/.test(qn)?2:/משפחה|family/.test(qn)?4:2)};
+}
+var VAC_SECTIONS=[
+ {id:'flights',ic:'✈️',he:'טיסות',en:'Flights',pct:35,
+  checkHe:'מחיר כולל עם מזוודה, שעות נחיתה והמראה, עצירות ותנאי ביטול — המחיר האמיתי רק באתר ההזמנה.',
+  checkEn:'Total price with baggage, departure/landing times, stops and cancellation terms — the real price is only on the booking site.',
+  extHe:'טיסות ל',extEn:'flights to ',appQ:null},
+ {id:'hotels',ic:'🏨',he:'מלונות ולינה',en:'Hotels & lodging',pct:35,
+  checkHe:'מיקום ביחס למרכז, ביטול חינם, ארוחת בוקר ומיסים — המחיר האמיתי רק באתר ההזמנה.',
+  checkEn:'Location vs centre, free cancellation, breakfast and taxes — the real price is only on the booking site.',
+  extHe:'מלונות ב',extEn:'hotels in ',appQ:'מלון ב'},
+ {id:'transport',ic:'🚗',he:'תחבורה ביעד',en:'Transport at destination',pct:8,
+  checkHe:'הסעה מהשדה, השכרת רכב או תחבורה ציבורית — לפי המרחקים בתוכנית.',
+  checkEn:'Airport transfer, car rental or public transport — by the distances in the plan.',
+  extHe:'השכרת רכב והסעות ב',extEn:'car rental and transfers in ',appQ:'השכרת רכב ב'},
+ {id:'food',ic:'🍽️',he:'מסעדות ואוכל',en:'Restaurants & food',pct:12,
+  checkHe:'מסעדות קרובות למלון ולאטרקציות, לפי סגנון ותקציב יומי.',
+  checkEn:'Restaurants near the hotel and attractions, by style and daily budget.',
+  extHe:'מסעדות מומלצות ב',extEn:'best restaurants in ',appQ:'מסעדה ב'},
+ {id:'attractions',ic:'🎡',he:'אטרקציות ופעילויות',en:'Attractions & activities',pct:6,
+  checkHe:'אטרקציות לפי ימים, שעות פתיחה וכרטיסים מראש כשצריך.',
+  checkEn:'Attractions by day, opening hours and advance tickets when needed.',
+  extHe:'אטרקציות ב',extEn:'attractions in ',appQ:'אטרקציות ב'},
+ {id:'insurance',ic:'🛡️',he:'ביטוח נסיעות ומסמכים',en:'Travel insurance & documents',pct:4,
+  checkHe:'ביטוח רפואי ומטען, דרכון בתוקף חצי שנה לפחות, ויזה אם היעד דורש.',
+  checkEn:'Medical and baggage insurance, passport valid 6+ months, visa if the destination requires one.',
+  extHe:'ביטוח נסיעות לחו״ל',extEn:'travel insurance ',appQ:null}
+];
+function vacInitFromPlan(){
+  if(vacState&&vacState.q===plan.q)return;
+  var v=plan.vacation||{};
+  vacState={q:plan.q,dest:v.dest||'',from:'',to:'',nights:v.nights||3,
+    travelers:v.travelers||2,budget:(plan.budget&&plan.budget.amount)||'',
+    style:'',built:false,approved:{}};
+}
+function vacExtUrl(sec){
+  var q=t(sec.extHe,sec.extEn)+vacState.dest+
+    (vacState.from?' '+vacState.from:'')+(vacState.to?' '+vacState.to:'')+
+    (sec.id==='flights'&&vacState.travelers?' '+vacState.travelers+' נוסעים':'');
+  return 'https://www.google.com/search?q='+encodeURIComponent(q);
+}
+function vacationHtml(){
+  vacInitFromPlan();
+  var v=vacState;
+  var approvedCount=VAC_SECTIONS.filter(function(s){return v.approved[s.id]}).length;
+  var html='<div class="card" style="margin-top:12px"><h3 style="margin-top:0">✈️ '+
+    t('תוכנית חופשה','Vacation plan')+(v.dest?' · '+esc(v.dest):'')+'</h3>'+
+    '<p class="sub" style="margin-top:0">'+t(
+      'ה-AI מכין תוכנית מלאה: טיסות, מלונות, תחבורה, מסעדות, אטרקציות, ביטוח ותקציב. שום הזמנה לא מתבצעת בלי האישור שלך לכל חלק, ומחירים מוצגים רק במקור החיצוני — לא מומצאים כאן.',
+      'The AI prepares a full plan: flights, hotels, transport, restaurants, attractions, insurance and budget. Nothing is booked without your approval for each part, and prices show only at the external source — never invented here.')+'</p>'+
+    '<div class="grid g2">'+
+    '<div class="field"><label>'+t('יעד','Destination')+'</label><input id="vacDest" value="'+esc(v.dest)+'" placeholder="'+t('למשל: דובאי, אילת, יוון','e.g. Dubai, Eilat, Greece')+'"></div>'+
+    '<div class="field"><label>'+t('סגנון','Style')+'</label><select id="vacStyle">'+
+      [['',t('בחר סגנון','Choose style')],[t('רגוע','Relaxed'),t('רגוע','Relaxed')],
+       [t('משפחתי','Family'),t('משפחתי','Family')],[t('זוגי','Couple'),t('זוגי','Couple')],
+       [t('הרפתקאות','Adventure'),t('הרפתקאות','Adventure')],[t('קניות','Shopping'),t('קניות','Shopping')]]
+      .map(function(o){return '<option value="'+esc(o[0])+'"'+(v.style===o[0]?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')+
+    '</select></div>'+
+    '<div class="field"><label>'+t('תאריך יציאה','Departure date')+'</label><input id="vacFrom" type="date" value="'+esc(v.from)+'"></div>'+
+    '<div class="field"><label>'+t('תאריך חזרה','Return date')+'</label><input id="vacTo" type="date" value="'+esc(v.to)+'"></div>'+
+    '<div class="field"><label>'+t('לילות','Nights')+'</label><input id="vacNights" type="number" min="1" max="60" value="'+esc(v.nights)+'"></div>'+
+    '<div class="field"><label>'+t('נוסעים','Travelers')+'</label><input id="vacTravelers" type="number" min="1" max="20" value="'+esc(v.travelers)+'"></div>'+
+    '<div class="field"><label>'+t('תקציב כולל (₪, לא חובה)','Total budget (₪, optional)')+'</label><input id="vacBudget" type="number" min="0" value="'+esc(v.budget)+'" placeholder="5000"></div>'+
+    '</div>'+
+    '<button type="button" class="bigbtn" onclick="vacBuild()">✦ '+t('בנה תוכנית חופשה','Build my vacation plan')+'</button>';
+  if(v.built){
+    html+='<div class="note" style="margin-top:14px"><b>'+
+      esc(v.dest)+' · '+v.nights+' '+t('לילות','nights')+' · '+v.travelers+' '+t('נוסעים','travelers')+
+      (v.from?' · '+esc(v.from)+(v.to?' ← '+esc(v.to):''):'')+
+      (v.style?' · '+esc(v.style):'')+'</b><br>'+
+      t('אושרו '+approvedCount+' מתוך '+VAC_SECTIONS.length+' חלקים. שום הזמנה לא בוצעה — כל חלק נפתח להזמנה רק אחרי האישור שלך.',
+        approvedCount+' of '+VAC_SECTIONS.length+' parts approved. Nothing has been booked — each part opens for booking only after your approval.')+'</div>'+
+      '<div class="grid g2" style="margin-top:14px">'+
+      VAC_SECTIONS.map(function(sec){
+        var ok=!!v.approved[sec.id];
+        var alloc=v.budget?Math.round(v.budget*sec.pct/100):0;
+        var inApp=sec.appQ&&detectCityHint(v.dest);
+        return '<div class="card"><h3 style="margin-top:0">'+sec.ic+' '+t(sec.he,sec.en)+
+          ' <span class="tag '+(ok?'in':'')+'">'+(ok?t('✓ אושר להמשך','✓ Approved'):t('טרם אושר','Not approved yet'))+'</span></h3>'+
+          '<p class="sub" style="margin-top:0">'+t(sec.checkHe,sec.checkEn)+'</p>'+
+          (alloc?'<p style="font-weight:800;margin:6px 0">💰 '+t('חלוקה מוצעת מהתקציב שלך: עד '+alloc.toLocaleString()+' ₪ ('+sec.pct+'%) — לא מחיר.',
+            'Suggested split of your budget: up to ₪'+alloc.toLocaleString()+' ('+sec.pct+'%) — not a price.')+'</p>':'')+
+          '<div class="bizActions">'+
+          (ok?'<a target="_blank" rel="noopener" href="'+esc(vacExtUrl(sec))+'">🔍 '+t('פתח חיפוש הזמנה חיצוני','Open external booking search')+'</a>'
+             :'<button type="button" class="mini" onclick="vacApprove(\''+sec.id+'\')">✓ '+t('אני מאשר — פתח להזמנה','I approve — open for booking')+'</button>')+
+          (inApp?'<button type="button" onclick="runCorrectedSearch(decodeURIComponent(\''+encodeURIComponent(sec.appQ+v.dest).replace(/'/g,'%27')+'\'))">'+t('חפש ב-DO IT ב'+v.dest,'Search in DO IT in '+v.dest)+'</button>':'')+
+          (ok?'<button type="button" onclick="vacApprove(\''+sec.id+'\')">'+t('בטל אישור','Undo approval')+'</button>':'')+
+          '</div></div>';
+      }).join('')+'</div>'+
+      '<div class="card" style="margin-top:14px"><h3 style="margin-top:0">💰 '+t('תקציב','Budget')+'</h3>'+
+      (v.budget?'<p class="sub" style="margin-top:0">'+t(
+        'תקציב כולל '+Number(v.budget).toLocaleString()+' ₪ ל-'+v.travelers+' נוסעים, '+v.nights+' לילות. החלוקה למעלה היא הצעה בלבד — המחיר האמיתי נקבע רק בהזמנה שאישרת.',
+        'Total budget ₪'+Number(v.budget).toLocaleString()+' for '+v.travelers+' travelers, '+v.nights+' nights. The split above is a suggestion only — the real price is set only in a booking you approved.')+'</p>'
+       :'<p class="sub" style="margin-top:0">'+t('לא הוזן תקציב — הוסף תקציב למעלה והתוכנית תחלק אותו בין החלקים. בלי תקציב לא מומצאים מחירים.',
+        'No budget entered — add one above and the plan splits it across the parts. Without a budget, no prices are invented.')+'</p>')+
+      '<p class="sub" style="margin:0">📋 '+t('לפני יציאה: דרכון בתוקף, ביטוח, אישורי הזמנה, כסף/כרטיס, מטען ותרופות.',
+        'Before departure: valid passport, insurance, booking confirmations, money/card, charger and medication.')+'</p></div>';
+  }
+  return html+'</div>';
+}
+function vacBuild(){
+  vacInitFromPlan();
+  var v=vacState;
+  v.dest=($('vacDest').value||'').trim();
+  if(!v.dest){toast(t('כתוב יעד לחופשה','Enter a vacation destination'));$('vacDest').focus();return}
+  v.from=$('vacFrom').value||'';v.to=$('vacTo').value||'';
+  v.nights=Math.max(1,parseInt($('vacNights').value,10)||3);
+  if(v.from&&v.to){
+    var diff=Math.round((new Date(v.to)-new Date(v.from))/86400000);
+    if(diff>0)v.nights=diff;
+  }
+  v.travelers=Math.max(1,parseInt($('vacTravelers').value,10)||2);
+  v.budget=parseInt($('vacBudget').value,10)||'';
+  v.style=$('vacStyle').value||'';
+  v.built=true;
+  renderLocalPanel();
+}
+function vacApprove(id){
+  vacInitFromPlan();
+  vacState.approved[id]=!vacState.approved[id];
+  renderLocalPanel();
 }
 function buildSearch(q){return buildSearchInternal(q,false)}
 function buildSearchInternal(q,skipLearned){
@@ -12792,6 +13365,20 @@ function buildSearchInternal(q,skipLearned){
   if(cityDest)return destinationPlan(q,brain,cityDest,q,null);
   var navTarget=stripNavPrefix(q);
   if(navTarget)return destinationPlan(q,brain,null,navTarget,null);
+  /* "תארגן לי חופשה" is a whole-trip plan, not one business type:
+     the vacation planner prepares flights, hotels, transport,
+     restaurants, attractions, insurance and budget, with the user's
+     approval before any booking search opens. */
+  var vac=detectVacationPlan(q);
+  if(vac){
+    brain.labelHe='תוכנית חופשה מלאה';brain.labelEn='Full vacation plan';
+    brain.understoodHe='🧠 הבנתי: לארגן חופשה'+(vac.dest?' ל'+vac.dest:'')+' — טיסות, מלונות, תחבורה, מסעדות, אטרקציות, ביטוח ותקציב, עם אישור שלך לפני כל הזמנה.';
+    brain.understoodEn='🧠 I understood: organize a vacation'+(vac.dest?' to '+vac.dest:'')+' — flights, hotels, transport, restaurants, attractions, insurance and budget, with your approval before any booking.';
+    return{q:q,intent:{title:['תוכנית חופשה','Vacation plan'],cat:'travel',steps:[]},
+      search:{list:[],total:0,searched:SVC.length},localType:null,acMode:null,
+      openNow:false,budget:brain.budget||null,open24:false,familyId:null,familyMode:null,
+      correction:null,brain:brain,multiOptions:null,clarify:null,cityHint:'',vacation:vac};
+  }
   var L=skipLearned?null:learned[qn];
   if(L&&L.kind==='query'&&normalizeSearch(L.q)!==qn){
     var inner=buildSearchInternal(L.q,true);
@@ -12989,6 +13576,8 @@ function buildSearchInternal(q,skipLearned){
       whyPartsHe.push('הקשר: '+placeContext.map(function(x){return x.he}).join(', '));
       whyPartsEn.push('context: '+placeContext.map(function(x){return x.en}).join(', '));
     }
+    var meaningWhy=MEANING_WHY[queryMeaningKind(q,localType,problem)];
+    if(meaningWhy){whyPartsHe.push(meaningWhy[0]);whyPartsEn.push(meaningWhy[1])}
     brain.whyHe=whyPartsHe.join(' · ');brain.whyEn=whyPartsEn.join(' · ');
   }
   /* Short explanation of what was understood: a stated problem, or a
@@ -13000,10 +13589,32 @@ function buildSearchInternal(q,skipLearned){
     var urgHe=(citySlot?' ב'+citySlot:'')+(brain.urgent?' · דחוף':'')+(brain.budget?' · תקציב עד '+brain.budget.amount+' ₪':'')+(brain.open24?' · פתוח 24/7':brain.openNow?' · פתוח עכשיו':'')+(brain.price?' · מחיר זול':'')+(brain.quality?' · הכי מומלץ':''),
         urgEn=(citySlot?' in '+citySlot:'')+(brain.urgent?' · urgent':'')+(brain.budget?' · budget up to ₪'+brain.budget.amount:'')+(brain.open24?' · open 24/7':brain.openNow?' · open now':'')+(brain.price?' · cheap':'')+(brain.quality?' · best rated':''),
         urgAr=(citySlot?' في '+citySlot:'')+(brain.urgent?' · عاجل':'')+(brain.budget?' · ميزانية حتى '+brain.budget.amount+' ₪':'')+(brain.open24?' · مفتوح 24/7':brain.openNow?' · مفتوح الآن':'')+(brain.price?' · سعر رخيص':'')+(brain.quality?' · الأفضل تقييمًا':'');
+    var meaning=queryMeaningKind(q,localType,problem||familyMode==='tech'||acMode==='tech');
+    brain.meaningKind=meaning;
+    var subject=(localType.matchedKey&&!localType.corrected)?localType.matchedKey
+      :(familyId&&FAMILIES[familyId]?FAMILIES[familyId].he:localType.he);
     if(problem&&localType.id===problem[4]){
       brain.understoodHe='🧠 הבנתי: '+problem[0]+urgHe;
       brain.understoodEn='🧠 I understood: '+problem[1]+urgEn;
       brain.understoodAr='🧠 فهمت: '+(problem[5]||problem[1])+urgAr;
+    }else if(meaning==='problem'){
+      brain.understoodHe='🧠 הבנתי: זו בעיה — מחפש איש מקצוע שמתקן אותה: '+localType.he+urgHe;
+      brain.understoodEn='🧠 I understood: this is a problem — looking for the professional who fixes it: '+localType.en+urgEn;
+      brain.understoodAr='🧠 فهمت: هذه مشكلة — أبحث عن المهني الذي يصلحها: '+((typeof AR_DICT!=='undefined'&&AR_DICT[localType.he])||localType.he)+urgAr;
+    }else if(meaning==='material'){
+      var makersHe=localType.id==='iron'?'מפעלי ברזל וחנויות למכירת ברזל ומתכות':localType.he;
+      var makersEn=localType.id==='iron'?'iron factories and shops that sell iron & metals':localType.en;
+      brain.understoodHe='🧠 הבנתי: '+subject+' הוא חומר — מחפש יצרנים ומוכרים שלו: '+makersHe+urgHe;
+      brain.understoodEn='🧠 I understood: '+subject+' is a material — looking for its makers & sellers: '+makersEn+urgEn;
+      brain.understoodAr='🧠 فهمت: '+subject+' مادة — أبحث عن صانعيها وبائعيها: مصانع حديد ومحلات بيع الحديد والمعادن'+urgAr;
+    }else if(meaning==='dish'){
+      brain.understoodHe='🧠 הבנתי: '+subject+' הוא מאכל — מחפש מסעדות ומאפיות שמגישות אותו'+urgHe;
+      brain.understoodEn='🧠 I understood: '+subject+' is a dish — looking for restaurants & bakeries that serve it'+urgEn;
+      brain.understoodAr='🧠 فهمت: '+subject+' أكلة — أبحث عن مطاعم ومخابز تقدّمها'+urgAr;
+    }else if(meaning==='product'){
+      brain.understoodHe='🧠 הבנתי: '+subject+' הוא מוצר — מחפש '+localType.he+urgHe;
+      brain.understoodEn='🧠 I understood: '+subject+' is a product — looking for '+localType.en+urgEn;
+      brain.understoodAr='🧠 فهمت: '+subject+' منتج — أبحث عن '+((typeof AR_DICT!=='undefined'&&AR_DICT[localType.he])||localType.he)+urgAr;
     }else if(normalizeSearch(q).split(' ').filter(Boolean).length>1||brain.budget||brain.open24){
       brain.understoodHe='🧠 הבנתי: מחפש '+localType.he+urgHe;
       brain.understoodEn='🧠 I understood: looking for '+localType.en+urgEn;
@@ -13430,7 +14041,21 @@ var BRAIN_HAND_TESTS=[
  ['צריך אינסטלטור דחוף בבאר שבע עד 300 שקל','plumber'],
  ['أحتاج سباك في بئر السبع حتى 300 شيكل','plumber'],
  ['I need a plumber urgently in Beersheba under 300 shekels','plumber'],
- ['אני רוצה מעיל חורף לילד עד 150 שקל','clothes'],['بدي معطف للشتاء','clothes']
+ ['אני רוצה מעיל חורף לילד עד 150 שקל','clothes'],['بدي معطف للشتاء','clothes'],
+ /* meaning kinds (28.12.2026): material -> makers & sellers, never a
+    general building-supply store; product -> shops; dish ->
+    restaurants; problem -> professional; place -> navigation */
+ ['ברזל','iron'],['מפעלי ברזל','iron'],['מפעל ברזל','iron'],
+ ['חנות למכירת ברזל','iron'],['חנויות למכירת ברזל','iron'],
+ ['ברזל בניין','iron'],['מתכות','iron'],['פלדה','iron'],
+ ['אני צריך ברזל','iron'],['ברזל בבאר שבע','iron'],
+ ['حديد','iron'],['محل حديد','iron'],['steel','iron'],['iron factory','iron'],
+ ['גחנון','jachnun'],['מעיל','clothes'],['מקרר','fridge-shops'],
+ ['המקרר לא עובד','fridge-tech'],['סורוקה','place-route'],
+ /* gas technician + whole-trip vacation plan (28.12.2026) */
+ ['טכנאי גז','gastech'],['טכנאי גז קרוב','gastech'],['חברת גז','gastech'],
+ ['תארגן לי חופשה','vacation'],['תכנן לי חופשה','vacation'],
+ ['תארגן לי חופשה לדובאי','vacation'],['מלון באילת','hotel']
 ];
 function brainTestCases(){
   var cases=BRAIN_HAND_TESTS.slice(),seen={};
@@ -13454,6 +14079,7 @@ function brainTestCases(){
   return cases;
 }
 function brainPredictedId(result){
+  if(result.vacation)return 'vacation';
   if(result.cityRoute)return result.cityRoute.dest?'city-route':'place-route';
   if(result.clarify)return 'clarify';
   if(result.acMode)return 'hvac-'+result.acMode;
@@ -13803,7 +14429,7 @@ function updateResultsRegistry(){
   /* Product/AC page is exactly: result circles + the two rectangles
      below. Registry service spheres would only confuse that, so they
      are omitted for AC and product-family searches. */
-  var show=!plan.cityRoute&&!plan.cityPrompt&&!plan.nameSearch&&!plan.acMode&&!plan.familyMode&&bizShownCount===0&&!!(plan.clarify||plan.multiOptions||search.list.length||!plan.localType||
+  var show=!plan.cityRoute&&!plan.cityPrompt&&!plan.nameSearch&&!plan.vacation&&!plan.acMode&&!plan.familyMode&&bizShownCount===0&&!!(plan.clarify||plan.multiOptions||search.list.length||!plan.localType||
     (localState&&(localState.status==='error'||(localState.status==='done'&&!localState.exact.length))));
   if(!show){box.innerHTML='';return}
   var html='';
@@ -14163,9 +14789,10 @@ var DB_POOLS={packing:['mover','storage'],tree:['gardener','hardware'],carpenter
  engineer:['renovation'],childcare:['kindergarten','school'],tutor:['school'],
  drivingschool:['garage','cardealer'],jobs:['school'],storage:['mover','hardware'],
  internet:['computer','mobile'],webdesign:['computer'],elevator:['renovation','electrician'],
- roofer:['renovation','hardware'],pestcontrol:['cleaning','gardener'],gastech:['plumber','hvac'],
+ roofer:['renovation','hardware'],pestcontrol:['cleaning','gardener'],gastech:['hardware','plumber','hvac'],
  heating:['hvac','hardware'],roadsweep:['cleaning'],cleaningrental:['cleaning','hardware'],
  heavyequip:['truck','garage'],contractor:['renovation','hardware'],agriculture:['gardener','hardware'],
+ iron:['hardware','welder','electronics'],
  party:['eventhall','catering'],courses:['school'],physio:['doctor','gym'],dogtrainer:['vet','petshop'],
  government:['post'],translation:['notary','lawyer'],
  shawarma:['fastfood','restaurant'],falafel:['fastfood','restaurant'],pizza:['fastfood','restaurant'],
@@ -14177,6 +14804,8 @@ var DB_POOLS={packing:['mover','storage'],tree:['gardener','hardware'],carpenter
  middleeastern:['restaurant','fastfood'],homestyle:['restaurant','fastfood']};
 DB_TYPE_WORDS.roadsweep=['ניקיון','מטאטא','cleaning','sweeper'];
 DB_TYPE_WORDS.cleaningrental=['ציוד ניקיון','השכרת ציוד','מטאטא'];
+DB_TYPE_WORDS.iron=['מפעלי ברזל','חנויות למכירת ברזל','ברזל ומתכות','מתכות','פלדה'];
+DB_TYPE_WORDS.gastech=['טכנאי גז','חברת גז','שירותי גז','אמישראגז','פזגז','סופרגז','דורגז'];
 function dbMatchesForType(type){
   if(!type)return [];
   var words=[type.he].concat(DB_TYPE_WORDS[type.id]||[]).concat(type.keys||[])
@@ -14190,6 +14819,7 @@ function dbMatchesForType(type){
     if(r.status==='reported')return false;
     var suppliesShop=isPlumbingSuppliesShop(r.name,'');
     if(type.id==='plumber'&&suppliesShop)return false;
+    if(type.id==='iron'&&!isIronBiz(r.name,''))return false;
     if(r.typeId){
       /* a classified record answers only its own exact type — a tyre
          shop or car dealer named "מוסך…" never leaks into garages.
@@ -14247,7 +14877,7 @@ function dbMatchesForType(type){
       subtype:vehicleSubtype(r.name,{}),status:r.status,source:r.source,
       richness:(r.phone?2:0)+(r.address?2:0)+(r.website?1:0)};
   }).sort(function(a,b){
-    if(a.dist!=null&&b.dist!=null)return a.dist-b.dist;
+    if(a.dist!=null&&b.dist!=null)return compareBizNear(a,b);
     if(a.dist!=null)return -1;if(b.dist!=null)return 1;
     return b.richness-a.richness;
   });
@@ -14265,7 +14895,7 @@ function mergeDbIntoExact(exact,type,radius){
     if(seen[k]||(b.phone&&seen['p:'+normPhone(b.phone)+normalizeSearch(b.name)]))return;
     seen[k]=1;exact.push(b);
   });
-  exact.sort(function(a,b){return (a.dist||0)-(b.dist||0)});
+  exact.sort(compareBizNear);
   return exact;
 }
 /* Nationwide seed: real businesses collected from OpenStreetMap (ODbL)
@@ -15609,7 +16239,185 @@ function splashSubmit(e){
 }
 
 /* ================= INIT ================= */
-function renderAll(){renderNav();renderCats();renderServices();renderSuggest();renderRaider();renderShop();renderTasks();renderStatic();renderRecent();renderLocStatus();renderBrainReport();renderBizDb();if(plan)renderResults();if(curView==='orders'&&typeof renderOrdersPage==='function')renderOrdersPage($('bkWhat')?bookingRawFields():undefined)}
+/* ===== THE 15 DO IT CENTERS =====
+   Every hub routes to real existing actions (search, SOS, Raider,
+   market, business, assistant) and states its honest status: what
+   works now in this app, and what still waits for a server, provider
+   or payment connection. Nothing is presented as connected when it
+   is not, and no existing screen or service was removed. */
+function hubSearch(q){var i=$('ask');if(i)i.value=q;doIt()}
+var HUBS=[
+ {id:'vacation',ic:'✈️',he:'חופשה',en:'Vacation',
+  dHe:'תוכנית חופשה מלאה: טיסות, מלונות, תחבורה, מסעדות, אטרקציות, ביטוח ותקציב — עם אישור שלך לפני כל הזמנה.',
+  dEn:'A full vacation plan: flights, hotels, transport, restaurants, attractions, insurance and budget — with your approval before any booking.',
+  sHe:'עובד עכשיו: בניית תוכנית וחיפושי הזמנה חיצוניים באישורך. הזמנה ותשלום בתוך DO IT ממתינים לחיבור ספקים.',
+  sEn:'Works now: plan building and external booking searches with your approval. In-app booking and payment wait for provider connection.',
+  acts:[['תארגן לי חופשה','Organize my vacation',"hubSearch('תארגן לי חופשה')"],['מלונות קרובים','Hotels near me',"hubSearch('מלון')"],['סוכנות נסיעות קרובה','Travel agency near me',"hubSearch('סוכנות נסיעות')"]]},
+ {id:'control',ic:'🎛️',he:'מרכז שליטה',en:'Control Center',
+  dHe:'משימות, תזכורות, הזמנות ובקשות — כל מה שפתוח אצלך במקום אחד.',
+  dEn:'Tasks, reminders, orders and requests — everything open for you in one place.',
+  sHe:'עובד עכשיו במפגש זה במכשיר. סנכרון בין מכשירים ממתין לחשבון ושרת.',
+  sEn:'Works now in this session on this device. Cross-device sync waits for an account and server.',
+  acts:[['העוזר האישי ומשימות','Assistant & tasks',"go('assistant')"],['ההזמנות שלי','My orders','openOrders()'],['תזכורות חכמות','Smart reminders','openReminders()']]},
+ {id:'family',ic:'👨‍👩‍👧',he:'Family',en:'Family',
+  dHe:'רשימת משפחה, שיתוף ספקים מועדפים והזמנות בוואטסאפ.',
+  dEn:'Family list, sharing favorite providers and orders on WhatsApp.',
+  sHe:'עובד עכשיו במפגש זה. חשבונות משפחה משותפים ממתינים לשרת.',
+  sEn:'Works now in this session. Shared family accounts wait for the server.',
+  acts:[['פתח Family','Open Family','openFamily()'],['רופא קרוב','Doctor near me',"hubSearch('רופא')"],['גן ילדים קרוב','Kindergarten near me',"hubSearch('גן ילדים')"]]},
+ {id:'emergency',ic:'🆘',he:'Emergency',en:'Emergency',
+  dHe:'עזרה דחופה מיד: מספרי חירום ואנשי מקצוע דחופים קרובים — גרר, מנעולן, חשמלאי, אינסטלטור, רופא.',
+  dEn:'Urgent help now: emergency numbers and nearby urgent professionals — towing, locksmith, electrician, plumber, doctor.',
+  sHe:'עובד עכשיו: חיוג ישיר וחיפוש קרוב אמיתי. בחירום רפואי חייג 101, משטרה 100, כיבוי 102.',
+  sEn:'Works now: direct dialing and real nearby search. Medical emergency 101, police 100, fire 102.',
+  acts:[['פתח SOS','Open SOS','openSos()'],['גרר קרוב','Towing near me',"hubSearch('גרר')"],['בית חולים קרוב','Hospital near me',"hubSearch('בית חולים')"]]},
+ {id:'deals',ic:'🏷️',he:'Smart Deals',en:'Smart Deals',
+  dHe:'השוואת מחירים ומבצעים — רק מחירים אמיתיים מהמקור, בלי מחיר מומצא.',
+  dEn:'Price comparison and deals — only real source prices, never invented.',
+  sHe:'חלקי: השוואה כשיש מחיר במקור וחיפוש חנויות קרובות. מבצעים חיים מספקים ממתינים לחיבור ספקים.',
+  sEn:'Partial: comparison when the source carries a price, plus nearby store search. Live provider deals wait for provider connection.',
+  acts:[['קניות והשוואה','Shopping & compare',"go('market')"],['סופר קרוב','Supermarket near me',"hubSearch('סופר')"],['חנות חשמל קרובה','Electronics store near me',"hubSearch('חנות חשמל')"]]},
+ {id:'marketplace',ic:'🛍️',he:'Marketplace',en:'Marketplace',
+  dHe:'חיפוש מוצרים, סוחרים ורשימות קניות, וספקים שמצטרפים ומופיעים בחיפוש.',
+  dEn:'Product search, merchants and shopping lists, and providers who join and appear in search.',
+  sHe:'עובד עכשיו: חיפוש ורשימות במכשיר. שוק משותף ותשלומים ממתינים לשרת ולספק תשלום.',
+  sEn:'Works now: search and lists on this device. Shared marketplace and payments wait for the server and a payment provider.',
+  acts:[['פתח Marketplace','Open Marketplace',"go('market')"],['הצטרף כספק','Join as a provider',"go('business')"]]},
+ {id:'business',ic:'💼',he:'Business',en:'Business',
+  dHe:'לעסקים וספקי שירות: פרופיל עסק, הופעה בחיפוש, בקשות מלקוחות והצעות מחיר.',
+  dEn:'For businesses and providers: business profile, search presence, customer requests and quotes.',
+  sHe:'עובד עכשיו במפגש זה במכשיר, בסטטוס ממתין לאימות. שמירה משותפת לכל המשתמשים ממתינה לשרת המאגר.',
+  sEn:'Works now in this session on this device, as pending verification. Shared storage for all users waits for the database server.',
+  acts:[['צור פרופיל עסק','Create business profile',"go('business')"],['מאגר העסקים','Business database',"go('bizdb')"]]},
+ {id:'learning',ic:'🎓',he:'Learning',en:'Learning',
+  dHe:'בתי ספר, קורסים, מורים פרטיים וחוגים קרובים, ולמידה עצמית.',
+  dEn:'Nearby schools, courses, private tutors and classes, and self-learning.',
+  sHe:'עובד עכשיו: חיפוש מוסדות ומורים קרובים מהמקורות. קורסים אונליין בתוך DO IT ממתינים לחיבור ספקי תוכן.',
+  sEn:'Works now: nearby institutions and tutors from the sources. In-app online courses wait for content providers.',
+  acts:[['בית ספר קרוב','School near me',"hubSearch('בית ספר')"],['קורסים קרובים','Courses near me',"hubSearch('קורסים')"],['מורה פרטי קרוב','Private tutor near me',"hubSearch('מורה פרטי')"]]},
+ {id:'health',ic:'🩺',he:'Health',en:'Health',
+  dHe:'רופא, בית מרקחת, בית חולים, רופא שיניים ווטרינר — קרוב ובעברית קודם.',
+  dEn:'Doctor, pharmacy, hospital, dentist and vet — near and Hebrew first.',
+  sHe:'עובד עכשיו: חיפוש קרוב אמיתי. תורים ותיק רפואי ממתינים לחיבור קופות וספקים. בחירום חייג 101.',
+  sEn:'Works now: real nearby search. Appointments and medical records wait for HMO/provider connection. Emergency: 101.',
+  acts:[['רופא קרוב','Doctor near me',"hubSearch('רופא')"],['בית מרקחת קרוב','Pharmacy near me',"hubSearch('בית מרקחת')"],['רופא שיניים קרוב','Dentist near me',"hubSearch('רופא שיניים')"]]},
+ {id:'home',ic:'🏠',he:'Home',en:'Home',
+  dHe:'כל אנשי המקצוע לבית: אינסטלטור, חשמלאי, טכנאי גז, מנעולן, טכנאי מזגנים ושיפוצים — קרוב קודם.',
+  dEn:'All home professionals: plumber, electrician, gas technician, locksmith, AC technician and renovation — nearest first.',
+  sHe:'עובד עכשיו: חיפוש קרוב אמיתי ובקשת הצעת מחיר. תשלום בתוך DO IT ממתין לספק תשלום.',
+  sEn:'Works now: real nearby search and quote requests. In-app payment waits for a payment provider.',
+  acts:[['אינסטלטור קרוב','Plumber near me',"hubSearch('אינסטלטור')"],['טכנאי גז קרוב','Gas technician near me',"hubSearch('טכנאי גז')"],['חשמלאי קרוב','Electrician near me',"hubSearch('חשמלאי')"],['מנעולן קרוב','Locksmith near me',"hubSearch('מנעולן')"]]},
+ {id:'travel',ic:'🧳',he:'Travel',en:'Travel',
+  dHe:'ניווט Raider, מלונות, סוכנויות נסיעות, השכרת רכב וחופשות.',
+  dEn:'Raider navigation, hotels, travel agencies, car rental and vacations.',
+  sHe:'עובד עכשיו: ניווט וחיפוש קרוב. תנועה חיה והזמנות בתוך DO IT ממתינות לספקים.',
+  sEn:'Works now: navigation and nearby search. Live traffic and in-app bookings wait for providers.',
+  acts:[['פתח Raider','Open Raider',"go('raider')"],['תארגן לי חופשה','Organize my vacation',"hubSearch('תארגן לי חופשה')"],['השכרת רכב קרובה','Car rental near me',"hubSearch('השכרת רכב')"]]},
+ {id:'translate',ic:'🌐',he:'Translate',en:'Translate',
+  dHe:'תרגום מילים וביטויים עברית–ערבית–אנגלית, ושם עברי לעסקים בערבית בחיפוש.',
+  dEn:'Hebrew–Arabic–English word and phrase translation, and Hebrew names for Arabic-named businesses in search.',
+  sHe:'חלקי: מילון מובנה ותעתיק ערבית–עברית עובדים עכשיו. תרגום משפטים מלא ממתין לחיבור מנוע תרגום.',
+  sEn:'Partial: built-in dictionary and Arabic–Hebrew transliteration work now. Full sentence translation waits for a translation engine.',
+  acts:[['מתרגם קרוב','Translator near me',"hubSearch('תרגום')"],['נוטריון קרוב','Notary near me',"hubSearch('נוטריון')"]],translate:true},
+ {id:'documents',ic:'📄',he:'Documents',en:'Documents',
+  dHe:'נוטריון, עורך דין, דואר ורשימת מסמכים חשובים — בלי לאבד כלום.',
+  dEn:'Notary, lawyer, post office and an important-documents checklist — lose nothing.',
+  sHe:'חלקי: חיפוש שירותי מסמכים קרובים עובד עכשיו. אחסון מסמכים מאובטח בשרת ממתין לחשבון ושרת — אל תעלה כאן מסמכים רגישים.',
+  sEn:'Partial: nearby document services search works now. Secure server document storage waits for an account and server — do not upload sensitive documents here.',
+  acts:[['נוטריון קרוב','Notary near me',"hubSearch('נוטריון')"],['עורך דין קרוב','Lawyer near me',"hubSearch('עורך דין')"],['דואר קרוב','Post office near me',"hubSearch('דואר')"]]},
+ {id:'opportunities',ic:'💡',he:'Opportunities',en:'Opportunities',
+  dHe:'עבודה, עסקים והזדמנויות באזור — סוכנויות תעסוקה ושירותים עסקיים קרובים.',
+  dEn:'Work, business and opportunities in the area — nearby employment agencies and business services.',
+  sHe:'חלקי: חיפוש סוכנויות ושירותים קרובים עובד עכשיו. לוח משרות חי ממתין לחיבור מקורות משרות.',
+  sEn:'Partial: nearby agencies and services search works now. A live job board waits for job-source connection.',
+  acts:[['סוכנות תעסוקה קרובה','Employment agency near me',"hubSearch('סוכנות תעסוקה')"],['רואה חשבון קרוב','Accountant near me',"hubSearch('רואה חשבון')"],['לעסקים','For businesses',"go('business')"]]},
+ {id:'automation',ic:'🤖',he:'Smart Automation',en:'Smart Automation',
+  dHe:'תזכורות חכמות, משימות חוזרות והעוזר האישי שזוכר בחירות במפגש.',
+  dEn:'Smart reminders, recurring tasks and the personal assistant that remembers session choices.',
+  sHe:'חלקי: תזכורות ומשימות במכשיר עובדות עכשיו. אוטומציות רקע ובית חכם ממתינים לשרת ולחיבור מכשירים.',
+  sEn:'Partial: on-device reminders and tasks work now. Background automations and smart home wait for a server and device connection.',
+  acts:[['תזכורות חכמות','Smart reminders','openReminders()'],['העוזר האישי','Personal assistant',"go('assistant')"]]}
+];
+var activeHub='';
+function renderHubs(){
+  var grid=$('hubGrid'),home=$('homeHubs');
+  if(grid)grid.innerHTML=HUBS.map(function(h){
+    return '<button type="button" class="card" style="text-align:start;cursor:pointer" onclick="openHub(\''+h.id+'\')" aria-label="'+esc(t(h.he,h.en))+'">'+
+      '<h3 style="margin-top:0">'+h.ic+' '+esc(t(h.he,h.en))+'</h3>'+
+      '<p class="sub" style="margin:0">'+esc(t(h.dHe,h.dEn))+'</p></button>';
+  }).join('');
+  if(home)home.innerHTML=HUBS.map(function(h){
+    return '<button type="button" class="chip" onclick="openHub(\''+h.id+'\')">'+h.ic+' '+esc(t(h.he,h.en))+'</button>';
+  }).join('');
+}
+function openHub(id){
+  var h=HUBS.filter(function(x){return x.id===id})[0];
+  if(!h)return;
+  activeHub=id;
+  if(curView!=='hubs')go('hubs');
+  renderHubs();
+  var box=$('hubDetail');if(!box)return;
+  box.innerHTML='<div class="card"><h3 style="margin-top:0">'+h.ic+' '+esc(t(h.he,h.en))+'</h3>'+
+    '<p class="sub" style="margin-top:0">'+esc(t(h.dHe,h.dEn))+'</p>'+
+    '<div class="note" style="margin:10px 0"><b>'+t('סטטוס כנה: ','Honest status: ')+'</b>'+esc(t(h.sHe,h.sEn))+'</div>'+
+    (h.translate?'<div class="field"><label>'+t('מילה או ביטוי לתרגום (עברית / عربي / English)','Word or phrase to translate')+'</label>'+
+      '<input id="hubTrIn" placeholder="'+t('למשל: טכנאי גז · فني غاز · doctor','e.g. doctor · فني غاز · טכנאי גז')+'"></div>'+
+      '<div class="bizActions"><button type="button" class="mini" onclick="hubTranslate()">🌐 '+t('תרגם','Translate')+'</button></div>'+
+      '<div id="hubTrOut" style="margin-top:10px"></div>':'')+
+    '<div class="bizActions" style="margin-top:10px">'+
+    h.acts.map(function(a){return '<button type="button" onclick="'+a[2]+'">'+esc(t(a[0],a[1]))+'</button>'}).join('')+
+    '</div></div>';
+  box.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function hubTranslate(){
+  var inp=$('hubTrIn'),out=$('hubTrOut');
+  if(!inp||!out)return;
+  var q=(inp.value||'').trim();
+  if(!q){toast(t('כתוב מילה לתרגום','Enter a word to translate'));return}
+  var lines=[];
+  if(typeof AR_DICT!=='undefined'&&AR_DICT[q])lines.push('عربي: '+AR_DICT[q]);
+  if(typeof AR_DICT!=='undefined'){
+    var rev=Object.keys(AR_DICT).filter(function(k){return AR_DICT[k]===q})[0];
+    if(rev)lines.push('עברית: '+rev);
+  }
+  var lt=LOCAL_TYPES.filter(function(x){
+    return x.he===q||x.en.toLowerCase()===q.toLowerCase()||(x.keys||[]).indexOf(q)>-1;
+  })[0];
+  if(lt)lines.push(t('עברית: ','Hebrew: ')+lt.he+' · English: '+lt.en+
+    (typeof AR_DICT!=='undefined'&&AR_DICT[lt.he]?' · عربي: '+AR_DICT[lt.he]:''));
+  if(/[\u0600-\u06FF]/.test(q))lines.push(t('בעברית: ','In Hebrew: ')+arabicToHebrewName(q)+' · '+t('מקור: ','original: ')+q);
+  out.innerHTML='<div class="note">'+(lines.length?lines.map(esc).join('<br>')
+    :esc(t('לא נמצא במילון המובנה. תרגום משפטים מלא ממתין לחיבור מנוע תרגום — אפשר לחפש מתרגם קרוב.',
+      'Not in the built-in dictionary. Full sentence translation waits for a translation engine — you can search for a nearby translator.')))+'</div>';
+}
+/* Live tracking card, honest by state: a real recorded order shows
+   its real status; an approved location shows as active; otherwise
+   it says plainly that no order is active yet — never a fake ETA. */
+function renderLiveTrack(){
+  var box=$('liveTrack');if(!box)return;
+  var order=(typeof myOrders!=='undefined'&&myOrders&&myOrders[0])?myOrders[0]:null;
+  var statusHe={sent:'הבקשה נשלחה',confirmed:'אושרה',onway:'בדרך',done:'הושלמה'};
+  var body=order
+    ?'<b>'+t('הזמנה פעילה: ','Active order: ')+esc(order.biz||order.what||'')+'</b> · '+
+      '<span style="color:#22ff88;font-weight:900">'+esc(statusHe[order.status]||order.status||'')+'</span><br>'+
+      '<span class="sub">'+t('הסטטוס מתעדכן על ידך במפגש זה. מעקב חי מהספק יופעל עם חיבור הספקים.',
+        'Status is updated by you in this session. Live provider tracking activates when providers connect.')+'</span>'
+    :userLoc
+    ?'<b>'+t('המיקום שלך פעיל','Your location is active')+'</b> · '+esc(userLoc.label||'')+'<br>'+
+      '<span class="sub">'+t('אין הזמנה פעילה כרגע. חפש שירות קרוב והמעקב יופיע כאן אחרי שליחת בקשה.',
+        'No active order right now. Search a nearby service and tracking will appear here after you send a request.')+'</span>'
+    :'<b>'+t('אין הזמנה פעילה כרגע','No active order right now')+'</b><br>'+
+      '<span class="sub">'+t('כשתזמין שירות או משלוח, המעקב החי יופיע כאן. עד אז — שום זמן הגעה לא מומצא.',
+        'When you order a service or delivery, live tracking will appear here. Until then, no arrival time is invented.')+'</span>';
+  box.innerHTML='<div class="liveTrack"><div class="ltHead"><span class="ltDot" aria-hidden="true"></span>'+
+    t('מעקב חי','Live Tracking')+'</div>'+
+    '<div class="ltRoute" aria-hidden="true"><span class="ltPin">📍</span></div>'+
+    '<div style="line-height:1.55">'+body+'</div>'+
+    '<div class="bizActions" style="margin-top:10px">'+
+    '<button type="button" onclick="openOrders()">📦 '+t('ההזמנות שלי','My orders')+'</button>'+
+    '<button type="button" onclick="go(\'raider\')">🚗 Raider</button></div></div>';
+}
+function renderAll(){renderNav();renderCats();renderServices();renderSuggest();renderRaider();renderShop();renderTasks();renderStatic();renderRecent();renderLocStatus();renderBrainReport();renderBizDb();renderHubs();renderLiveTrack();if(plan)renderResults();if(curView==='orders'&&typeof renderOrdersPage==='function')renderOrdersPage($('bkWhat')?bookingRawFields():undefined)}
 smartLangInit();
 loadBizDbSeed();
 $('ask').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();doIt()}});
