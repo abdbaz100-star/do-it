@@ -121,7 +121,7 @@ html[dir=ltr] .tgl.on:after{transform:translateX(24px)}
 .bnav button{border:0;background:transparent;color:var(--muted);font-weight:800;font-size:12px;padding:9px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:58px}
 .bnav button .bi{font-size:21px;line-height:1}
 .bnav button.on{color:var(--violet)}
-.toast{position:fixed;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:13px 22px;border-radius:999px;font-weight:800;opacity:0;pointer-events:none;transition:.3s;z-index:300;max-width:92vw;text-align:center;box-shadow:var(--shadow)}
+.toast{position:fixed;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:13px 20px;border-radius:22px;font-weight:800;font-size:15px;line-height:1.5;opacity:0;pointer-events:none;transition:.3s;z-index:300;width:max-content;max-width:min(92vw,480px);text-align:center;box-shadow:var(--shadow)}
 .toast.show{opacity:1;transform:translateX(-50%)}
 .modal{position:fixed;inset:0;background:rgba(5,8,26,.62);z-index:250;display:none;align-items:flex-end;justify-content:center}
 .modal.on{display:flex}
@@ -409,6 +409,28 @@ body.sheet-open{overflow:hidden}
 .bizActions a.primary{background:var(--violet);border-color:var(--violet);color:#fff}
 .localGroup{margin:22px 0 4px;font-size:17px;text-align:center}
 .srcNote{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:14px}
+/* ===== dedicated Orders / Quotes page (28.12.2026) =====
+   A booking/quote request lives on its own page — business details,
+   the request form, WhatsApp/copy sending and status tracking.
+   It never enters the search bar and never triggers a search. */
+.ordersPage{margin-top:18px}
+.ordersTop{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.ordersBiz,.ordersForm,.ordersTrackCard{margin-top:14px}
+.ordersBiz h3{margin:6px 0 4px;font-size:clamp(22px,5vw,28px);overflow-wrap:anywhere}
+.ordersForm h3,.ordersTrackCard h3{margin:0 0 12px;font-size:20px}
+.ordersActions{display:grid;gap:10px;margin-top:14px}
+@media(min-width:620px){.ordersActions{grid-template-columns:1.4fr 1fr 1fr}}
+.ordersActions button,.ordersActions a{min-height:54px;border-radius:16px;font-weight:900;font-size:16px;display:flex;align-items:center;justify-content:center;gap:7px;text-decoration:none;padding:13px 10px;text-align:center}
+.ordersActions button:active,.ordersActions a:active{transform:scale(.98)}
+.ordersWa{background:#16a34a;color:#fff;border:0;box-shadow:0 12px 24px rgba(22,163,74,.32)}
+.ordersCopy{background:var(--violet);color:#fff;border:0;box-shadow:0 12px 24px rgba(108,59,255,.30)}
+.ordersCall{border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.orderItem{padding:13px 0;border-bottom:1px dashed var(--line)}
+.orderItem:last-child{border-bottom:0}
+.orderSteps{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.orderStep{border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:800}
+.orderStep.done{background:rgba(0,191,166,.16);border-color:var(--teal);color:#008a78}
+@media(prefers-color-scheme:dark){.orderStep.done{color:#3fe0c8}}
 /* ===== ONE-SCREEN RESULTS =====
    All 8 result balls + the related option buttons fit one phone
    screen: balls are sized by viewport height (dvh), the results
@@ -1213,6 +1235,15 @@ body.on-results #aiFab,body.on-results #aiPanel{bottom:calc(14px + max(env(safe-
   <div class="resultsHead" id="resultsHead"></div>
   <div id="localCard" style="display:none"></div>
   <div id="resultsRegistry"></div>
+</div>
+
+<!-- ===== ORDERS / QUOTES: one dedicated page =====
+     A booking/quote request opens here — business details, the
+     request itself, WhatsApp/copy sending and status tracking.
+     The request text never enters the search bar and opening or
+     sending it never triggers a search. -->
+<div class="view" id="view-orders">
+  <div id="ordersPage"></div>
 </div>
 
 <!-- ===== SERVICES ===== -->
@@ -2679,14 +2710,16 @@ function navSpeakArabic(text){
 var NAV=[['home','🏠','בית','Home'],['services','🧩','שירותים','Services'],['raider','🚗','Raider','Raider'],['market','🛍','קניות','Market'],['assistant','✦','עוד','More']];
 function renderNav(){
   $('bnav').innerHTML=NAV.map(function(n){return '<button class="'+(curView===n[0]?'on':'')+'" onclick="go(\''+n[0]+'\')"><span class="bi">'+n[1]+'</span>'+t(n[2],n[3])+'</button>'}).join('');
-  $('topnav').innerHTML=NAV.concat([['business','','עסקים','Business'],['bizdb','','מאגר עסקים','Business DB'],['admin','','ניהול','Admin'],['profile','','פרופיל','Profile']]).map(function(n){return '<button class="'+(curView===n[0]?'on':'')+'" onclick="go(\''+n[0]+'\')">'+t(n[2],n[3])+'</button>'}).join('');
+  $('topnav').innerHTML=NAV.concat([['orders','','הזמנות/הצעות','Orders / Quotes'],['business','','עסקים','Business'],['bizdb','','מאגר עסקים','Business DB'],['admin','','ניהול','Admin'],['profile','','פרופיל','Profile']]).map(function(n){return '<button class="'+(curView===n[0]?'on':'')+'" onclick="go(\''+n[0]+'\')">'+t(n[2],n[3])+'</button>'}).join('');
 }
 function go(v){curView=v;document.querySelectorAll('.view').forEach(function(el){el.classList.remove('on')});$('view-'+v).classList.add('on');
   /* the bottom menu stays on the home screen; on the search-results
      page it is hidden so the results get the full screen
      (28.12.2026, user marked it in a screenshot) */
   document.body.classList.toggle('on-results',v==='results');
-  renderNav();window.scrollTo({top:0,behavior:'smooth'});if(v==='admin')renderBrainReport();if(v==='bizdb')renderBizDb();if(typeof renderAiFab==='function')renderAiFab()}
+  renderNav();window.scrollTo({top:0,behavior:'smooth'});if(v==='admin')renderBrainReport();if(v==='bizdb')renderBizDb();
+  if(v==='orders'&&typeof renderOrdersPage==='function')renderOrdersPage($('bkWhat')?bookingRawFields():undefined);
+  if(typeof renderAiFab==='function')renderAiFab()}
 
 /* ================= LANGUAGE =================
    toggleLang is kept for compatibility: it cycles the three full
@@ -3695,12 +3728,48 @@ function submitSearchInput(inputId){
   else if(inputId==='resultsAsk')doIt(true);
   else doIt();
 }
+/* A booking/quote request text (the template DO IT prepares on the
+   Orders / Quotes page) is never a search query: it must not enter
+   a search bar and must not trigger a search, however it arrives —
+   the paste-location button, a manual paste, or a leftover value
+   in the bar. Only the template's own phrases match, so an ordinary
+   search like "הצעת מחיר למזגן" is untouched. */
+function isBookingRequestText(text){
+  var s=String(text||'');
+  return s.indexOf('אשמח להצעת מחיר ולאישור זמינות')>-1
+    ||s.indexOf('אני פונה דרך DO IT')>-1
+    ||(/אני צריך:/.test(s)&&s.indexOf('הצעת מחיר')>-1&&s.indexOf('תודה')>-1)
+    ||s.indexOf('Please send a quote and confirm availability')>-1
+    ||s.indexOf('I am contacting you through DO IT')>-1
+    ||s.indexOf('يرجى إرسال عرض سعر وتأكيد التوفر')>-1
+    ||s.indexOf('أتواصل معكم عبر DO IT')>-1;
+}
+function bookingTextToast(){
+  toast(t('זה טקסט של בקשת הזמנה — הוא שייך לדף ההזמנות/הצעות, לא לשורת החיפוש, ולא הופעל חיפוש',
+    'That is a booking-request text — it belongs on the Orders / Quotes page, not in the search bar, and no search was run',
+    'هذا نص طلب حجز — مكانه صفحة الطلبات/العروض، لا شريط البحث، ولم يُشغَّل أي بحث'));
+}
+/* Last line of defense at every search submit: a booking-request
+   text sitting in a search bar (e.g. pasted before this fix) is
+   never searched. The bar goes back to the current search and the
+   request opens where it belongs — the Orders / Quotes page. */
+function blockBookingSearch(input,q){
+  if(!isBookingRequestText(q))return false;
+  bookingTextToast();
+  if(input)input.value=(typeof plan!=='undefined'&&plan)?plan.q:'';
+  if(typeof bookingBiz!=='undefined'&&bookingBiz)openBookingRequest(bookingBiz);
+  else openOrders();
+  return true;
+}
 /* Pasting a location into a search bar opens navigation at once,
-   with no intermediate page; an ordinary paste is left untouched. */
+   with no intermediate page; an ordinary paste is left untouched.
+   A booking-request text is the one exception: it is kept out of
+   the search bar entirely. */
 function handleSearchPaste(event,inputId){
   var cd=event&&event.clipboardData;
   var text=cd?cd.getData('text'):'';
   if(!text)return;
+  if(isBookingRequestText(text)){event.preventDefault();bookingTextToast();return}
   var p=parsePastedLocation(text);
   if(p&&p.shortLink){setTimeout(shortLinkToast,60);return}
   if(!p||(p.lat==null&&!p.placeName))return;
@@ -3708,32 +3777,35 @@ function handleSearchPaste(event,inputId){
   var input=$(inputId);if(input)input.value=text.trim();
   submitSearchInput(inputId);
 }
-/* "הדבק מיקום" button: the clipboard is read only on this tap and
-   only with the browser's permission; when reading is refused the
-   honest fallback is a long-press paste in the search bar itself,
-   which opens navigation the same way. Clipboard text that is not
-   a location is pasted into the bar, never searched on its own. */
+/* "הדבק מיקום" button: pastes ONLY a location. The clipboard is
+   read only on this tap and only with the browser's permission.
+   Clipboard text that is not a location — above all a copied
+   booking request — is never put into the search bar and never
+   searched; the bar and the current results stay exactly as they
+   were, and the user is told why. */
 function pasteLocation(inputId){
   var input=$(inputId);
   function manual(){
-    toast(t('הדפדפן לא נתן לקרוא את הלוח — לחץ לחיצה ארוכה בשורת החיפוש ובחר ״הדבק״, והניווט ייפתח מיד',
-      'The browser did not allow reading the clipboard — long-press the search bar and choose Paste, and navigation opens at once'));
-    if(input)input.focus();
+    toast(t('הדפדפן לא נתן לקרוא את הלוח — העתק קישור מיקום או קואורדינטות ונסה שוב. כפתור ההדבקה מדביק רק מיקום',
+      'The browser did not allow reading the clipboard — copy a location link or coordinates and try again. The paste button pastes a location only',
+      'لم يسمح المتصفح بقراءة الحافظة — انسخ رابط موقع أو إحداثيات وحاول مجددًا. زر اللصق يلصق موقعًا فقط'));
   }
   if(!navigator.clipboard||!navigator.clipboard.readText){manual();return}
   navigator.clipboard.readText().then(function(text){
     text=(text||'').trim();
     if(!text){
       toast(t('הלוח ריק — העתק קישור מיקום או קואורדינטות ונסה שוב',
-        'The clipboard is empty — copy a location link or coordinates and try again'));
-      if(input)input.focus();return;
+        'The clipboard is empty — copy a location link or coordinates and try again',
+        'الحافظة فارغة — انسخ رابط موقع أو إحداثيات وحاول مجددًا'));
+      return;
     }
+    if(isBookingRequestText(text)){bookingTextToast();return}
     var p=parsePastedLocation(text);
-    if(p&&p.shortLink){if(input)input.value=text;shortLinkToast();return}
+    if(p&&p.shortLink){shortLinkToast();return}
     if(!p||(p.lat==null&&!p.placeName)){
-      if(input){input.value=text;input.focus()}
-      toast(t('לא זוהה מיקום בלוח — הטקסט הודבק בשורת החיפוש',
-        'No location recognized in the clipboard — the text was pasted into the search bar'));
+      toast(t('בלוח אין מיקום — כפתור ההדבקה מדביק רק קישור מיקום או קואורדינטות. שורת החיפוש לא השתנתה ולא הופעל חיפוש',
+        'No location in the clipboard — the paste button pastes only a location link or coordinates. The search bar is unchanged and no search was run',
+        'لا موقع في الحافظة — زر اللصق يلصق رابط موقع أو إحداثيات فقط. شريط البحث لم يتغير ولم يُشغَّل بحث'));
       return;
     }
     if(input)input.value=text;
@@ -12601,6 +12673,7 @@ function doIt(fromResults){
   var input=fromResults?$('resultsAsk'):$('ask');
   var q=input?input.value.trim():'';
   if(!q){toast(t('כתוב מה אתה צריך','Tell us what you need'));if(input)input.focus();return}
+  if(blockBookingSearch(input,q))return;
   var pastedCheck=parsePastedLocation(q);
   if(pastedCheck&&pastedCheck.shortLink){shortLinkToast();if(input)input.focus();return}
   reqCount++;
@@ -12776,7 +12849,7 @@ function renderResultsHead(preserveTyped){
     '<button class="backBtn" onclick="go(\'home\')" aria-label="'+t('חזרה למסך הבית','Back to home screen','العودة إلى الشاشة الرئيسية')+'">🏠 '+t('בית','Home','الرئيسية')+'</button>'+
     '<button class="backBtn" onclick="goBackSearch()">'+(document.documentElement.dir==='rtl'?'→ ':'← ')+esc(backLabel)+'</button></div>';
   var input=$('resultsAsk');
-  if(input){input.value=(preserveTyped!==false&&typed!==null&&typed.trim()&&typed.trim()!==plan.q)?typed:plan.q;
+  if(input){input.value=(preserveTyped!==false&&typed!==null&&typed.trim()&&typed.trim()!==plan.q&&!isBookingRequestText(typed))?typed:plan.q;
     autoGrowSearch(input);
     if(typeof requestAnimationFrame==='function')
       requestAnimationFrame(function(){autoGrowSearch(input)});}
@@ -14636,56 +14709,177 @@ function bookingText(b,langCode,fields){
   lines.push(L[6]);
   return lines.join('\n');
 }
-function openBookingRequest(b){
-  bookingBiz=b||lastDetailBiz||null;
-  bookingLang=uiLang==='ar'?'ar':uiLang==='en'?'en':'he';
-  var name=bookingBiz?bookingBiz.name:t('ספק','provider','مزود');
-  var phone=bookingBiz?firstPhone(bookingBiz.phone):'';
-  openSheetHtml(
-    '<h3 style="margin-top:0">📩 '+t('בקשת הזמנה / הצעת מחיר','Booking / quote request','طلب حجز / عرض سعر')+'</h3>'+
-    '<p style="line-height:1.6"><b>'+esc(name)+'</b>'+(phone?' · <span dir="ltr">'+esc(phone)+'</span>':'')+'<br>'+
-    t('הספק עדיין לא מחובר להזמנה ישירה בתוך DO IT, לכן הבקשה מוכנה כאן לשליחה באישורך — שום דבר לא נשלח אוטומטית. אין ספק תשלומים מחובר ושום דבר לא מחויב; תשלום, אם יהיה, מסוכם ישירות מול הספק.',
-      'This provider is not yet connected for in-app booking, so the request is prepared here for you to send — nothing is sent automatically. No payment provider is connected and nothing is charged; payment, if any, is agreed directly with the provider.',
-      'هذا المزود غير متصل بعد بالحجز المباشر داخل DO IT، لذا الطلب جاهز هنا لإرساله بموافقتك — لا يُرسل شيء تلقائيًا.')+'</p>'+
-    (cameraPhoto?'<img src="'+cameraPhoto+'" alt="" style="width:100%;max-height:180px;object-fit:cover;border-radius:16px;margin-bottom:10px">':'')+
-    '<div class="field"><label>'+t('מה צריך','What you need','ما تحتاجه')+'</label><input id="bkWhat" value="'+esc(plan?plan.q:'')+'"></div>'+
-    '<div class="field"><label>'+t('מועד מבוקש','Preferred time','الوقت المطلوب')+'</label><input id="bkWhen" type="datetime-local"></div>'+
-    '<div class="field"><label>'+t('השם שלי','My name','اسمي')+'</label><input id="bkName" autocomplete="name"></div>'+
-    '<div class="field"><label>'+t('הטלפון שלי','My phone','هاتفي')+'</label><input id="bkPhone" inputmode="tel" autocomplete="tel"></div>'+
-    '<div class="field"><label>'+t('הערות','Notes','ملاحظات')+'</label><input id="bkNotes"></div>'+
-    '<div class="field"><label>'+t('שפת הספק (תרגום הבקשה)','Provider language (request translation)','لغة المزود (ترجمة الطلب)')+'</label>'+
-    '<div class="sosNums" style="margin:0">'+
-      ['he','ar','en'].map(function(l){
-        return '<button type="button" class="sosNum" style="background:'+(bookingLang===l?'#16a34a':'var(--soft)')+';color:'+(bookingLang===l?'#fff':'var(--ink)')+'" onclick="setBookingLang(\''+l+'\')"><b style="font-size:16px">'+(l==='he'?'עברית':l==='ar'?'العربية':'English')+'</b></button>';
-      }).join('')+'</div></div>'+
-    '<div class="note" id="bkPreview" style="white-space:pre-wrap;margin:12px 0"></div>'+
-    '<div class="bizActions">'+
-      (phone?'<button type="button" class="mini" onclick="sendBookingWhatsApp()">📲 '+t('שלח בוואטסאפ','Send via WhatsApp','أرسل عبر واتساب')+'</button>':'')+
-      '<button type="button" class="mini" onclick="copyBooking()">📋 '+t('העתק בקשה','Copy request','انسخ الطلب')+'</button>'+
-      (phone?'<a class="mini" style="text-decoration:none" href="tel:'+esc(phone.replace(/[^+0-9]/g,''))+'">📞 '+t('חייג לספק','Call provider','اتصل بالمزود')+'</a>':'')+
-    '</div>'+
-    '<button class="ghost bizDetailBack" onclick="closeSheet()">'+(document.documentElement.dir==='rtl'?'→ ':'← ')+t('חזרה','Back','عودة')+'</button>');
-  ['bkWhat','bkWhen','bkName','bkPhone','bkNotes'].forEach(function(id){
-    var el=$(id);if(el)el.addEventListener('input',renderBookingPreview);
-  });
-  renderBookingPreview();
+/* The booking/quote request lives on the dedicated Orders / Quotes
+   page (#view-orders): business details, the request form, sending
+   by WhatsApp/copy and status tracking, all on that one page. It is
+   never written into a search bar and opening, editing or sending
+   it never triggers a search (28.12.2026, user screenshots). */
+function bookingRawFields(){
+  function v(id){var el=$(id);return el?el.value.trim():''}
+  return{what:v('bkWhat'),when:v('bkWhen'),name:v('bkName'),phone:v('bkPhone'),notes:v('bkNotes')};
 }
 function bookingFields(){
-  function v(id){var el=$(id);return el?el.value.trim():''}
-  var when=v('bkWhen');
-  return{what:v('bkWhat'),when:when?when.replace('T',' '):'',name:v('bkName'),phone:v('bkPhone'),notes:v('bkNotes')};
+  var f=bookingRawFields();
+  return{what:f.what,when:f.when?f.when.replace('T',' '):'',name:f.name,phone:f.phone,notes:f.notes};
 }
 function renderBookingPreview(){
   var box=$('bkPreview');if(!box)return;
   box.textContent=bookingText(bookingBiz,bookingLang,bookingFields());
   box.dir=bookingLang==='en'?'ltr':'rtl';
 }
-function setBookingLang(l){bookingLang=l;openBookingRequest(bookingBiz)}
+var ORDER_STEPS=[['sent','נשלחה לספק','Sent to provider','أُرسل إلى المزود'],
+ ['confirmed','אושרה','Confirmed','تم التأكيد'],
+ ['onway','בדרך','On the way','في الطريق'],
+ ['done','הושלמה','Completed','اكتمل']];
+function ordersTrackingHtml(){
+  if(!myOrders.length)
+    return '<div class="empty">'+t('עדיין אין הזמנות במפגש זה. שלח בקשת הזמנה מהדף הזה — והיא תופיע כאן למעקב סטטוס.',
+      'No orders yet this session. Send a booking request from this page — it will appear here for status tracking.',
+      'لا طلبات بعد في هذه الجلسة. أرسل طلب حجز من هذه الصفحة — وسيظهر هنا لتتبع الحالة.')+'</div>';
+  return myOrders.map(function(o,i){
+    var idx=ORDER_STEPS.map(function(s){return s[0]}).indexOf(o.status);
+    if(idx<0)idx=0;
+    var step=ORDER_STEPS[idx],next=ORDER_STEPS[idx+1];
+    var steps='<div class="orderSteps">'+ORDER_STEPS.map(function(s,si){
+      return '<span class="orderStep'+(si<=idx?' done':'')+'">'+(si<idx?'✓ ':'')+esc(t(s[1],s[2],s[3]))+'</span>';
+    }).join('')+'</div>';
+    return '<div class="orderItem"><div class="kv" style="border:0;padding:0"><span><b>'+esc(o.biz||o.what)+'</b>'+
+      (o.what?'<br>'+esc(o.what):'')+
+      (o.when?'<br>🕘 '+esc(o.when):'')+
+      '<br>'+t('סטטוס: ','Status: ','الحالة: ')+'<b>'+esc(t(step[1],step[2],step[3]))+'</b></span>'+
+      (next?'<button type="button" class="mini" onclick="advanceOrder('+i+')">'+esc(t(next[1],next[2],next[3]))+' ✓</button>':'<span class="tag in">✓ '+t('הושלמה','Completed','اكتمل')+'</span>')+
+      '</div>'+steps+'</div>';
+  }).join('');
+}
+function renderOrdersTracking(){
+  var box=$('ordersTracking');if(box)box.innerHTML=ordersTrackingHtml();
+}
+function bookingBizDetailsHtml(){
+  var b=bookingBiz;if(!b)return '';
+  var name=b.unnamed?t(b.labelHe,b.labelEn)+' ('+t('ללא שם במקור','unnamed in source')+')':(b.name||t('ספק','provider','مزود'));
+  var address=b.address||'';
+  if(address&&b.city&&address.indexOf(b.city)===-1)address=address+', '+b.city;
+  var phone=firstPhone(b.phone),tel=phone.replace(/[^+0-9]/g,'');
+  var navUrl=(typeof bizNavUrl==='function')?bizNavUrl(b):'';
+  var na='<b class="naVal">'+t('לא זמין','Not available','غير متاح')+'</b>';
+  function row(label,valueHtml){return '<div class="kv"><span>'+label+'</span>'+valueHtml+'</div>'}
+  var rows=
+    row('📍 '+t('כתובת','Address','العنوان'),address?'<b>'+esc(address)+'</b>':na)+
+    row('📞 '+t('טלפון','Phone','الهاتف'),phone&&tel?'<b><span dir="ltr">'+esc(phone)+'</span></b>':na);
+  if(b.dist!=null&&isFinite(b.dist))rows+=row('📏 '+t('מרחק ממך','Distance from you','المسافة منك'),'<b>'+esc(fmtDist(b.dist))+'</b>');
+  if(b.hours)rows+=row('🕘 '+t('שעות פעילות','Opening hours','ساعات العمل'),'<b>'+esc(b.hours)+'</b>');
+  rows+=row('⭐ '+t('דירוג','Rating','التقييم'),(parseFloat(b.rating)>0?'<b>'+esc(String(b.rating))+' '+t('(מהמקור)','(from source)','(من المصدر)')+'</b>':na));
+  rows+=row('💰 '+t('מחיר','Price','السعر'),(b.price?'<b>'+esc(String(b.price))+' '+t('(מהמקור)','(from source)','(من المصدر)')+'</b>':na));
+  if(b.source)rows+=row('🗄️ '+t('מקור המידע','Data source','مصدر البيانات'),'<b>'+esc(b.source)+'</b>');
+  if(typeof bizStatusLabel==='function')rows+=row('✓ '+t('סטטוס אימות','Verification status','حالة التحقق'),'<b>'+esc(bizStatusLabel(b.status,b))+'</b>');
+  return '<div class="card ordersBiz">'+
+    ((b.labelHe||b.labelEn)?'<span class="tag in">'+esc(t(b.labelHe||'',b.labelEn||b.labelHe||''))+'</span>':'')+
+    '<h3>'+esc(name)+'</h3>'+rows+
+    '<div class="bizDetailActions">'+
+      ((phone&&tel)?'<a class="detailBtn call" href="tel:'+esc(tel)+'">📞 '+t('חיוג','Call','اتصال')+'<span dir="ltr">'+esc(phone)+'</span></a>'
+        :'<button type="button" class="detailBtn off" disabled>📞 '+t('חיוג לא זמין','Calling not available','الاتصال غير متاح')+'</button>')+
+      (navUrl?'<a class="detailBtn nav" href="'+esc(navUrl)+'" target="_blank" rel="noopener">🧭 '+t('ניווט לכתובת','Navigate there','التنقل إلى العنوان')+'</a>'
+        :'<button type="button" class="detailBtn off" disabled>🧭 '+t('ניווט לא זמין','Navigation not available','التنقل غير متاح')+'</button>')+
+    '</div></div>';
+}
+function renderOrdersPage(saved){
+  var page=$('ordersPage');if(!page)return;
+  var f=saved||{what:plan?plan.q:'',when:'',name:'',phone:'',notes:''};
+  var phone=bookingBiz?firstPhone(bookingBiz.phone):'';
+  var backBtn=plan
+    ?'<button class="backBtn" onclick="go(\'results\')">'+(document.documentElement.dir==='rtl'?'→ ':'← ')+t('חזרה לתוצאות','Back to results','عودة إلى النتائج')+'</button>'
+    :'<button class="backBtn" onclick="go(\'home\')">'+(document.documentElement.dir==='rtl'?'→ ':'← ')+t('חזרה לחיפוש','Back to search','عودة إلى البحث')+'</button>';
+  var requestHtml='';
+  if(bookingBiz){
+    requestHtml=bookingBizDetailsHtml()+
+    '<div class="card ordersForm"><h3>📩 '+t('פרטי הבקשה','Request details','تفاصيل الطلب')+'</h3>'+
+    '<p class="sub" style="margin-top:0">'+t('הספק עדיין לא מחובר להזמנה ישירה בתוך DO IT, לכן הבקשה מוכנה כאן בדף ההזמנות/הצעות לשליחה באישורך — שום דבר לא נשלח אוטומטית. אין ספק תשלומים מחובר ושום דבר לא מחויב; תשלום, אם יהיה, מסוכם ישירות מול הספק.',
+      'This provider is not yet connected for in-app booking, so the request is prepared here on the Orders / Quotes page for you to send — nothing is sent automatically. No payment provider is connected and nothing is charged; payment, if any, is agreed directly with the provider.',
+      'هذا المزود غير متصل بعد بالحجز المباشر داخل DO IT، لذا الطلب جاهز هنا في صفحة الطلبات/العروض لإرساله بموافقتك — لا يُرسل شيء تلقائيًا.')+'</p>'+
+    (cameraPhoto?'<img src="'+cameraPhoto+'" alt="" style="width:100%;max-height:180px;object-fit:cover;border-radius:16px;margin-bottom:10px">':'')+
+    '<div class="field"><label>'+t('מה צריך','What you need','ما تحتاجه')+'</label><input id="bkWhat" value="'+esc(f.what||'')+'"></div>'+
+    '<div class="field"><label>'+t('מועד מבוקש','Preferred time','الوقت المطلوب')+'</label><input id="bkWhen" type="datetime-local" value="'+esc(f.when||'')+'"></div>'+
+    '<div class="field"><label>'+t('השם שלי','My name','اسمي')+'</label><input id="bkName" autocomplete="name" value="'+esc(f.name||'')+'"></div>'+
+    '<div class="field"><label>'+t('הטלפון שלי','My phone','هاتفي')+'</label><input id="bkPhone" inputmode="tel" autocomplete="tel" value="'+esc(f.phone||'')+'"></div>'+
+    '<div class="field"><label>'+t('הערות','Notes','ملاحظات')+'</label><input id="bkNotes" value="'+esc(f.notes||'')+'"></div>'+
+    '<div class="field"><label>'+t('שפת הספק (תרגום הבקשה)','Provider language (request translation)','لغة المزود (ترجمة الطلب)')+'</label>'+
+    '<div class="sosNums" style="margin:0">'+
+      ['he','ar','en'].map(function(l){
+        return '<button type="button" class="sosNum" style="background:'+(bookingLang===l?'#16a34a':'var(--soft)')+';color:'+(bookingLang===l?'#fff':'var(--ink)')+'" onclick="setBookingLang(\''+l+'\')"><b style="font-size:16px">'+(l==='he'?'עברית':l==='ar'?'العربية':'English')+'</b></button>';
+      }).join('')+'</div></div>'+
+    '<div class="field" style="margin-bottom:0"><label>'+t('תצוגה מקדימה של הבקשה','Request preview','معاينة الطلب')+'</label>'+
+    '<div class="note" id="bkPreview" style="white-space:pre-wrap"></div></div>'+
+    '<div class="ordersActions">'+
+      (phone?'<button type="button" class="ordersWa" onclick="sendBookingWhatsApp()">📲 '+t('שלח בוואטסאפ','Send via WhatsApp','أرسل عبر واتساب')+'</button>':'')+
+      '<button type="button" class="ordersCopy" onclick="copyBooking()">📋 '+t('העתק בקשה','Copy request','انسخ الطلب')+'</button>'+
+      (phone?'<a class="ordersCall" href="tel:'+esc(phone.replace(/[^+0-9]/g,''))+'">📞 '+t('חייג לספק','Call provider','اتصل بالمزود')+'</a>':'')+
+    '</div>'+
+    (phone?'':'<p class="sub" style="margin:12px 0 0">'+t('אין טלפון לעסק במקור, לכן אי אפשר לשלוח בוואטסאפ או לחייג — אפשר להעתיק את הבקשה ולשלוח אותה בכל דרך אחרת.',
+      'No phone for this business in the source, so WhatsApp and calling are unavailable — copy the request and send it any other way.',
+      'لا هاتف لهذا العمل في المصدر، لذا واتساب والاتصال غير متاحين — انسخ الطلب وأرسله بأي طريقة أخرى.')+'</p>')+
+    '</div>';
+  }else{
+    requestHtml='<div class="empty" style="margin-top:14px">'+t('עדיין לא נבחר עסק לבקשה. חפש שירות, פתח עסק מהתוצאות ולחץ ״בקשת הזמנה / הצעת מחיר״ — הבקשה תיפתח כאן, בדף ההזמנות/הצעות.',
+      'No business chosen for a request yet. Search for a service, open a business from the results and tap “Booking / quote request” — the request opens here, on the Orders / Quotes page.',
+      'لم يُختر عمل للطلب بعد. ابحث عن خدمة، افتح عملًا من النتائج واضغط «طلب حجز / عرض سعر» — سيفتح الطلب هنا في صفحة الطلبات/العروض.')+
+      '<br><br><button type="button" class="mini" onclick="go(\'home\')">🔎 '+t('חיפוש שירות','Search for a service','ابحث عن خدمة')+'</button></div>';
+  }
+  page.innerHTML='<section class="ordersPage">'+
+    '<div class="ordersTop">'+backBtn+
+    '<button class="backBtn" onclick="go(\'home\')" aria-label="'+t('חזרה למסך הבית','Back to home screen','العودة إلى الشاشة الرئيسية')+'">🏠 '+t('בית','Home','الرئيسية')+'</button></div>'+
+    '<h2>📩 '+t('הזמנות / הצעות מחיר','Orders / Quotes','الطلبات / عروض الأسعار')+'</h2>'+
+    '<p class="sub">'+t('כאן נמצאת בקשת ההזמנה/הצעת המחיר: פרטי העסק, הבקשה, שליחה בוואטסאפ או בהעתקה, ומעקב סטטוס — לא בשורת החיפוש.',
+      'Your booking/quote request lives here: business details, the request, sending by WhatsApp or copy, and status tracking — not in the search bar.',
+      'طلب الحجز/عرض السعر هنا: تفاصيل العمل، الطلب، الإرسال عبر واتساب أو النسخ، وتتبع الحالة — لا في شريط البحث.')+'</p>'+
+    requestHtml+
+    '<div class="card ordersTrackCard"><h3>📦 '+t('מעקב הזמנות','Order tracking','تتبع الطلبات')+'</h3>'+
+    '<div id="ordersTracking">'+ordersTrackingHtml()+'</div>'+
+    '<p class="sub" style="margin:12px 0 0">'+t('הסטטוס מתעדכן ידנית על ידך, ונשמר במפגש זה בלבד. עדכונים אוטומטיים מהספק יופעלו עם חיבור הספקים והשרת.',
+      'Status is updated by you and kept for this session only. Automatic provider updates activate when providers and the server are connected.',
+      'تُحدّث الحالة يدويًا وتُحفظ لهذه الجلسة فقط. التحديثات التلقائية من المزود تُفعّل عند اتصال المزودين والخادم.')+'</p></div>'+
+    '</section>';
+  ['bkWhat','bkWhen','bkName','bkPhone','bkNotes'].forEach(function(id){
+    var el=$(id);if(el)el.addEventListener('input',renderBookingPreview);
+  });
+  renderBookingPreview();
+}
+function openOrdersPage(saved){
+  if(!bookingLang)bookingLang=uiLang==='ar'?'ar':uiLang==='en'?'en':'he';
+  closeSheet();
+  if(typeof closeAiPanel==='function')closeAiPanel();
+  if(typeof closeSplash==='function')closeSplash();
+  renderOrdersPage(saved);
+  go('orders');
+}
+function openBookingRequest(b){
+  var prev=bookingBiz;
+  var existing=$('bkWhat')?bookingRawFields():null;
+  bookingBiz=b||lastDetailBiz||prev||null;
+  var same=!!(prev&&bookingBiz&&(prev===bookingBiz||
+    (prev.name&&prev.name===bookingBiz.name&&firstPhone(prev.phone)===firstPhone(bookingBiz.phone))));
+  if(!same||!bookingLang)bookingLang=uiLang==='ar'?'ar':uiLang==='en'?'en':'he';
+  var saved=(same&&existing)?existing
+    :{what:plan?plan.q:'',when:'',name:existing?existing.name:'',phone:existing?existing.phone:'',notes:''};
+  openOrdersPage(saved);
+}
+function openOrders(){
+  openOrdersPage($('bkWhat')?bookingRawFields():undefined);
+}
+function setBookingLang(l){
+  bookingLang=l;
+  renderOrdersPage($('bkWhat')?bookingRawFields():undefined);
+}
 function recordOrder(how){
   var f=bookingFields();
-  myOrders.unshift({biz:bookingBiz?bookingBiz.name:'',what:f.what,when:f.when,
-    status:'sent',how:how,at:new Date()});
-  toast(t('הבקשה נרשמה במעקב ההזמנות (מפגש זה)','Request recorded in order tracking (this session)','سُجّل الطلب في تتبع الطلبات (هذه الجلسة)'));
+  var bizName=bookingBiz?bookingBiz.name:'';
+  var first=myOrders[0];
+  if(first&&first.status==='sent'&&first.biz===bizName&&first.what===f.what&&first.when===f.when){
+    first.how=how;first.at=new Date();
+  }else{
+    myOrders.unshift({biz:bizName,what:f.what,when:f.when,status:'sent',how:how,at:new Date()});
+  }
+  renderOrdersTracking();
+  toast(t('הבקשה נרשמה במעקב ההזמנות בדף זה (מפגש זה)','Request recorded in the order tracking on this page (this session)','سُجّل الطلب في تتبع الطلبات في هذه الصفحة (هذه الجلسة)'));
 }
 function sendBookingWhatsApp(){
   var phone=bookingBiz?waNumber(firstPhone(bookingBiz.phone)):'';
@@ -14701,32 +14895,11 @@ function copyBooking(){
     navigator.clipboard.writeText(text).then(function(){toast(t('הבקשה הועתקה ✓','Request copied ✓','نُسخ الطلب ✓'))});
   else toast(t('העתקה לא זמינה במכשיר זה','Copy is not available on this device','النسخ غير متاح على هذا الجهاز'));
 }
-var ORDER_STEPS=[['sent','נשלחה לספק','Sent to provider','أُرسل إلى المزود'],
- ['confirmed','אושרה','Confirmed','تم التأكيد'],
- ['onway','בדרך','On the way','في الطريق'],
- ['done','הושלמה','Completed','اكتمل']];
-function openOrders(){
-  var body=myOrders.length?myOrders.map(function(o,i){
-    var step=ORDER_STEPS.filter(function(s){return s[0]===o.status})[0]||ORDER_STEPS[0];
-    var next=ORDER_STEPS[ORDER_STEPS.indexOf(step)+1];
-    return '<div class="kv"><span><b>'+esc(o.biz||o.what)+'</b><br>'+esc(o.what)+
-      (o.when?'<br>🕘 '+esc(o.when):'')+'<br>'+t('סטטוס: ','Status: ','الحالة: ')+'<b>'+esc(t(step[1],step[2],step[3]))+'</b></span>'+
-      (next?'<button type="button" class="mini" onclick="advanceOrder('+i+')">'+esc(t(next[1],next[2],next[3]))+' ✓</button>':'<span class="tag in">✓</span>')+'</div>';
-  }).join('')
-  :'<div class="empty">'+t('עדיין אין הזמנות במפגש זה. שלח בקשת הזמנה מעסק בתוצאות — והיא תופיע כאן למעקב.',
-      'No orders yet this session. Send a booking request from a business in the results — it will appear here for tracking.',
-      'لا طلبات بعد في هذه الجلسة. أرسل طلب حجز من عمل في النتائج — وسيظهر هنا للتتبع.')+'</div>';
-  openSheetHtml('<h3 style="margin-top:0">📦 '+t('מעקב הזמנות','Order tracking','تتبع الطلبات')+'</h3>'+body+
-    '<p class="sub" style="margin-top:12px">'+t('הסטטוס מתעדכן ידנית על ידך, ונשמר במפגש זה בלבד. עדכונים אוטומטיים מהספק יופעלו עם חיבור הספקים והשרת.',
-      'Status is updated by you and kept for this session only. Automatic provider updates activate when providers and the server are connected.',
-      'تُحدّث الحالة يدويًا وتُحفظ لهذه الجلسة فقط. التحديثات التلقائية من المزود تُفعّل عند اتصال المزودين والخادم.')+'</p>'+
-    '<button class="ghost bizDetailBack" onclick="closeSheet()">'+t('סגור','Close','إغلاق')+'</button>');
-}
 function advanceOrder(i){
   var o=myOrders[i];if(!o)return;
   var idx=ORDER_STEPS.map(function(s){return s[0]}).indexOf(o.status);
   if(idx>-1&&idx<ORDER_STEPS.length-1)o.status=ORDER_STEPS[idx+1][0];
-  openOrders();
+  renderOrdersTracking();
 }
 
 /* --- Idea 6: camera problem photo (identification waits for a
@@ -15052,6 +15225,7 @@ function splashSubmit(e){
     if(input)input.focus();
     return false;
   }
+  if(blockBookingSearch(input,q))return false;
   var pastedCheck=parsePastedLocation(q);
   if(pastedCheck&&pastedCheck.shortLink){shortLinkToast();if(input)input.focus();return false}
   resetSplashPlaceholder();
@@ -15062,7 +15236,7 @@ function splashSubmit(e){
 }
 
 /* ================= INIT ================= */
-function renderAll(){renderNav();renderCats();renderServices();renderSuggest();renderRaider();renderShop();renderTasks();renderStatic();renderRecent();renderLocStatus();renderBrainReport();renderBizDb();if(plan)renderResults()}
+function renderAll(){renderNav();renderCats();renderServices();renderSuggest();renderRaider();renderShop();renderTasks();renderStatic();renderRecent();renderLocStatus();renderBrainReport();renderBizDb();if(plan)renderResults();if(curView==='orders'&&typeof renderOrdersPage==='function')renderOrdersPage($('bkWhat')?bookingRawFields():undefined)}
 smartLangInit();
 loadBizDbSeed();
 $('ask').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();doIt()}});
