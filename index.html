@@ -1282,6 +1282,123 @@ body{background:
  #view-results #localCard .mcTypeDist{flex:1 0 100%;line-height:1.35}
  #view-results #localCard .mcRows{margin-top:6px}
 }
+/* ===== Opening screen fits exactly one screen (28.12.2026) =====
+   Everything that was on the opening screen stays — brand, headline,
+   search with voice, SOS, quick categories, DO IT AI examples and the
+   bottom nav — sized and spaced to the viewport height so nothing is
+   cut off and the page does not scroll. Shorter screens get a tighter
+   step; landscape-height screens may scroll rather than crush text. */
+#splash{overflow:hidden;height:100dvh}
+#splash .homePremium{height:100%;max-height:100dvh;display:flex;flex-direction:column;
+ justify-content:space-between;gap:8px;
+ padding:calc(10px + env(safe-area-inset-top,0px)) 16px calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#splash .homePremium>*{flex:none;margin-top:0;margin-bottom:0}
+#splash .hpTop{gap:8px}
+#splash .hpBrand{gap:8px}
+#splash .hpSphere{width:40px;height:40px}
+#splash .hpLogo{font-size:25px}
+#splash .hpPremium{font-size:9px;letter-spacing:2px;padding:3px 8px 3px 10px}
+#splash .hpLang{padding:6px 12px;font-size:14px;min-height:38px}
+#splash .hpTitle{font-size:clamp(27px,min(7.4vw,4.8dvh),40px);line-height:1.05}
+#splash .hpSub{font-size:14px;line-height:1.35}
+#splash .hpSearch{flex-wrap:nowrap;gap:6px;padding:6px;border-radius:20px}
+#splash #splashAsk{flex:1 1 auto;order:0;font-size:16.5px;padding:10px 6px;
+ min-height:44px;height:44px;max-height:72px;overflow-y:auto}
+#splash #splashAsk::placeholder{font-size:14.5px}
+#splash .micBtn{width:44px;height:44px;border-radius:14px}
+#splash .micBtn svg{width:22px;height:22px}
+#splash .voiceLangBtn{min-width:44px;height:44px;border-radius:14px;font-size:14px;padding:0 6px}
+#splash .hpSearchBtn{flex:none;padding:10px 13px;font-size:16px;border-radius:14px;min-height:44px}
+#splash .sosBtn{gap:10px;padding:10px 14px;border-radius:18px}
+#splash .sosBtn .sosIc{width:40px;height:40px;font-size:21px}
+#splash .sosBtn b{font-size:17px}
+#splash .sosBtn small{font-size:11.5px;line-height:1.3}
+#splash .hpLabel{font-size:13.5px}
+#splash .hpCats{gap:7px}
+#splash .hpCats button{padding:7px 12px;font-size:13.5px;min-height:34px}
+#splash .hpAi{padding:12px 14px;border-radius:20px}
+#splash .hpAiHead{font-size:16.5px}
+#splash .hpAi p{margin:4px 0 8px;font-size:13.5px;line-height:1.4}
+#splash .hpAiChips{gap:6px}
+#splash .hpAiChips button{padding:6px 11px;font-size:12.5px;min-height:31px}
+#splash .hpNav button{min-height:50px;padding:6px 2px 5px;margin:4px 3px;font-size:11.5px}
+#splash .hpNav button .bi{font-size:19px}
+#splash .hpNav button.aiCenter{width:56px;height:56px;min-height:56px;font-size:22px;transform:translateY(-14px)}
+#splash .hpNav button.aiCenter:active{transform:translateY(-14px) scale(.96)}
+/* Bottom menu is בית + Ai only (user-marked 28.12.2026): a compact
+   centred pill on the opening screen and in the app alike. */
+.hpNav,.bnav{left:50%;right:auto;transform:translateX(-50%);
+ width:min(230px,calc(100% - 20px))}
+.hpNav{grid-template-columns:1fr 1fr}
+.bnavin{grid-template-columns:1fr 1fr;max-width:none}
+@media(max-height:760px){
+ #splash .homePremium{gap:6px;padding-top:calc(8px + env(safe-area-inset-top,0px));
+  padding-bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+ #splash .hpSphere{width:36px;height:36px}
+ #splash .hpLogo{font-size:23px}
+ #splash .hpLang{padding:5px 10px;font-size:13.5px;min-height:36px}
+ #splash .hpSub{font-size:13.5px}
+ #splash #splashAsk{font-size:16px;padding:8px;min-height:40px;height:40px}
+ #splash .micBtn{width:40px;height:40px}
+ #splash .voiceLangBtn{min-width:40px;height:40px}
+ #splash .hpSearchBtn{padding:8px 14px;min-height:40px}
+ #splash .sosBtn{padding:8px 12px}
+ #splash .sosBtn .sosIc{width:36px;height:36px;font-size:19px}
+ #splash .sosBtn b{font-size:16px}
+ #splash .sosBtn small{font-size:11px}
+ #splash .hpLabel{font-size:13px}
+ #splash .hpCats{gap:6px}
+ #splash .hpCats button{padding:6px 11px;font-size:13px;min-height:32px}
+ #splash .hpAi{padding:10px 12px}
+ #splash .hpAiHead{font-size:15.5px}
+ #splash .hpAi p{margin:3px 0 7px;font-size:13px}
+ #splash .hpAiChips button{padding:5px 10px;font-size:12px;min-height:29px}
+ #splash .hpNav button{min-height:47px}
+ #splash .hpNav button.aiCenter{width:52px;height:52px;min-height:52px;transform:translateY(-12px)}
+ #splash .hpNav button.aiCenter:active{transform:translateY(-12px) scale(.96)}
+}
+@media(max-height:640px){
+ #splash .homePremium{gap:5px;padding-top:calc(6px + env(safe-area-inset-top,0px));
+  padding-bottom:calc(72px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+ #splash .hpSphere{width:32px;height:32px}
+ #splash .hpLogo{font-size:21px}
+ #splash .hpPremium{font-size:8px;padding:2px 6px 2px 8px}
+ #splash .hpLang{padding:4px 9px;font-size:13px;min-height:34px}
+ #splash .hpTitle{font-size:clamp(23px,min(6.8vw,4.4dvh),30px)}
+ #splash .hpSub{font-size:12.5px}
+ #splash #splashAsk{font-size:15.5px;padding:7px;min-height:38px;height:38px}
+ #splash .micBtn{width:38px;height:38px;border-radius:12px}
+ #splash .voiceLangBtn{min-width:38px;height:38px;border-radius:12px;font-size:13px}
+ #splash .hpSearchBtn{padding:7px 12px;font-size:15px;border-radius:12px;min-height:38px}
+ #splash .sosBtn{padding:7px 11px}
+ #splash .sosBtn .sosIc{width:32px;height:32px;font-size:18px}
+ #splash .sosBtn b{font-size:15px}
+ #splash .sosBtn small{font-size:10.5px}
+ #splash .hpLabel{font-size:12.5px}
+ #splash .hpCats{gap:5px}
+ #splash .hpCats button{padding:5px 10px;font-size:12.5px;min-height:30px}
+ #splash .hpAi{padding:9px 11px}
+ #splash .hpAiHead{font-size:15px}
+ #splash .hpAi p{margin:3px 0 6px;font-size:12.5px;line-height:1.35}
+ #splash .hpAiChips{gap:5px}
+ #splash .hpAiChips button{padding:4px 9px;font-size:11.5px;min-height:27px}
+ #splash .hpNav button{min-height:44px;font-size:11px}
+ #splash .hpNav button .bi{font-size:17px}
+ #splash .hpNav button.aiCenter{width:48px;height:48px;min-height:48px;font-size:20px;transform:translateY(-10px)}
+ #splash .hpNav button.aiCenter:active{transform:translateY(-10px) scale(.96)}
+}
+@media(max-width:360px){
+ #splash .hpSphere{width:34px;height:34px}
+ #splash .hpLogo{font-size:22px}
+ #splash .hpPremium{font-size:8px;letter-spacing:1.5px;padding:2px 6px 2px 8px}
+ #splash .hpLang{padding:5px 9px;font-size:13px}
+ #splash .hpCats button{padding:6px 9px;font-size:12.5px}
+ #splash .hpAiChips button{padding:5px 9px;font-size:11.5px}
+}
+@media(max-height:520px){
+ #splash{overflow-y:auto}
+ #splash .homePremium{height:auto;min-height:100%;max-height:none;justify-content:flex-start;gap:8px}
+}
 </style>
 </head>
 <body class="splash-open">
@@ -1331,13 +1448,13 @@ body{background:
       </div>
     </div>
   </div>
+  <!-- Bottom menu, user-marked 28.12.2026: בית + Ai only.
+       שירותים / Raider / קניות / עוד were removed from the bottom
+       menu (the areas themselves stay reachable by search and by
+       the quick categories above). -->
   <nav class="hpNav" aria-label="DO IT">
     <button type="button" class="on" onclick="splashGo('home')"><span class="bi">🏠</span><span data-he="בית" data-en="Home">בית</span></button>
-    <button type="button" onclick="splashGo('services')"><span class="bi">🧩</span><span data-he="שירותים" data-en="Services">שירותים</span></button>
     <button type="button" class="aiCenter" onclick="aiCenterTap()" aria-label="DO IT AI">Ai</button>
-    <button type="button" onclick="splashGo('raider')"><span class="bi">🚗</span>Raider</button>
-    <button type="button" onclick="splashGo('market')"><span class="bi">🛍</span><span data-he="קניות" data-en="Market">קניות</span></button>
-    <button type="button" onclick="splashGo('assistant')"><span class="bi">✦</span><span data-he="עוד" data-en="More">עוד</span></button>
   </nav>
 </div>
 
@@ -3054,13 +3171,13 @@ function navSpeakArabic(text){
 /* ================= NAV ================= */
 var NAV=[['home','🏠','בית','Home'],['services','🧩','שירותים','Services'],['raider','🚗','Raider','Raider'],['market','🛍','קניות','Market'],['assistant','✦','עוד','More']];
 function renderNav(){
-  /* bottom bar like the approved reference: the big orange AI button
-     raised at the centre, between the navigation items */
-  $('bnav').innerHTML=NAV.map(function(n,i){
-    var btn='<button class="'+(curView===n[0]?'on':'')+'" onclick="go(\''+n[0]+'\')"><span class="bi">'+n[1]+'</span>'+t(n[2],n[3])+'</button>';
-    if(i===1)btn+='<button type="button" class="aiCenter" onclick="aiCenterTap()" aria-label="DO IT AI">Ai</button>';
-    return btn;
-  }).join('');
+  /* Bottom menu (user-marked 28.12.2026): בית + the big orange Ai
+     button only — שירותים / Raider / קניות / עוד were removed from
+     the bottom menu. The desktop top menu below keeps every area. */
+  var home=NAV[0];
+  $('bnav').innerHTML=
+    '<button class="'+(curView===home[0]?'on':'')+'" onclick="go(\''+home[0]+'\')"><span class="bi">'+home[1]+'</span>'+t(home[2],home[3])+'</button>'+
+    '<button type="button" class="aiCenter" onclick="aiCenterTap()" aria-label="DO IT AI">Ai</button>';
   $('topnav').innerHTML=NAV.concat([['hubs','','מרכזים','Centers'],['orders','','הזמנות/הצעות','Orders / Quotes'],['business','','עסקים','Business'],['bizdb','','מאגר עסקים','Business DB'],['admin','','ניהול','Admin'],['profile','','פרופיל','Profile']]).map(function(n){return '<button class="'+(curView===n[0]?'on':'')+'" onclick="go(\''+n[0]+'\')">'+t(n[2],n[3])+'</button>'}).join('');
 }
 function aiCenterTap(){
@@ -3372,7 +3489,7 @@ function LT(id,keys,he,en,cat,osm,rel,allow,deny){
 var LOCAL_TYPES=[
 LT('garage',['מוסך ומכונאי','מוסך','מוסכי רכב','תיקון רכב','תיקוני רכב','אבחון תקלות רכב','תיקון מנוע','טיפול לרכב','garage','car repair','auto repair'],'מוסך ומכונאי','Garage & mechanic','vehicle',['shop=car_repair','amenity=car_repair','name~מוסך|كراج|ورشة سيارات|garage|car repair|auto repair|מוסך ומכונאי|Garage & mechanic'],['shop=car_repair|מכונאי רכב|Car mechanic|mechanic','name~חשמלאי|חשמלאי רכב|Auto electrician|carelectric','shop=tyres|פנצ׳ריה וצמיגים|Tyres|tyres','name~פחח|פחחות רכב|Body shop|bodyshop','service:vehicle:towing=yes|גרירה וחילוץ|Towing & rescue|towing'],['מוסך','מכונאי','גרירה','צמיג'],['טעינ','שטיפ','ביטוח','השכרת','דלק','חניה']),
 LT('tyres',['פנצריה','צמיגים','החלפת צמיג','תיקון תקר','פנצ׳ר','tyre','tire shop','puncture'],'פנצ׳ריה וצמיגים','Tyre shop','vehicle',['shop=tyres','name~צמיג|פנצ|بناشر|إطارات|tyre|tire|פנצ׳ריה וצמיגים|Tyre shop'],['shop=car_repair|מוסך ומכונאי|Garage|garage'],['צמיג','מוסך'],['טעינ','שטיפ','ביטוח']),
-LT('towing',['גרר','גרירה','חילוץ רכב','רכב תקוע','towing','tow truck'],'גרירה וחילוץ','Towing & rescue','vehicle',['service:vehicle:towing=yes','name~גרר|גרירה|חילוץ רכב|ونش|سحب سيارات|towing|גרירה וחילוץ|Towing & rescue'],['shop=car_repair|מוסך ומכונאי|Garage|garage','shop=tyres|פנצ׳ריה וצמיגים|Tyres|tyres'],['גרירה','חילוץ','מוסך'],['טעינ','שטיפ','ביטוח']),
+LT('towing',['גרר','גרירה','חילוץ רכב','רכב תקוע','towing','tow truck'],'גרירה וחילוץ','Towing & rescue','vehicle',['service:vehicle:towing=yes','name~גרר|גרירה|שירותי חילוץ|חילוץ רכב|ونش|سحب سيارات|towing|tow truck|roadside assistance|גרירה וחילוץ|Towing & rescue'],['shop=car_repair|מוסך ומכונאי|Garage|garage','shop=tyres|פנצ׳ריה וצמיגים|Tyres|tyres'],['גרירה','חילוץ','מוסך'],['טעינ','שטיפ','ביטוח']),
 LT('carwash',['שטיפת רכב','לשטוף את הרכב','car wash'],'שטיפת רכב','Car wash','vehicle',['amenity=car_wash'],[],['שטיפת רכב'],[]),
 LT('fuel',['תחנת דלק','תדלוק','בנזין','סולר','gas station','fuel station','petrol'],'תחנת דלק','Fuel station','mobility',['amenity=fuel'],[],['דלק'],[]),
 LT('charging',['טעינת רכב חשמלי','עמדת טעינה','מטען לרכב','ev charging','charging station'],'טעינת רכב חשמלי','EV charging','vehicle',['amenity=charging_station'],[],['טעינ'],[]),
@@ -3616,6 +3733,7 @@ var EXACT_CATEGORY_RE={
  restaurant:/amenity=restaurant|(^|[ ._-])restaurant($|[ ._-])|catering\.restaurant(?!\.(pizza|fast_food|sushi|burger))|middle eastern restaurant|arabic restaurant|مطعم/i,
  garage:/car_repair|auto repair|car repair|vehicle repair|automotive repair|mechanic|كراج|ورشة سيارات/i,
  mechanic:/car_repair|auto repair|car repair|vehicle repair|automotive repair|mechanic|ميكانيكي/i,
+ towing:/service:vehicle:towing|tow(ing)? (truck|service)|roadside assistance|vehicle recovery|גרירה|חילוץ רכב|ونش|سحب سيارات/i,
  electrician:/craft=electrician|(^|[ ._-])electrician($|[ ._-])|electrical contractor|كهربائي/i,
  plumber:/craft=plumber|(^|[ ._-])plumber($|[ ._-])|plumbing contractor|سباك/i,
  pharmacy:/amenity=pharmacy|healthcare=pharmacy|(^|[ ._-])pharmacy($|[ ._-])|صيدلية/i
@@ -3625,6 +3743,7 @@ var EXACT_NAME_RE={
  restaurant:/מסעדה|מסעדת|מסעדות|restaurant|בית אוכל|גריל|grill|ביסטרו|bistro|מטבח|kitchen|טברנה|taverna|مطعم/i,
  garage:/מוסך|מכונאי|garage|mechanic|car repair|auto repair|תיקון רכב|מרכז שירות לרכב|كراج|ورشة سيارات|تصليح سيارات/i,
  mechanic:/מכונאי|mechanic|מוסך|garage|car repair|auto repair|ميكانيكي/i,
+ towing:/גרר|גרירה|שירותי חילוץ|חילוץ רכב|tow(ing)?|roadside|ونش|سحب سيارات/i,
  electrician:/חשמלאי|electrician|كهربائي/i,
  plumber:/אינסטל|שרברב|plumb|سباك|سباكة/i,
  pharmacy:/בית מרקחת|בתי מרקחת|pharmacy|pharmacies|drugstore|סופר פארם|super.?pharm|ניו פארם|be pharm|صيدلية|صيدليات/i
@@ -3633,6 +3752,7 @@ var RELATED_EVIDENCE_RE={
  restaurant:/cafe|café|coffee|fast_food|fast food|bakery|food_court|bar|pub|בית קפה|מאפייה|אוכל מהיר|مقهى|مخبز/i,
  garage:/tyres|tire|tyre|צמיג|פנצ|מצבר|חשמלאי רכב|auto electric|car electric|פחח|body shop|גרר|גרירה|towing|car dealer|car wash|fuel|إطارات|بناشر|بطاريات|سمكرة|ونش/i,
  mechanic:/tyres|tire|tyre|צמיג|פנצ|מצבר|חשמלאי רכב|auto electric|car electric|פחח|body shop|גרר|גרירה|towing/i,
+ towing:/car_repair|auto repair|car repair|מוסך|מכונאי|garage|mechanic|tyres|tyre|צמיג|פנצ|חשמלאי רכב|auto electric|كراج/i,
  electrician:/electrical|electronics|hardware|lighting|ציוד חשמל|חנות חשמל|מוצרי חשמל|חומרי בניין|תאורה|חשמלאי רכב|auto electric|car electric|الأجهزة الكهربائية|الأدوات الكهربائية|كهرباء السيارات/i,
  plumber:/bathroom|hardware|plumbing supplies|אביזרי אינסטלציה|חומרי בניין|כלים סניטריים|أدوات صحية|مواد بناء/i,
  pharmacy:/supermarket|convenience|doctor|clinic|hospital|cosmetics|beauty|סופר|מכולת|מרפאה|בית חולים|קוסמטיקה|سوبر|عيادة|مستشفى/i
@@ -3685,6 +3805,12 @@ function classifyBizRelevance(b,type){
     if(sub&&sub!=='garage'&&sub!=='mechanic')
       return relevanceResult('C','תחום רכב קשור ('+sub+') — לא מוסך/מכונאי כללי','related vehicle trade ('+sub+') — not a general garage/mechanic');
   }
+  /* A towing search (גרר) is answered by towing services only: a
+     parking lot / fuel station / car wash whose name mentions
+     גרירה (חניון גרירה) is related at best, never an exact גרר. */
+  if(type.id==='towing'&&((b.kind&&/^(parking|fuel|car_wash|charging_station)$/.test(b.kind))||
+      /^חניון|^חניה|parking/i.test(b.name||'')))
+    return relevanceResult('C','חניה/תחנה — קשור, לא שירות גרירה','parking/station — related, not a towing service');
   if(dish){
     var exactCuisine=type.id==='shawarma'?/shawarma/i
       :type.id==='jachnun'||type.id==='malawach'?new RegExp(type.id,'i')
@@ -8590,13 +8716,24 @@ function overpassQueryRetry(q,timeoutMs){
 }
 /* Vehicle sub-trade of a business, from its real name and source tags:
    garage / mechanic / auto electrician / tyres / towing / body shop. */
-function vehicleSubtype(name,tags){
+function vehicleSubtype(name,tags,extraText){
   tags=tags||{};var n=String(name||'');
+  /* Category/description evidence counts too: a towing company
+     whose brand name states no trade (שגריר) is still towing when
+     the source category says so — name-only classification filed
+     it as a garage and the towing search dropped it. */
+  var x=String(extraText||'');
   if(tags['service:vehicle:tyres']==='yes'||/פנצ|צמיג|بناشر|إطارات|tyre|tire/i.test(n))return 'tyres';
   if(tags['service:vehicle:electrical']==='yes'||tags['service:vehicle:batteries']==='yes'||/חשמלאי|מצבר|بطاريات|كهرباء السيارات|auto electric|car electric/i.test(n))return 'carelectric';
   if(/פחח|פחחות|سمكرة|دهان سيارات|بودي|body shop|panel beating/i.test(n))return 'bodyshop';
   if(tags['service:vehicle:towing']==='yes'||/גרר|גרירה|חילוץ|ونش|سحب سيارات|towing/i.test(n))return 'towing';
   if(/מכונאי|mechanic/i.test(n))return 'mechanic';
+  /* the name states no sub-trade: the source category/description
+     decides (tow-truck category -> towing, tyre category -> tyres) */
+  if(/tow(ing)? (truck|service)|roadside assistance|vehicle recovery|גרירה|חילוץ רכב/i.test(x))return 'towing';
+  if(/tyre|tire shop|צמיג|פנצ/i.test(x))return 'tyres';
+  if(/auto electric|car electric|חשמלאי רכב/i.test(x))return 'carelectric';
+  if(/body shop|פחחות/i.test(x))return 'bodyshop';
   return 'garage';
 }
 /* Garage and mechanic searches keep general repair only — tyre
@@ -8982,9 +9119,10 @@ function solutionLiveList(type,radius,token,onUpdate){
     if(idx===0){
       var p=SearchProviders.supabase.searchByLocation({type:st});
       if(p)jobs.push(p.then(function(list){
+        /* the A/B relevance gate already decided exactness from the
+           row's own name/category evidence — a brand-name towing
+           company must not be dropped here for its subtype label */
         return filterLiveBiz(list,st).filter(function(b){
-          if(st.id==='tyres'&&/Supabase/.test(b.source||'')&&b.subtype!=='tyres')return false;
-          if(st.id==='towing'&&/Supabase/.test(b.source||'')&&b.subtype!=='towing')return false;
           return b.dist!=null&&b.dist<=radius;
         }).map(function(b){return tagSolutionBiz(b,st,type)});
       }).catch(function(){return []}));
@@ -9069,6 +9207,22 @@ function solutionNoteHtml(type,radius,solTypes,loading){
     (loading?' <span class="spin"></span>'+t('מחפש עוד…','Searching for more…'):'')+
     '</div>';
 }
+/* גרר with no exact towing service in the sources: say so plainly
+   at the top and offer a real towing search outside — garages may
+   follow below as nearby help, never dressed as the answer and
+   never recommended by the AI box as if they were tow trucks. */
+function towingNoExactNoteHtml(radius,loading){
+  return '<div class="note" style="margin-top:12px"><b>'+
+    t('לא נמצאו גררים'+(radius?' ברדיוס '+(radius/1000)+' ק״מ':'')+' במקורות המחוברים.',
+      'No towing services were found'+(radius?' within '+(radius/1000)+' km':'')+' in the connected sources.',
+      'لم يتم العثور على خدمات قطر في المصادر المتصلة.')+'</b><br>'+
+    t('המוסכים שלמטה יכולים לעזור בינתיים — הם לא גררים.',
+      'The garages below can help meanwhile — they are not tow trucks.')+
+    (loading?' <span class="spin"></span>'+t('מחפש עוד…','Searching for more…'):'')+
+    '<div class="bizActions" style="margin-top:10px">'+
+    '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(LOCAL_TYPES.filter(function(x){return x.id==='towing'})[0]))+'">🪝 '+
+    t('חפש גרר במפות','Search towing in Maps')+'</a></div></div>';
+}
 function runLocalSearch(forceRadius,forceLive,exactRadius){
   if(!plan||!plan.localType||!userLoc)return;
   if(forceLive)liveNetBlocked=false;
@@ -9121,7 +9275,9 @@ function runLocalSearch(forceRadius,forceLive,exactRadius){
     },45000);
   }
   localState={status:'loading',type:type,radius:radii[0],exact:[],rel:[],preview:preview,
-    previewSolution:preview.length?[]:solDb(radii[0]).slice(0,initialBizLimit()),
+    /* גרר: garages never hold the page while the towing search
+       runs — the user asked for tow trucks, not garages first */
+    previewSolution:(preview.length||type.id==='towing')?[]:solDb(radii[0]).slice(0,initialBizLimit()),
     fetchedAt:null,partial:false,exactRadius:!!exactRadius};
   renderLocalPanel();
   /* Sources 2+3 (Nominatim + Photon, ~50 km box) run once in parallel
@@ -9139,12 +9295,11 @@ function runLocalSearch(forceRadius,forceLive,exactRadius){
         b.dist=haversine(userLoc.lat,userLoc.lng,b.lat,b.lng);
       return b&&b.dist!=null&&isFinite(b.dist)&&b.dist<=radius;
     }
+    /* the A/B relevance gate is the authority on exactness: a
+       towing company whose brand name states no trade passes on
+       its source category, and is never dropped for its subtype */
     var cat=filterLiveBiz(aux.supabase.list.concat(aux.photon.list,aux.wikidata.list),type)
-      .filter(function(b){
-        if(type.id==='tyres'&&/Supabase/.test(b.source||'')&&b.subtype!=='tyres')return false;
-        if(type.id==='towing'&&/Supabase/.test(b.source||'')&&b.subtype!=='towing')return false;
-        return inArea(b);
-      });
+      .filter(inArea);
     /* Name-matched businesses pass the same A/B/C/D gate; a searched
        proper name is B evidence, never a bypass for a contradiction. */
     var named=filterLiveBiz(aux.name.list||[],type).filter(inArea);
@@ -9279,7 +9434,7 @@ function runLocalSearch(forceRadius,forceLive,exactRadius){
        nearer radii were checked and found too thin. */
     localState.radius=radius;
     localState.preview=previewForRadius(type,radius);
-    localState.previewSolution=localState.preview.length?[]
+    localState.previewSolution=(localState.preview.length||type.id==='towing')?[]
       :solDb(radius).slice(0,initialBizLimit());
     renderLocalPanel();
     if(liveNetBlocked&&!forceLive){
@@ -10594,7 +10749,9 @@ function supabaseSearch(type,opts){
         updatedAt:String(r.updated_at||r.last_updated||r.updatedAt||'').trim(),
         photo:String(r.photo||r.image||'').trim(),
         _categoryEvidence:/Overpass/i.test(String(r.source||''))?'server-category':'',
-        subtype:vehicleSubtype(name,(r.tags&&typeof r.tags==='object')?r.tags:{}),status:'pending',
+        subtype:vehicleSubtype(name,(r.tags&&typeof r.tags==='object')?r.tags:{},
+          [r.category,r.categories,r.category_name,r.kind,r.type,r.description,
+           Array.isArray(r.services)?r.services.join(' '):r.services].filter(Boolean).join(' ')),status:'pending',
         /* per-result source from the server: Geoapify / Foursquare /
            Overpass, or a merged label when deduplication united the
            same business from two sources */
@@ -11448,11 +11605,9 @@ function runWideSearch(type,force){
   var supaP=SearchProviders.supabase.searchByCategory({type:type,force:force});
   if(!supaP){state.sources.supabase={status:'skipped',count:0,error:''}}
   else supaP.then(function(list){
-    liveSupabase=filterLiveBiz(list,type).filter(function(b){
-      if(type.id==='tyres')return b.subtype==='tyres';
-      if(type.id==='towing')return b.subtype==='towing';
-      return true;
-    });
+    /* A/B gate only — no subtype-label drop (brand-name towing /
+       tyre businesses pass on their source category evidence) */
+    liveSupabase=filterLiveBiz(list,type);
     state.sources.supabase={status:'done',count:liveSupabase.length,error:'',
       radiusM:list._radiusM||null,providers:list._providers||null};
     ingestBizList(liveSupabase,type);
@@ -12372,12 +12527,13 @@ function wideHtml(type){
     var solWide=solutionDbList(type,0).slice(0,bizShowLimit);
     if(solWide.length){lastShownBiz=solWide;bizShownCount=solWide.length}
     body=errorHtml+(solWide.length
-      ?'<div class="note" style="margin-top:14px"><b>'+
+      ?(type.id==='towing'?towingNoExactNoteHtml(0,false)
+        :'<div class="note" style="margin-top:14px"><b>'+
         t('אלה העסקים הקרובים שיכולים לעזור לך:',
           'These nearby businesses can help you:')+'</b><br>'+
         esc(solutionTypesFor(type).map(function(st2){return t(st2.he,st2.en)}).join(' · '))+
         (userLoc?'. '+t('ממוינים לפי מרחק, הקרוב ראשון.','Sorted by distance, nearest first.'):'')+'</div>'+
-        aiBoxHtml(solWide,type,0)+
+        aiBoxHtml(solWide,type,0))+
         '<div class="bizGrid">'+solWide.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'
       :'<div class="note" style="margin-top:14px"><b>'+
         t('לא נמצאו כרגע עסקים מתאימים.','No matching businesses were found right now.')+'</b><br>'+
@@ -13038,9 +13194,10 @@ function renderLocalPanel(){
     card.innerHTML=head+radiusChipsHtml(st.radius)+
       liveBlockedNoteHtml('runLocalSearch(0,true)')+
       (errSol.length
-        ?solutionNoteHtml(type,st.radius,(st.fallback&&st.fallback.types)||solutionTypesFor(type),
-            !!(st.fallback&&st.fallback.loading))+
-          aiBoxHtml(errSol,type,0)+
+        ?(type.id==='towing'
+          ?towingNoExactNoteHtml(st.radius,!!(st.fallback&&st.fallback.loading))
+          :solutionNoteHtml(type,st.radius,(st.fallback&&st.fallback.types)||solutionTypesFor(type),
+            !!(st.fallback&&st.fallback.loading))+aiBoxHtml(errSol,type,0))+
           '<div class="bizGrid">'+errSol.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'+
           moreBizHtml(st.fallback.list.length,errSol.length)
         :'<div class="note" style="margin-top:10px">'+
@@ -13082,7 +13239,11 @@ function renderLocalPanel(){
      solutions lead the page and the far exact results follow, labeled. */
   var exactNearest=shownExact.length?Math.min.apply(null,shownExact.map(function(b){return b.dist!=null&&isFinite(b.dist)?b.dist:Infinity})):Infinity;
   var relNearest=shownRel.length&&shownRel[0].dist!=null?shownRel[0].dist:Infinity;
+  /* גרר is the exception the user stated plainly: tow trucks
+     first, garages never first — even when the nearest towing
+     service is farther than a nearby garage. */
   var solutionsFirst=!!(shownExact.length&&shownRel.length&&!plan.cityHint&&
+    type.id!=='towing'&&
     exactNearest>15000&&relNearest<exactNearest/2);
   enrichAddresses(shownExact.concat(st.exact.length?shownRel:fbShown),
     function(){renderLocalPanel()});
@@ -13091,6 +13252,12 @@ function renderLocalPanel(){
   var shown=solutionsFirst?shownRel.concat(shownExact)
     :shownExact.concat(st.exact.length?shownRel:fbShown);
   if(plan.cityHint)shown=shown.slice().sort(function(a,b){
+    /* גרר first even in a city search: exact towing before any
+       related garage, whatever the city band says */
+    if(type.id==='towing'){
+      var ea=a._solTypeId?1:0,eb=b._solTypeId?1:0;
+      if(ea!==eb)return ea-eb;
+    }
     var ba=cityBand(a),bb=cityBand(b);
     if(ba!==bb)return ba-bb;
     return compareBizNear(a,b);
@@ -13133,9 +13300,11 @@ function renderLocalPanel(){
       '<div class="bizGrid">'+mainList.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'+
       farNoteHtml+optionsHtml(type)+moreBizHtml(filteredExact.length,shownExact.length)+localDetails;
   }else if(!st.exact.length&&fbShown.length){
-    html+=solutionNoteHtml(type,st.radius,(st.fallback&&st.fallback.types)||solutionTypesFor(type),
-        !!(st.fallback&&st.fallback.loading))+
-      aiBoxHtml(fbShown,type,0)+verifyChipsHtml(fbList)+
+    html+=(type.id==='towing'
+        ?towingNoExactNoteHtml(st.radius,!!(st.fallback&&st.fallback.loading))
+        :solutionNoteHtml(type,st.radius,(st.fallback&&st.fallback.types)||solutionTypesFor(type),
+          !!(st.fallback&&st.fallback.loading))+aiBoxHtml(fbShown,type,0))+
+      verifyChipsHtml(fbList)+
       '<h4 class="localGroup">'+t('עסקים קרובים שיכולים לעזור','Nearby businesses that can help')+'</h4>'+
       '<div class="bizGrid">'+fbShown.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'+
       farNoteHtml+optionsHtml(type)+moreBizHtml(fbListRaw.length,fbShown.length)+localDetails;
@@ -14842,7 +15011,13 @@ function runRelevanceTests(){
    ['pharmacy',fx('pharmacy A',{osmKey:'amenity',osmValue:'pharmacy'}),'A'],
    ['pharmacy',fx('בית מרקחת האחים'),'B'],
    ['pharmacy',fx('סופר האחים',{osmKey:'shop',osmValue:'supermarket'}),'C'],
-   ['pharmacy',fx('מקום טוב'),'D']
+   ['pharmacy',fx('מקום טוב'),'D'],
+   /* גרר: tow trucks exact, garages related only, parking never exact */
+   ['towing',fx('שגריר',{category:'Tow Truck Service'}),'A'],
+   ['towing',fx('גרר האחים'),'B'],
+   ['towing',fx('מוסך האחים',{osmKey:'shop',osmValue:'car_repair'}),'C'],
+   ['towing',fx('חניון גרירה',{kind:'parking'}),'C'],
+   ['towing',fx('מקום טוב'),'D']
   ];
   var rows=cases.map(function(c){
     var got=bizRelevanceGrade(c[1],type(c[0]));
