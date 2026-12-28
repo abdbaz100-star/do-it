@@ -1480,6 +1480,28 @@ body{background:
  #splash{overflow-y:auto}
  #splash .homePremium{height:auto;min-height:100%;max-height:none;justify-content:flex-start;gap:8px}
 }
+/* ===== Back button (28.12.2026): one clear, always-visible way back
+   to the previous page, on every screen except the opening home.
+   It floats opposite the AI button (inline-start), above the bottom
+   menu; on the results page, where there is no bottom menu, it drops
+   to the freed bottom corner. The arrow points right in RTL and
+   flips to the left in LTR. */
+#backFab{position:fixed;z-index:64;inset-inline-start:12px;
+ bottom:calc(86px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+ display:none;align-items:center;gap:7px;min-height:52px;padding:12px 19px;
+ border-radius:999px;border:1.5px solid rgba(94,234,212,.7);
+ background:linear-gradient(120deg,#16a34a,#0ea5a4);color:#fff;
+ font-weight:900;font-size:16.5px;line-height:1;
+ box-shadow:0 14px 32px rgba(14,165,164,.45),0 0 0 3px rgba(255,255,255,.22);
+ -webkit-tap-highlight-color:transparent}
+#backFab.show{display:inline-flex}
+body.splash-open #backFab{display:none!important}
+body.on-results #backFab{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#backFab svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+html[dir="ltr"] #backFab svg{transform:scaleX(-1)}
+#backFab:active{transform:scale(.96)}
+#backFab:focus-visible{outline:3px solid #5eead4;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){#backFab:active{transform:none}}
 </style>
 </head>
 <body class="splash-open">
@@ -1983,6 +2005,7 @@ body{background:
 
 <nav class="bnav"><div class="bnavin" id="bnav"></div></nav>
 <button type="button" id="aiFab" onclick="toggleAiPanel()" aria-label="DO IT AI" aria-expanded="false"><span class="aiFabIc" aria-hidden="true">✦</span><small>AI</small></button>
+<button type="button" id="backFab" onclick="goBack()" aria-label="חזרה לדף הקודם"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg><span id="backFabLabel">חזרה</span></button>
 <div id="aiPanel" role="dialog" aria-label="DO IT AI">
   <div class="aiHead"><h3>✦ DO IT AI</h3><button type="button" id="aiClose" onclick="closeAiPanel()" aria-label="סגור">✕</button></div>
   <p id="aiContext"></p>
@@ -2324,6 +2347,7 @@ var AR_DICT={
 'מאגר עסקים':'قاعدة الأعمال','ניהול':'الإدارة','פרופיל':'الملف الشخصي','חיפוש':'بحث',
 'מה אתה צריך':'ماذا تحتاج','היום?':'اليوم؟','מה אתה צריך?':'ماذا تحتاج؟',
 'כתוב מה אתה צריך':'اكتب ما تحتاج','סגור':'إغلاق','הוסף':'إضافة','שאל':'اسأل',
+'חזרה':'رجوع','חזרה לדף הקודם':'العودة إلى الصفحة السابقة',
 'חזרה לחיפוש':'العودة إلى البحث','חזרה לתוצאות':'العودة إلى النتائج',
 'חזרה לחיפוש הקודם: ':'العودة إلى البحث السابق: ','נסה שוב':'حاول مرة أخرى',
 'התראות':'الإشعارات','פרופיל וחשבון':'الملف الشخصي والحساب','חיפוש קולי':'بحث صوتي',
@@ -3267,6 +3291,7 @@ function renderNav(){
     '<button type="button" class="'+(curView===home[0]?'on':'')+'" onclick="goHome()" aria-label="'+t('חזרה למסך הבית','Back to home screen','العودة إلى الشاشة الرئيسية')+'"><span class="bi">'+home[1]+'</span>'+t(home[2],home[3])+'</button>'+
     '<button type="button" class="aiCenter" onclick="aiCenterTap()" aria-label="DO IT AI">Ai</button>';
   $('topnav').innerHTML=NAV.concat([['hubs','','מרכזים','Centers'],['orders','','הזמנות/הצעות','Orders / Quotes'],['business','','עסקים','Business'],['bizdb','','מאגר עסקים','Business DB'],['admin','','ניהול','Admin'],['profile','','פרופיל','Profile']]).map(function(n){return '<button class="'+(curView===n[0]?'on':'')+'" onclick="'+(n[0]==='home'?'goHome()':'go(\''+n[0]+'\')')+'">'+t(n[2],n[3])+'</button>'}).join('');
+  if(typeof renderBackBtn==='function')renderBackBtn();
 }
 function aiCenterTap(){
   if(curView==='results'&&typeof openAiPanel==='function'&&lastShownBiz&&lastShownBiz.length){openAiPanel();return}
@@ -3274,14 +3299,75 @@ function aiCenterTap(){
   go('home');
   setTimeout(function(){var a=$('ask');if(a){a.focus();a.scrollIntoView({behavior:'smooth',block:'center'})}},80);
 }
-function go(v){curView=v;document.querySelectorAll('.view').forEach(function(el){el.classList.remove('on')});$('view-'+v).classList.add('on');
+/* ===== Back to the previous page (28.12.2026) =====
+   One real page history for the whole app: every screen change
+   records the page being left — the opening home, any inner view,
+   and each search-results state — so the floating חזרה button (and
+   the results page's own back button) always returns exactly one
+   page back, step by step, until the opening home. */
+var pageHistory=[],backNavSuppress=false,splashJustClosed=false;
+function pushPageHistory(entry){
+  if(backNavSuppress||!entry)return;
+  var top=pageHistory[pageHistory.length-1];
+  if(top&&top.view===entry.view&&!entry.searchState&&!top.searchState)return;
+  pageHistory.push(entry);
+  if(pageHistory.length>40)pageHistory.shift();
+}
+function renderBackBtn(){
+  var b=$('backFab');if(!b)return;
+  var show=!document.body.classList.contains('splash-open');
+  b.classList.toggle('show',show);
+  var lbl=$('backFabLabel');
+  if(lbl)lbl.textContent=t('חזרה','Back','رجوع');
+  b.setAttribute('aria-label',t('חזרה לדף הקודם','Back to previous page','العودة إلى الصفحة السابقة'));
+}
+function goBack(){
+  var modal=$('modal');
+  if(modal&&modal.classList.contains('on')){closeSheet();return}
+  var menu=$('langMenu');
+  if(menu&&menu.classList.contains('open')){closeLangMenu();return}
+  if(typeof aiPanelOpen!=='undefined'&&aiPanelOpen){closeAiPanel();return}
+  if(document.body.classList.contains('splash-open'))return;
+  var entry=pageHistory.pop();
+  if(!entry||entry.view==='splash'){goHome();return}
+  backNavSuppress=true;
+  try{
+    if(entry.view==='results'&&entry.plan){
+      plan=entry.plan;
+      for(var i=searchHistory.length-1;i>=0;i--)
+        if(searchHistory[i]===entry.plan){searchHistory.splice(i,1);break}
+      var isDest=!!plan.cityRoute;
+      var autoGps=!!(plan.localType&&!userLoc&&!gpsError);
+      if(autoGps)plan.gpsPending=true;
+      openResults();
+      if(isDest){
+        startDirectNavigation();
+        if(plan.cityRoute.dest)enrichPastedDestLabel(plan.cityRoute.dest,plan.cityRoute);
+      }
+      else if(autoGps&&!userLoc)useGps(null);
+      else if(plan)plan.gpsPending=false;
+    }else{
+      go(entry.view);
+    }
+  }finally{backNavSuppress=false}
+  renderBackBtn();
+}
+function go(v){
+  var prevView=splashJustClosed?'splash'
+    :document.body.classList.contains('splash-open')?'splash':curView;
+  splashJustClosed=false;
+  if(prevView&&prevView!==v)
+    pushPageHistory(prevView==='results'&&plan
+      ?{view:'results',plan:planSnapshot()}
+      :{view:prevView});
+  curView=v;document.querySelectorAll('.view').forEach(function(el){el.classList.remove('on')});$('view-'+v).classList.add('on');
   /* the bottom menu stays on the home screen; on the search-results
      page it is hidden so the results get the full screen
      (28.12.2026, user marked it in a screenshot) */
   document.body.classList.toggle('on-results',v==='results');
   renderNav();window.scrollTo({top:0,behavior:'smooth'});if(v==='admin'){renderBrainReport();renderRepairReport()}if(v==='bizdb')renderBizDb();if(v==='hubs'&&typeof renderHubs==='function')renderHubs();
   if(v==='orders'&&typeof renderOrdersPage==='function')renderOrdersPage($('bkWhat')?bookingRawFields():undefined);
-  if(typeof renderAiFab==='function')renderAiFab()}
+  if(typeof renderAiFab==='function')renderAiFab();renderBackBtn()}
 
 /* ================= LANGUAGE =================
    toggleLang is kept for compatibility: it cycles the three full
@@ -15446,10 +15532,19 @@ function buildSearchInternal(q,skipLearned){
     familyId:familyId,familyMode:familyMode,correction:clarify?null:correction,
     brain:brain,multiOptions:multiOptions,clarify:clarify,cityHint:cityHint};
 }
+function planSnapshot(){
+  if(!plan)return null;
+  return{q:plan.q,intent:plan.intent,search:plan.search,localType:plan.localType,acMode:plan.acMode,familyId:plan.familyId,familyMode:plan.familyMode,brain:plan.brain,multiOptions:plan.multiOptions,clarify:plan.clarify,cityHint:plan.cityHint,cityRoute:plan.cityRoute,cityPrompt:plan.cityPrompt};
+}
 function pushSearchHistory(){
   if(!plan)return;
-  searchHistory.push({q:plan.q,intent:plan.intent,search:plan.search,localType:plan.localType,acMode:plan.acMode,familyId:plan.familyId,familyMode:plan.familyMode,brain:plan.brain,multiOptions:plan.multiOptions,clarify:plan.clarify,cityHint:plan.cityHint,cityRoute:plan.cityRoute,cityPrompt:plan.cityPrompt});
+  var snap=planSnapshot();
+  searchHistory.push(snap);
   if(searchHistory.length>20)searchHistory.shift();
+  /* leaving this results state for a new search/mode from the results
+     page itself is a page change: Back returns to this exact state */
+  if(curView==='results'&&!document.body.classList.contains('splash-open'))
+    pushPageHistory({view:'results',plan:snap,searchState:true});
 }
 function openResults(){
   localState=null;localRunToken++;localMapSig='';if(plan)plan.nationwide=false;bizShownCount=0;resetBizView();
@@ -15509,24 +15604,7 @@ function doIt(fromResults){
   else if(autoGps&&!userLoc)useGps(null);
   else if(plan)plan.gpsPending=false;
 }
-function goBackSearch(){
-  if(searchHistory.length){
-    plan=searchHistory.pop();
-    var isDest=!!plan.cityRoute;
-    var autoGps=!!(plan.localType&&!userLoc&&!gpsError);
-    if(autoGps)plan.gpsPending=true;
-    openResults();
-    if(isDest){
-      startDirectNavigation();
-      if(plan.cityRoute.dest)enrichPastedDestLabel(plan.cityRoute.dest,plan.cityRoute);
-    }
-    else if(autoGps&&!userLoc)useGps(null);
-    else if(plan)plan.gpsPending=false;
-    return;
-  }
-  go('home');
-  setTimeout(function(){var a=$('ask');if(a)a.focus()},60);
-}
+function goBackSearch(){goBack()}
 function renderResults(preserveTyped){
   if(plan&&plan.clarify&&typeof aiServerClassify==='function')aiServerClassify(plan.q);
   if(!plan)return;
@@ -15594,10 +15672,10 @@ function renderResultsHead(preserveTyped){
   var head=$('resultsHead');if(!head||!plan)return;
   var prev=$('resultsAsk');
   var typed=prev?prev.value:null;
-  var prevSearch=searchHistory.length?searchHistory[searchHistory.length-1]:null;
-  var backLabel=prevSearch
-    ?t('חזרה לחיפוש הקודם: ','Back to previous search: ')+prevSearch.q
-    :t('חזרה לחיפוש','Back to search');
+  var prevPage=pageHistory.length?pageHistory[pageHistory.length-1]:null;
+  var backLabel=(prevPage&&prevPage.searchState&&prevPage.plan)
+    ?t('חזרה לחיפוש הקודם: ','Back to previous search: ')+prevPage.plan.q
+    :t('חזרה לדף הקודם','Back to previous page','العودة إلى الصفحة السابقة');
   var type=plan.localType;
   /* navy-design search card: מה מחפשים? + the query large with its
      type emoji (אוכל מהיר 🍔) + a short location line only —
@@ -15649,7 +15727,7 @@ function renderResultsHead(preserveTyped){
        next to Back (28.12.2026) */
     '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+
     '<button class="backBtn" onclick="goHome()" aria-label="'+t('חזרה למסך הבית','Back to home screen','العودة إلى الشاشة الرئيسية')+'">🏠 '+t('בית','Home','الرئيسية')+'</button>'+
-    '<button class="backBtn" onclick="goBackSearch()">'+(document.documentElement.dir==='rtl'?'→ ':'← ')+esc(backLabel)+'</button></div>';
+    '<button class="backBtn" onclick="goBack()">'+(document.documentElement.dir==='rtl'?'→ ':'← ')+esc(backLabel)+'</button></div>';
   var input=$('resultsAsk');
   if(input){input.value=(preserveTyped!==false&&typed!==null&&typed.trim()&&typed.trim()!==plan.q&&!isBookingRequestText(typed))?typed:plan.q;
     syncSearchDir(input);
@@ -18433,6 +18511,8 @@ function closeSplash(){
   if(!s||s.classList.contains('gone'))return false;
   s.classList.add('gone');
   document.body.classList.remove('splash-open');
+  splashJustClosed=true;
+  if(typeof renderBackBtn==='function')renderBackBtn();
   setTimeout(function(){if(s.classList.contains('gone'))s.style.display='none'},480);
   return true;
 }
@@ -18452,6 +18532,7 @@ function splashGo(v){
    home screen itself — from results, orders, or any other area —
    instead of the long inner home page. Typed search text is kept. */
 function goHome(){
+  splashJustClosed=false;
   if(typeof closeAiPanel==='function')closeAiPanel();
   if(typeof closeSheet==='function')closeSheet();
   if(typeof closeLangMenu==='function')closeLangMenu();
@@ -18465,6 +18546,7 @@ function goHome(){
   document.body.classList.add('splash-open');
   window.scrollTo(0,0);
   if(typeof renderAiFab==='function')renderAiFab();
+  if(typeof renderBackBtn==='function')renderBackBtn();
 }
 function resetSplashPlaceholder(){
   var input=$('splashAsk');
