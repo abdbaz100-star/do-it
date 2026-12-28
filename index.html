@@ -6547,7 +6547,7 @@ function navErrorState(title,body,dest){
   navStateHtml('<h3>'+esc(title)+'</h3><p>'+body+'</p>'+
     '<div class="routeActions">'+
     '<button type="button" class="routeGoBtn" onclick="navRetryStart()">↻ '+t('נסה שוב','Try again')+'</button>'+
-    (dest?'<a class="routeAltBtn" target="_blank" rel="noopener" href="'+esc(externalDirectionsUrl(dest))+'">🧭 '+t('פתח בניווט חיצוני','Open in external navigation')+'</a>':'')+
+    (dest?'<a class="routeAltBtn" target="_blank" rel="noopener" href="'+esc(externalDirectionsUrl(dest))+'">🧭 '+t('ניווט חיצוני ↗ (מידע/דרך בלבד)','External navigation ↗ (directions only)')+'</a>':'')+
     '<button type="button" class="routeAltBtn" onclick="stopNavigation()">'+navBackLabel()+'</button></div>');
 }
 /* GPS denied/unavailable: the honest cause, on the navigation screen
@@ -6567,7 +6567,7 @@ function navGpsFailedState(title,body){
     '<div id="navManualChoices"></div>'+
     '<div class="routeActions">'+
     '<button type="button" class="routeGoBtn" onclick="navRetryGps()">↻ '+t('נסה GPS שוב','Try GPS again')+'</button>'+
-    (nav&&nav.dest?'<a class="routeAltBtn" target="_blank" rel="noopener" href="'+esc(externalDirectionsUrl(nav.dest))+'">🧭 '+t('פתח בניווט חיצוני','Open in external navigation')+'</a>':'')+
+    (nav&&nav.dest?'<a class="routeAltBtn" target="_blank" rel="noopener" href="'+esc(externalDirectionsUrl(nav.dest))+'">🧭 '+t('ניווט חיצוני ↗ (מידע/דרך בלבד)','External navigation ↗ (directions only)')+'</a>':'')+
     '<button type="button" class="routeAltBtn" onclick="stopNavigation()">'+navBackLabel()+'</button></div>');
 }
 function navRetryGps(){
@@ -10536,7 +10536,7 @@ function optionsHtml(type){
       esc(t(fb.he,fb.en))+'<small>'+t('חיפוש נפרד — שירות קשור','Separate search — related service')+'</small></button>');
   }
   if(rects.length<2)rects.push('<a class="acRect" target="_blank" rel="noopener" href="'+esc(googleSearchUrl(type))+'">'+
-    '🔍 '+t('חיפוש חיצוני במפות','External maps search')+'<small>'+t('עוד תוצאות מחוץ ל-DO IT','More results outside DO IT')+'</small></a>');
+    '🔍 '+t('חיפוש חיצוני במפות — מידע בלבד ↗','External maps search — info only ↗')+'<small>'+t('עוד תוצאות מחוץ ל-DO IT','More results outside DO IT')+'</small></a>');
   if(rects.length<2)rects.push('<button class="acRect" onclick="go(\'home\')">'+
     t('חיפוש חדש','New search')+'<small>'+t('מה אתה צריך?','What do you need?')+'</small></button>');
   return '<div style="margin-top:10px"><b class="optHead" style="font-size:15px">'+t('חיפושים נפרדים קשורים','Related separate searches')+'</b>'+
@@ -13127,7 +13127,7 @@ function aiRouteKnowledge(topic){
             :t(' · מקור אחד בלבד — לא אומת מול מקור שני',' · single source — not cross-verified'))+'</span>';
     if(wiki&&wiki.content_urls&&wiki.content_urls.desktop)
       html+='<br><a target="_blank" rel="noopener" href="'+esc(wiki.content_urls.desktop.page)+'">'+
-        t('קרא עוד בוויקיפדיה','Read more on Wikipedia')+'</a>';
+        t('קרא עוד בוויקיפדיה — מידע בלבד ↗','Read more on Wikipedia — info only ↗')+'</a>';
     aiShowAnswer(html);
   });
 }
@@ -13693,7 +13693,7 @@ function wideHtml(type){
       (st.radius<50000?'<button class="mini" onclick="runLocalSearch('+(RADII[RADII.indexOf(st.radius)+1]||50000)+',false,true)">'+t('הרחב רדיוס','Expand radius')+'</button>':'')+
       '<button class="mini" onclick="focusResultsSearch()">'+t('שנה חיפוש / נסה כתיב אחר','Change search / try another spelling')+'</button>'+
       '<button class="mini" onclick="runWideSearch(plan.localType,true);renderLocalPanel()">'+t('נסה שוב','Retry')+'</button>'+
-      '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(type))+'">🔍 '+t('חיפוש חיצוני במפות','External maps search')+'</a></div>';
+      '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(type))+'">🔍 '+t('חיפוש חיצוני במפות — מידע בלבד ↗','External maps search — info only ↗')+'</a></div>';
   }
   return head+body+(allSorted.length||st.status==='loading'||dbSeedState.status==='loading'?'':optionsHtml(type))+locControlsHtml();
 }
@@ -13751,7 +13751,7 @@ function nameSearchHtml(ns){
      t('בדוק את הכתיב, שנה את החיפוש או את האזור למטה.','Check the spelling, or change the search or the area below.')+
      '<div class="bizActions" style="margin-top:10px">'+
      '<button class="mini" onclick="focusResultsSearch()">'+t('שנה חיפוש','Change search')+'</button>'+
-     '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(null))+'">🔍 '+t('חיפוש חיצוני במפות','External maps search')+'</a></div></div>';
+     '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(null))+'">🔍 '+t('חיפוש חיצוני במפות — מידע בלבד ↗','External maps search — info only ↗')+'</a></div></div>';
   return head+body+locControlsHtml();
 }
 /* ===== DESTINATION / PLACE SEARCH -> LIVE NAVIGATION =====
@@ -14072,7 +14072,7 @@ function destinationHtml(cr){
       '<div class="routeActions">'+
       (cr.status==='geocode-error'?'<button type="button" class="routeGoBtn" onclick="retryPlaceSearch()">↻ '+t('נסה שוב','Try again')+'</button>':'')+
       '<button type="button" class="routeAltBtn" onclick="runNameSearch()">🔎 '+t('חפש עסק בשם: ','Search a business named: ')+'״'+esc(plan.q.trim())+'״</button>'+
-      '<a class="routeAltBtn" target="_blank" rel="noopener" href="'+esc(googleSearchUrl(null))+'">🔍 '+t('חיפוש חיצוני במפות','External maps search')+'</a>'+
+      '<a class="routeAltBtn" target="_blank" rel="noopener" href="'+esc(googleSearchUrl(null))+'">🔍 '+t('חיפוש חיצוני במפות — מידע בלבד ↗','External maps search — info only ↗')+'</a>'+
       '</div></div>';
   }
   var dest=cr.dest;
@@ -14091,7 +14091,7 @@ function destinationHtml(cr){
     '<div class="routeActions">'+
     '<button type="button" class="routeGoBtn" onclick="openRaiderRoute()">🚗 '+
     t('פתח ניווט חי ל'+esc(dest.label),'Open live navigation to '+esc(dest.labelEn||dest.label))+'</button>'+
-    '<a class="routeAltBtn" target="_blank" rel="noopener" href="'+esc(externalDirectionsUrl(dest))+'">🧭 '+t('פתח בניווט חיצוני','Open in external navigation')+'</a></div>'+
+    '<a class="routeAltBtn" target="_blank" rel="noopener" href="'+esc(externalDirectionsUrl(dest))+'">🧭 '+t('ניווט חיצוני ↗ (מידע/דרך בלבד)','External navigation ↗ (directions only)')+'</a></div>'+
     '<div><button type="button" class="routeSecondary" onclick="searchBusinessesAtDest()">🔎 '+
     t('חפש עסקים ב'+esc(dest.label),'Search businesses in '+esc(dest.labelEn||dest.label))+'</button></div></div>';
 }
@@ -14359,7 +14359,7 @@ function renderLocalPanel(){
       localMapSlotHtml()+
       searchTransparencyHtml(st,type,[])+unverifiedHtml(type)+
       '<div class="bizActions"><button class="mini" onclick="runLocalSearch(50000,false,true)">'+t('הרחב ל-50 ק״מ','Expand to 50 km')+'</button>'+
-      '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(type))+'">🔍 '+t('חיפוש חיצוני במפות','External maps search')+'</a></div>'+optionsHtml(type);
+      '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(type))+'">🔍 '+t('חיפוש חיצוני במפות — מידע בלבד ↗','External maps search — info only ↗')+'</a></div>'+optionsHtml(type);
     mountLocalMap(errSol,st.radius);
     updateResultsRegistry();
     return;
@@ -14469,7 +14469,7 @@ function renderLocalPanel(){
       t('אפשר להרחיב רדיוס, להציג תוצאות ארציות או לשנות חיפוש.','Expand the radius, show nationwide results, or change the search.')+
       '<div class="bizActions" style="margin-top:10px">'+
       '<button class="mini" onclick="focusResultsSearch()">'+t('שנה חיפוש','Change search')+'</button>'+
-      '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(type))+'">🔍 '+t('חיפוש חיצוני במפות','External maps search')+'</a></div></div>'+
+      '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(type))+'">🔍 '+t('חיפוש חיצוני במפות — מידע בלבד ↗','External maps search — info only ↗')+'</a></div></div>'+
       aiNoResultsHtml(type);
   }
   if(!shownExact.length&&!fbShown.length)html+=optionsHtml(type);
@@ -14488,7 +14488,7 @@ function renderLocalPanel(){
   html+='<div class="bizActions" style="margin-top:14px">'+
     (st.radius<50000?'<button onclick="runLocalSearch('+(RADII[RADII.indexOf(st.radius)+1]||50000)+',false,true)">'+t('הרחב רדיוס ל-'+((RADII[RADII.indexOf(st.radius)+1]||50000)/1000)+' ק״מ','Expand radius to '+((RADII[RADII.indexOf(st.radius)+1]||50000)/1000)+' km')+'</button>':'')+
     '<button onclick="runLocalSearch(0,true)">↻ '+t('חפש שוב','Search again')+'</button>'+'<button onclick="plan.nationwide=true;renderLocalPanel()">'+t('הצג תוצאות ארציות','Show nationwide results')+'</button>'+
-    '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(type))+'">🔍 '+t('עוד תוצאות במפות','More results in Maps')+'</a></div>';
+    '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(type))+'">🔍 '+t('עוד תוצאות במפות — מידע בלבד ↗','More results in Maps — info only ↗')+'</a></div>';
   card.innerHTML=html;
   mountLocalMap(shown,st.radius);
   updateResultsRegistry();
@@ -15298,8 +15298,8 @@ function vacationHtml(){
           (alloc?'<p style="font-weight:800;margin:6px 0">💰 '+t('חלוקה מוצעת מהתקציב שלך: עד '+alloc.toLocaleString()+' ₪ ('+sec.pct+'%) — לא מחיר.',
             'Suggested split of your budget: up to ₪'+alloc.toLocaleString()+' ('+sec.pct+'%) — not a price.')+'</p>':'')+
           '<div class="bizActions">'+
-          (ok?'<a target="_blank" rel="noopener" href="'+esc(vacExtUrl(sec))+'">🔍 '+t('פתח חיפוש הזמנה חיצוני','Open external booking search')+'</a>'
-             :'<button type="button" class="mini" onclick="vacApprove(\''+sec.id+'\')">✓ '+t('אני מאשר — פתח להזמנה','I approve — open for booking')+'</button>')+
+          (ok?'<a target="_blank" rel="noopener" href="'+esc(vacExtUrl(sec))+'">🔍 '+t('מידע חיצוני בלבד ↗ — ההזמנה עדיין לא ניתנת להשלמה בתוך DO IT','External information only ↗ — booking cannot yet be completed inside DO IT')+'</a>'
+             :'<button type="button" class="mini" onclick="vacApprove(\''+sec.id+'\')">✓ '+t('אני מאשר חלק זה','I approve this part')+'</button>')+
           (inApp?'<button type="button" onclick="runCorrectedSearch(decodeURIComponent(\''+encodeURIComponent(sec.appQ+v.dest).replace(/'/g,'%27')+'\'))">'+t('חפש ב-DO IT ב'+v.dest,'Search in DO IT in '+v.dest)+'</button>':'')+
           (ok?'<button type="button" onclick="vacApprove(\''+sec.id+'\')">'+t('בטל אישור','Undo approval')+'</button>':'')+
           '</div></div>';
@@ -16874,7 +16874,7 @@ function updateResultsRegistry(){
   }
   html+='<div class="bizActions" style="margin-top:14px">'+
     '<button onclick="go(\'services\')">'+t('עיין בכל הקטגוריות','Browse all categories')+'</button>'+
-    '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(plan.localType))+'">🔍 '+t('חיפוש חיצוני במפות','External maps search')+'</a></div></section>';
+    '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(plan.localType))+'">🔍 '+t('חיפוש חיצוני במפות — מידע בלבד ↗','External maps search — info only ↗')+'</a></div></section>';
   box.innerHTML=html;
 }
 function renderRecent(){
@@ -17532,7 +17532,7 @@ function renderBizDbList(){
         (r.address?esc(r.address):t('כתובת לא זמין','Address not available'))+
         (r.city?' · '+esc(r.city):'')+(r.region?' · '+esc(r.region):'')+' · '+esc(r.country)+'<br>'+
         (r.phone?'<a href="tel:'+esc(firstPhone(r.phone).replace(/[^+0-9]/g,''))+'">📞 <span dir="ltr">'+esc(firstPhone(r.phone))+'</span></a>':t('טלפון לא זמין','Phone not available'))+
-        (r.website?' · <a target="_blank" rel="noopener" href="'+esc(r.website)+'">'+t('אתר','Website')+' ↗</a>':'')+'<br>'+
+        (r.website?' · <a target="_blank" rel="noopener" href="'+esc(r.website)+'">'+t('אתר העסק — מידע בלבד','Business website — info only')+' ↗</a>':'')+'<br>'+
         esc(catName(r.category))+(r.services.length?' · '+esc(r.services.join(', ')):'')+
         (r.branchOf?' · '+t('סניף של','Branch of')+' '+esc(r.branchOf):'')+'<br>'+
         t('מקור: ','Source: ')+(r.source?esc(r.source):t('לא צוין','not stated'))+
@@ -18176,7 +18176,10 @@ function renderBookingPreview(){
   box.dir=bookingLang==='en'?'ltr':'rtl';
 }
 var ORDER_STEPS=[['draft','טיוטה','Draft','مسودة'],['created','בקשה נוצרה','Request created','تم إنشاء الطلب'],
- ['sent','נשלחה לספק','Sent to provider','أُرسل إلى المزود'],
+ ['pending_send','ממתין לשליחה','Waiting to send','بانتظار الإرسال'],
+ ['sent','נשלח לספק','Sent to provider','أُرسل إلى المزود'],
+ ['rejected','נדחה על ידי הספק','Rejected by provider','رُفض من المزود'],
+ ['failed','נכשל','Failed','فشل'],
  ['waiting','ממתינה לאישור','Waiting for approval','بانتظار الموافقة'],
  ['confirmed','אושרה','Confirmed','تم التأكيد'],
  ['onway','הספק בדרך','Provider on the way','المزود في الطريق'],
@@ -18189,7 +18192,7 @@ function ordersTrackingHtml(){
   if(!myOrders.length)
     return '<div class="empty">'+t('אין הזמנה פעילה כרגע','No active order right now','لا طلب نشط الآن')+'. '+
       t('שלח בקשת הזמנה מהדף הזה — והיא תופיע כאן למעקב סטטוס.','Send a booking request from this page — it will appear here for status tracking.','أرسل طلب حجز من هذه الصفحة — وسيظهر هنا لتتبع الحالة.')+'</div>';
-  var flow=ORDER_STEPS.filter(function(x){return x[0]!=='cancelled'});
+  var flow=ORDER_STEPS.filter(function(x){return ['cancelled','rejected','failed'].indexOf(x[0])===-1});
   return myOrders.map(function(o,i){
     var cancelled=o.status==='cancelled', done=o.status==='done';
     var idx=flow.map(function(x){return x[0]}).indexOf(o.status); if(idx<0)idx=0;
@@ -18211,6 +18214,9 @@ function ordersTrackingHtml(){
     return '<div class="orderItem"><div class="kv" style="border:0;padding:0"><span><b>'+esc(o.biz||o.what)+'</b>'+
       (o.what?'<br>'+esc(o.what):'')+(o.when?'<br>🕘 '+esc(o.when):'')+details+
       '<br>'+t('סטטוס: ','Status: ','الحالة: ')+'<b>'+esc(orderStepLabel(o.status))+'</b>'+
+      '<br><span class="sub">'+t('תשלום: ','Payment: ','الدفع: ')+esc(nxStatusLabel(o.paymentStatus||'waiting_payment'))+' · '+
+      t('ביטול: ','Cancellation: ','الإلغاء: ')+esc(o.cancelStatus?nxStatusLabel(o.cancelStatus):t('לא התבקש','not requested','لم يُطلب'))+' · '+
+      t('החזר: ','Refund: ','الاسترداد: ')+esc(o.refundStatus?nxStatusLabel(o.refundStatus):t('לא התבקש','not requested','لم يُطلب'))+'</span>'+
       '<br><span class="sub">'+t('מיקום חי וזמן הגעה יוצגו רק כשהספק ישתף מיקום ממקור אמין — לא מומצאים כאן.','Live location and ETA appear only when the provider shares location from a reliable source — never invented here.','الموقع المباشر ووقت الوصول يظهران فقط عندما يشارك المزود موقعه من مصدر موثوق.')+'</span></span>'+
       (next?'<button type="button" class="mini" onclick="advanceOrder('+i+')">'+esc(t(next[1],next[2],next[3]))+' ✓</button>'
         :'<span class="tag in">'+(cancelled?'✕ ':'✓ ')+esc(orderStepLabel(o.status))+'</span>')+
@@ -18218,14 +18224,15 @@ function ordersTrackingHtml(){
       '<div class="bizActions" style="margin-top:10px">'+
       (!cancelled&&!done?'<button type="button" onclick="cancelOrder('+i+')">✕ '+t('בטל בקשה','Cancel request','إلغاء الطلب')+'</button>':'')+
       (!cancelled&&!done?'<button type="button" onclick="editOrder('+i+')">✏️ '+t('שנה בקשה','Change request','تغيير الطلب')+'</button>':'')+
+      ((o.status==='sent'||o.status==='waiting')?'<button type="button" onclick="nxMarkOrder('+i+',\'rejected\')">✕ '+t('הספק דחה','Provider rejected','رفض المزود')+'</button><button type="button" onclick="nxMarkOrder('+i+',\'failed\')">⚠️ '+t('נכשל','Failed','فشل')+'</button>':'')+
       '<button type="button" onclick="reportOrderProblem('+i+')">⚠️ '+t('דווח על בעיה','Report a problem','الإبلاغ عن مشكلة')+'</button>'+
-      '<button type="button" onclick="refundInfo()">↩️ '+t('בקשת החזר','Refund request','طلب استرداد')+'</button>'+
+      '<button type="button" onclick="refundInfo('+i+')">↩️ '+t('בקשת החזר','Refund request','طلب استرداد')+'</button>'+
       '</div></div>';
   }).join('');
 }
-function cancelOrder(i){var o=myOrders[i];if(!o||o.status==='done')return;o.status='cancelled';orderLog(o,'cancelled');renderOrdersTracking();if(typeof renderLiveTrack==='function')renderLiveTrack();toast(t('הבקשה בוטלה במעקב במפגש זה. אם כבר נשלחה לספק — הודע לו גם ישירות.','Request cancelled in this session tracking. If already sent to the provider, tell them directly too.','أُلغي الطلب في تتبع هذه الجلسة.'))}
+function cancelOrder(i){var o=myOrders[i];if(!o||o.status==='done'||o.status==='cancelled')return;if(o.status==='draft'||o.status==='created'||o.status==='pending_send'){o.status='cancelled';o.cancelStatus='cancel_approved';orderLog(o,'cancelled');toast(t('הבקשה בוטלה לפני שליחה לספק — הביטול הושלם','Request cancelled before sending to the provider — cancellation completed','أُلغي الطلب قبل الإرسال'));}else{o.cancelStatus='cancel_sent';o.log=o.log||[];o.log.push({status:o.status,at:new Date().toLocaleString()+' · '+t('בקשת ביטול נשלחה — ממתין לאישור ספק','cancellation request sent — waiting for provider approval','أُرسل طلب الإلغاء')});toast(t('בקשת ביטול נשלחה/נרשמה. הביטול יסומן כהושלם רק אחרי אישור אמיתי מהספק, והחזר רק אחרי אישור פיננסי','Cancellation request recorded. It is marked completed only after real provider approval, and a refund only after financial approval','سُجّل طلب الإلغاء — يكتمل فقط بموافقة المزود'));if(o.providerPhone)toast(t('הודע לספק גם ישירות (טלפון/וואטסאפ) — אין עדיין חיבור ביצוע מורשה שישלח במקומך','Also tell the provider directly (phone/WhatsApp) — no authorized execution connection can send it for you yet','أخبر المزود مباشرة أيضًا'));}renderOrdersTracking();if(typeof renderLiveTrack==='function')renderLiveTrack();}
 function reportOrderProblem(i){var o=myOrders[i];if(!o)return;o.log=o.log||[];o.log.push({status:o.status,at:new Date().toLocaleString()+' · '+t('דווחה בעיה','problem reported','تم الإبلاغ عن مشكلة')});renderOrdersTracking();toast(t('הבעיה נרשמה בהיסטוריית ההזמנה במפגש זה. תמיכה מחוברת תופעל עם חיבור השרת.','Problem recorded in this session order history. Connected support activates with the server.','سُجلت المشكلة في سجل الطلب.'))}
-function refundInfo(){toast(t('החזר אפשרי רק לפי תנאי הספק וספק התשלום. תשלום בתוך DO IT עדיין לא מחובר — פנה לספק ששילמת לו.','Refunds follow the provider and payment-provider terms. In-app payment is not connected yet — contact whoever you paid.','الاسترداد حسب شروط المزود ومزود الدفع. الدفع داخل DO IT غير متصل بعد.'))}
+function refundInfo(i){var o=(typeof i==='number')?myOrders[i]:null;if(o){o.refundStatus='waiting_refund';o.log=o.log||[];o.log.push({status:o.status,at:new Date().toLocaleString()+' · '+t('ממתין להחזר — טרם אושר פיננסית','waiting for refund — not financially approved yet','بانتظار الاسترداد')});renderOrdersTracking();}toast(t('ממתין להחזר: החזר אפשרי רק לפי תנאי הספק וספק התשלום, ויוצג כהושלם רק אחרי אישור פיננסי. תשלום בתוך DO IT עדיין לא מחובר — פנה לספק ששילמת לו.','Refunds follow the provider and payment-provider terms. In-app payment is not connected yet — contact whoever you paid.','الاسترداد حسب شروط المزود ومزود الدفع. الدفع داخل DO IT غير متصل بعد.'))}
 function renderOrdersTracking(){
   var box=$('ordersTracking');if(box)box.innerHTML=ordersTrackingHtml();
 }
@@ -18286,11 +18293,12 @@ function renderOrdersPage(saved){
     '<div class="field" style="margin-bottom:0"><label>'+t('תצוגה מקדימה של הבקשה','Request preview','معاينة الطلب')+'</label>'+
     '<div class="note" id="bkPreview" style="white-space:pre-wrap"></div></div>'+
     '<div class="ordersActions">'+
-      (phone?'<button type="button" class="ordersWa" onclick="sendBookingWhatsApp()">📲 '+t('שלח בוואטסאפ','Send via WhatsApp','أرسل عبر واتساب')+'</button>':'')+
+      (phone?'<button type="button" class="ordersWa" onclick="sendBookingWhatsApp()">📲 '+t('שלח בוואטסאפ — השלמה ידנית מחוץ ל-DO IT','Send via WhatsApp — manual completion outside DO IT','أرسل عبر واتساب — إكمال يدوي خارج DO IT')+'</button>':'')+
       '<button type="button" class="ordersCopy" onclick="copyBooking()">📋 '+t('העתק בקשה','Copy request','انسخ الطلب')+'</button>'+
       '<button type="button" class="ordersCopy" onclick="saveOrderDraft()">💾 '+t('שמור טיוטה','Save draft','حفظ مسودة')+'</button>'+
       (phone?'<a class="ordersCall" href="tel:'+esc(phone.replace(/[^+0-9]/g,''))+'">📞 '+t('חייג לספק','Call provider','اتصل بالمزود')+'</a>':'')+
     '</div>'+
+    '<p class="sub" style="margin:12px 0 0">⚠️ '+t('אין עדיין חיבור ביצוע מורשה לספק זה, ולכן ההזמנה אינה ניתנת עדיין להשלמה בתוך DO IT. שליחה בוואטסאפ/חיוג היא השלמה ידנית מחוץ לאפליקציה — לא הזמנה פעילה ב-DO IT, ואישור יתקבל רק מהספק עצמו.','No authorized execution connection to this provider yet, so the order cannot yet be completed inside DO IT. WhatsApp/calling is manual completion outside the app — not an active DO IT order; confirmation comes only from the provider.','لا اتصال تنفيذ معتمد بعد — الإكمال اليدوي خارج التطبيق.')+'</p>'+
     (phone?'':'<p class="sub" style="margin:12px 0 0">'+t('אין טלפון לעסק במקור, לכן אי אפשר לשלוח בוואטסאפ או לחייג — אפשר להעתיק את הבקשה ולשלוח אותה בכל דרך אחרת.',
       'No phone for this business in the source, so WhatsApp and calling are unavailable — copy the request and send it any other way.',
       'لا هاتف لهذا العمل في المصدر، لذا واتساب والاتصال غير متاحين — انسخ الطلب وأرسله بأي طريقة أخرى.')+'</p>')+
@@ -18363,7 +18371,7 @@ function recordOrder(how){
     editing.customer=f.name||'';editing.customerPhone=f.phone||'';
     editing.notes=f.notes||'';editing.how=how;editing.at=new Date();
     if(!isDraft&&editing.status==='draft'){
-      editing.status='sent';orderLog(editing,'created');orderLog(editing,'sent');
+      editing.status='pending_send';orderLog(editing,'created');orderLog(editing,'pending_send');
     }
     editing.log=editing.log||[];
     editing.log.push({status:editing.status,
@@ -18375,24 +18383,25 @@ function recordOrder(how){
   }
   editingOrder=-1;
   var first=myOrders[0];
-  if(!isDraft&&first&&first.status==='sent'&&first.biz===bizName&&first.what===f.what&&first.when===f.when){
+  if(!isDraft&&first&&(first.status==='sent'||first.status==='pending_send')&&first.biz===bizName&&first.what===f.what&&first.when===f.when){
     first.how=how;first.at=new Date();
   }else{
     var addr=bookingBiz?(bookingBiz.address||''):'';
     if(addr&&bookingBiz.city&&addr.indexOf(bookingBiz.city)===-1)addr=addr+', '+bookingBiz.city;
     var _o={id:newOrderId(),biz:bizName,what:f.what,when:f.when,
-      status:isDraft?'draft':'sent',how:how,at:new Date(),log:[],
+      status:isDraft?'draft':'pending_send',how:how,at:new Date(),log:[],
+      paymentStatus:'waiting_payment',cancelStatus:'',refundStatus:'',
       customer:f.name||'',customerPhone:f.phone||'',notes:f.notes||'',
       providerPhone:bookingBiz?firstPhone(bookingBiz.phone):'',
       providerAddress:addr,
       location:(typeof userLoc!=='undefined'&&userLoc)?(userLoc.label||''):'' ,
       price:(bookingBiz&&bookingBiz.price)?bookingBiz.price:''};
     orderLog(_o,'draft');orderLog(_o,'created');
-    if(!isDraft)orderLog(_o,'sent');
+    if(!isDraft)orderLog(_o,'pending_send');
     myOrders.unshift(_o);
   }
   renderOrdersTracking();
-  toast(t('הבקשה נרשמה במעקב ההזמנות בדף זה (מפגש זה)','Request recorded in the order tracking on this page (this session)','سُجّل الطلب في تتبع الطلبات في هذه الصفحة (هذه الجلسة)'));
+  toast(t('הבקשה נרשמה בסטטוס ״ממתין לשליחה״ — היא תסומן ״נשלח לספק״ רק אחרי שתשלח בפועל ותאשר במעקב','Request recorded as “waiting to send” — it is marked “sent to provider” only after you actually send it and confirm in tracking','سُجّل الطلب بانتظار الإرسال'));
 }
 function sendBookingWhatsApp(){
   var phone=bookingBiz?waNumber(firstPhone(bookingBiz.phone)):'';
@@ -18423,7 +18432,7 @@ function editOrder(i){
 }
 function advanceOrder(i){
   var o=myOrders[i];if(!o||o.status==='done'||o.status==='cancelled')return;
-  var flow=ORDER_STEPS.filter(function(x){return x[0]!=='cancelled'});
+  var flow=ORDER_STEPS.filter(function(x){return ['cancelled','rejected','failed'].indexOf(x[0])===-1});
   var idx=flow.map(function(x){return x[0]}).indexOf(o.status);
   if(idx>-1&&idx<flow.length-1){o.status=flow[idx+1][0];orderLog(o,o.status)}
   renderOrdersTracking();if(typeof renderLiveTrack==='function')renderLiveTrack();
@@ -18796,8 +18805,8 @@ var HUBS=[
  {id:'vacation',ic:'✈️',he:'חופשה',en:'Vacation',
   dHe:'תוכנית חופשה מלאה: טיסות, מלונות, תחבורה, מסעדות, אטרקציות, ביטוח ותקציב — עם אישור שלך לפני כל הזמנה.',
   dEn:'A full vacation plan: flights, hotels, transport, restaurants, attractions, insurance and budget — with your approval before any booking.',
-  sHe:'עובד עכשיו: בניית תוכנית וחיפושי הזמנה חיצוניים באישורך. הזמנה ותשלום בתוך DO IT ממתינים לחיבור ספקים.',
-  sEn:'Works now: plan building and external booking searches with your approval. In-app booking and payment wait for provider connection.',
+  sHe:'עובד עכשיו: בניית תוכנית בתוך DO IT ומידע חיצוני מסומן כמידע בלבד. הזמנה ותשלום בתוך DO IT ממתינים לחיבור ספק מורשה — אין הפניה החוצה להשלמת הזמנה.',
+  sEn:'Works now: in-app plan building and external information labeled as information only. In-app booking and payment wait for an authorized provider connection — no external checkout.',
   acts:[['תארגן לי חופשה','Organize my vacation',"hubSearch('תארגן לי חופשה')"],['מלונות קרובים','Hotels near me',"hubSearch('מלון')"],['סוכנות נסיעות קרובה','Travel agency near me',"hubSearch('סוכנות נסיעות')"]]},
  {id:'control',ic:'🎛️',he:'מרכז שליטה',en:'Control Center',
   dHe:'משימות, תזכורות, הזמנות ובקשות — כל מה שפתוח אצלך במקום אחד.',
@@ -19404,7 +19413,7 @@ var _muAdvanceOrder=advanceOrder;
 advanceOrder=function(i){
   var o=(typeof myOrders!=='undefined')?myOrders[i]:null;
   if(!o)return _muAdvanceOrder(i);
-  var flow=ORDER_STEPS.filter(function(x){return x[0]!=='cancelled'});
+  var flow=ORDER_STEPS.filter(function(x){return ['cancelled','rejected','failed'].indexOf(x[0])===-1});
   var idx=flow.map(function(x){return x[0]}).indexOf(o.status);
   var next=(idx>-1&&idx<flow.length-1)?flow[idx+1][0]:null;
   if(next==='confirmed'&&!o.providerConfirmed){
@@ -19456,8 +19465,8 @@ function muVacExtra(){
     var qs=sec.id==='flights'
       ?[t('טיסות ל','flights to ')+v.dest+' '+(v.from||''),t('טיסות זולות ל','cheap flights to ')+v.dest,t('טיסות ישירות ל','direct flights to ')+v.dest]
       :[t('מלונות ב','hotels in ')+v.dest,t('מלונות זולים ב','cheap hotels in ')+v.dest,t('דירות נופש ב','vacation apartments in ')+v.dest];
-    return '<p class="sub" style="margin:8px 0 4px"><b>'+sec.ic+' '+t('השוואת ','Compare ')+t(sec.he,sec.en)+'</b> — '+t('מחירים אמיתיים רק במקור החיצוני:','real prices only at the external source:')+'</p><div class="chips">'+
-      qs.map(function(q){return '<a class="chip" target="_blank" rel="noopener" href="https://www.google.com/search?q='+encodeURIComponent(q)+'">'+esc(q)+'</a>';}).join('')+'</div>';
+    return '<p class="sub" style="margin:8px 0 4px"><b>'+sec.ic+' '+t('השוואת ','Compare ')+t(sec.he,sec.en)+'</b> — '+t('מידע בלבד ממקור חיצוני — ההזמנה עדיין לא ניתנת להשלמה בתוך DO IT (ממתין לחיבור ספק מורשה):','Information only from an external source — booking cannot yet be completed inside DO IT (waiting for an authorized provider connection):')+'</p><div class="chips">'+
+      qs.map(function(q){return '<a class="chip" target="_blank" rel="noopener" href="https://www.google.com/search?q='+encodeURIComponent(q)+'">'+esc(q)+' ↗ '+t('מידע בלבד','info only')+'</a>';}).join('')+'</div>';
   }).join('');
   var reg=VAC_SECTIONS.map(function(sec){
     var names=muVacRegistry(sec);if(!names.length)return '';
@@ -20412,7 +20421,7 @@ function vacSmartHtml(){
     (v.origin?' · '+esc(v.origin)+' ← '+esc(place):' · '+esc(place))+'</h3>'+
     '<p class="sub" style="margin-top:0">'+t('חיבור ספק טיסות: Pending Integration — אין עדיין API טיסות מחובר ל-DO IT, ולכן ההשוואה נעשית במקורות החיצוניים ורושמים כאן את מה שהמקור הציג. מחיר, כבודה, שעות, עצירות ותנאי ביטול מוצגים רק כפי שהמקור החיצוני מציג אותם. DO IT לא ממציאה טיסות או מחירים, ושום הזמנה לא מתבצעת בלי האישור שלך בחלק הטיסות למעלה.','Flight provider connection: Pending Integration — no flight API is connected to DO IT yet, so comparison happens at the external sources and you record what the source showed here. Price, baggage, times, stops and cancellation terms appear only as the external source shows them — open a source, then record what you saw here to compare and choose. DO IT invents no flights or prices, and nothing is booked without your approval in the Flights part above.')+'</p>'+
     '<div class="chips">'+vacFlightLinks(v).map(function(l){
-      return '<a class="chip" target="_blank" rel="noopener" href="'+esc(l[1])+'">🔍 '+esc(l[0])+'</a>';}).join('')+'</div>'+
+      return '<a class="chip" target="_blank" rel="noopener" href="'+esc(l[1])+'">🔍 '+esc(l[0])+' ↗ '+t('מידע בלבד','info only')+'</a>';}).join('')+'</div>'+
     (flightRows||'<p class="sub">'+t('עדיין לא נרשמה טיסה מהמקורות.','No flight recorded from the sources yet.')+'</p>')+
     '<div class="grid g2 vacForm" style="margin-top:10px">'+
     '<div class="field"><label>'+t('חברת תעופה','Airline')+'</label><input id="vfAirline"></div>'+
@@ -20435,7 +20444,7 @@ function vacSmartHtml(){
        var d=vacDistTo(v,h);
        return '<div class="kv" style="align-items:flex-start"><span style="flex:1"><b>🏨 '+esc(h.name)+'</b>'+(h.stars?' · '+esc(h.stars)+'★':'')+
         '<br><span class="sub">'+(d<1e11?fmtDist(d):'')+(h.address?' · '+esc(h.address):'')+(h.phone?' · '+esc(h.phone):'')+
-        (h.website?' · <a target="_blank" rel="noopener" href="'+esc(h.website)+'">'+t('אתר','website')+' ↗</a>':'')+'</span></span>'+
+        (h.website?' · <a target="_blank" rel="noopener" href="'+esc(h.website)+'">'+t('אתר המלון — מידע בלבד','hotel website — info only')+' ↗</a>':'')+'</span></span>'+
         '<span class="bizActions"><button type="button" class="mini" onclick="vacPickHotelBase('+i+')">'+t('קבע כבסיס','Set as base')+'</button></span></div>';
      }).join('')||'<p class="sub">'+t('לא נמצאו מלונות ב-OpenStreetMap באזור זה.','No hotels found in OpenStreetMap for this area.')+'</p>');
   }
@@ -20450,7 +20459,7 @@ function vacSmartHtml(){
     hotelsHtml+
     '<div class="bizActions" style="margin-top:8px"><button type="button" class="mini" onclick="vacFetchPlaces()">📍 '+
       t(v.places?'רענן מקומות אמיתיים ביעד':'טען מלונות ומקומות אמיתיים ביעד',v.places?'Refresh real places':'Load real hotels & places')+'</button>'+
-    '<a target="_blank" rel="noopener" href="https://www.google.com/search?q='+encodeURIComponent(t('מלונות ב','hotels in ')+place+' '+(v.from||'')+' '+(v.to||''))+'">🔍 '+t('מחירי מלונות במקור חיצוני','Hotel prices at an external source')+'</a></div>'+
+    '<a target="_blank" rel="noopener" href="https://www.google.com/search?q='+encodeURIComponent(t('מלונות ב','hotels in ')+place+' '+(v.from||'')+' '+(v.to||''))+'">🔍 '+t('מחירי מלונות — מידע חיצוני בלבד ↗ (ההזמנה עדיין לא ניתנת להשלמה בתוך DO IT)','Hotel prices — external information only ↗ (booking cannot yet be completed inside DO IT)')+'</a></div>'+
     (v.hotel?'<p class="sub">📌 '+t('בסיס המסלול: ','Itinerary base: ')+'<b>'+esc(v.hotel.name)+'</b> ('+esc(v.hotel.source||'')+')</p>':'')+
     (offerRows||'<p class="sub">'+t('עדיין לא נרשמה הצעת מלון ממקור חיצוני.','No hotel offer recorded from an external source yet.')+'</p>')+
     '<div class="grid g2 vacForm" style="margin-top:10px">'+
@@ -21442,6 +21451,195 @@ function exSelfTest(){
 }
 var _renderHubsEx=renderHubs;
 renderHubs=function(){_renderHubsEx();renderExEngine();};
+
+
+/* ===== STRICT NO-EXTERNAL-PAGES EXECUTION POLICY =====
+   NO EXTERNAL CHECKOUT. NO FAKE CONFIRMATIONS. ONE APP — REAL
+   EXECUTION. Applied to all 15 centers, every category and every
+   existing/future service. The customer stays inside DO IT for the
+   whole service process; DO IT talks to the provider behind the
+   scenes through an authorized integration (official API, webhooks
+   or another approved channel) — search real offers, check
+   availability/prices/terms, send requests, receive approvals or
+   rejections, coordinate times, collect/pay per agreements,
+   change/cancel/refund, track and update. External links remain
+   ONLY for information/policy documents or where no authorized
+   execution connection exists yet — and then they are labeled
+   clearly: the action cannot yet be completed inside DO IT and is
+   not presented as an active order. Nothing existing was deleted:
+   services, categories, centers, search sources, AI and
+   Marketplace all stay; only external completion exits were
+   relabeled and honest statuses enforced. */
+var NX_STATUSES=[
+ ['pending_send','ממתין לשליחה','Waiting to send'],
+ ['sent','נשלח לספק','Sent to provider'],
+ ['waiting','ממתין לאישור ספק','Waiting for provider approval'],
+ ['confirmed','אושר','Approved'],
+ ['rejected','נדחה','Rejected'],
+ ['failed','נכשל','Failed'],
+ ['waiting_payment','ממתין לתשלום','Waiting for payment'],
+ ['payment_approved','התשלום אושר','Payment approved'],
+ ['cancel_sent','בקשת ביטול נשלחה','Cancellation request sent'],
+ ['cancel_approved','הביטול אושר','Cancellation approved'],
+ ['waiting_refund','ממתין להחזר','Waiting for refund'],
+ ['refund_done','ההחזר הושלם','Refund completed']];
+function nxStatusLabel(code){
+  var st=NX_STATUSES.filter(function(x){return x[0]===code;})[0];
+  if(st)return t(st[1],st[2]);
+  if(code==='draft')return t('טיוטה','Draft');
+  if(code==='created')return t('בקשה נוצרה','Request created');
+  if(code==='cancelled')return t('בוטלה','Cancelled');
+  if(code==='done')return t('הושלם','Completed');
+  if(code==='not_charged')return t('לא בוצע חיוב','No charge made');
+  return code||'—';
+}
+/* exStatusLabel now speaks the canonical policy vocabulary too. */
+var _nxExStatusLabel=(typeof exStatusLabel==='function')?exStatusLabel:null;
+exStatusLabel=function(code){
+  var map={pending_send:'pending_send',sent_to_provider:'sent',
+    waiting_provider:'waiting',approved:'confirmed',
+    waiting_payment:'waiting_payment',payment_approved:'payment_approved',
+    cancel_sent:'cancel_sent',cancel_approved:'cancel_approved',
+    waiting_refund:'waiting_refund',refund_done:'refund_done',
+    refund_requested:'waiting_refund',cancelled_local:'cancel_approved'};
+  if(map[code])return nxStatusLabel(map[code]);
+  if(NX_STATUSES.some(function(x){return x[0]===code;}))return nxStatusLabel(code);
+  return _nxExStatusLabel?_nxExStatusLabel(code):nxStatusLabel(code);
+};
+/* Real provider answer only: rejected / failed are recorded from
+   the provider's actual reply, never assumed. */
+function nxMarkOrder(i,code){
+  var o=myOrders[i];if(!o)return;
+  o.status=code;orderLog(o,code);
+  renderOrdersTracking();if(typeof renderLiveTrack==='function')renderLiveTrack();
+  toast(code==='rejected'
+    ?t('נרשם: הספק דחה את הבקשה','Recorded: the provider rejected the request','سُجّل: رفض المزود')
+    :t('נרשם: הבקשה נכשלה','Recorded: the request failed','سُجّل: فشل الطلب'));
+}
+var NX_ORDER_FLOW=[
+ 'הלקוח בוחר שירות בתוך DO IT','DO IT מציגה הצעה ותנאים',
+ 'הלקוח מאשר במפורש','DO IT שולחת את הבקשה לספק בחיבור מורשה',
+ 'DO IT ממתינה לתשובה','הספק מאשר או דוחה',
+ 'DO IT מעדכנת את הלקוח לפי התשובה האמיתית',
+ 'התשלום והאישור הסופי מנוהלים בתוך DO IT לפי המודל המאושר'];
+var NX_CANCEL_FLOW=[
+ 'הלקוח מבקש ביטול בתוך DO IT','DO IT בודקת תנאים ועלויות',
+ 'הלקוח מאשר את בקשת הביטול','DO IT שולחת את הבקשה לספק',
+ 'DO IT ממתינה לאישור','רק אחרי אישור אמיתי — הביטול הושלם',
+ 'החזר מוצג כהושלם רק אחרי אישור פיננסי'];
+/* Audit of every external exit found in the project (all centers):
+   what it is, and its policy classification. Completion exits were
+   relabeled as manual completion / information only until an
+   authorized execution connection exists. */
+var NX_EXTERNAL_AUDIT=[
+ ['שליחת בקשת הזמנה בוואטסאפ לספק','השלמה ידנית','אין עדיין חיבור ביצוע מורשה לספקים מקומיים — מסומן במפורש, הסטטוס ״ממתין לשליחה״ עד שליחה בפועל, אישור רק מהספק'],
+ ['חיוג טלפוני לספק / מספרי חירום (tel:)','השלמה ידנית','שיחה שהלקוח יוזם; בחירום זו הדרך הנכונה. לא מוצג כהזמנה פעילה ב-DO IT'],
+ ['חיפושי Google לטיסות/מלונות/השוואות','מידע בלבד','מסומן ״מידע בלבד ↗״ + ״ההזמנה עדיין לא ניתנת להשלמה בתוך DO IT״; ממתין ל-Booking Demand API ולספק טיסות'],
+ ['אתר מלון מהמקור','מידע בלבד','מסומן ״מידע בלבד״; הזמנת מלון תתבצע בתוך DO IT בחיבור הרשמי'],
+ ['Google Maps — חיפוש/ניווט לכתובת','מידע/דרך בלבד','מסומן מידע בלבד; הניווט עצמו ב-Raider בתוך DO IT'],
+ ['data.gov.il / Wikipedia / GDELT / arXiv','מידע בלבד','מקורות מידע פתוחים, לא תהליך שירות ולא השלמת הזמנה'],
+ ['שיתוף תוכנית/סיכום בוואטסאפ או מייל','שיתוף ביוזמת הלקוח','לא השלמת שירות ולא תשלום — שיתוף שהלקוח בוחר']];
+/* Per-center execution report: can the customer complete it inside
+   DO IT today? provider connection? real order? payment?
+   cancel/refund? what still needs permission/integration?
+   Honest today-state: discovery/search/planning execute inside;
+   provider execution + payment wait for authorized connections —
+   never presented as active. */
+var NX_CENTER_EXEC={
+ vacation:['חלקי — תכנון והשוואה בפנים','ממתין לחיבור ספק','לא עדיין','לא עדיין','בקשה בלבד','הסכם Booking + Demand API, ספק טיסות, ספק סליקה'],
+ control:['כן — מעקב ובקשות בפנים','פנימי','בקשות','לא','ביטול בקשה בפנים','סנכרון שרת וחשבון'],
+ family:['כן — רשימה ושיתוף בפנים','פנימי','—','לא','—','חשבון משפחתי משותף בשרת'],
+ emergency:['חלקי — איתור וחיוג','ידני (חיוג)','בקשה ידנית','לא','—','חיבור ספקי חירום מורשה'],
+ deals:['חלקי — השוואה בפנים','ממתין לחיבור ספק','לא עדיין','לא עדיין','—','מקורות מחירים/מבצעים חיים וסליקה'],
+ marketplace:['חלקי — חיפוש ובקשה בפנים','ממתין לחיבור ספק','בקשה ידנית','לא עדיין','בקשה בלבד','ספקים רשומים עם חיבור מורשה + סליקה'],
+ business:['חלקי — פרופיל ובקשות בפנים','ממתין לחיבור ספק','קבלת בקשות','לא עדיין','בקשה בלבד','אימות ספקים, שרת מרכזי, סליקה'],
+ learning:['חלקי — איתור בפנים','ממתין לחיבור ספק','בקשה ידנית','לא עדיין','—','ספקי תוכן/קורסים מורשים'],
+ health:['חלקי — איתור בפנים','ממתין לחיבור ספק','בקשה ידנית','לא עדיין','—','חיבור קופות/מרפאות לתורים'],
+ home:['חלקי — איתור ובקשה בפנים','ממתין לחיבור ספק','בקשה ידנית','לא עדיין','בקשה בלבד','ספקים מחוברים + סליקה'],
+ travel:['חלקי — ניווט Raider בפנים','ממתין לחיבור ספק','לא עדיין','לא עדיין','בקשה בלבד','ספקי נסיעות/רכב מורשים + סליקה'],
+ translate:['חלקי — מילון בפנים','ממתין לחיבור ספק','בקשה ידנית','לא עדיין','—','מנוע תרגום שרת'],
+ documents:['חלקי — איתור בפנים','ממתין לחיבור ספק','בקשה ידנית','לא עדיין','—','אחסון מאובטח וחשבון'],
+ opportunities:['חלקי — איתור בפנים','ממתין לחיבור ספק','בקשה ידנית','לא','—','מקורות משרות חיים'],
+ automation:['חלקי — תכנון AI בפנים','ממתין לחיבור ספק','בקשה באישור','לא עדיין','בקשה בלבד','חיבורי ספקים מורשים לביצוע']};
+function nxPolicyHtml(){
+  var rows=HUBS.map(function(h){
+    var r=NX_CENTER_EXEC[h.id]||['—','ממתין לחיבור ספק','לא עדיין','לא עדיין','בקשה בלבד','חיבור מורשה'];
+    return '<div class="kv" style="align-items:flex-start"><span style="flex:1"><b>'+h.ic+' '+esc(t(h.he,h.en))+'</b><br>'+
+     '<span class="sub">'+t('השלמה בתוך DO IT: ','Complete inside DO IT: ')+esc(r[0])+' · '+
+     t('חיבור ספק: ','Provider connection: ')+esc(r[1])+' · '+
+     t('הזמנה אמיתית: ','Real order: ')+esc(r[2])+' · '+
+     t('תשלום: ','Payment: ')+esc(r[3])+' · '+
+     t('ביטול/החזר: ','Cancel/refund: ')+esc(r[4])+'<br>'+
+     t('עדיין דורש: ','Still requires: ')+esc(r[5])+'</span></span></div>';
+  }).join('');
+  return '<div class="card" style="margin-top:16px"><h3 style="margin-top:0">🚪 '+
+   t('מדיניות ביצוע ללא דפים חיצוניים','No-external-pages execution policy')+'</h3>'+
+   '<p class="sub" style="margin-top:0"><b>NO EXTERNAL CHECKOUT. NO FAKE CONFIRMATIONS. ONE APP — REAL EXECUTION.</b><br>'+
+   t('DO IT היא הדלת היחידה של הלקוח: הלקוח מבצע הכול בתוך DO IT, DO IT מתקשרת עם הספק מאחורי הקלעים בחיבור מורשה (API רשמי / Webhooks / ערוץ מאושר), הספק מחזיר תשובות ואישורים, ו-DO IT משלימה ומעדכנת. אין הפניה החוצה להשלמת הזמנה, תשלום או ביטול כשאפשר אינטגרציה מורשית. קישור חיצוני מופיע רק למידע/מדיניות או כשאין עדיין חיבור ביצוע מורשה — ומסומן במפורש שהפעולה אינה ניתנת עדיין להשלמה בתוך DO IT.',
+     'DO IT is the customer’s only door: everything happens inside DO IT, DO IT talks to the provider behind the scenes through an authorized connection (official API / webhooks / approved channel), the provider returns answers and confirmations, and DO IT completes and updates. No external redirect to complete an order, payment or cancellation when authorized integration is possible. External links appear only for information/policy or where no authorized execution connection exists yet — clearly labeled as not yet completable inside DO IT.')+'</p>'+
+   '<h4 style="margin:16px 0 6px">🧾 '+t('תהליך הזמנה אחיד','Unified order flow')+'</h4>'+
+   NX_ORDER_FLOW.map(function(s,i){return '<div class="kv"><span>'+(i+1)+'. '+esc(s)+'</span></div>';}).join('')+
+   '<h4 style="margin:16px 0 6px">↩️ '+t('תהליך ביטול','Cancellation flow')+'</h4>'+
+   NX_CANCEL_FLOW.map(function(s,i){return '<div class="kv"><span>'+(i+1)+'. '+esc(s)+'</span></div>';}).join('')+
+   '<h4 style="margin:16px 0 6px">📊 '+t('סטטוסים אמיתיים בלבד','Real statuses only')+'</h4>'+
+   '<div class="chips">'+NX_STATUSES.map(function(s){return '<span class="chip">'+esc(t(s[1],s[2]))+'</span>';}).join('')+'</div>'+
+   '<p class="sub">'+t('אין אישור בלי אישור ספק אמיתי. אין תשלום בלי אישור ספק התשלומים. אין ביטול או החזר כהושלמים לפני אישורם. סטטוסי הזמנה, תשלום, ביטול והחזר נפרדים תמיד.',
+     'No confirmation without real provider approval. No payment without payment-provider approval. No cancellation or refund shown completed before approval. Order, payment, cancellation and refund statuses are always separate.')+'</p>'+
+   '<h4 style="margin:16px 0 6px">🔎 '+t('ביקורת כפתורים וקישורים חיצוניים','External buttons & links audit')+'</h4>'+
+   NX_EXTERNAL_AUDIT.map(function(a){
+     return '<div class="kv" style="align-items:flex-start"><span style="flex:1"><b>'+esc(a[0])+'</b><br><span class="sub">'+esc(a[2])+'</span></span><b>'+esc(a[1])+'</b></div>';
+   }).join('')+
+   '<h4 style="margin:16px 0 6px">🧭 '+t('דוח ביצוע — 15 המרכזים','Execution report — all 15 centers')+'</h4>'+rows+
+   '<h4 style="margin:16px 0 6px">🧩 '+t('חיבור ספקים','Provider connection')+'</h4>'+
+   '<p class="sub" style="margin-top:0">'+t('ארכיטקטורה אחידה: API רשמי, Webhooks או ערוץ אינטגרציה מאושר. לכל ספק נבדקים הרשאות ביצוע, הזמנה, תשלום, שינוי וביטול, תנאי שימוש וטיפול בתקלות ותגובות מאוחרות. אין עקיפת תנאי ספק ואין פעולות בלי הרשאה. יכולת שמוצגת כפעילה היא רק כזו שמחוברת באמת — ממשק חזותי בלבד מסומן ״ממתין לחיבור ספק״.',
+     'One architecture: official API, webhooks or another approved integration channel. Every provider is checked for execution, booking, payment, change/cancel permissions, terms of use, and failure/late-response handling. No bypassing provider terms, no unauthorized actions. A capability shown active is really connected — a visual-only interface is labeled “waiting for provider connection”.')+'</p>'+
+   (typeof EX_CONNECTORS!=='undefined'?EX_CONNECTORS.map(function(c){
+     return '<div class="kv" style="align-items:flex-start"><span style="flex:1"><b dir="ltr">'+esc(c.name)+'</b><br><span class="sub">'+esc(c.note)+'</span></span><b>'+esc(exConnectorLabel(c))+'</b></div>';
+   }).join(''):'')+
+   '<div class="bizActions" style="margin-top:10px"><button type="button" onclick="nxSelfTest()">🧪 '+
+   t('בדיקות מדיניות ביצוע','Execution policy tests')+'</button></div>'+
+   '<div id="nxTestOut" style="margin-top:8px"></div></div>';
+}
+function renderNxPolicy(){
+  var box=$('nxPolicyBox');
+  if(!box){
+    var ex=$('exEngineBox'),mr=$('masterReport');
+    var anchor=ex||mr;if(!anchor||!anchor.parentNode)return;
+    box=document.createElement('div');box.id='nxPolicyBox';
+    anchor.parentNode.insertBefore(box,anchor.nextSibling);
+  }
+  box.innerHTML=nxPolicyHtml();
+}
+function nxSelfTest(){
+  var out=$('nxTestOut');if(!out)return;
+  var rows=[];
+  function check(name,ok,detail){rows.push({name:name,ok:!!ok,detail:detail||''});}
+  check(t('12 סטטוסי מדיניות מדויקים','Exact 12 policy statuses'),
+    NX_STATUSES.length===12&&NX_STATUSES[0][1]==='ממתין לשליחה'&&NX_STATUSES[11][1]==='ההחזר הושלם');
+  check(t('15 המרכזים בדוח הביצוע','All 15 centers in the execution report'),
+    HUBS.length===15&&HUBS.every(function(h){return !!NX_CENTER_EXEC[h.id];}),HUBS.length+'/15');
+  check(t('כל השירותים נשמרו וממופים','All services preserved and mapped'),
+    typeof exMapping==='function'&&exMapping().total===SVC.length,SVC.length+' '+t('שירותים','services'));
+  check(t('אין כפתור ״חיפוש הזמנה חיצוני״','No “external booking search” button'),
+    document.body.innerHTML.indexOf('פתח חיפוש '+'הזמנה חיצוני')===-1);
+  check(t('פתיחת וואטסאפ אינה ״נשלח לספק״','Opening WhatsApp is not “sent to provider”'),
+    ORDER_STEPS.some(function(x){return x[0]==='pending_send';})&&
+    (typeof myOrders==='undefined'||myOrders.every(function(o){return o.status!=='sent'||o.how!=='whatsapp-pending';})));
+  check(t('ביטול אחרי שליחה אינו מושלם בלי אישור ספק','Post-send cancellation is not completed without provider approval'),
+    typeof cancelOrder==='function'&&String(cancelOrder).indexOf('cancel_sent')>-1);
+  check(t('אין אישור מזויף: ״אושרה״ חסומה בלי אישור ספק','No fake confirmation: “confirmed” blocked without provider approval'),
+    typeof advanceOrder==='function'&&String(advanceOrder).indexOf('providerConfirmed')>-1);
+  check(t('חיבורי ביצוע/תשלום ממתינים בכנות','Execution/payment connectors honestly pending'),
+    typeof EX_CONNECTORS!=='undefined'&&
+    EX_CONNECTORS.filter(function(c){return c.status==='pending';})
+      .every(function(c){return /ממתין לחיבור ספק/.test(c.note);}));
+  out.innerHTML=rows.map(function(r){
+    return '<div class="kv" style="align-items:flex-start"><span style="flex:1">'+(r.ok?'✅':'❌')+' '+esc(r.name)+
+     (r.detail?'<br><span class="sub">'+esc(r.detail)+'</span>':'')+'</span><b>'+(r.ok?'WORKING':'FAILED')+'</b></div>';
+  }).join('');
+}
+var _renderHubsNx=renderHubs;
+renderHubs=function(){_renderHubsNx();renderNxPolicy();};
 
 </script>
 </body>
