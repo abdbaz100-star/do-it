@@ -454,6 +454,50 @@ a.acRect{display:flex;flex-direction:column;align-items:center;justify-content:c
 .destBtn small{display:block;color:var(--muted);font-weight:700;font-size:13px;margin-top:2px;overflow-wrap:anywhere}
 .destBtn:active{transform:scale(.99)}
 @media(hover:hover){.destBtn:hover{border-color:var(--violet)}}
+/* ===== Raider live navigation: full-screen driving screen =====
+   Top instruction bar, live map filling the screen between the bars,
+   bottom ETA bar. No origin/destination fields here — the route is
+   already computed; this screen only guides. */
+#navScreen{position:fixed;inset:0;z-index:200;background:var(--navy);display:flex;flex-direction:column}
+#navScreen[hidden]{display:none}
+#navTop{background:linear-gradient(135deg,#0d1230,#1d1450);color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 12px;display:flex;gap:14px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:5}
+#navArrow{flex:none;width:74px;height:74px;border-radius:22px;background:#16a34a;display:grid;place-items:center;font-size:44px;font-weight:900;line-height:1;box-shadow:0 10px 24px rgba(22,163,74,.45)}
+#navInstr{flex:1;min-width:0}
+#navDist{font-size:clamp(26px,7vw,38px);font-weight:900;line-height:1.1}
+#navText{font-size:clamp(17px,4.6vw,22px);font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+#navRoad{color:#b9c0ea;font-size:14px;font-weight:700;margin-top:2px;overflow-wrap:anywhere}
+#navMute{flex:none;width:52px;height:52px;border-radius:50%;border:1.5px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);color:#fff;font-size:23px}
+#navMute.off{opacity:.55}
+#navBanner{display:none;background:#fff3cd;color:#664d03;font-weight:800;font-size:14.5px;line-height:1.45;padding:10px 16px;z-index:5}
+@media(prefers-color-scheme:dark){#navBanner{background:#3d3205;color:#ffe08a}}
+#navBanner.show{display:block}
+#navMapWrap{position:relative;flex:1;min-height:0;background:var(--soft);overflow:hidden}
+.navMapLayer{position:absolute;inset:0}
+.navMapLayer.back{opacity:0;pointer-events:none}
+/* Follow-mode shield: the map is centered on the vehicle and the
+   vehicle arrow is projected from that known center/zoom, so free
+   panning would detach the arrow from the roads. The shield blocks
+   pan/zoom gestures; the bottom strip stays open so the map
+   attribution remains visible and tappable. */
+#navShield{position:absolute;inset:0 0 46px 0;z-index:3;touch-action:none}
+#navVehicle{position:absolute;left:0;top:0;z-index:4;width:54px;height:54px;margin:-27px 0 0 -27px;pointer-events:none;transition:transform .85s linear;will-change:transform;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
+@media(prefers-reduced-motion:reduce){#navVehicle{transition:none}}
+#navSide{position:absolute;z-index:6;inset-inline-end:12px;top:12px;display:flex;flex-direction:column;gap:10px}
+#navSide button{width:50px;height:50px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:22px;font-weight:900;box-shadow:var(--shadow)}
+#navState{position:absolute;inset:0;z-index:7;display:none;place-items:center;padding:22px;background:color-mix(in srgb,var(--navy) 88%,transparent)}
+#navState.show{display:grid}
+.navStateCard{background:var(--card);color:var(--ink);border-radius:24px;padding:26px 22px;max-width:520px;width:100%;text-align:center;box-shadow:var(--shadow);line-height:1.6}
+.navStateCard h3{margin:0 0 8px;font-size:22px}
+.navStateCard p{margin:0 0 6px;color:var(--muted);font-weight:600}
+.navStateCard .routeActions{justify-content:center}
+#navBottom{background:var(--card);color:var(--ink);border-top:1px solid var(--line);padding:12px 16px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));display:flex;gap:14px;align-items:center;z-index:5}
+#navEta{flex:1;min-width:0}
+#navEta b{font-size:clamp(24px,6.5vw,34px);font-weight:900;line-height:1.1}
+#navRemain{font-weight:800;font-size:16.5px}
+#navDestLine{color:var(--muted);font-size:13.5px;font-weight:700;line-height:1.45;overflow-wrap:anywhere}
+#navStop{flex:none;border:0;border-radius:999px;background:#dc2626;color:#fff;font-weight:900;font-size:17px;padding:15px 22px;min-height:54px;box-shadow:0 10px 24px rgba(220,38,38,.35)}
+#navStop:active{transform:scale(.98)}
+.navCalDot{width:10px;height:10px;border-radius:50%;background:rgba(22,163,74,.55);border:2px solid #fff}
 /* advanced brain report: provider status + measured accuracy */
 .brainMetrics{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}
 @media(min-width:700px){.brainMetrics{grid-template-columns:repeat(4,1fr)}}
@@ -905,6 +949,44 @@ button.radiusChip{cursor:pointer}
   <div class="sheet" id="sheet" tabindex="-1" role="dialog" aria-modal="true"></div>
 </div>
 
+<!-- ===== RAIDER LIVE NAVIGATION =====
+     Opened by "צא לדרך עם Raider": full-screen driving screen.
+     Instruction on top, live map in the middle, ETA at the bottom.
+     No origin/destination fields and no "plan" button — the route
+     is already computed; navigation starts immediately on real GPS. -->
+<div id="navScreen" hidden role="dialog" aria-modal="true" aria-label="Raider navigation">
+  <div id="navTop">
+    <div id="navArrow" aria-hidden="true">↑</div>
+    <div id="navInstr">
+      <div id="navDist"></div>
+      <div id="navText"></div>
+      <div id="navRoad"></div>
+    </div>
+    <button type="button" id="navMute" onclick="toggleNavMute()" aria-label="Voice guidance on/off">🔊</button>
+  </div>
+  <div id="navBanner" role="status"></div>
+  <div id="navMapWrap">
+    <div class="navMapLayer" id="navMapA"></div>
+    <div class="navMapLayer back" id="navMapB"></div>
+    <div id="navShield" aria-hidden="true"></div>
+    <div id="navVehicle" aria-hidden="true"><svg viewBox="0 0 54 54" width="54" height="54"><circle cx="27" cy="27" r="24" fill="#16a34a" stroke="#fff" stroke-width="4"/><path d="M27 11 L39 38 L27 31 L15 38 Z" fill="#fff"/></svg></div>
+    <div id="navSide">
+      <button type="button" onclick="navZoomStep(1)" aria-label="Zoom in">+</button>
+      <button type="button" onclick="navZoomStep(-1)" aria-label="Zoom out">−</button>
+      <button type="button" onclick="navRecenter()" aria-label="Center on me">◎</button>
+    </div>
+    <div id="navState"></div>
+  </div>
+  <div id="navBottom">
+    <div id="navEta">
+      <b id="navEtaTime"></b>
+      <div id="navRemain"></div>
+      <div id="navDestLine"></div>
+    </div>
+    <button type="button" id="navStop" onclick="stopNavigation()"></button>
+  </div>
+</div>
+
 <script>
 /* ================= DATA ================= */
 var TARGET_SVC=435,TARGET_CAT=33;
@@ -1202,7 +1284,7 @@ function LT(id,keys,he,en,cat,osm,rel,allow,deny){
 var LOCAL_TYPES=[
 LT('garage',['מוסך ומכונאי','מוסך','מוסכי רכב','תיקון רכב','תיקוני רכב','אבחון תקלות רכב','תיקון מנוע','טיפול לרכב','garage','car repair','auto repair'],'מוסך ומכונאי','Garage & mechanic','vehicle',['shop=car_repair','amenity=car_repair'],['shop=car_repair|מכונאי רכב|Car mechanic|mechanic','name~חשמלאי|חשמלאי רכב|Auto electrician|carelectric','shop=tyres|פנצ׳ריה וצמיגים|Tyres|tyres','name~פחח|פחחות רכב|Body shop|bodyshop','service:vehicle:towing=yes|גרירה וחילוץ|Towing & rescue|towing'],['מוסך','מכונאי','גרירה','צמיג'],['טעינ','שטיפ','ביטוח','השכרת','דלק','חניה']),
 LT('tyres',['פנצריה','צמיגים','החלפת צמיג','תיקון תקר','פנצ׳ר','tyre','tire shop','puncture'],'פנצ׳ריה וצמיגים','Tyre shop','vehicle',['shop=tyres'],['shop=car_repair|מוסך ומכונאי|Garage|garage'],['צמיג','מוסך'],['טעינ','שטיפ','ביטוח']),
-LT('towing',['גרר','גרירה','חילוץ רכב','רכב תקוע','towing','tow truck'],'גרירה וחילוץ','Towing & rescue','vehicle',['service:vehicle:towing=yes'],['shop=car_repair|מוסך ומכונאי|Garage|garage'],['גרירה','חילוץ','מוסך'],['טעינ','שטיפ','ביטוח']),
+LT('towing',['גרר','גרירה','חילוץ רכב','רכב תקוע','towing','tow truck'],'גרירה וחילוץ','Towing & rescue','vehicle',['service:vehicle:towing=yes'],['shop=car_repair|מוסך ומכונאי|Garage|garage','shop=tyres|פנצ׳ריה וצמיגים|Tyres|tyres'],['גרירה','חילוץ','מוסך'],['טעינ','שטיפ','ביטוח']),
 LT('carwash',['שטיפת רכב','לשטוף את הרכב','car wash'],'שטיפת רכב','Car wash','vehicle',['amenity=car_wash'],[],['שטיפת רכב'],[]),
 LT('fuel',['תחנת דלק','תדלוק','בנזין','סולר','gas station','fuel station','petrol'],'תחנת דלק','Fuel station','mobility',['amenity=fuel'],[],['דלק'],[]),
 LT('charging',['טעינת רכב חשמלי','עמדת טעינה','מטען לרכב','ev charging','charging station'],'טעינת רכב חשמלי','EV charging','vehicle',['amenity=charging_station'],[],['טעינ'],[]),
@@ -1218,14 +1300,14 @@ LT('cleaning',['ניקיון בית','מנקה לבית','ניקוי דירה','
 LT('gardener',['גנן','גינון','עיצוב גינה','gardener','landscaping'],'גנן וגינון','Gardener','agri',['craft=gardener'],['shop=garden_centre|משתלה וגינון|Garden centre'],['גנן','גינה','גינון'],[]),
 LT('restaurant',['מסעדה','מסעדות','לאכול בחוץ','restaurant','dinner out'],'מסעדה','Restaurant','food',['amenity=restaurant'],['amenity=cafe|בית קפה|Café|cafe','amenity=fast_food|אוכל מהיר|Fast food'],['מסעדה','משלוחי אוכל','קייטרינג'],['סופר']),
 LT('cafe',['בית קפה','קפה ומאפה','cafe','coffee shop'],'בית קפה','Café','food',['amenity=cafe'],['shop=bakery|מאפייה|Bakery|bakery'],['מסעדה'],['סופר']),
-LT('bakery',['מאפייה','מאפיה','לחם טרי','bakery'],'מאפייה','Bakery','food',['shop=bakery'],[],['מאפי'],[]),
+LT('bakery',['מאפייה','מאפיה','לחם טרי','משהו מתוק','קינוח','קינוחים','עוגות','מתוק','bakery','dessert','something sweet'],'מאפייה','Bakery','food',['shop=bakery'],['amenity=cafe|בית קפה|Café|cafe','amenity=restaurant|מסעדה|Restaurant|restaurant'],['מאפי'],[]),
 LT('supermarket',['סופרמרקט','סופר','מכולת','מצרכים','קניות אוכל','supermarket','groceries','grocery'],'סופר ומכולת','Supermarket & groceries','food',['shop=supermarket'],['shop=convenience|מכולת שכונתית|Convenience store'],['סופר'],['מסעדה']),
 LT('pharmacy',['בית מרקחת','תרופות','pharmacy','drugstore'],'בית מרקחת','Pharmacy','health',['amenity=pharmacy'],[],['מרקחת'],[]),
 LT('doctor',['רופא','מרפאה','קופת חולים','קליניקה','doctor','clinic','physician'],'רופא ומרפאה','Doctor & clinic','health',['amenity=doctors','amenity=clinic'],['amenity=hospital|בית חולים|Hospital|hospital','amenity=pharmacy|בית מרקחת|Pharmacy|pharmacy'],['רופא','מרפאה'],['שיניים']),
 LT('dentist',['רופא שיניים','מרפאת שיניים','כאב שיניים','dentist','dental'],'רופא שיניים','Dentist','health',['amenity=dentist'],[],['שיניים'],[]),
 LT('hospital',['בית חולים','מיון','hospital','emergency room'],'בית חולים','Hospital','health',['amenity=hospital'],['amenity=clinic|מרפאה|Clinic|doctor'],['רופא','מרפאה'],['שיניים']),
 LT('vet',['וטרינר','מרפאה וטרינרית','veterinarian','vet'],'וטרינר','Veterinarian','pets',['amenity=veterinary'],['shop=pet|חנות חיות מחמד|Pet shop'],['מחמד','וטרינר'],[]),
-LT('optician',['אופטיקה','משקפיים','optician','glasses'],'אופטיקה ומשקפיים','Optician','health',['shop=optician'],[],['אופטיק','משקפיים'],[]),
+LT('optician',['אופטיקה','משקפיים','optician','glasses'],'אופטיקה ומשקפיים','Optician','health',['shop=optician'],['name~רופא עיניים|רופא עיניים|Eye doctor','amenity=pharmacy|בית מרקחת|Pharmacy|pharmacy'],['אופטיק','משקפיים'],[]),
 LT('hotel',['מלון','מלונות','לינה','בית הארחה','hotel','hotels','accommodation'],'מלון ולינה','Hotel & lodging','travel',['tourism=hotel'],['tourism=guest_house|בית הארחה|Guest house','tourism=hostel|אכסניה|Hostel','tourism=apartment|דירת נופש|Holiday apartment'],['מלונ','לינה'],['טיסות','השכרת']),
 LT('travelagency',['סוכנות נסיעות','סוכן נסיעות','travel agency'],'סוכנות נסיעות','Travel agency','travel',['shop=travel_agency'],[],['טיסות','מלונ','טיול'],[]),
 LT('lawyer',['עורך דין','עורכי דין','ייעוץ משפטי','lawyer','attorney','legal advice'],'עורך דין','Lawyer','legal',['office=lawyer'],['office=notary|נוטריון|Notary|notary'],['עורך דין','משפטי','נוטריון'],[]),
@@ -1242,10 +1324,10 @@ LT('kindergarten',['גן ילדים','גנון','kindergarten','preschool'],'ג�
 LT('photographer',['צלם','צילום אירועים','photographer'],'צלם','Photographer','photo',['craft=photographer','shop=photo'],[],['צלם','צילום'],[]),
 LT('mobile',['תיקון טלפון','חנות טלפונים','סלולר','phone repair','mobile phone shop'],'טלפונים סלולריים','Mobile phones','digital',['shop=mobile_phone'],['shop=electronics|אלקטרוניקה|Electronics'],['טלפונים','מחשבים'],[]),
 LT('computer',['תיקון מחשב','חנות מחשבים','computer repair','computer shop'],'מחשבים','Computers','digital',['shop=computer'],['shop=electronics|אלקטרוניקה|Electronics'],['מחשבים'],[]),
-LT('clothes',['חנות בגדים','בגדים','clothes shop','clothing store'],'חנות בגדים','Clothes shop','fashion',['shop=clothes'],['shop=shoes|חנות נעליים|Shoe shop'],['בגדים','אופנה'],[]),
+LT('clothes',['חנות בגדים','בגדים','clothes shop','clothing store'],'חנות בגדים','Clothes shop','fashion',['shop=clothes'],['shop=shoes|חנות נעליים|Shoe shop|shoes','craft=tailor|תפירה ותיקוני בגדים|Tailor & clothing repair|tailor'],['בגדים','אופנה'],[]),
 LT('florist',['חנות פרחים','זר פרחים','florist','flowers'],'חנות פרחים','Florist','shopping',['shop=florist'],[],['פרחים'],[]),
 LT('hardware',['חומרי בניין','כלי עבודה','טמבוריה','hardware store'],'חומרי בניין וכלי עבודה','Hardware','home',['shop=hardware','shop=doityourself'],['shop=trade|ציוד מקצועי|Trade supplies'],['שיפוצים','תיקונים'],[]),
-LT('furniture',['חנות רהיטים','רהיטים','furniture store'],'חנות רהיטים','Furniture','shopping',['shop=furniture'],[],['רהיטים'],[]),
+LT('furniture',['חנות רהיטים','רהיטים','furniture store'],'חנות רהיטים','Furniture','shopping',['shop=furniture'],['craft=carpenter|נגר|Carpenter|carpenter','shop=houseware|כלי בית ומטבח|Housewares & kitchenware|housewares'],['רהיטים'],[]),
 LT('mover',['מוביל','מובילים','חברת הובלה','הובלות','הובלה','moving company','movers'],'הובלות ומובילים','Movers','moving',['office=moving_company','name~הובלות|מוביל|moving'],['shop=storage|אחסון|Storage'],['הובל','אחסון'],['ביטוח']),
 LT('post',['דואר','סניף דואר','post office'],'דואר','Post office','comm',['amenity=post_office'],[],['דואר'],[])
 ];
@@ -1329,7 +1411,7 @@ insurance:['ביטוח'],
 realestate:['דירה למכירה','מחפש דירה','apartment for rent'],
 gym:['להתאמן','workout'],
 florist:['פרחים'],
-clothes:['חולצה','מכנסיים','נעליים','shoes'],
+clothes:['חולצה','מכנסיים'],
 furniture:['ספה','מיטה חדשה','מיטה','ארון בגדים','sofa','new bed','bed'],
 hardware:['ברגים','מקדחה','screws','drill'],
 photographer:['צלם חתונה','wedding photographer'],
@@ -1393,7 +1475,7 @@ LT('plasterer',['טייח','טיח','עבודות טיח','plasterer','plasterin
 LT('welder',['מסגר','רתך','ריתוך','מסגריה','שערי ברזל','welder','welding','metalwork','blacksmith'],'מסגר ורתך','Welder & metalwork','home',['craft=metal_construction','craft=blacksmith','name~מסגר|ריתוך|רתך|welding'],['shop=hardware|חומרי בניין וכלי עבודה|Hardware|hardware','craft=builder|שיפוצים ותיקונים|Renovation|renovation'],['שיפוצים','תיקונים'],[]),
 LT('glazier',['זכוכית','זגג','מראה','מראות','חלון שבור','glazier','glass shop','mirror'],'זכוכית ומראות','Glass & mirrors','home',['craft=glaziery','shop=glaziery','name~זכוכית|זגג|מראות|glass'],['name~אלומיניום|חלונות|אלומיניום וחלונות|Aluminium & windows|aluminium','shop=hardware|חומרי בניין וכלי עבודה|Hardware|hardware'],['שיפוצים','תיקונים'],[]),
 LT('aluminium',['אלומיניום','חלון','חלונות','חלונות אלומיניום','תריסים','רשתות לחלונות','aluminium windows','window installation'],'אלומיניום וחלונות','Aluminium & windows','home',['craft=window_construction','name~אלומיניום|חלונות|תריסים|aluminium'],['craft=glaziery|זכוכית ומראות|Glass & mirrors|glazier','shop=hardware|חומרי בניין וכלי עבודה|Hardware|hardware'],['שיפוצים','תיקונים'],[]),
-LT('doors',['דלת','דלתות','דלת כניסה','דלת פנים','מתקין דלתות','door shop','doors'],'דלתות','Doors','home',['shop=door','shop=doors','name~דלתות|דלת כניסה|דלתות כניסה|פלדלת|רב-בריח|רב בריח|שערים ודלתות|doors'],['craft=locksmith|מנעולן|Locksmith|locksmith','craft=carpenter|נגר|Carpenter|carpenter'],['שיפוצים','תיקונים'],[]),
+LT('doors',['תיקון דלת','דלת','דלתות','דלת כניסה','דלת פנים','מתקין דלתות','door repair','door shop','doors'],'דלתות','Doors','home',['shop=door','shop=doors','name~דלתות|דלת כניסה|דלתות כניסה|פלדלת|רב-בריח|רב בריח|שערים ודלתות|doors'],['craft=locksmith|מנעולן|Locksmith|locksmith','craft=carpenter|נגר|Carpenter|carpenter'],['שיפוצים','תיקונים'],[]),
 LT('curtains',['וילון','וילונות','curtain shop','curtains'],'וילונות','Curtains','shopping',['shop=curtain','name~וילון|curtain'],['shop=furniture|חנות רהיטים|Furniture|furniture','shop=clothes|חנות בגדים|Clothes shop|clothes'],['רהיטים'],[]),
 LT('lighting',['מנורה','מנורות','תאורה','גופי תאורה','חנות תאורה','lighting shop','lamps'],'תאורה ומנורות','Lighting & lamps','shopping',['shop=lighting','name~תאורה|מנורות|lighting'],['craft=electrician|חשמלאי|Electrician|electrician','shop=hardware|חומרי בניין וכלי עבודה|Hardware|hardware'],['חשמלאי'],[]),
 LT('carpet',['שטיח','שטיחים','carpet shop','carpets','rug'],'שטיחים','Carpets','shopping',['shop=carpet','name~שטיח|carpet'],['shop=furniture|חנות רהיטים|Furniture|furniture','office=cleaning|ניקיון בית|Home cleaning|cleaning'],['רהיטים','ניקיון'],[]),
@@ -1438,7 +1520,7 @@ LT('webdesign',['אתר אינטרנט','בניית אתר','בניית אתרי
 );
 LOCAL_TYPES.push(
 LT('elevator',['מעלית','מעליות','טכנאי מעליות','elevator','lift repair'],'מעליות','Elevators','home',['name~מעליות|מעלית|elevator'],['craft=builder|שיפוצים ותיקונים|Renovation|renovation','craft=electrician|חשמלאי|Electrician|electrician'],['שיפוצים'],[]),
-LT('roofer',['גג','גגות','איטום','איטום גג','רעפים','roofer','roof repair','waterproofing'],'גגות ואיטום','Roofing & waterproofing','home',['craft=roofer','name~גגות|איטום|רעפים|roofing'],['craft=builder|שיפוצים ותיקונים|Renovation|renovation','shop=hardware|חומרי בניין וכלי עבודה|Hardware|hardware'],['שיפוצים','תיקונים'],[]),
+LT('roofer',['נזילה מהתקרה','נזילה מהגג','רטיבות בתקרה','רטיבות בקיר','גג','גגות','איטום','איטום גג','רעפים','roofer','roof repair','waterproofing','ceiling leak'],'גגות ואיטום','Roofing & waterproofing','home',['craft=roofer','name~גגות','name~איטום','name~רעפים','name~roofing'],['craft=plumber|אינסטלטור|Plumber|plumber','craft=builder|שיפוצים ותיקונים|Renovation|renovation'],['שיפוצים','תיקונים'],[]),
 LT('pestcontrol',['הדברה','מדביר','חרקים','נמלים','ג׳וקים','תיקנים','עכבר','עכברים','יונים','pest control','exterminator'],'הדברה','Pest control','home',['craft=pest_control','name~הדברה|מדביר|pest control'],['office=cleaning|ניקיון בית|Home cleaning|cleaning','craft=gardener|גנן וגינון|Gardener|gardener'],['ניקיון'],[]),
 LT('gastech',['טכנאי גז','גז ביתי','חברת גז','בלון גז','גז','gas technician','gas company'],'טכנאי גז','Gas technician','home',['name~טכנאי גז|גז ביתי|חברת גז|gas'],['craft=plumber|אינסטלטור|Plumber|plumber','craft=hvac|טכנאי מזגנים|AC technician|hvac'],['אינסטלטור'],[]),
 LT('heating',['חימום','קמין','אח','רדיאטור','חימום תת רצפתי','תנור חימום','heating','fireplace'],'חימום וקמינים','Heating & fireplaces','home',['name~קמין|חימום|fireplace|heating'],['craft=hvac|טכנאי מזגנים|AC technician|hvac','shop=hardware|חומרי בניין וכלי עבודה|Hardware|hardware'],['מיזוג'],[])
@@ -1468,6 +1550,20 @@ LT('physio',['פיזיותרפיה','פיזיותרפיסט','פיזיותרפי
 LT('dogtrainer',['אילוף כלבים','מאלף כלבים','פנסיון כלבים','dog training','dog boarding'],'אילוף ופנסיון כלבים','Dog training & boarding','pets',['amenity=animal_boarding','name~אילוף','name~פנסיון כלבים'],['amenity=veterinary|וטרינר|Veterinarian|vet','shop=pet|חנות חיות מחמד|Pet shop|petshop'],['מחמד'],[]),
 LT('government',['משרד הפנים','ביטוח לאומי','עירייה','מועצה מקומית','רשות המסים','לשכת תעסוקה','שירות התעסוקה','משרד ממשלתי','שירות ממשלתי','משרדי ממשלה','government office','municipality','city hall','وزارة الداخلية','بلدية','التأمين الوطني'],'משרדי ממשלה ועירייה','Government & municipality','comm',['amenity=townhall','office=government','name~עירייה','name~משרד הפנים','name~ביטוח לאומי','name~מועצה מקומית'],['amenity=post_office|דואר|Post office|post','office=lawyer|עורך דין|Lawyer|lawyer'],['דואר'],[]),
 LT('translation',['תרגום','תרגום מערבית','תרגום לעברית','תרגום לאנגלית','תרגום מסמכים','מתרגם','מתרגמת','מתורגמן','שירותי תרגום','translation','translator','interpreter','ترجمة','مترجم'],'תרגום ומתרגמים','Translation & translators','comm',['office=translator','name~תרגום','name~מתרגם','name~ترجمة','name~translation'],['office=notary|נוטריון|Notary|notary','office=lawyer|עורך דין|Lawyer|lawyer'],['תרגום'],[])
+);
+/* Everyday product words are direct shop searches, never a
+   clarification: "נעלים" (also spelled נעליים) is shoe shops, with
+   shoe repair and clothes shops as its two related rectangles —
+   not הדברה because נעלים merely resembles נמלים. The same rule
+   covers בשמים and כלי בית below, and the existing בגדים, שעון,
+   משקפיים, תיק, צעצועים, ספרים, תכשיטים and רהיטים types, each
+   with exactly two related rectangles. Clarification is only for
+   a genuinely ambiguous word. */
+LOCAL_TYPES.push(
+LT('shoes',['חנות נעליים','חנויות נעליים','נעליים','נעלים','נעל','נעלי ספורט','סנדלים','מגפיים','shoe shop','shoe store','shoes','أحذية','אحذية','حذاء'],'חנות נעליים','Shoe shop','fashion',['shop=shoes','name~נעליים','name~נעלים','name~shoes','name~أحذية'],['craft=shoemaker|תיקון נעליים|Shoe repair|shoerepair','shop=clothes|חנות בגדים|Clothes shop|clothes'],['נעל','אופנה','בגדים'],[]),
+LT('shoerepair',['תיקון נעליים','תיקון נעלים','סנדלר','תיקון סנדלים','shoe repair','cobbler','تصليح أحذية'],'תיקון נעליים','Shoe repair','fashion',['craft=shoemaker','name~סנדלר','name~תיקון נעליים','name~shoe repair'],['shop=shoes|חנות נעליים|Shoe shop|shoes','shop=clothes|חנות בגדים|Clothes shop|clothes'],['נעל','תיקון'],[]),
+LT('perfume',['חנות בשמים','בשמים','בושם','פרפום','perfume shop','perfumes','perfume','عطور','عطر'],'בשמים','Perfumes','beauty',['shop=perfumery','name~בשמים','name~בושם','name~perfume','name~عطور'],['shop=beauty|יופי וטיפוח|Beauty & wellness|beauty','amenity=pharmacy|בית מרקחת|Pharmacy|pharmacy'],['בושם','בשמים','יופי','טיפוח'],[]),
+LT('housewares',['כלי בית','כלי מטבח','חנות כלי בית','סירים','צלחות','כוסות','houseware','housewares','kitchenware','أدوات منزلية'],'כלי בית ומטבח','Housewares & kitchenware','shopping',['shop=houseware','name~כלי בית','name~כלי מטבח','name~houseware'],['shop=furniture|חנות רהיטים|Furniture|furniture','shop=electronics|חנות מוצרי חשמל|Electronics store|electronics'],['כלי בית','רהיטים','מטבח'],[])
 );
 /* Synonyms and variants in Hebrew, Arabic and English for the main
    domains: singular/plural, definite article and spelling variants
@@ -1518,7 +1614,7 @@ var WORD_KEYS={
  garage:['בלמים','שמן מנוע','מנוע','גיר','מצמד','brakes','engine oil'],
  carelectric:['מצבר','מצברים','החלפת מצבר','car battery'],
  cleaning:['מנקה','עוזרת בית','מנקה לבית'],
- beauty:['קוסמטיקאית','קוסמטיקה','פדיקור','איפור','בושם','קרם פנים','קרם'],
+ beauty:['קוסמטיקאית','קוסמטיקה','פדיקור','איפור','קרם פנים','קרם'],
  optician:['עדשות','עדשות מגע','contact lenses'],
  laundry:['גיהוץ','גיהוצים','ironing'],
  petshop:['כלב','חתול','גור','חיות מחמד','dog','cat'],
@@ -1876,6 +1972,7 @@ var TYPE_ACTIONS={
  aluminium:['install','repair','book'],doors:['buy','install'],curtains:['buy'],lighting:['buy'],carpet:['buy'],
  bathroom:['buy'],butcher:['buy','order'],fishshop:['buy','order'],greengrocer:['buy','order'],
  toyshop:['buy'],babyshop:['buy'],bicycle:['buy','repair'],motorcycle:['buy','repair'],truck:['buy','repair'],
+ shoes:['buy'],shoerepair:['repair'],perfume:['buy'],housewares:['buy'],
  bus:['book','order'],train:['book','order'],gift:['buy'],jewelry:['buy'],watchshop:['buy','repair'],
  bagshop:['buy'],bookshop:['buy'],sportshop:['buy'],pool:['book'],beach:['book'],eventhall:['book'],
  catering:['order','book'],bridal:['buy','book'],dj:['book'],tailor:['repair','book'],massage:['book'],
@@ -1903,7 +2000,7 @@ function detectAction(q){
 }
 /* --- concept embeddings: one shared meaning space, HE + EN --- */
 var CONCEPT_LEXICON={
- vehicle:['רכב','מכונית','אוטו','מנוע','בלמים','מצבר','car','vehicle','engine','brakes','battery'],
+ vehicle:['רכב','מכונית','אוטו','מנוע','בלמים','מצבר','car','vehicle','engine','brakes','battery','سيارة','محرك','فرامل'],
  vehicle_repair:['רעש מהמנוע','נורת מנוע','בלמים חורקים','הרכב רועד','לא סוחב','check engine','engine noise','brakes squeak','car shaking'],
  tyre:['צמיג','גלגל','פנצר','tyre','tire','wheel','flat'],
  tow:['גרירה','גרר','חילוץ','תקוע בצד הדרך','towing','tow','rescue','stuck on the road'],
@@ -1912,17 +2009,17 @@ var CONCEPT_LEXICON={
  charging:['טעינה חשמלית','עמדת טעינה','מטען לרכב','charging station','ev charging'],
  transport:['מונית','הסעה','נסיעה','taxi','ride','transfer'],
  rental:['השכרת רכב','לשכור רכב','car rental','rent a car'],
- water:['מים','צנרת','נזילה','דליפה','רטיבות','ביוב','סתימה','טפטוף','צינור','שירותים סתומים','מים על הרצפה','אין לחץ מים','דוד שמש','מים חמים','water','leak','plumbing','pipe','drain','flooded','dripping','solar water heater','hot water'],
+ water:['מים','צנרת','נזילה','דליפה','רטיבות','ביוב','סתימה','טפטוף','צינור','שירותים סתומים','מים על הרצפה','אין לחץ מים','דוד שמש','מים חמים','water','leak','plumbing','pipe','drain','flooded','dripping','solar water heater','hot water','سباكة','تسريب','مياه'],
  electric:['חשמל','שקע','מפסק','קצר','נורה מהבהבת','אין אור','electricity','socket','breaker','flickering','power'],
  lock:['מנעול','מפתח','ננעלתי','דלת לא נפתחת','lock','key','locked out','door wont open'],
  cooling:['מזגן','מיזוג','קירור','חם בבית','חם לי','אין קירור','מזיע','air conditioner','air conditioning','cooling','too hot','sweating'],
  appliance:['מקרר','מקפיא','מכונת כביסה','מייבש כביסה','מדיח כלים','תנור','מיקרוגל','שואב אבק','מכונת קפה','fridge','refrigerator','washing machine','dishwasher','oven','microwave','vacuum','ثلاجة','غسالة'],
  home_repair:['שיפוץ','קיר סדוק','טיח','צבע לקיר','renovation','remodeling','cracked wall','painting'],
- cleaning:['ניקיון','לנקות','מלוכלך','אבק','עובש','cleaning','dirty','dust','mold'],
+ cleaning:['ניקיון','לנקות','מלוכלך','אבק','עובש','מטאטא כביש','ניקיון כבישים','cleaning','dirty','dust','mold','street sweeping','تنظيف','مكنسة شوارع'],
  garden:['גינה','גנן','דשא','עצים','garden','gardener','lawn','trees'],
- food:['אוכל','מסעדה','רעב','לאכול','ארוחה','food','restaurant','hungry','eat','meal'],
- coffee:['קפה','בית קפה','coffee','cafe','espresso'],
- bakery:['מאפייה','לחם','עוגה','מאפה','bakery','bread','cake','pastry'],
+ food:['אוכל','מסעדה','רעב','לאכול','ארוחה','food','restaurant','hungry','eat','meal','أكل','مطعم'],
+ coffee:['קפה','בית קפה','coffee','cafe','espresso','قهوة'],
+ bakery:['מאפייה','לחם','עוגה','מאפה','משהו מתוק','קינוח','מתוק','bakery','bread','cake','pastry','dessert','sweet','حلويات','خبز'],
  grocery:['סופר','מכולת','מצרכים','קניות לבית','supermarket','groceries','grocery'],
  health:['רופא','מרפאה','חולה','כואב','חום גבוה','לא מרגיש טוב','doctor','clinic','sick','pain','fever','ill'],
  dental:['שיניים','שן','dentist','dental','tooth'],
@@ -1935,15 +2032,18 @@ var CONCEPT_LEXICON={
  beauty:['מספרה','תספורת','מניקור','ציפורניים','יופי','haircut','barber','manicure','nails','beauty'],
  laundry:['כביסה','מכבסה','ניקוי יבש','laundry','dry cleaning'],
  fitness:['כושר','אימון','חדר כושר','יוגה','gym','fitness','workout','yoga'],
- education:['בית ספר','לימודים','מורה','שיעור פרטי','school','tutor','lessons','study'],
- kids:['גן ילדים','ילדים','בייביסיטר','kindergarten','kids','babysitter','preschool'],
+ education:['בית ספר','לימודים','מורה','שיעור פרטי','school','tutor','lessons','study','مدرسة','تعليم'],
+ kids:['גן ילדים','ילדים','בייביסיטר','kindergarten','kids','babysitter','preschool','أطفال','روضة'],
  pets:['כלב','חתול','חיות מחמד','וטרינר','dog','cat','pet','veterinarian'],
  photo:['צלם','צילום','תמונות','photographer','photography','photos'],
  tech:['אלקטרוניקה','מסך','טלוויזיה','electronics','screen','tv'],
  phone:['טלפון','סלולר','אייפון','phone','iphone','mobile'],
  computing:['מחשב','לפטופ','computer','laptop'],
  shopping:['חנות','לקנות','מוצרים','shop','store','buy','products'],
- clothes:['בגדים','חולצה','מכנסיים','נעליים','clothes','shirt','pants','shoes'],
+ clothes:['בגדים','חולצה','מכנסיים','clothes','shirt','pants'],
+ shoes:['נעליים','נעלים','נעל','shoes','أحذية'],
+ perfume:['בשמים','בושם','perfume','عطور'],
+ houseware:['כלי בית','כלי מטבח','houseware','kitchenware'],
  flowers:['פרחים','זר','flowers','bouquet','florist'],
  hardware:['חומרי בניין','כלי עבודה','ברגים','מקדחה','hardware','tools','screws','drill'],
  furniture:['רהיטים','ספה','מיטה','שולחן','furniture','sofa','bed','table'],
@@ -1994,7 +2094,9 @@ var TYPE_CONCEPTS={
  toaster:{appliance:.8,shopping:.6},blender:{appliance:.8,shopping:.6},
  mixer:{appliance:.8,shopping:.6},robotvacuum:{appliance:.9,shopping:.6,cleaning:.4},
  elevator:{home_repair:.7,electric:.3},roofer:{home_repair:1},pestcontrol:{cleaning:.6,garden:.3},
- gastech:{water:.3,home_repair:.5},heating:{cooling:.4,home_repair:.5,shopping:.3}
+ gastech:{water:.3,home_repair:.5},heating:{cooling:.4,home_repair:.5,shopping:.3},
+ shoes:{shoes:1,shopping:.5,clothes:.3},shoerepair:{shoes:.7,clothes:.2},
+ perfume:{perfume:1,beauty:.4,shopping:.5},housewares:{houseware:1,shopping:.6,housing:.3}
 };
 var _conceptEntries=null;
 function conceptEntries(){
@@ -2030,7 +2132,7 @@ function embedQuery(q){
       vec[e.concept]=Math.min(2.2,(vec[e.concept]||0)+w);
     }
   });
-  return vec;
+  return propagateConcepts(vec);
 }
 function cosineVec(a,b){
   var dot=0,na=0,nb=0,k;
@@ -2039,10 +2141,155 @@ function cosineVec(a,b){
   if(!na||!nb)return 0;
   return dot/(Math.sqrt(na)*Math.sqrt(nb));
 }
-function typeSemanticScore(type,qVec){
+function typeSemanticScore(type,qVec,qFeat){
   var tv=TYPE_CONCEPTS[type.id];
-  if(!tv||!qVec)return 0;
-  return cosineVec(qVec,tv);
+  var concept=(tv&&qVec)?cosineVec(qVec,tv):0;
+  var feat=qFeat?cosineVec(qFeat,typeFeatureVector(type)):0;
+  return Math.max(concept,feat*0.9);
+}
+/* ===== Local semantic AI layer (free, on-device, no API key) =====
+   This is NOT an external model and is never presented as GPT: it is
+   a local concept graph + feature vectors that run in the browser.
+   1) Concept graph: every domain concept is linked to related
+      concepts with weights (shoes→clothes/shopping, road-sweeping→
+      cleaning/hardware, leak→water/home-repair…), in Hebrew, Arabic
+      and English through CONCEPT_LEXICON above. embedQuery spreads
+      activation one hop along the graph.
+   2) Feature vectors: each domain and each query become a vector of
+      words, Hebrew roots (prefix/suffix stripped) and character
+      trigrams; cosine similarity joins the concept score above.
+   3) Sentence understanding: action + object (product/problem) +
+      context (place/purpose) are extracted, so "הילד צריך נעליים
+      לבית ספר" is shoe shops (object) with school as context, not
+      a school.
+   4) Local learning: choices (rectangles, corrections, "that's
+      right") strengthen the word→domain link for this session on
+      this device only; nothing is sent anywhere. */
+var CONCEPT_GRAPH={
+ shoes:{clothes:.7,shopping:.6},clothes:{shoes:.6,shopping:.5,beauty:.25},
+ perfume:{beauty:.7,shopping:.5},beauty:{perfume:.5,clothes:.3},
+ houseware:{furniture:.6,shopping:.6,housing:.3},furniture:{houseware:.6,housing:.4,shopping:.4},
+ cleaning:{home_repair:.3,garden:.25,hardware:.3},hardware:{home_repair:.6,cleaning:.25,shopping:.3},
+ water:{home_repair:.55},home_repair:{water:.35,hardware:.5,housing:.35,electric:.3},
+ electric:{home_repair:.4,tech:.3},lock:{home_repair:.3},
+ vehicle:{vehicle_repair:.7,tyre:.4,fuel:.35,parking:.3,transport:.3},
+ vehicle_repair:{vehicle:.7,tow:.4,tyre:.35},tyre:{vehicle:.5,vehicle_repair:.4},
+ tow:{vehicle:.5,vehicle_repair:.4},fuel:{vehicle:.4},parking:{vehicle:.35,transport:.3},
+ transport:{travel:.4,vehicle:.3},rental:{vehicle:.5,travel:.4},
+ food:{bakery:.45,coffee:.4,grocery:.35},bakery:{food:.5,coffee:.35,grocery:.3},
+ coffee:{food:.4,bakery:.35},grocery:{food:.4,shopping:.4},
+ health:{pharmacy:.45,dental:.35,fitness:.3},pharmacy:{health:.5,shopping:.3},
+ dental:{health:.5},lodging:{travel:.6},travel:{lodging:.6,transport:.4},
+ legal:{money:.35,housing:.3},money:{legal:.3,housing:.35},housing:{money:.35,home_repair:.35,moving:.4},
+ laundry:{clothes:.4,cleaning:.4},fitness:{health:.35},education:{kids:.45},kids:{education:.45,shopping:.3},
+ pets:{health:.3,shopping:.3},photo:{shopping:.3,tech:.3},tech:{phone:.5,computing:.5,shopping:.4},
+ phone:{tech:.5,computing:.35,shopping:.4},computing:{tech:.5,phone:.35,shopping:.4},
+ shopping:{clothes:.35,shoes:.35,houseware:.35,perfume:.35},flowers:{shopping:.4},
+ garden:{cleaning:.25,home_repair:.25},cooling:{appliance:.4,home_repair:.3,electric:.3},
+ appliance:{shopping:.5,cooling:.3,tech:.3},moving:{housing:.45},mail:{shopping:.25}
+};
+function propagateConcepts(vec){
+  var out={},k;
+  for(k in vec)out[k]=vec[k];
+  for(k in vec){
+    var edges=CONCEPT_GRAPH[k];if(!edges)continue;
+    for(var n in edges)out[n]=Math.min(2.2,(out[n]||0)+vec[k]*edges[n]*0.35);
+  }
+  return out;
+}
+function hebrewRoot(tok){
+  var w=foldFinals(normalizeSearch(tok));
+  for(var i=0;i<2;i++){
+    if(w.length>4&&'והלבוכמש'.indexOf(w.charAt(0))>-1)w=w.slice(1);else break;
+  }
+  var suffixes=['יים','יות','ים','ות','נו','כם','הם','ה','י','ת'];
+  for(var j=0;j<suffixes.length;j++){
+    var s=foldFinals(suffixes[j]);
+    if(w.length>s.length+2&&w.slice(-s.length)===s){w=w.slice(0,-s.length);break}
+  }
+  return w;
+}
+function featureVector(texts){
+  var vec={};
+  (texts||[]).forEach(function(text){
+    normalizeSearch(text).split(' ').filter(function(w){return w.length>1}).forEach(function(tok){
+      var f=foldFinals(tok);
+      vec['w:'+f]=(vec['w:'+f]||0)+2;
+      var root=hebrewRoot(tok);
+      if(root&&root!==f)vec['r:'+root]=(vec['r:'+root]||0)+1.4;
+      else if(root)vec['r:'+root]=(vec['r:'+root]||0)+0.7;
+      var padded='#'+f+'#';
+      for(var i=0;i+3<=padded.length;i++){
+        var g=padded.slice(i,i+3);
+        vec['g:'+g]=(vec['g:'+g]||0)+0.55;
+      }
+    });
+  });
+  return vec;
+}
+var _typeFeatCache={};
+function typeFeatureVector(type){
+  if(_typeFeatCache[type.id])return _typeFeatCache[type.id];
+  var texts=[type.he,type.en].concat(type.keys||[]);
+  var vec=featureVector(texts);
+  _typeFeatCache[type.id]=vec;
+  return vec;
+}
+/* Sentence slots: what is wanted (object), what is wrong (problem),
+   what to do (action), and mere context (place/purpose after ל/ב/
+   עבור). A context institution never beats the object: shoes for
+   school are shoe shops. */
+var CONTEXT_TYPE_IDS={school:1,kindergarten:1,hospital:1,hotel:1,beach:1,pool:1,
+  eventhall:1,government:1,bank:1,university:1,courses:1};
+function exactOccurrenceIsContext(padded,foldedKey){
+  var at=exactKeyAt(padded,foldedKey);
+  if(at===-1)return false;
+  /* attached prefix letters right before the key: לבית ספר */
+  var i=at-1,prefix='';
+  while(i>=0&&padded.charAt(i)!==' '&&prefix.length<3){prefix=padded.charAt(i)+prefix;i--}
+  if(prefix&&(prefix.indexOf('ל')>-1||prefix.indexOf('ב')>-1))return true;
+  /* separate preposition token before the key: עבור בית ספר */
+  var before=padded.slice(0,at).trim().split(' ').filter(Boolean);
+  var prev=before[before.length-1]||'';
+  return ['ל','ב','עבור','בשביל','אל','for','to','at'].indexOf(prev)>-1;
+}
+function extractSlots(q,analysis){
+  var slots={action:analysis?analysis.action:detectAction(q),
+    object:null,context:[],problem:null,place:''};
+  try{slots.place=detectCityHint(q)||''}catch(e){}
+  try{slots.problem=problemLabel(normalizeSearch(q))}catch(e){}
+  if(analysis&&analysis.candidates){
+    analysis.candidates.forEach(function(c){
+      if(c.context)slots.context.push(c.type);
+      else if(!slots.object&&c.exactLen)slots.object=c.type;
+    });
+  }
+  return slots;
+}
+/* Local learning from the user's own choices, this session only,
+   on this device only — nothing leaves the browser. */
+var learnedWeights={};
+function learnChoice(q,typeId){
+  if(!q||!typeId)return;
+  var qn=normalizeSearch(q);
+  if(!learnedWeights[qn])learnedWeights[qn]={};
+  learnedWeights[qn][typeId]=(learnedWeights[qn][typeId]||0)+1;
+  searchTokens(q).forEach(function(tok){
+    var k='tok:'+foldFinals(tok);
+    if(!learnedWeights[k])learnedWeights[k]={};
+    learnedWeights[k][typeId]=(learnedWeights[k][typeId]||0)+0.5;
+  });
+}
+function learnedBoost(q,typeId){
+  var qn=normalizeSearch(q),boost=0;
+  if(learnedWeights[qn]&&learnedWeights[qn][typeId])
+    boost+=Math.min(0.2,0.08*learnedWeights[qn][typeId]);
+  var tokBoost=0;
+  searchTokens(q).forEach(function(tok){
+    var w=learnedWeights['tok:'+foldFinals(tok)];
+    if(w&&w[typeId])tokBoost+=0.03*w[typeId];
+  });
+  return Math.min(0.24,boost+Math.min(0.1,tokBoost));
 }
 /* Negation: "לא מוסך, צריך גרר" / "אני לא צריך מוסך" / "not a garage".
    A problem sentence ("המזגן לא מקרר") is never treated as negation. */
@@ -2070,6 +2317,7 @@ function negatedTypeIds(q){
 function analyzeQuery(q){
   var raw=normalizeSearch(q),qn=' '+foldFinals(raw)+' ';
   var toks=searchTokens(q),action=detectAction(q),qVec=embedQuery(q),negated=negatedTypeIds(q);
+  var qFeat=featureVector([q]);
   var index=keysByType();
   var candidates=LOCAL_TYPES.map(function(lt){
     var exactLen=0,exactKey='',fuzzyKey='';
@@ -2084,7 +2332,7 @@ function analyzeQuery(q){
         if(s>bestFuzzyScore){bestFuzzyScore=s;fuzzyKey=e.key}
       });
     }
-    var sem=typeSemanticScore(lt,qVec);
+    var sem=typeSemanticScore(lt,qVec,qFeat);
     var score=0;
     if(exactLen)score=0.62+Math.min(0.3,exactLen/38);
     else if(fuzzyKey)score=0.58+Math.min(0.14,normalizeSearch(fuzzyKey).length/80);
@@ -2095,10 +2343,17 @@ function analyzeQuery(q){
     if(actionMatch===true&&score>0.2)score=Math.min(0.98,score+0.07);
     if(actionMatch===false&&score>0.2&&(action.id==='buy'||action.id==='sell'||action.id==='rent'||action.id==='install'))score-=0.13;
     if(negated[lt.id])score=-1;
+    else if(score>0.1)score=Math.min(0.98,score+learnedBoost(q,lt.id));
+    var context=!!(exactLen&&CONTEXT_TYPE_IDS[lt.id]&&
+      exactOccurrenceIsContext(qn,foldFinals(normalizeSearch(exactKey))));
     return{type:lt,score:score,semantic:sem,exactLen:exactLen,exactKey:exactKey,
-      fuzzyKey:fuzzyKey,actionMatch:actionMatch,negated:!!negated[lt.id]};
-  }).filter(function(c){return c.score>0.18})
-    .sort(function(a,b){return b.score-a.score||b.exactLen-a.exactLen||b.semantic-a.semantic});
+      fuzzyKey:fuzzyKey,actionMatch:actionMatch,negated:!!negated[lt.id],context:context};
+  }).filter(function(c){return c.score>0.18});
+  /* Sentence understanding: an institution/place named only as
+     context ("נעליים לבית ספר") never beats the object itself. */
+  var hasObject=candidates.some(function(c){return c.exactLen&&!c.context&&c.score>0.5});
+  if(hasObject)candidates.forEach(function(c){if(c.context)c.score*=0.45});
+  candidates.sort(function(a,b){return b.score-a.score||b.exactLen-a.exactLen||b.semantic-a.semantic});
   var top=candidates[0]||null,second=candidates[1]||null;
   var multi=detectAllLocalTypes(q).filter(function(lt){return !negated[lt.id]});
   var topHasKey=!!(top&&(top.exactLen||top.fuzzyKey));
@@ -2106,17 +2361,26 @@ function analyzeQuery(q){
   var secondKey=second?(second.exactKey||second.fuzzyKey||''):'';
   var containedRival=!!(top&&top.exactKey&&secondKey&&top.exactLen>secondKey.length&&
     foldFinals(normalizeSearch(top.exactKey)).indexOf(foldFinals(normalizeSearch(secondKey)))>-1);
+  /* A bare product word that exactly names a domain ("נעלים" =
+     shoe shops) is never ambiguous just because a fuzzy look-alike
+     exists ("נמלים" = pest control): clarification is only for a
+     genuinely ambiguous word, where both readings match exactly
+     or both are equally fuzzy. */
+  var exactWhole=!!(top&&top.exactKey&&normalizeSearch(top.exactKey)===raw);
   var ambiguous=!!(top&&second&&!containedRival&&multi.length<2&&second.score>=0.38&&
+    !exactWhole&&!(top.exactLen&&!second.exactLen)&&
     top.exactLen<=second.exactLen+2&&(
       (top.score<BRAIN_CONFIG.relevanceThreshold+0.34&&
         (top.score-second.score)<BRAIN_CONFIG.ambiguityMargin&&
         !(topHasKey&&!secondHasKey))||
       (!topHasKey&&top.score<0.62&&(top.score-second.score)<0.16)
     ));
-  return{action:action,candidates:candidates,top:top,second:second,
+  var analysis={action:action,candidates:candidates,top:top,second:second,
     confidence:top?Math.max(0,Math.min(0.98,top.score)):0,
     margin:top&&second?top.score-second.score:(top?top.score:0),
     ambiguous:ambiguous,multiCount:multi.length,multiTypes:multi,negated:negated,qVec:qVec};
+  analysis.slots=extractSlots(q,analysis);
+  return analysis;
 }
 function svcConcepts(sv){
   var byCat={home:{home_repair:.6},travel:{travel:1,lodging:.3},food:{food:1},health:{health:1},
@@ -2300,13 +2564,28 @@ function fetchRoadRoute(origin,dest){
         if(!r||!(r.distance>=0)||!r.geometry||!r.geometry.coordinates||r.geometry.coordinates.length<2)
           throw new Error('no route');
         var roads={};
-        ((r.legs&&r.legs[0]&&r.legs[0].steps)||[]).forEach(function(s){
+        var rawSteps=(r.legs&&r.legs[0]&&r.legs[0].steps)||[];
+        rawSteps.forEach(function(s){
           if(s.name)roads[s.name]=(roads[s.name]||0)+(s.distance||0);
         });
         var mainRoads=Object.keys(roads).map(function(n){return{name:n,dist:roads[n]}})
           .filter(function(x){return x.dist>=1500})
           .sort(function(a,b){return b.dist-a.dist}).slice(0,4);
-        return{distanceM:r.distance,durationS:r.duration,geometry:r.geometry,
+        /* Real turn-by-turn steps for live navigation: each step's
+           maneuver is the turn at its start, then its distance is
+           travelled on its named road. Nothing is invented — a
+           missing name/ref stays empty and the UI says so by
+           omission. */
+        var steps=rawSteps.map(function(s){
+          var m=s.maneuver||{};
+          return{distance:s.distance||0,duration:s.duration||0,
+            name:s.name||'',ref:s.ref||'',
+            type:m.type||'',modifier:m.modifier||'',
+            exit:(typeof m.exit==='number'?m.exit:null),
+            location:(m.location&&m.location.length===2)?{lng:m.location[0],lat:m.location[1]}:null,
+            bearingAfter:(typeof m.bearing_after==='number'?m.bearing_after:null)};
+        });
+        return{distanceM:r.distance,durationS:r.duration,geometry:r.geometry,steps:steps,
           summary:(r.legs&&r.legs[0]&&r.legs[0].summary)||'',mainRoads:mainRoads,
           source:ep.label,fetchedAt:new Date()};
       })
@@ -2333,6 +2612,7 @@ function routeSourceNote(route){
     (route.fetchedAt?' · '+t('חושב ב-','computed at ')+route.fetchedAt.toLocaleTimeString(lang==='he'?'he-IL':'en-US',{hour:'2-digit',minute:'2-digit'}):'')+'.';
 }
 var raiderRouteDest=null; /* destination handed over with its real coordinates (any place, not only cities) */
+var raiderPlanDest=null,raiderPlanRoute=null; /* last route planned in the Raider tab, ready for "צא לדרך" */
 function planRoute(){
   var f=$('rFrom').value.trim(),to=$('rTo').value.trim();
   if(!to){toast(t('כתוב יעד','Type a destination'));return}
@@ -2358,13 +2638,16 @@ function planRoute(){
     t('מחשב מסלול על כבישים אמיתיים מ'+esc(origin.label)+' ל'+esc(dest.label)+'…',
       'Computing a real-road route from '+esc(origin.label)+' to '+esc(dest.label)+'…')+'</div>';
   fetchRoadRoute(origin,dest).then(function(route){
+    raiderPlanDest=dest;raiderPlanRoute=route;
     out.innerHTML='<div class="note" style="background:rgba(255,255,255,.1);color:#fff">🧭 <b>'+
       esc(origin.label)+' ← '+esc(dest.label)+'</b><br>'+
       '<b>'+fmtRouteDist(route.distanceM)+'</b> · <b>'+fmtDriveTime(route.durationS)+'</b>'+
       (route.mainRoads.length?'<br>'+t('דרכים עיקריות: ','Main roads: ')+esc(route.mainRoads.map(function(x){return x.name}).join(' · ')):'')+
       '<br><span style="opacity:.85">'+routeSourceNote(route)+' '+
-      t('ניווט חי עם GPS ועומסי תנועה בזמן אמת יופעל עם חיבור ספק הניווט של Raider — לא מוצגים נתונים מדומים.',
-        'Live GPS navigation with real-time traffic activates with the Raider routing provider — no simulated data is shown.')+'</span></div>';
+      t('״צא לדרך״ מתחיל ניווט חי עם GPS אמיתי והוראות פנייה; פקקים חיים לא מחוברים, והזמן הוא הערכה בלעדיהם.',
+        '"Start driving" begins live navigation with real GPS and turn instructions; live traffic is not connected, and the time is an estimate without it.')+'</span>'+
+      '<div class="routeActions"><button type="button" class="routeGoBtn" onclick="startNavigation(raiderPlanDest,raiderPlanRoute)">🚗 '+
+      t('צא לדרך עם Raider','Start driving with Raider')+'</button></div></div>';
   }).catch(function(){
     out.innerHTML='<div class="note" style="background:rgba(255,255,255,.1);color:#fff">⚠️ '+
       t('שרת המסלולים לא ענה כרגע, ולכן לא מוצג מרחק או זמן מומצא. נסה שוב בעוד רגע.',
@@ -2372,18 +2655,653 @@ function planRoute(){
       '<br><button class="gpsRetryBtn" onclick="planRoute()">↻ '+t('נסה שוב','Try again')+'</button></div>';
   });
 }
-/* "צא לדרך" from a destination results page: open Raider with this
-   exact origin and destination filled in, and compute the route
-   there too. */
+/* "צא לדרך עם Raider" from a destination results page starts LIVE
+   navigation immediately — full-screen map, vehicle on the real
+   GPS position, turn instructions from the OSRM steps. It never
+   opens a summary/planner screen: the route is already computed. */
 function openRaiderRoute(){
   if(!plan||!plan.cityRoute||!plan.cityRoute.dest)return;
-  var dest=plan.cityRoute.dest;
-  raiderRouteDest=dest; /* coordinates travel with the name: any place works in Raider, not only cities */
-  go('raider');
-  $('rFrom').value=userLoc?userLoc.label:'';
-  $('rTo').value=dest.label;
-  planRoute();
+  startNavigation(plan.cityRoute.dest,plan.cityRoute.route||null);
 }
+
+/* ================= RAIDER LIVE NAVIGATION =================
+   Real guidance only:
+   - Position comes solely from the device GPS (getCurrentPosition
+     gate, then watchPosition). If GPS is denied/unavailable,
+     navigation does not start and no location is invented.
+   - The route line, distance, duration and every turn instruction
+     come from OSRM over OpenStreetMap roads (steps=true).
+   - The map is the bundled Meta map control (same as every other
+     map in DO IT), centered ahead of the vehicle at road zoom.
+     That control has no live pan/update API, so the vehicle arrow
+     is projected from the known center/zoom (self-calibrated
+     against the map's own marker) and the map re-centers on the
+     vehicle as it drives — double-buffered so it never blanks.
+   - Live traffic is not connected: ETA/duration are labeled an
+     estimate without traffic, in the UI and in the voice start.
+   - Voice uses speechSynthesis when the browser supports it, with
+     a mute button; when it does not, the screen says so honestly. */
+var nav=null; /* active navigation session, or null */
+var navMuted=false;
+function navDestName(dest){return t(dest.label,dest.labelEn||dest.label)}
+function navRoadName(step){
+  if(!step)return '';
+  if(step.name)return step.name;
+  if(step.ref)return t('כביש ','Road ')+step.ref;
+  return '';
+}
+function navArrowFor(step){
+  if(!step)return '↑';
+  var m=step.modifier||'',ty=step.type||'';
+  if(ty==='arrive')return '🏁';
+  if(m==='uturn')return '↩';
+  if(ty.indexOf('roundabout')>-1||ty==='rotary')return '⟳';
+  if(m==='sharp left')return '↙';
+  if(m==='sharp right')return '↘';
+  if(m==='left')return '←';
+  if(m==='right')return '→';
+  if(m==='slight left')return '↖';
+  if(m==='slight right')return '↗';
+  return '↑';
+}
+/* Hebrew/English instruction for one OSRM maneuver. The road named
+   is the road the maneuver leads onto (the step's own name/ref). */
+function navInstruction(step,dest){
+  if(!step)return t('המשך ישר','Continue straight');
+  var road=navRoadName(step),m=step.modifier||'',ty=step.type||'';
+  var onto=road?(t(' ל',' onto ')+road):'';
+  var onRoad=road?(t(' על ',' on ')+road):'';
+  if(ty==='arrive')return t('הגעת ליעד: ','You have arrived: ')+navDestName(dest);
+  if(ty==='depart')return t('צא לדרך','Start driving')+onRoad;
+  if(ty==='roundabout'||ty==='rotary'||ty==='roundabout turn'||ty==='exit roundabout'){
+    var ex=step.exit;
+    if(ty==='exit roundabout')return t('צא מהכיכר','Exit the roundabout')+onto;
+    return (ex?t('בכיכר, קח את היציאה ה-'+ex,'At the roundabout, take exit '+ex)
+              :t('היכנס לכיכר','Enter the roundabout'))+onto;
+  }
+  if(m==='uturn')return t('עשה פניית פרסה','Make a U-turn')+onto;
+  if(ty==='merge')return t('השתלב','Merge')+onto;
+  if(ty==='fork'){
+    if(m.indexOf('left')>-1)return t('במזלג, שמור שמאל','At the fork, keep left')+onto;
+    if(m.indexOf('right')>-1)return t('במזלג, שמור ימין','At the fork, keep right')+onto;
+    return t('המשך במזלג','Continue at the fork')+onto;
+  }
+  if(ty==='on ramp'||ty==='off ramp'){
+    if(m.indexOf('left')>-1)return t('קח את היציאה/הכניסה משמאל','Take the ramp on the left')+onto;
+    if(m.indexOf('right')>-1)return t('קח את היציאה/הכניסה מימין','Take the ramp on the right')+onto;
+    return t('קח את היציאה/הכניסה','Take the ramp')+onto;
+  }
+  if(ty==='end of road'){
+    if(m.indexOf('left')>-1)return t('בסוף הכביש פנה שמאלה','At the end of the road, turn left')+onto;
+    if(m.indexOf('right')>-1)return t('בסוף הכביש פנה ימינה','At the end of the road, turn right')+onto;
+    return t('בסוף הכביש המשך','At the end of the road, continue')+onto;
+  }
+  if(ty==='new name'||ty==='continue'||m==='straight'||ty==='notification')
+    return t('המשך ישר','Continue straight')+onRoad;
+  if(m==='sharp left')return t('פנה שמאלה בחדות','Turn sharp left')+onto;
+  if(m==='sharp right')return t('פנה ימינה בחדות','Turn sharp right')+onto;
+  if(m==='slight left')return t('סטה שמאלה','Bear left')+onto;
+  if(m==='slight right')return t('סטה ימינה','Bear right')+onto;
+  if(m==='left')return t('פנה שמאלה','Turn left')+onto;
+  if(m==='right')return t('פנה ימינה','Turn right')+onto;
+  return t('המשך','Continue')+onRoad;
+}
+function navFmtDist(m){
+  if(m<950)return Math.max(10,Math.round(m/10)*10)+' '+t('מטר','m');
+  return (Math.round(m/100)/10)+' '+t('ק״מ','km');
+}
+function navBearing(lat1,lng1,lat2,lng2){
+  var p1=lat1*Math.PI/180,p2=lat2*Math.PI/180,dl=(lng2-lng1)*Math.PI/180;
+  var y=Math.sin(dl)*Math.cos(p2);
+  var x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl);
+  return (Math.atan2(y,x)*180/Math.PI+360)%360;
+}
+function navDestPoint(lat,lng,bearingDeg,distM){
+  var R=6371000,d=distM/R,b=bearingDeg*Math.PI/180,p1=lat*Math.PI/180,l1=lng*Math.PI/180;
+  var p2=Math.asin(Math.sin(p1)*Math.cos(d)+Math.cos(p1)*Math.sin(d)*Math.cos(b));
+  var l2=l1+Math.atan2(Math.sin(b)*Math.sin(d)*Math.cos(p1),Math.cos(d)-Math.sin(p1)*Math.sin(p2));
+  return{lat:p2*180/Math.PI,lng:l2*180/Math.PI};
+}
+/* Prepare a route for guidance: cumulative geometry distances and
+   cumulative step distances (scaled to the geometry total). */
+function navPrepare(route){
+  var coords=(route.geometry&&route.geometry.coordinates)||[];
+  var cum=[0];
+  for(var i=1;i<coords.length;i++)
+    cum.push(cum[i-1]+haversine(coords[i-1][1],coords[i-1][0],coords[i][1],coords[i][0]));
+  var steps=(route.steps&&route.steps.length)?route.steps.slice()
+    :[{distance:route.distanceM,duration:route.durationS,name:'',ref:'',type:'arrive',modifier:'',exit:null,location:null,bearingAfter:null}];
+  var stepSum=steps.reduce(function(a,s){return a+(s.distance||0)},0)||1;
+  var scale=(route.distanceM||cum[cum.length-1]||stepSum)/stepSum;
+  var stepCum=[],acc=0;
+  steps.forEach(function(s){acc+=(s.distance||0)*scale;stepCum.push(acc)});
+  return{coords:coords,cum:cum,steps:steps,stepCum:stepCum,
+    totalM:route.distanceM||cum[cum.length-1]||0,durationS:route.durationS||0};
+}
+/* Snap a GPS fix to the route geometry: travelled metres along the
+   route, distance off the route, and the route bearing there. */
+function navSnap(prep,lat,lng){
+  var coords=prep.coords;
+  if(coords.length<2)return{travelled:0,off:Infinity,bearing:0,seg:0};
+  var cosLat=Math.cos(lat*Math.PI/180);
+  var px=lng*cosLat,py=lat,best=null;
+  for(var i=0;i<coords.length-1;i++){
+    var ax=coords[i][0]*cosLat,ay=coords[i][1],bx=coords[i+1][0]*cosLat,by=coords[i+1][1];
+    var dx=bx-ax,dy=by-ay,len2=dx*dx+dy*dy;
+    var f=len2?((px-ax)*dx+(py-ay)*dy)/len2:0;
+    f=Math.max(0,Math.min(1,f));
+    var qx=ax+f*dx,qy=ay+f*dy;
+    var ddx=(px-qx),ddy=(py-qy);
+    var d2=ddx*ddx+ddy*ddy;
+    if(!best||d2<best.d2)best={d2:d2,seg:i,frac:f};
+  }
+  var segLen=prep.cum[best.seg+1]-prep.cum[best.seg];
+  var travelled=prep.cum[best.seg]+best.frac*segLen;
+  var snapLat=coords[best.seg][1]+best.frac*(coords[best.seg+1][1]-coords[best.seg][1]);
+  var snapLng=coords[best.seg][0]+best.frac*(coords[best.seg+1][0]-coords[best.seg][0]);
+  return{travelled:travelled,off:haversine(lat,lng,snapLat,snapLng),
+    bearing:navBearing(coords[best.seg][1],coords[best.seg][0],coords[best.seg+1][1],coords[best.seg+1][0]),
+    seg:best.seg,snapLat:snapLat,snapLng:snapLng};
+}
+/* Progress from travelled metres: current step, next maneuver and
+   its distance, remaining distance/duration (step durations, so
+   highway and city speeds differ honestly). */
+function navProgress(prep,travelled){
+  var steps=prep.steps,idx=steps.length-1;
+  for(var i=0;i<steps.length;i++){if(travelled<prep.stepCum[i]-0.5){idx=i;break}}
+  var remainM=Math.max(0,prep.totalM-travelled);
+  var remainS=0;
+  for(var j=idx;j<steps.length;j++){
+    var stepStart=j?prep.stepCum[j-1]:0,stepEnd=prep.stepCum[j];
+    var frac=stepEnd>stepStart?Math.max(0,Math.min(1,(stepEnd-Math.max(travelled,stepStart))/(stepEnd-stepStart))):0;
+    remainS+=(steps[j].duration||0)*frac;
+  }
+  var nextIdx=Math.min(idx+1,steps.length-1);
+  var distToNext=Math.max(0,(prep.stepCum[idx]||prep.totalM)-travelled);
+  if(idx>=steps.length-1)distToNext=remainM;
+  return{stepIdx:idx,nextIdx:nextIdx,distToNext:distToNext,remainM:remainM,remainS:remainS};
+}
+function navVoiceSupported(){return typeof window!=='undefined'&&'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined'}
+function navSpeak(text,force){
+  if(!nav||navMuted||!navVoiceSupported())return;
+  try{
+    if(force)window.speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(text);
+    u.lang=lang==='he'?'he-IL':'en-US';u.rate=1;
+    var voices=window.speechSynthesis.getVoices?window.speechSynthesis.getVoices():[];
+    var want=lang==='he'?'he':'en';
+    var v=voices.filter(function(x){return x.lang&&x.lang.toLowerCase().indexOf(want)===0})[0];
+    if(v)u.voice=v;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+function navVoiceNote(){
+  if(!navVoiceSupported())
+    return t('הנחיה קולית לא נתמכת בדפדפן זה — ההוראות מוצגות על המסך.','Voice guidance is not supported in this browser — instructions are shown on screen.');
+  if(lang==='he'&&window.speechSynthesis.getVoices){
+    var voices=window.speechSynthesis.getVoices()||[];
+    if(voices.length&&!voices.some(function(x){return x.lang&&x.lang.toLowerCase().indexOf('he')===0}))
+      return t('לא נמצא קול עברי במכשיר — ההנחיה הקולית עשויה להישמע בשפה אחרת.','No Hebrew voice was found on this device — voice guidance may sound in another language.');
+  }
+  return '';
+}
+function toggleNavMute(){
+  navMuted=!navMuted;
+  var b=$('navMute');
+  if(b){b.textContent=navMuted?'🔇':'🔊';b.classList.toggle('off',navMuted)}
+  if(navMuted&&navVoiceSupported()){try{window.speechSynthesis.cancel()}catch(e){}}
+  else if(nav&&nav.lastInstrText)navSpeak(nav.lastInstrText,true);
+}
+function navBanner(msg){
+  var el=$('navBanner');if(!el)return;
+  el.textContent=msg||'';el.classList.toggle('show',!!msg);
+}
+function navStateHtml(html){
+  var el=$('navState');if(!el)return;
+  el.innerHTML=html?'<div class="navStateCard">'+html+'</div>':'';
+  el.classList.toggle('show',!!html);
+}
+function navErrorState(title,body,dest){
+  navBanner('');
+  navStateHtml('<h3>'+esc(title)+'</h3><p>'+body+'</p>'+
+    '<div class="routeActions">'+
+    '<button type="button" class="routeGoBtn" onclick="navRetryStart()">↻ '+t('נסה שוב','Try again')+'</button>'+
+    (dest?'<a class="routeAltBtn" target="_blank" rel="noopener" href="'+esc(externalDirectionsUrl(dest))+'">🧭 '+t('פתח בניווט חיצוני','Open in external navigation')+'</a>':'')+
+    '<button type="button" class="routeAltBtn" onclick="stopNavigation()">'+t('חזרה לתוצאות','Back to results')+'</button></div>');
+}
+function navRetryStart(){
+  if(!nav||!nav.dest)return;
+  var dest=nav.dest,route=nav.pendingRoute||null;
+  stopNavigation(true);
+  startNavigation(dest,route);
+}
+/* Entry point: "צא לדרך" — opens the full-screen navigation screen
+   at once and starts real guidance as soon as GPS + route are in.
+   No extra tap, no planner fields. */
+function startNavigation(dest,existingRoute){
+  if(!dest||!isFinite(dest.lat)||!isFinite(dest.lng))return;
+  if(nav)stopNavigation(true);
+  nav={dest:dest,pendingRoute:existingRoute||null,route:null,prep:null,
+    pos:null,heading:null,speedKmh:null,watchId:null,arrived:false,
+    mapHandle:null,mapLayer:'A',mapCenter:null,mapZoom:16.5,zoomManual:null,
+    scale:1,lastMountAt:0,mounting:false,announced:{},lastInstrText:'',
+    offRouteSince:0,lastRerouteAt:0,rerouting:false,wakeLock:null,rotAccum:0,lastRot:0};
+  var scr=$('navScreen');scr.hidden=false;
+  document.body.style.overflow='hidden';
+  $('navStop').textContent='■ '+t('סיום ניווט','End navigation');
+  var mute=$('navMute');
+  mute.textContent=navMuted?'🔇':'🔊';mute.classList.toggle('off',navMuted);
+  mute.style.display=navVoiceSupported()?'':'none';
+  $('navArrow').textContent='🧭';
+  $('navDist').textContent=t('מתחיל ניווט','Starting navigation');
+  $('navText').textContent=t('ל','To ')+navDestName(dest);
+  $('navRoad').textContent='';
+  $('navEtaTime').textContent='--:--';
+  $('navRemain').textContent='';
+  $('navDestLine').textContent='🏁 '+navDestName(dest)+' · '+
+    t('פקקים חיים לא מחוברים — הזמן הערכה בלעדיהם','Live traffic is not connected — times are estimates without it');
+  navBanner('');
+  navStateHtml('<h3><span class="spin"></span>'+t('מאתר את המיקום שלך…','Locating you…')+'</h3><p>'+
+    t('אשר את בקשת הרשאת המיקום. הניווט יתחיל מיד כשה-GPS יתקבל — בלי לחיצה נוספת.',
+      'Approve the location permission prompt. Navigation starts as soon as GPS is received — no extra tap.')+'</p>'+
+    '<div class="routeActions"><button type="button" class="routeAltBtn" onclick="stopNavigation()">'+
+    t('ביטול וחזרה לתוצאות','Cancel and back to results')+'</button></div>');
+  navAcquireGps();
+}
+function navAcquireGps(){
+  var myNav=nav;if(!myNav)return;
+  var env=geoEnv();
+  if(!env.supported){
+    navErrorState(t('הניווט לא התחיל','Navigation did not start'),
+      t('המכשיר או הדפדפן הזה אינם תומכים ב-GPS, ולכן אי אפשר לנווט חי. לא הומצא מיקום במקום. אפשר לפתוח את היעד בניווט חיצוני.',
+        'This device or browser does not support GPS, so live navigation is impossible. No location was invented instead. You can open the destination in external navigation.'),myNav.dest);
+    return;
+  }
+  if(!env.secure){
+    navErrorState(t('הניווט לא התחיל','Navigation did not start'),
+      t('הרשאת מיקום עובדת רק בחיבור מאובטח (HTTPS), והדף הזה לא נטען כך — הדפדפן חוסם GPS. פתח את הקישור הציבורי של DO IT ב-Safari או ב-Chrome ונסה שוב. לא הומצא מיקום במקום.',
+        'Location permission works only on a secure connection (HTTPS), and this page was not loaded that way — the browser blocks GPS. Open the public DO IT link in Safari or Chrome and try again. No location was invented instead.'),myNav.dest);
+    return;
+  }
+  if(env.policy===false){
+    navErrorState(t('הניווט לא התחיל','Navigation did not start'),
+      env.inFrame
+        ?t('האפליקציה פתוחה בתוך מסגרת שחוסמת מיקום (למשל בתוך Muse) — המסגרת לא מאפשרת GPS ואי אפשר לאשר אותו מתוך הדף. זו לא בעיית הגדרות בטלפון. פתח את הקישור הציבורי של DO IT ב-Safari (iPhone) או ב-Chrome (Android) ולחץ שם ״צא לדרך עם Raider״. לא הומצא מיקום במקום.',
+           'The app is open inside a frame that blocks location (for example inside Muse) — the frame does not allow GPS and it cannot be approved from inside the page. This is not a phone-settings problem. Open the public DO IT link in Safari (iPhone) or Chrome (Android) and tap "Start driving with Raider" there. No location was invented instead.')
+        :t('הדף הזה חוסם מיקום במדיניות ההרשאות שלו, ולכן הדפדפן לא יבקש GPS והניווט לא יכול להתחיל. לא הומצא מיקום במקום.',
+           'This page blocks location in its Permissions Policy, so the browser will not ask for GPS and navigation cannot start. No location was invented instead.'),myNav.dest);
+    return;
+  }
+  function attempt(highAccuracy){
+    navigator.geolocation.getCurrentPosition(function(pos){
+      if(nav!==myNav)return;
+      navOnFirstFix(pos);
+    },function(err){
+      if(nav!==myNav)return;
+      if(highAccuracy&&err&&(err.code===2||err.code===3)){attempt(false);return}
+      var code=err&&err.code,body;
+      if(code===1&&env.inFrame)
+        body=t('המסגרת שבה האפליקציה פתוחה חסמה את המיקום (כמו בתוך Muse) — לא הופיעה בקשת הרשאה ואי אפשר לאשר אותה מתוך הדף, ולכן הניווט לא התחיל. פתח את הקישור הציבורי של DO IT ב-Safari (iPhone) או ב-Chrome (Android) ולחץ שם ״צא לדרך עם Raider״. לא הומצא מיקום במקום.',
+               'The frame the app is open in blocked location (as inside Muse) — no permission prompt appeared and it cannot be approved from inside the page, so navigation did not start. Open the public DO IT link in Safari (iPhone) or Chrome (Android) and tap "Start driving with Raider" there. No location was invented instead.');
+      else if(code===1)
+        body=t('הרשאת המיקום נדחתה, ולכן הניווט לא התחיל ולא הומצא מיקום במקום. ','Location permission was denied, so navigation did not start and no location was invented instead. ')+
+          gpsPlatformHint()+' '+
+          t('אחרי השינוי לחץ ״נסה שוב״ כאן — לא צריך לרענן.','After changing it, tap "Try again" here — no refresh needed.');
+      else if(code===3)
+        body=t('פג זמן האיתור — ה-GPS לא החזיר מיקום בזמן, והניווט לא התחיל. לחץ ״נסה שוב״ ליד חלון או בחוץ. לא הומצא מיקום במקום.',
+               'Locating timed out — GPS did not return a location in time, and navigation did not start. Tap "Try again" near a window or outside. No location was invented instead.');
+      else
+        body=t('המיקום לא זמין כרגע במכשיר — ייתכן ששירותי המיקום כבויים או שאין קליטת GPS. הדלק מיקום במכשיר ולחץ ״נסה שוב״. הניווט לא התחיל ולא הומצא מיקום במקום.',
+               'Location is unavailable on this device right now — location services may be off, or there is no GPS signal. Turn device location on and tap "Try again". Navigation did not start and no location was invented instead.');
+      navErrorState(t('הניווט לא התחיל','Navigation did not start'),body,myNav.dest);
+    },{enableHighAccuracy:highAccuracy,timeout:highAccuracy?15000:20000,maximumAge:0});
+  }
+  attempt(true);
+}
+function navOnFirstFix(pos){
+  var myNav=nav;if(!myNav)return;
+  var lat=pos.coords.latitude,lng=pos.coords.longitude;
+  if(!isFinite(lat)||!isFinite(lng)){
+    navErrorState(t('הניווט לא התחיל','Navigation did not start'),
+      t('המכשיר החזיר מיקום לא תקין. לחץ ״נסה שוב״.','The device returned an invalid location. Tap "Try again".'),myNav.dest);
+    return;
+  }
+  myNav.pos={lat:lat,lng:lng,accuracy:pos.coords.accuracy||null,at:pos.timestamp||Date.now()};
+  if(pos.coords.heading!=null&&isFinite(pos.coords.heading)&&(pos.coords.speed||0)>1)
+    myNav.heading=pos.coords.heading;
+  if(pos.coords.speed!=null&&isFinite(pos.coords.speed))myNav.speedKmh=pos.coords.speed*3.6;
+  /* keep the app-wide location in sync with the real fix */
+  userLoc={lat:lat,lng:lng,label:t('המיקום שלי (GPS)','My location (GPS)'),source:'gps',
+    accuracy:pos.coords.accuracy||null,at:myNav.pos.at};
+  renderLocStatus();
+  var existing=myNav.pendingRoute;
+  var routeStart=existing&&existing.geometry&&existing.geometry.coordinates&&existing.geometry.coordinates[0];
+  if(existing&&existing.steps&&existing.steps.length&&routeStart&&
+     haversine(lat,lng,routeStart[1],routeStart[0])<300){
+    navBegin(existing);
+    return;
+  }
+  navStateHtml('<h3><span class="spin"></span>'+t('מחשב מסלול על כבישים אמיתיים…','Computing a real-road route…')+'</h3><p>'+
+    t('מ','From ')+t('המיקום שלך','your location')+t(' ל',' to ')+esc(navDestName(myNav.dest))+'</p>');
+  fetchRoadRoute({lat:lat,lng:lng},myNav.dest).then(function(route){
+    if(nav!==myNav)return;
+    navBegin(route);
+  }).catch(function(){
+    if(nav!==myNav)return;
+    if(existing&&existing.steps&&existing.steps.length){
+      /* honest fallback: the already-computed real route, labeled */
+      navBegin(existing);
+      navBanner(t('שרת המסלולים לא ענה, ולכן הניווט משתמש במסלול שכבר חושב מהמיקום הקודם.','The routing server did not answer, so navigation uses the route already computed from the previous location.'));
+      return;
+    }
+    navErrorState(t('הניווט לא התחיל','Navigation did not start'),
+      t('שרת המסלולים לא ענה כרגע, ולכן לא מוצג מסלול מומצא. לחץ ״נסה שוב״ בעוד רגע, או פתח בניווט חיצוני.',
+        'The routing server did not answer right now, so no invented route is shown. Tap "Try again" in a moment, or open external navigation.'),myNav.dest);
+  });
+}
+function navBegin(route){
+  var myNav=nav;if(!myNav)return;
+  myNav.route=route;myNav.prep=navPrepare(route);myNav.announced={};
+  navStateHtml('');
+  var note=navVoiceNote();
+  if(note)navBanner(note);
+  /* face along the route from the first frame, even before the
+     device reports a heading */
+  if(myNav.heading==null&&myNav.pos)
+    myNav.heading=navSnap(myNav.prep,myNav.pos.lat,myNav.pos.lng).bearing;
+  navMountMap(true);
+  navUpdate(myNav.pos,true);
+  /* live tracking */
+  if(myNav.watchId!=null&&navigator.geolocation.clearWatch)
+    try{navigator.geolocation.clearWatch(myNav.watchId)}catch(e){}
+  myNav.watchId=navigator.geolocation.watchPosition(function(pos){
+    if(nav!==myNav)return;
+    navOnFix(pos);
+  },function(err){
+    if(nav!==myNav)return;
+    if(err&&err.code===1){
+      if(myNav.watchId!=null)try{navigator.geolocation.clearWatch(myNav.watchId)}catch(e){}
+      myNav.watchId=null;
+      navBanner(t('הרשאת המיקום נדחתה — המעקב החי הופסק והמיקום על המפה הוא האחרון שהתקבל. אפשר הרשאה בהגדרות ולחץ ◎, או סיים ניווט וחזור לתוצאות.',
+                  'Location permission was denied — live tracking stopped and the map shows the last received position. Allow permission in settings and tap ◎, or end navigation and return to results.'));
+    }else{
+      myNav.bannerGps=true;
+      navBanner(t('אות GPS חלש או אבוד כרגע — המיקום על המפה הוא האחרון שהתקבל, לא מומצא. המעקב יתחדש לבד כשהאות יחזור.',
+                  'GPS signal is weak or lost right now — the map shows the last received position, never an invented one. Tracking resumes by itself when the signal returns.'));
+    }
+  },{enableHighAccuracy:true,timeout:20000,maximumAge:1000});
+  /* keep the screen awake while driving, where supported */
+  try{
+    if(navigator.wakeLock&&navigator.wakeLock.request)
+      navigator.wakeLock.request('screen').then(function(wl){if(nav===myNav)myNav.wakeLock=wl}).catch(function(){});
+  }catch(e){}
+  var prog=navProgress(myNav.prep,navSnap(myNav.prep,myNav.pos.lat,myNav.pos.lng).travelled);
+  navSpeak(t('מתחיל ניווט ל','Starting navigation to ')+navDestName(myNav.dest)+'. '+
+    fmtRouteDist(prog.remainM)+', '+fmtDriveTime(prog.remainS)+'. '+
+    t('הזמן הוא הערכה בלי פקקים חיים. ','Time is an estimate without live traffic. ')+
+    navInstruction(myNav.prep.steps[prog.nextIdx],myNav.dest),true);
+}
+function navOnFix(pos){
+  var myNav=nav;if(!myNav||!myNav.prep)return;
+  var lat=pos.coords.latitude,lng=pos.coords.longitude;
+  if(!isFinite(lat)||!isFinite(lng))return;
+  var prev=myNav.pos;
+  myNav.pos={lat:lat,lng:lng,accuracy:pos.coords.accuracy||null,at:pos.timestamp||Date.now()};
+  if(pos.coords.speed!=null&&isFinite(pos.coords.speed))myNav.speedKmh=pos.coords.speed*3.6;
+  if(pos.coords.heading!=null&&isFinite(pos.coords.heading)&&(pos.coords.speed||0)>1)
+    myNav.heading=pos.coords.heading;
+  else if(prev&&haversine(prev.lat,prev.lng,lat,lng)>12)
+    myNav.heading=navBearing(prev.lat,prev.lng,lat,lng);
+  userLoc={lat:lat,lng:lng,label:(userLoc&&userLoc.label)||t('המיקום שלי (GPS)','My location (GPS)'),
+    source:'gps',accuracy:pos.coords.accuracy||null,at:myNav.pos.at};
+  if(myNav.bannerGps){myNav.bannerGps=false;navBanner(navVoiceNote())}
+  navUpdate(myNav.pos,false);
+}
+function navUpdate(pos,isFirst){
+  var myNav=nav;if(!myNav||!myNav.prep||!pos)return;
+  var snap=navSnap(myNav.prep,pos.lat,pos.lng);
+  var prog=navProgress(myNav.prep,snap.travelled);
+  var nextStep=myNav.prep.steps[prog.nextIdx];
+  var curStep=myNav.prep.steps[prog.stepIdx];
+  if(myNav.heading==null)myNav.heading=snap.bearing;
+  /* arrival */
+  var distDest=haversine(pos.lat,pos.lng,myNav.dest.lat,myNav.dest.lng);
+  if(!myNav.arrived&&(prog.remainM<45||distDest<50)){
+    myNav.arrived=true;
+    $('navArrow').textContent='🏁';
+    $('navDist').textContent=t('הגעת ליעד','You have arrived');
+    $('navText').textContent=navDestName(myNav.dest);
+    $('navRoad').textContent='';
+    $('navEtaTime').textContent=new Date().toLocaleTimeString(lang==='he'?'he-IL':'en-US',{hour:'2-digit',minute:'2-digit'});
+    $('navRemain').textContent=t('הניווט הסתיים — סע בזהירות','Navigation finished — drive safely');
+    navSpeak(t('הגעת ליעד: ','You have arrived: ')+navDestName(myNav.dest),true);
+    navPositionVehicle();
+    return;
+  }
+  if(myNav.arrived){navPositionVehicle();return}
+  /* top instruction: on a long highway stretch the main line is
+     "continue on this road" and the far maneuver moves below */
+  var instr=navInstruction(nextStep,myNav.dest);
+  myNav.lastInstrText=instr;
+  var curRoad=navRoadName(curStep);
+  var longStretch=prog.distToNext>4000&&curRoad;
+  $('navArrow').textContent=longStretch?'↑':navArrowFor(nextStep);
+  $('navDist').textContent=navFmtDist(prog.distToNext);
+  $('navText').textContent=longStretch?t('המשך ישר על ','Continue straight on ')+curRoad:instr;
+  $('navRoad').textContent=(longStretch
+      ?t('בעוד ','In ')+navFmtDist(prog.distToNext)+': '+instr
+      :(curRoad?t('עכשיו על ','Now on ')+curRoad:''))+
+    (myNav.speedKmh!=null&&myNav.speedKmh>2?' · '+Math.round(myNav.speedKmh)+' '+t('קמ״ש','km/h'):'');
+  /* bottom ETA / remaining */
+  var eta=new Date(Date.now()+prog.remainS*1000);
+  $('navEtaTime').textContent=eta.toLocaleTimeString(lang==='he'?'he-IL':'en-US',{hour:'2-digit',minute:'2-digit'});
+  $('navRemain').textContent=fmtDriveTime(prog.remainS)+' · '+fmtRouteDist(prog.remainM)+
+    ' '+t('נותרו','remaining');
+  /* voice thresholds for the upcoming maneuver */
+  if(!isFirst){
+    var key=prog.nextIdx,ann=myNav.announced;
+    var stage=prog.distToNext<=60?3:prog.distToNext<=250?2:prog.distToNext<=700?1:0;
+    if(stage>(ann[key]||0)){
+      ann[key]=stage;
+      if(stage===3)navSpeak(instr);
+      else navSpeak(t('בעוד ','In ')+navFmtDist(prog.distToNext)+', '+instr);
+    }
+  }
+  /* off-route: real reroute from the real position, throttled */
+  if(snap.off>65&&!myNav.rerouting){
+    if(!myNav.offRouteSince)myNav.offRouteSince=Date.now();
+    if(Date.now()-myNav.offRouteSince>6000&&Date.now()-myNav.lastRerouteAt>20000){
+      myNav.lastRerouteAt=Date.now();myNav.rerouting=true;myNav.offRouteSince=0;
+      navBanner(t('סטית מהמסלול — מחשב מסלול חדש מהמיקום שלך…','You left the route — computing a new route from your position…'));
+      navSpeak(t('מחשב מסלול מחדש','Recalculating route'));
+      var from={lat:pos.lat,lng:pos.lng};
+      fetchRoadRoute(from,myNav.dest).then(function(route){
+        if(nav!==myNav)return;
+        myNav.rerouting=false;myNav.route=route;myNav.prep=navPrepare(route);myNav.announced={};
+        navBanner(navVoiceNote());
+        navMountMap(true);
+        navUpdate(myNav.pos,true);
+      }).catch(function(){
+        if(nav!==myNav)return;
+        myNav.rerouting=false;
+        navBanner(t('סטית מהמסלול ושרת המסלולים לא ענה — ממשיך להציג את המסלול הקודם, בלי להמציא חדש.','You left the route and the routing server did not answer — the previous route stays on screen; no new one is invented.'));
+      });
+    }
+  }else if(snap.off<=65)myNav.offRouteSince=0;
+  navPositionVehicle();
+}
+/* Web-Mercator projection of a point relative to the map center, in
+   CSS pixels at the current zoom (512px tiles), times the
+   self-calibrated scale. */
+function navMercator(lat,lng){
+  var s=Math.sin(Math.max(-85,Math.min(85,lat))*Math.PI/180);
+  return{x:(lng+180)/360,y:0.5-Math.log((1+s)/(1-s))/(4*Math.PI)};
+}
+function navProject(lat,lng){
+  var myNav=nav,wrap=$('navMapWrap');
+  if(!myNav||!myNav.mapCenter||!wrap)return null;
+  var world=512*Math.pow(2,myNav.mapZoom)*myNav.scale;
+  var c=navMercator(myNav.mapCenter.lat,myNav.mapCenter.lng);
+  var p=navMercator(lat,lng);
+  return{x:wrap.clientWidth/2+(p.x-c.x)*world,y:wrap.clientHeight/2+(p.y-c.y)*world};
+}
+function navPositionVehicle(){
+  var myNav=nav;if(!myNav||!myNav.pos)return;
+  var wrap=$('navMapWrap'),veh=$('navVehicle');
+  if(!wrap||!veh)return;
+  var pt=navProject(myNav.pos.lat,myNav.pos.lng);
+  if(!pt)return;
+  /* smooth heading rotation without 359°→0° spin */
+  var target=myNav.heading==null?0:myNav.heading;
+  var delta=((target-myNav.lastRot+540)%360)-180;
+  myNav.rotAccum+=delta;myNav.lastRot=target;
+  veh.style.transform='translate('+pt.x+'px,'+pt.y+'px) rotate('+myNav.rotAccum+'deg)';
+  /* map follows: re-center before the vehicle leaves the screen */
+  var w=wrap.clientWidth,h=wrap.clientHeight;
+  if(!myNav.mounting&&Date.now()-myNav.lastMountAt>3500&&
+     (pt.x<w*0.10||pt.x>w*0.90||pt.y<h*0.14||pt.y>h*0.88))
+    navMountMap(false);
+}
+function navZoomForSpeed(){
+  var myNav=nav;
+  if(myNav.zoomManual!=null)return myNav.zoomManual;
+  var v=myNav.speedKmh;
+  if(v==null||v<25)return 17;
+  if(v<60)return 16.5;
+  if(v<95)return 16;
+  return 15.5;
+}
+function navZoomStep(d){
+  var myNav=nav;if(!myNav||!myNav.pos)return;
+  var z=Math.max(13,Math.min(18,(myNav.zoomManual!=null?myNav.zoomManual:myNav.mapZoom)+d*0.5));
+  myNav.zoomManual=z;
+  navMountMap(true);
+}
+function navRecenter(){
+  var myNav=nav;if(!myNav)return;
+  if(myNav.watchId==null&&myNav.prep){
+    /* tracking was stopped (permission denied): retry the watch */
+    navBanner(t('מנסה לחדש את מעקב ה-GPS…','Trying to resume GPS tracking…'));
+    navBegin(myNav.route);
+    return;
+  }
+  navMountMap(true);
+}
+/* Mount (or re-center) the live map: route line on real roads,
+   destination flag, and a small calibration dot at the vehicle
+   position. Center is ahead of the vehicle along the heading so
+   more road ahead is visible. Double-buffered: the new map loads
+   behind the old one and swaps in, so the map never blanks while
+   driving. */
+function navMountMap(force){
+  var myNav=nav;if(!myNav||!myNav.pos||!myNav.route)return;
+  if(myNav.mounting&&!force)return;
+  var wrap=$('navMapWrap');if(!wrap)return;
+  myNav.mounting=true;myNav.lastMountAt=Date.now();
+  var zoom=navZoomForSpeed();myNav.mapZoom=zoom;
+  var mpp=(78271.51696*Math.cos(myNav.pos.lat*Math.PI/180))/Math.pow(2,zoom);
+  var aheadM=Math.max(60,wrap.clientHeight*0.30*mpp);
+  var center=navDestPoint(myNav.pos.lat,myNav.pos.lng,myNav.heading==null?0:myNav.heading,aheadM);
+  var nextLayer=myNav.mapLayer==='A'?'B':'A';
+  var el=$('navMap'+nextLayer),oldEl=$('navMap'+myNav.mapLayer);
+  var oldHandle=myNav.mapHandle;
+  function fail(){
+    if(nav!==myNav)return;
+    myNav.mounting=false;
+    if(!myNav.mapHandle){
+      el.innerHTML='<div class="empty" style="height:100%;display:grid;place-items:center;background:var(--card)">'+
+        t('המפה לא זמינה בדפדפן זה — הוראות הפנייה, המרחק וזמן ההגעה למעלה ולמטה מלאים ומתעדכנים מה-GPS.',
+          'The map is unavailable in this browser — turn instructions, distance and ETA above and below are complete and update from GPS.')+'</div>';
+      el.classList.remove('back');oldEl.classList.add('back');
+      myNav.mapLayer=nextLayer;myNav.mapCenter=center;
+      navPositionVehicle();
+    }
+  }
+  if(typeof MapHelpers==='undefined'){fail();return}
+  var dark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var handle=null;
+  try{
+    handle=MapHelpers.mountMap(el,{
+      center:center,zoom:zoom,
+      places:[{label:t('אתה כאן','You are here'),lat:myNav.pos.lat,lng:myNav.pos.lng},
+              {label:navDestName(myNav.dest),lat:myNav.dest.lat,lng:myNav.dest.lng}],
+      baseStyle:dark?'dark':'light',
+      overlays:[{id:'raider-nav-route',
+        data:{type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:myNav.route.geometry}]},
+        layers:[
+          {id:'raider-nav-casing',type:'line',source:'raider-nav-route',
+           layout:{'line-cap':'round','line-join':'round'},
+           paint:{'line-color':'#ffffff','line-width':10,'line-opacity':0.9}},
+          {id:'raider-nav-line',type:'line',source:'raider-nav-route',
+           layout:{'line-cap':'round','line-join':'round'},
+           paint:{'line-color':'#16a34a','line-width':6,'line-opacity':0.95}}
+        ]}],
+      marker:function(place,index){
+        return index===0?'<div class="navCalDot"></div>'
+          :'<div class="pin"><span>🏁</span></div>';
+      }
+    },fail);
+  }catch(e){fail();return}
+  if(!handle){fail();return}
+  var firstMount=!oldHandle;
+  var swapDelay=firstMount?60:850;
+  setTimeout(function(){
+    if(nav!==myNav){try{handle.destroy()}catch(e){}return}
+    el.classList.remove('back');oldEl.classList.add('back');
+    myNav.mapLayer=nextLayer;myNav.mapHandle=handle;myNav.mapCenter=center;
+    myNav.mounting=false;
+    if(oldHandle&&oldHandle.destroy){try{oldHandle.destroy()}catch(e){}oldEl.innerHTML=''}
+    navCalibrate(el,center,zoom);
+    navPositionVehicle();
+  },swapDelay);
+}
+/* Self-calibrate the projection scale against the map's own vehicle
+   marker (known lat/lng, known center): whatever tile convention
+   the control uses internally, the arrow then sits exactly on the
+   roads. */
+function navCalibrate(el,center,zoom){
+  var myNav=nav;if(!myNav||!myNav.pos)return;
+  var tries=0;
+  (function poll(){
+    if(nav!==myNav||myNav.mapCenter!==center)return;
+    var markers=el.querySelectorAll('.maplibregl-marker');
+    var wrap=$('navMapWrap');
+    if(markers.length&&wrap){
+      var r=markers[0].getBoundingClientRect(),wr=wrap.getBoundingClientRect();
+      var mx=r.left-wr.left+r.width/2,my=r.bottom-wr.top;
+      var world=512*Math.pow(2,zoom);
+      var c=navMercator(center.lat,center.lng),p=navMercator(myNav.pos.lat,myNav.pos.lng);
+      var ex=(p.x-c.x)*world,ey=(p.y-c.y)*world;
+      var ax=mx-wrap.clientWidth/2,ay=my-wrap.clientHeight/2;
+      var denom=Math.abs(ex)>Math.abs(ey)?ex:ey;
+      var numer=Math.abs(ex)>Math.abs(ey)?ax:ay;
+      if(Math.abs(denom)>25&&Math.abs(numer)>5){
+        var s=numer/denom;
+        if(isFinite(s)&&s>0.25&&s<4){myNav.scale=s;navPositionVehicle();return}
+      }
+    }
+    if(++tries<24)setTimeout(poll,180);
+  })();
+}
+function stopNavigation(keepScreen){
+  var myNav=nav;nav=null;
+  if(myNav){
+    if(myNav.watchId!=null&&navigator.geolocation&&navigator.geolocation.clearWatch)
+      try{navigator.geolocation.clearWatch(myNav.watchId)}catch(e){}
+    if(myNav.mapHandle&&myNav.mapHandle.destroy)try{myNav.mapHandle.destroy()}catch(e){}
+    if(myNav.wakeLock&&myNav.wakeLock.release)try{myNav.wakeLock.release()}catch(e){}
+  }
+  if(navVoiceSupported()){try{window.speechSynthesis.cancel()}catch(e){}}
+  ['navMapA','navMapB'].forEach(function(id){var el=$(id);if(el){el.innerHTML='';el.classList.toggle('back',id==='navMapB')}});
+  navBanner('');navStateHtml('');
+  if(!keepScreen){
+    $('navScreen').hidden=true;
+    document.body.style.overflow='';
+  }
+}
+window.addEventListener('resize',function(){
+  if(nav&&nav.pos&&nav.route)navMountMap(true);
+});
 
 /* ================= LOCATION-BASED SMART SEARCH =================
    Real nearby businesses from OpenStreetMap (Overpass), real distances
@@ -3735,6 +4653,7 @@ function switchLocalOption(i){
   if(LOCAL_TYPES.some(function(x){return x.id===target.id}))
     learned[normalizeSearch(plan.q)]={kind:'type',typeId:target.id};
   else learned[normalizeSearch(plan.q)]={kind:'query',q:target.he};
+  learnChoice(plan.q,target.id);
   plan.localType=target;plan.acMode=null;plan.familyId=null;plan.familyMode=null;
   if(plan.brain){plan.brain.labelHe=target.he;plan.brain.labelEn=target.en;plan.brain.corrected=''}
   plan.intent=localIntent(target);
@@ -5662,7 +6581,11 @@ function optsButtonsHtml(opts,fromQ){
 /* Picking an option teaches the Brain: the same request next time goes
    straight to the type the user actually meant (this session). */
 function runQuery(q,fromQ){
-  if(fromQ&&normalizeSearch(fromQ)!==normalizeSearch(q))learned[normalizeSearch(fromQ)]={kind:'query',q:q};
+  if(fromQ&&normalizeSearch(fromQ)!==normalizeSearch(q)){
+    learned[normalizeSearch(fromQ)]={kind:'query',q:q};
+    var pickedType=detectLocalType(q);
+    if(pickedType)learnChoice(fromQ,pickedType.id);
+  }
   /* a city named in the original request stays the area for the
      option the user picked ("חנות בתל אביב" -> "חנות בגדים בתל אביב") */
   if(plan&&plan.cityHint&&normalizeSearch(q).indexOf(normalizeSearch(plan.cityHint))===-1)
@@ -5768,7 +6691,16 @@ function buildSearchInternal(q,skipLearned){
     var negatedHit=localType&&analysis.negated[localType.id];
     var actionOverride=localType&&localType.id!==topId&&analysis.top.exactLen>0&&
       (analysis.action.id==='buy'||analysis.action.id==='sell'||analysis.action.id==='rent'||analysis.action.id==='install');
-    if(!localType||negatedHit||actionOverride){
+    /* object beats context: "נעליים לבית ספר" is shoe shops even
+       though "בית ספר" is the longest exact key in the sentence */
+    var localCand=localType?analysis.candidates.filter(function(c){return c.type.id===localType.id})[0]:null;
+    var contextOverride=!!(localType&&localType.id!==topId&&localCand&&localCand.context&&analysis.top.exactLen>0);
+    /* reranker wins a clear tie-break: same exact word in two
+       domains ("פיזיותרפיה" under both doctor and physio) goes to
+       the domain the semantic score actually prefers */
+    var rerankOverride=!!(localType&&localType.id!==topId&&localCand&&
+      analysis.top.exactLen>=localCand.exactLen&&analysis.top.score>localCand.score+0.02);
+    if(!localType||negatedHit||actionOverride||contextOverride||rerankOverride){
       var src=analysis.top.type;
       localType={};Object.keys(src).forEach(function(p){localType[p]=src[p]});
       localType.matchedKey=analysis.top.exactKey||analysis.top.fuzzyKey||'';
@@ -5823,7 +6755,9 @@ function buildSearchInternal(q,skipLearned){
     if(hasPhrase(qn,MULTI_RULES[i].keys)){multiOptions=MULTI_RULES[i].opts;break}
   }
   if(!multiOptions&&localType){
-    var others=(analysis.multiTypes||[]).filter(function(x){return x.id!==localType.id&&localType.id.indexOf('hvac')!==0&&!familyMode});
+    var contextIds={};
+    ((analysis.slots&&analysis.slots.context)||[]).forEach(function(x){contextIds[x.id]=1});
+    var others=(analysis.multiTypes||[]).filter(function(x){return x.id!==localType.id&&!contextIds[x.id]&&localType.id.indexOf('hvac')!==0&&!familyMode});
     if(others.length)multiOptions=others.slice(0,4).map(function(x){
       return x.id==='hvac'?['מזגן','מזגנים','Air conditioners']:[t(x.he,x.en),x.he,x.en];
     });
@@ -5864,6 +6798,24 @@ function buildSearchInternal(q,skipLearned){
   else if(problem&&localType&&(localType.id===problem[4]||localType.id.indexOf('hvac')===0)){brain.labelHe=problem[0];brain.labelEn=problem[1]}
   else if(localType){brain.labelHe=localType.he;brain.labelEn=localType.en}
   else{brain.labelHe=intent.title[0];brain.labelEn=intent.title[1]}
+  /* Transparency, one short line: which domain the search was
+     assigned to and why — exact word, meaning, learned choice, or
+     object-vs-context in a free sentence. */
+  brain.whyHe='';brain.whyEn='';
+  if(localType&&!clarify){
+    var slots=analysis.slots||{};
+    var whyPartsHe=[],whyPartsEn=[];
+    if(brain.learned){whyPartsHe.push('לפי הבחירה הקודמת שלך');whyPartsEn.push('from your previous choice')}
+    else if(localType.matchedKey&&!brain.semanticOnly){
+      whyPartsHe.push('זוהה לפי ״'+localType.matchedKey+'״');
+      whyPartsEn.push('matched “'+localType.matchedKey+'”');
+    }else if(brain.semanticOnly){whyPartsHe.push('זוהה לפי משמעות');whyPartsEn.push('understood by meaning')}
+    if(slots.context&&slots.context.length){
+      whyPartsHe.push('הקשר: '+slots.context.map(function(x){return x.he}).join(', '));
+      whyPartsEn.push('context: '+slots.context.map(function(x){return x.en}).join(', '));
+    }
+    brain.whyHe=whyPartsHe.join(' · ');brain.whyEn=whyPartsEn.join(' · ');
+  }
   var cityHint=detectCityHint(q);
   if(cityHint)brain.cityHint=cityHint;
   if(/קרוב אליי|לידי|באזור שלי|near me|nearby/.test(qn))brain.nearMe=true;
@@ -5942,7 +6894,7 @@ function renderResultsHead(preserveTyped){
   var brainChips=
     (brain.action&&brain.action.id!=='find'?'<span class="brainChip">🎯 '+t('פעולה: '+brain.action.he,'Action: '+brain.action.en)+'</span>':'')+
     (typeof brain.confidence==='number'&&brain.confidence>0?'<span class="brainChip">'+t('ביטחון התאמה ','Match confidence ')+Math.round(brain.confidence*100)+'%</span>':'')+
-    (brain.semanticOnly?'<span class="brainChip">🧠 '+t('זוהה לפי משמעות','Understood by meaning')+'</span>':'')+
+    (brain.whyHe||brain.whyEn?'<span class="brainChip">'+esc(t(brain.whyHe||'',brain.whyEn||''))+'</span>':'')+
     (brain.corrected?'<span class="brainChip">✏️ '+t('תוקן ל״'+brain.corrected+'״','Corrected to “'+brain.corrected+'”')+'</span>':'')+
     (brain.price?'<span class="brainChip">💰 '+t('מחפש מחיר נמוך — קישורי בדיקת מחיר בכל תוצאה','Looking for a low price — price-check links on each result')+'</span>':'')+
     (brain.urgent?'<span class="brainChip">⚡ '+t('דחוף — הקרוב ביותר ראשון','Urgent — nearest first')+'</span>':'')+
@@ -5975,8 +6927,10 @@ function brainFeedback(ok){
   if(ok){
     if(plan.acMode)learned[normalizeSearch(plan.q)]={kind:'ac',mode:plan.acMode};
     else if(plan.familyMode)learned[normalizeSearch(plan.q)]={kind:'family',familyId:plan.familyId,mode:plan.familyMode};
-    else if(plan.localType&&LOCAL_TYPES.some(function(x){return x.id===plan.localType.id}))
+    else if(plan.localType&&LOCAL_TYPES.some(function(x){return x.id===plan.localType.id})){
       learned[normalizeSearch(plan.q)]={kind:'type',typeId:plan.localType.id};
+      learnChoice(plan.q,plan.localType.id);
+    }
     else learned[normalizeSearch(plan.q)]={kind:'query',q:plan.q};
     toast(t('תודה — אזכור את זה לבקשה הזו במפגש זה ✓','Thanks — I\'ll remember that for this request in this session ✓'));
     var alt=$('brainAlt');if(alt)alt.innerHTML='';
@@ -6077,7 +7031,16 @@ var BRAIN_HAND_TESTS=[
  ['מחפרון','heavyequip'],['מלגזה','heavyequip'],['מנוף','heavyequip'],
  ['השכרת מחפרון','heavyequip','rent'],['שרברב','plumber'],['אינסטלתור','plumber'],
  ['תרגום מערבית','translation'],['משרד הפנים','government'],
- ['קבלן בניין','contractor'],['פיזיותרפיה','physio'],['אילוף כלבים','dogtrainer']
+ ['קבלן בניין','contractor'],['פיזיותרפיה','physio'],['אילוף כלבים','dogtrainer'],
+ /* everyday product words + free sentences: direct domain, never
+    clarification ("נעלים" is shoe shops, not pest control) */
+ ['נעלים','shoes'],['נעליים','shoes'],['נעל','shoes'],['أحذية','shoes'],['shoes','shoes'],
+ ['בגדים','clothes'],['שעון','watchshop'],['משקפיים','optician'],['תיק','bagshop'],
+ ['צעצועים','toyshop'],['ספרים','bookshop'],['תכשיטים','jewelry'],['בשמים','perfume'],
+ ['רהיטים','furniture'],['כלי בית','housewares'],['תיקון נעליים','shoerepair'],
+ ['הילד צריך נעליים לבית ספר','shoes'],['יש נזילה מהתקרה','roofer'],
+ ['הרכב לא מניע בבוקר','towing'],['אני רוצה לאכול משהו מתוק','bakery'],
+ ['צריך מישהו שיתקן את הדלת','doors'],['הרכב עושה רעש בבלמים','garage']
 ];
 function brainTestCases(){
   var cases=BRAIN_HAND_TESTS.slice(),seen={};
@@ -6304,9 +7267,11 @@ function brainReportHtml(){
     '<div class="kv"><span><b>DO IT GLOBAL BUSINESS DATABASE</b> · '+t('בסיס ארצי מ-OpenStreetMap (ODbL) + קליטה חיה, ייבוא והרשמת עסקים','Nationwide OpenStreetMap (ODbL) base + live ingestion, import and owner registration')+(dbSeedState.count?' · '+dbSeedState.count+' '+t('רשומות בבסיס','base records'):'')+'</span><span class="tag in">'+t('מחובר ✓','Connected ✓')+'</span></div>'+
     '<div class="kv"><span><b>Nominatim</b> · '+t('גיאוקודינג בלבד: עיר/כתובת לקואורדינטות, גיאוקודינג הפוך ל-GPS, והשלמת כתובת מהקואורדינטות. לא משמש לאיתור עסקים ולא מחליף Places API.','Geocoding only: city/address to coordinates, reverse geocoding for GPS, and address completion from coordinates. Never used to find businesses and never a Places API substitute.')+'</span><span class="tag in">'+t('מחובר ✓','Connected ✓')+'</span></div>'+
     '<div class="kv"><span><b>Photon (komoot)</b> · '+t('מקור גיבוי שלישי ועצמאי לאותם נתוני OpenStreetMap, בלי מפתח API — שם, כתובת ומיקום (בדרך כלל בלי טלפון, ולכן מסומן כמידע חלקי עד שמקור אחר משלים). בבדיקה החיה האחרונה (27.12.2026) הוא נכשל מרשת הבדיקה, ולכן מסומן כגיבוי לא-מאומת; כשל שלו לא חוסם את שאר המקורות, והסטטוס האמיתי שלו מוצג בכל חיפוש.','Third independent fallback source for the same OpenStreetMap data, no API key — name, address and location (usually no phone, so marked partial until another source completes it). In the last live test (27.12.2026) it failed from the test network, so it is labeled an unverified fallback; its failure never blocks the other sources, and its real status is shown on every search.')+'</span><span class="tag soon">'+t('גיבוי — נכשל בבדיקה האחרונה','Fallback — failed last test')+'</span></div>'+
-    diag+architectureReportHtml()+providers+
-    '<div class="note" style="margin:14px 0">'+t('כדי לחבר את GPT-6.3 Astra, OpenAI Embeddings ו-Cohere Rerank באמת צריך חשבונות API בתשלום ושרת מאובטח שמחזיק את המפתחות — מפתח API לעולם לא נכנס לקוד הדפדפן. עד אז המנוע המקומי הוא המנוע האמיתי, והדיוק שלו נמדד למטה.',
-      'Connecting GPT-6.3 Astra, OpenAI Embeddings and Cohere Rerank for real requires paid API accounts and a secure server holding the keys — an API key never goes into browser code. Until then the local engine is the real engine, and its accuracy is measured below.')+'</div>'+
+    diag+architectureReportHtml()+
+    '<div class="kv"><span><b>DO IT Local Semantic AI</b> · '+t('המנוע הפעיל: גרף מושגים משוקלל בעברית/ערבית/אנגלית, וקטורי תכונות (מילים, שורשים, n-grams של אותיות) עם דמיון קוסינוס לכל תחום, הבנת משפט חופשי (מוצר/בעיה/פעולה/מקום), ולמידה מקומית מהבחירות שלך במכשיר בלבד — בלי מפתח, בלי עלות, ובלי לשלוח את החיפושים החוצה. זה לא GPT ולא מוצג כ-GPT.','The active engine: a weighted concept graph in Hebrew/Arabic/English, feature vectors (words, roots, character n-grams) with cosine similarity per domain, free-sentence understanding (product/problem/action/place), and local learning from your choices on this device only — no key, no cost, and searches are not sent out. This is not GPT and is never presented as GPT.')+'</span><span class="tag in">'+t('פעיל ✓','Active ✓')+'</span></div>'+
+    providers+
+    '<div class="note" style="margin:14px 0">'+t('AI חיצוני (GPT וכו׳) לא מחובר: כדי לחבר את GPT-6.3 Astra, OpenAI Embeddings ו-Cohere Rerank באמת צריך חשבונות API בתשלום ושרת מאובטח שמחזיק את המפתחות — מפתח API לעולם לא נכנס לקוד הדפדפן. עד אז המנוע הסמנטי המקומי הוא המנוע האמיתי והפעיל, והדיוק שלו נמדד למטה.',
+      'External AI (GPT etc.) is not connected: connecting GPT-6.3 Astra, OpenAI Embeddings and Cohere Rerank for real requires paid API accounts and a secure server holding the keys — an API key never goes into browser code. Until then the local semantic engine is the real, active engine, and its accuracy is measured below.')+'</div>'+
     '<h3 style="margin:18px 0 0">'+t('מדידת איכות החיפוש','Search quality measurement')+'</h3>'+
     metrics+
     '<div class="bizActions" style="margin-top:16px"><button class="mini" onclick="brainEvalReport=null;renderBrainReport(true)">'+t('הרץ בדיקה מחדש','Run the test again')+'</button></div>';
