@@ -983,6 +983,11 @@ body{padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom
   bottom:calc(86px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 /* room to scroll the last cards fully clear of the floating AI */
 #view-results{padding-bottom:86px}
+/* no bottom menu on the results page — the results own the screen;
+   the floating AI drops to the freed bottom corner */
+body.on-results .bnav{display:none}
+body.on-results{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+body.on-results #aiFab,body.on-results #aiPanel{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 #aiAskBtn{background:linear-gradient(120deg,var(--blue),var(--turq))}
 #aiChips button{border-color:color-mix(in srgb,var(--turq) 45%,var(--line));color:var(--blue)}
 @media(prefers-color-scheme:dark){#aiChips button{color:var(--turq2)}}
@@ -1078,7 +1083,7 @@ body{padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom
     <h1 class="hpTitle"><span data-he="מה אתה צריך" data-en="What do you need">מה אתה צריך</span> <span class="hl" data-he="היום?" data-en="today?">היום?</span></h1>
     <p class="hpSub" data-he="כל השירותים, העסקים והפתרונות במקום אחד" data-en="All services, businesses and solutions in one place">כל השירותים, העסקים והפתרונות במקום אחד</p>
     <form class="hpSearch" onsubmit="return splashSubmit(event)">
-      <textarea id="splashAsk" rows="1" dir="auto" placeholder="מה אתה צריך?" aria-label="מה אתה צריך?" autocomplete="off" enterkeyhint="search" oninput="resetSplashPlaceholder();autoGrowSearch(this)" onkeydown="splashKey(event)" onpaste="handleSearchPaste(event,'splashAsk')"></textarea>
+      <textarea id="splashAsk" rows="1" dir="auto" placeholder="מה אתה צריך?" aria-label="מה אתה צריך?" autocomplete="off" enterkeyhint="search" oninput="resetSplashPlaceholder();autoGrowSearch(this);onSearchInput('splashAsk',null)" onkeydown="splashKey(event)" onpaste="handleSearchPaste(event,'splashAsk')"></textarea>
       <button type="button" class="micBtn" id="splashVoiceBtn" onclick="voice('splashAsk','splashVoiceBtn',true)" aria-label="חיפוש קולי" title="חיפוש קולי"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15zm6-3.5a6 6 0 0 1-11.3 2.8H5.1A7.5 7.5 0 0 0 11 20.9V23h2v-2.1a7.5 7.5 0 0 0 5.9-6.6h-1.6A6 6 0 0 1 18 11.5z"/></svg></button>
       <button type="button" class="voiceLangBtn" onclick="cycleVoiceLang()" aria-label="שפת חיפוש קולי: עברית. לחץ להחלפה לערבית או אנגלית" title="שפת חיפוש קולי: עברית / عربي / EN">עב</button>
       <button type="submit" class="hpSearchBtn" data-he="חיפוש" data-en="Search">חיפוש</button>
@@ -1145,7 +1150,7 @@ body{padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom
     <p data-he="כל השירותים, העסקים והפתרונות במקום אחד. כתוב או דבר בשפה טבעית — DO IT מבין את הכוונה ומציג רק תוצאות רלוונטיות בדיוק." data-en="All services, businesses and solutions in one place. Type or speak naturally — DO IT understands your intent and shows only exactly relevant results.">כל השירותים, העסקים והפתרונות במקום אחד. כתוב או דבר בשפה טבעית — DO IT מבין את הכוונה ומציג רק תוצאות רלוונטיות בדיוק.</p>
     <div class="askbox">
       <div class="askrow">
-        <textarea id="ask" rows="2" placeholder="מה אתה צריך? למשל: אוכל מהיר, מוסך, מזגן לא עובד…" aria-label="חיפוש שירות או עסק" oninput="updateSuggest('ask','askSuggest')" onpaste="handleSearchPaste(event,'ask')"></textarea>
+        <textarea id="ask" rows="2" placeholder="מה אתה צריך? למשל: אוכל מהיר, מוסך, מזגן לא עובד…" aria-label="חיפוש שירות או עסק" oninput="onSearchInput('ask','askSuggest')" onpaste="handleSearchPaste(event,'ask')"></textarea>
         <button type="button" class="micBtn" id="voiceBtn" onclick="voice()" aria-label="חיפוש קולי" title="חיפוש קולי"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15zm6-3.5a6 6 0 0 1-11.3 2.8H5.1A7.5 7.5 0 0 0 11 20.9V23h2v-2.1a7.5 7.5 0 0 0 5.9-6.6h-1.6A6 6 0 0 1 18 11.5z"/></svg></button>
         <button type="button" class="voiceLangBtn" onclick="cycleVoiceLang()" aria-label="שפת חיפוש קולי: עברית. לחץ להחלפה לערבית או אנגלית" title="שפת חיפוש קולי: עברית / عربي / EN">עב</button>
       </div>
@@ -2676,7 +2681,12 @@ function renderNav(){
   $('bnav').innerHTML=NAV.map(function(n){return '<button class="'+(curView===n[0]?'on':'')+'" onclick="go(\''+n[0]+'\')"><span class="bi">'+n[1]+'</span>'+t(n[2],n[3])+'</button>'}).join('');
   $('topnav').innerHTML=NAV.concat([['business','','עסקים','Business'],['bizdb','','מאגר עסקים','Business DB'],['admin','','ניהול','Admin'],['profile','','פרופיל','Profile']]).map(function(n){return '<button class="'+(curView===n[0]?'on':'')+'" onclick="go(\''+n[0]+'\')">'+t(n[2],n[3])+'</button>'}).join('');
 }
-function go(v){curView=v;document.querySelectorAll('.view').forEach(function(el){el.classList.remove('on')});$('view-'+v).classList.add('on');renderNav();window.scrollTo({top:0,behavior:'smooth'});if(v==='admin')renderBrainReport();if(v==='bizdb')renderBizDb();if(typeof renderAiFab==='function')renderAiFab()}
+function go(v){curView=v;document.querySelectorAll('.view').forEach(function(el){el.classList.remove('on')});$('view-'+v).classList.add('on');
+  /* the bottom menu stays on the home screen; on the search-results
+     page it is hidden so the results get the full screen
+     (28.12.2026, user marked it in a screenshot) */
+  document.body.classList.toggle('on-results',v==='results');
+  renderNav();window.scrollTo({top:0,behavior:'smooth'});if(v==='admin')renderBrainReport();if(v==='bizdb')renderBizDb();if(typeof renderAiFab==='function')renderAiFab()}
 
 /* ================= LANGUAGE =================
    toggleLang is kept for compatibility: it cycles the three full
@@ -2721,6 +2731,34 @@ function normalizeSearch(s){return String(s||'').toLowerCase().replace(/[\u064B-
    (מוסח = מוסך, garaje = garage); longer words allow two. Short words
    never fuzzy-match, so a typo fix cannot drag in a wrong domain. */
 function foldFinals(s){return String(s||'').replace(/ן/g,'נ').replace(/ם/g,'מ').replace(/ף/g,'פ').replace(/ץ/g,'צ').replace(/ך/g,'כ')}
+/* A match inside a longer unrelated word is not relevance: "מעיל"
+   (coat) inside ישמעילוב / אסמעיל is a person's name, not a clothing
+   shop (28.12.2026 screenshot: far name lookalikes at 82–110 km
+   instead of nearby clothes shops). A word passes only at a word
+   start — the whole word, a stem/plural starting there (מעילים,
+   מוסכים), or after attached prefix letters (למעיל, במוסך,
+   والمعطف) — never mid-word. An explicit business-name search still
+   finds the whole name (ישמעילוב) or its start (ישמעיל). The same
+   rule covers every product search: shops that sell the product,
+   near first — not similar names far away. */
+var WORD_PREFIX_RUNS={'ה':1,'ל':1,'ב':1,'מ':1,'ו':1,'ש':1,'כ':1,'הו':1,'ול':1,'וב':1,'ומ':1,'וש':1,'וכ':1,'לה':1,'בה':1,'מה':1,'שה':1,'כה':1,'ال':1,'وال':1,'بال':1,'لل':1,'و':1,'ب':1,'ل':1,'ف':1,'ك':1};
+function wordStartIn(paddedFolded,foldedWord){
+  if(!foldedWord||foldedWord.length<2)return false;
+  var from=0;
+  while(true){
+    var at=paddedFolded.indexOf(foldedWord,from);
+    if(at===-1)return false;
+    if(paddedFolded.charAt(at-1)===' ')return true;
+    var i=at-1;
+    while(i>=0&&paddedFolded.charAt(i)!==' ')i--;
+    if(WORD_PREFIX_RUNS[paddedFolded.slice(i+1,at)])return true;
+    from=at+1;
+  }
+}
+function wordStartMatch(hay,word){
+  return wordStartIn(' '+foldFinals(normalizeSearch(hay||''))+' ',
+    foldFinals(normalizeSearch(word||'')));
+}
 function editDist(a,b){
   var la=a.length,lb=b.length,prev=[],cur=[],i,j;
   for(j=0;j<=lb;j++)prev[j]=j;
@@ -2905,17 +2943,17 @@ function scoreService(sv,q,lock){
   }
   var nameHe=tx.nameHe,nameEn=tx.nameEn,catText=tx.catText,nameWords=tx.nameWords;
   var score=0;
-  if(qn.length>2&&(nameHe.indexOf(qn)>-1||nameEn.indexOf(qn)>-1))score+=100;
-  else if(qn.length>2&&catText.indexOf(qn)>-1)score+=35;
+  if(qn.length>2&&(wordStartMatch(nameHe,qn)||wordStartMatch(nameEn,qn)))score+=100;
+  else if(qn.length>2&&wordStartMatch(catText,qn))score+=35;
   toks.forEach(function(tok){
     var variants=tokenVariants(tok),best=0;
     variants.forEach(function(v){
       v=normalizeSearch(v);if(!v)return;
       if((' '+nameHe+' ').indexOf(' '+v+' ')>-1||(' '+nameEn+' ').indexOf(' '+v+' ')>-1)best=Math.max(best,30);
-      else if(nameHe.indexOf(v)>-1||nameEn.indexOf(v)>-1)best=Math.max(best,18);
+      else if(wordStartMatch(nameHe,v)||wordStartMatch(nameEn,v))best=Math.max(best,18);
       else if(v.length>=4&&nameWords.some(function(w){return fuzzyEq(v,w)}))best=Math.max(best,24);
       else if(!lock&&(' '+catText+' ').indexOf(' '+v+' ')>-1)best=Math.max(best,20);
-      else if(!lock&&catText.indexOf(v)>-1)best=Math.max(best,8);
+      else if(!lock&&wordStartMatch(catText,v))best=Math.max(best,8);
     });
     score+=best;
   });
@@ -3245,7 +3283,7 @@ var EXTRA_KEYS={
  mobile:['هاتف','جوال','تصليح هاتف'],
  computer:['كمبيوتر','حاسوب'],
  furniture:['أثاث'],
- clothes:['ملابس'],
+ clothes:['ملابس','معطف','جاكيت','قميص','بنطلون','فستان','تنورة','تنوره','بدلة','قبعة','وشاح','قفازات','ملابس أطفال'],
  lawyer:['محامي'],
  bank:['بنك'],
  taxi:['تاكسي'],
@@ -3422,7 +3460,9 @@ var WORD_KEYS={
  gardener:['כריתת עץ','כריתת עצים','גיזום','גיזום עצים','tree cutting','tree pruning','גינה','דשא'],
  electronics:['מאוורר תקרה','סוללה','סוללות','מטען','כבל','פיוז'],
  computer:['מדפסת','printer'],
- clothes:['שמלה','ג׳ינס','dress','jeans'],
+ /* a garment is a product: "אני רוצה מעיל" is nearby clothes shops,
+    never a business whose name merely contains מעיל (ישמעילוב) */
+ clothes:['מעיל','מעילים','חולצה','חולצות','מכנסיים','מכנס','חצאית','חצאיות','שמלה','שמלות','סוודר','סוודרים','ג׳קט','ז׳קט','קפוצ׳ון','חליפה','חליפות','גרביים','כובע','כובעים','צעיף','כפפות','גופייה','גופיה','תחתונים','חזייה','חזיה','פיג׳מה','בגד ים','בגדי ים','בגדי ילדים','בגדי נשים','בגדי גברים','בגדי עבודה','טריקו','חגורה','עניבה','לבוש','הלבשה','ג׳ינס','coat','jacket','shirt','pants','trousers','skirt','sweater','hoodie','suit','socks','hat','scarf','gloves','underwear','pajamas','swimsuit','dress','jeans','clothing'],
  supermarket:['חלב','ביצים','milk','eggs','דבש','שמן זית','קמח','סוכר','מלח','תה','יין','בירה','שוקולד','סלט','מרק','אורז','פסטה','בורקס','קרואסון','סיגריות','סבון','שמפו','מגבת'], /* גלידה/חומוס are dish searches of their own now, not grocery hints */
  gym:['מאמן כושר','מאמן אישי','כושר','personal trainer'],
  school:['לימודים','לימוד'],
@@ -4147,7 +4187,7 @@ var CONCEPT_LEXICON={
  phone:['טלפון','סלולר','אייפון','phone','iphone','mobile'],
  computing:['מחשב','לפטופ','computer','laptop'],
  shopping:['חנות','לקנות','מוצרים','shop','store','buy','products'],
- clothes:['בגדים','חולצה','מכנסיים','clothes','shirt','pants'],
+ clothes:['בגדים','מעיל','חולצה','מכנסיים','שמלה','לבוש','clothes','coat','jacket','shirt','pants','ملابس','معطف'],
  shoes:['נעליים','נעלים','נעל','shoes','أحذية'],
  perfume:['בשמים','בושם','perfume','عطور'],
  houseware:['כלי בית','כלי מטבח','houseware','kitchenware'],
@@ -4530,10 +4570,9 @@ function rerankBusinesses(list,type){
   var kept=list.filter(function(b){
     if(b.tier!==0)return false;
     if(!b.name||!deny.length)return true;
-    var n=normalizeSearch(b.name);
-    var own=(type.allow||[]).some(function(w){return n.indexOf(normalizeSearch(w))>-1});
+    var own=(type.allow||[]).some(function(w){return wordStartMatch(b.name,w)});
     if(own)return true;
-    return !deny.some(function(w){return n.indexOf(normalizeSearch(w))>-1});
+    return !deny.some(function(w){return wordStartMatch(b.name,w)});
   });
   kept.sort(function(a,b){
     if(plan&&plan.brain&&plan.brain.quality){
@@ -4548,8 +4587,8 @@ function rerankBusinesses(list,type){
   return kept;
 }
 function svcMatchesWords(sv,words){
-  var hay=normalizeSearch(sv.he+' '+sv.en);
-  return (words||[]).some(function(w){return hay.indexOf(normalizeSearch(w))>-1});
+  var hay=sv.he+' '+sv.en;
+  return (words||[]).some(function(w){return wordStartMatch(hay,w)});
 }
 /* Search every loaded service, locked to the detected domain.
    A category boost only lifts a service that already matched by name —
@@ -9108,7 +9147,7 @@ function supabaseSearch(type,opts){
         doctor:/רופא|מרפאה|clinic|doctor|medical|קופת חולים|קליניקה/i,
         pharmacy:/מרקחת|pharmacy|drugstore|סופר פארם|super.?pharm/i,
         supermarket:/סופר|supermarket|מכולת|market|מרקט/i,
-        clothes:/בגדים|clothes|clothing|אופנה|fashion|בוטיק|boutique/i,
+        clothes:/בגדים|בגדי|לבוש|הלבשה|clothes|clothing|אופנה|fashion|בוטיק|boutique|ملابس|أزياء|ازياء|ألبسة|البسة/i,
         shoes:/נעליים|נעלי|shoes|footwear/i,
         hvac:/מזגן|מיזוג|air condition|תדיראן|אלקטרה/i,
         plumber:/אינסטל|שרברב|plumb|צנרת|سباك/i,
@@ -9143,8 +9182,9 @@ function supabaseSearch(type,opts){
       list=list.filter(function(b){
         if(!/Geoapify/i.test(b.source||''))return true;
         if(ev)return ev.test(b.name);
-        var n=b.name.toLowerCase();
-        return words.some(function(w){return n.indexOf(w)>-1});
+        /* whole word / word start only — a trade word buried inside
+           a longer name word (מעיל in ישמעילוב) is not evidence */
+        return words.some(function(w){return wordStartMatch(b.name,w)});
       });
     }
     list._radiusM=(d&&typeof d.radius_m==='number')?d.radius_m:null;
@@ -9591,19 +9631,23 @@ var SearchProviders={
    internal database. Merged, deduplicated, distance-sorted. A dead
    provider never blocks the others; failures are reported by name. */
 /* A name/word search shows businesses whose own name matches the
-   searched name — the full phrase, every word, or even part of the
-   words ("איתן" or "גלאים" inside the business name). A name match
-   always passes the relevance gate, whatever category the source
-   filed the business under (28.12.2026: "איתן גלאים" returned live
-   results that were all filtered out because the category was
-   unknown). Only a hit sharing no word with the query is dropped. */
+   searched name as a whole word (or the start of a name word, for an
+   explicit partial name: "ישמעיל" finds ישמעילוב). A query word
+   buried inside a longer unrelated name word is NOT a match:
+   "מעיל" inside ישמעילוב / אסמעיל never passes (28.12.2026
+   screenshot). A real name match always passes the relevance gate,
+   whatever category the source filed the business under
+   (28.12.2026: "איתן גלאים" returned live results that were all
+   filtered out because the category was unknown). Only a hit
+   sharing no whole word with the query is dropped. */
 function nameQueryTokens(query){
   return searchTokens(query).filter(function(w){return w.length>=3}).slice(0,4);
 }
 function tokenInName(tok,name){
-  var nn=foldFinals(normalizeSearch(name||'')),tf=foldFinals(tok);
+  var nn=foldFinals(normalizeSearch(name||''));
+  var tf=foldFinals(normalizeSearch(tok||''));
   if(!tf||!nn)return false;
-  if(nn.indexOf(tf)>-1)return true;
+  if(wordStartIn(' '+nn+' ',tf))return true;
   /* spelling mistake in the business name (בלופילד -> בלומפילד):
      the closest real name passes instead of "לא נמצא" */
   return nameWordsBestDist(tok,nn.split(' ').filter(Boolean))!=null;
@@ -9618,7 +9662,7 @@ function nameMatchDist(query,name){
   var words=nn.split(' ').filter(Boolean);
   var total=0,hit=0;
   toks.forEach(function(tok){
-    if(nn.indexOf(foldFinals(tok))>-1){hit++;return}
+    if(wordStartIn(' '+nn+' ',foldFinals(normalizeSearch(tok)))){hit++;return}
     var d=nameWordsBestDist(tok,words);
     if(d!=null){hit++;total+=d}
   });
@@ -9630,7 +9674,7 @@ function nameMatchDist(query,name){
 function nameMatchScore(query,name){
   var qn=normalizeSearch(query||''),nn=normalizeSearch(name||'');
   if(!qn||!nn)return 0;
-  if(nn.indexOf(qn)>-1)return 3;
+  if(wordStartMatch(nn,qn))return 3;
   var toks=nameQueryTokens(query);
   if(!toks.length)return 0;
   var hits=toks.filter(function(tok){return tokenInName(tok,name)}).length;
@@ -11507,7 +11551,7 @@ function detectIntent(q){
     _intentKeyCache[idx].forEach(function(kn){
       var score=0;
       if(qn.indexOf(' '+kn+' ')>-1)score=kn.length+10;
-      else if(qn.indexOf(kn)>-1)score=kn.length;
+      else if(wordStartMatch(qn,kn))score=kn.length;
       if(score>bestScore){bestScore=score;best=it}
     });
   });
@@ -11573,7 +11617,7 @@ function hasPhrase(qn,words){
   var padded=' '+qn+' ';
   return words.some(function(w){
     var wn=normalizeSearch(w);
-    return /^[a-z ]+$/.test(wn)?padded.indexOf(' '+wn+' ')>-1:qn.indexOf(wn)>-1;
+    return /^[a-z ]+$/.test(wn)?padded.indexOf(' '+wn+' ')>-1:wordStartMatch(qn,wn);
   });
 }
 /* Problem phrase -> [understanding label he/en, service label he/en,
@@ -11634,7 +11678,7 @@ var PROBLEM_LABELS={
 function problemLabel(qn){
   var keys=Object.keys(PROBLEM_LABELS).sort(function(a,b){return b.length-a.length});
   for(var i=0;i<keys.length;i++){
-    if(qn.indexOf(normalizeSearch(keys[i]))>-1){
+    if(wordStartMatch(qn,keys[i])){
       var hit=PROBLEM_LABELS[keys[i]].slice();hit.key=keys[i];return hit;
     }
   }
@@ -12150,7 +12194,7 @@ function renderResultsHead(preserveTyped){
     '<div id="brainAlt"></div>'+
     '<form class="resultsBar" onsubmit="event.preventDefault();doIt(true)">'+
       '<textarea id="resultsAsk" rows="1" dir="auto" autocomplete="off" enterkeyhint="search" '+
-        'oninput="updateSuggest(\'resultsAsk\',\'resultsSuggest\');autoGrowSearch(this)" '+
+        'oninput="onSearchInput(\'resultsAsk\',\'resultsSuggest\');autoGrowSearch(this)" '+
         'onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();doIt(true)}" '+
         'onpaste="handleSearchPaste(event,\'resultsAsk\')" '+
         'placeholder="'+t('מה אתה צריך?','What do you need?')+'" aria-label="'+t('מה אתה צריך?','What do you need?')+'"></textarea>'+
@@ -12160,7 +12204,11 @@ function renderResultsHead(preserveTyped){
       '<button type="button" class="rbIcon" onclick="pasteLocation(\'resultsAsk\')" aria-label="'+t('הדבק מיקום מהלוח','Paste location from clipboard')+'" title="'+t('הדבק מיקום','Paste location')+'">📋</button>'+
       '<button type="submit" class="rbSearch">'+t('חיפוש','Search')+'</button>'+
     '</form><div id="resultsSuggest" class="suggestRow" aria-live="polite"></div>'+
-    '<button class="backBtn" onclick="goBackSearch()">'+(document.documentElement.dir==='rtl'?'→ ':'← ')+esc(backLabel)+'</button>';
+    /* no bottom menu on this page, so a clear Home button stays
+       next to Back (28.12.2026) */
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+
+    '<button class="backBtn" onclick="go(\'home\')" aria-label="'+t('חזרה למסך הבית','Back to home screen','العودة إلى الشاشة الرئيسية')+'">🏠 '+t('בית','Home','الرئيسية')+'</button>'+
+    '<button class="backBtn" onclick="goBackSearch()">'+(document.documentElement.dir==='rtl'?'→ ':'← ')+esc(backLabel)+'</button></div>';
   var input=$('resultsAsk');
   if(input){input.value=(preserveTyped!==false&&typed!==null&&typed.trim()&&typed.trim()!==plan.q)?typed:plan.q;
     autoGrowSearch(input);
@@ -12317,6 +12365,11 @@ var BRAIN_HAND_TESTS=[
     clarification ("נעלים" is shoe shops, not pest control) */
  ['נעלים','shoes'],['נעליים','shoes'],['נעל','shoes'],['أحذية','shoes'],['shoes','shoes'],
  ['בגדים','clothes'],['שעון','watchshop'],['משקפיים','optician'],['תיק','bagshop'],
+ /* a garment is a product (28.12.2026 screenshot): "אני רוצה מעיל"
+    is nearby clothes shops, never ישמעילוב/אסמעיל name lookalikes */
+ ['מעיל','clothes'],['אני רוצה מעיל','clothes'],['מעילים','clothes'],
+ ['חולצה','clothes'],['מכנסיים','clothes'],['שמלה','clothes'],['סוודר','clothes'],
+ ['معطف','clothes'],['coat','clothes'],['I want a jacket','clothes'],
  ['צעצועים','toyshop'],['ספרים','bookshop'],['תכשיטים','jewelry'],['בשמים','perfume'],
  ['רהיטים','furniture'],['כלי בית','housewares'],['תיקון נעליים','shoerepair'],
  ['הילד צריך נעליים לבית ספר','shoes'],['יש נזילה מהתקרה','roofer'],
@@ -12636,6 +12689,36 @@ function suggestFor(q){
   });
   return Object.keys(best).map(function(k){return best[k]})
     .sort(function(a,b){return b.score-a.score}).slice(0,4);
+}
+/* Deleting the search text clears the screen immediately
+   (28.12.2026): the moment a search field becomes empty, the old
+   results are removed and DO IT returns to a clean screen — no
+   stale cards under an empty search. In-flight searches are
+   invalidated so a late answer cannot repaint the old results. */
+function clearSearchResults(){
+  var wasResults=curView==='results';
+  plan=null;localState=null;localRunToken++;wideToken++;localMapSig='';
+  bizShownCount=0;resetBizView();
+  ['resultsHead','resultsRegistry','askSuggest','resultsSuggest'].forEach(function(id){
+    var el=$(id);if(el)el.innerHTML='';
+  });
+  var lc=$('localCard');if(lc){lc.innerHTML='';lc.style.display='none'}
+  ['ask','splashAsk'].forEach(function(id){var el=$(id);if(el)el.value=''});
+  if(typeof closeAiPanel==='function')closeAiPanel();
+  if(typeof closeSheet==='function')closeSheet();
+  if(wasResults){
+    go('home');
+    window.scrollTo(0,0);
+    /* keep the cursor in the clean search field, without a scroll
+       jump away from the top of the clean screen */
+    var a=$('ask');
+    if(a){try{a.focus({preventScroll:true})}catch(e){a.focus()}}
+  }
+}
+function onSearchInput(inputId,boxId){
+  var inp=$(inputId);
+  if(inp&&!inp.value.trim()&&(curView==='results'||plan)){clearSearchResults();return}
+  if(boxId)updateSuggest(inputId,boxId);
 }
 function updateSuggest(inputId,boxId){
   var inp=$(inputId),box=$(boxId);
@@ -13052,6 +13135,7 @@ function dbMatchesForType(type){
   if(!type)return [];
   var words=[type.he].concat(DB_TYPE_WORDS[type.id]||[]).concat(type.keys||[])
     .map(function(w){return normalizeSearch(w)}).filter(function(w){return w.length>=3});
+  var wordsFolded=words.map(function(w){return foldFinals(w)});
   var subTrade=['mechanic','carelectric','bodyshop'].indexOf(type.id)>-1;
   var famInfo=familyOfTypeId(type.id);
   var famTechRe=null;
@@ -13082,14 +13166,17 @@ function dbMatchesForType(type){
            ((FAMILIES[famInfo.famId].dbTechTypeIds||['electronics']).indexOf(r.typeId)>-1||(famInfo.famId==='fridge'&&r.typeId==='hvac')))
         ||(famInfo&&famInfo.mode==='install'&&FAMILIES[famInfo.famId].delivery&&r.typeId==='mover')
         ||((DB_POOLS[type.id]||[]).indexOf(r.typeId)>-1&&
-           words.some(function(w){return normalizeSearch(r.name).indexOf(w)>-1}))
+           /* the record's own name must state the trade as a whole
+              word / word start — מעיל inside ישמעילוב states nothing */
+           wordsFolded.some(function(w){
+             return wordStartIn(' '+foldFinals(normalizeSearch(r.name||''))+' ',w)}))
         /* a supplies shop filed under plumbers answers the materials
            search it actually belongs to */
         ||((type.id==='bathroom'||type.id==='hardware')&&r.typeId==='plumber'&&suppliesShop);
       if(!ok)return false;
     }else{
-      var hay=normalizeSearch(r.services.join(' ')+' '+r.name);
-      if(!words.some(function(w){return hay.indexOf(w)>-1}))return false;
+      var hay=' '+foldFinals(normalizeSearch(r.services.join(' ')+' '+r.name))+' ';
+      if(!wordsFolded.some(function(w){return wordStartIn(hay,w)}))return false;
     }
     var probe={name:r.name,subtype:vehicleSubtype(r.name,{})};
     if(!bizMatchesSubtype(probe,type))return false;
@@ -13101,9 +13188,8 @@ function dbMatchesForType(type){
     if(famInfo&&famInfo.mode==='shops'&&!shopNameKeep(r.name,famInfo.famId))return false;
     if(famInfo&&famInfo.mode==='tech'&&famTechRe&&!famTechRe.test(r.name))return false;
     if(type.deny&&type.deny.length){
-      var n=normalizeSearch(r.name);
-      var own=(type.allow||[]).some(function(w){return n.indexOf(normalizeSearch(w))>-1});
-      if(!own&&type.deny.some(function(w){return n.indexOf(normalizeSearch(w))>-1}))return false;
+      var own=(type.allow||[]).some(function(w){return wordStartMatch(r.name,w)});
+      if(!own&&type.deny.some(function(w){return wordStartMatch(r.name,w)}))return false;
     }
     return true;
   }).map(function(r){
