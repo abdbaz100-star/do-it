@@ -174,6 +174,10 @@ body.splash-open{overflow:hidden}
 .hpLoc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:12px 14px}
 .hpLoc span{flex:1;min-width:160px;font-weight:800;font-size:15px;color:#e6efff}
 .hpLocBtn{flex:none;border:0;border-radius:13px;background:linear-gradient(120deg,#0ea5a4,#0f766e);color:#fff;font-weight:900;padding:11px 16px;box-shadow:0 10px 22px rgba(14,165,164,.35)}
+/* paste-location button next to every search bar */
+.pasteLocBtn{flex:none;border-radius:13px;font-weight:900;padding:11px 16px;font-size:15px;-webkit-tap-highlight-color:transparent}
+.hpLoc .pasteLocBtn{border:1px solid rgba(94,234,212,.55);background:rgba(45,212,191,.12);color:#5eead4}
+.askbox .pasteLocBtn{align-self:flex-start;border:1px solid #bfe8dd;background:#e8f6f3;color:#0f766e;padding:9px 15px;font-size:14.5px}
 .hpLabel{margin:26px 0 12px;font-size:15px;font-weight:900;color:#93b8e8;letter-spacing:.4px}
 .hpCats{display:flex;flex-wrap:wrap;gap:9px}
 .hpCats button{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.09);color:#fff;border-radius:999px;padding:11px 17px;font-weight:800;font-size:15px;backdrop-filter:blur(6px)}
@@ -1007,13 +1011,14 @@ body{padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom
     <h1 class="hpTitle"><span data-he="מה אתה צריך" data-en="What do you need">מה אתה צריך</span> <span class="hl" data-he="היום?" data-en="today?">היום?</span></h1>
     <p class="hpSub" data-he="כל השירותים, העסקים והפתרונות במקום אחד" data-en="All services, businesses and solutions in one place">כל השירותים, העסקים והפתרונות במקום אחד</p>
     <form class="hpSearch" onsubmit="return splashSubmit(event)">
-      <input id="splashAsk" type="text" placeholder="מה אתה צריך?" aria-label="מה אתה צריך?" autocomplete="off" enterkeyhint="search" oninput="resetSplashPlaceholder()">
+      <input id="splashAsk" type="text" placeholder="מה אתה צריך?" aria-label="מה אתה צריך?" autocomplete="off" enterkeyhint="search" oninput="resetSplashPlaceholder()" onpaste="handleSearchPaste(event,'splashAsk')">
       <button type="button" class="micBtn" id="splashVoiceBtn" onclick="voice('splashAsk','splashVoiceBtn',true)" aria-label="חיפוש קולי" title="חיפוש קולי"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15zm6-3.5a6 6 0 0 1-11.3 2.8H5.1A7.5 7.5 0 0 0 11 20.9V23h2v-2.1a7.5 7.5 0 0 0 5.9-6.6h-1.6A6 6 0 0 1 18 11.5z"/></svg></button>
       <button type="submit" class="hpSearchBtn" data-he="חיפוש" data-en="Search">חיפוש</button>
     </form>
     <div class="hpLoc">
       <span id="splashLoc">📍 המיקום לא נקבע עדיין</span>
       <button type="button" class="hpLocBtn" onclick="useGps(this)" data-he="📍 השתמש במיקום שלי" data-en="📍 Use my location">📍 השתמש במיקום שלי</button>
+      <button type="button" class="pasteLocBtn" onclick="pasteLocation('splashAsk')" data-he="📋 הדבק מיקום" data-en="📋 Paste location">📋 הדבק מיקום</button>
     </div>
     <div class="hpLabel" data-he="גישה מהירה לקטגוריות" data-en="Quick access to categories">גישה מהירה לקטגוריות</div>
     <div class="hpCats">
@@ -1066,10 +1071,11 @@ body{padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom
     <p data-he="כל השירותים, העסקים והפתרונות במקום אחד. כתוב או דבר בשפה טבעית — DO IT מבין את הכוונה ומציג רק תוצאות רלוונטיות בדיוק." data-en="All services, businesses and solutions in one place. Type or speak naturally — DO IT understands your intent and shows only exactly relevant results.">כל השירותים, העסקים והפתרונות במקום אחד. כתוב או דבר בשפה טבעית — DO IT מבין את הכוונה ומציג רק תוצאות רלוונטיות בדיוק.</p>
     <div class="askbox">
       <div class="askrow">
-        <textarea id="ask" rows="2" placeholder="מה אתה צריך? למשל: אוכל מהיר, מוסך, מזגן לא עובד…" aria-label="חיפוש שירות או עסק" oninput="updateSuggest('ask','askSuggest')"></textarea>
+        <textarea id="ask" rows="2" placeholder="מה אתה צריך? למשל: אוכל מהיר, מוסך, מזגן לא עובד…" aria-label="חיפוש שירות או עסק" oninput="updateSuggest('ask','askSuggest')" onpaste="handleSearchPaste(event,'ask')"></textarea>
         <button type="button" class="micBtn" id="voiceBtn" onclick="voice()" aria-label="חיפוש קולי" title="חיפוש קולי"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15zm6-3.5a6 6 0 0 1-11.3 2.8H5.1A7.5 7.5 0 0 0 11 20.9V23h2v-2.1a7.5 7.5 0 0 0 5.9-6.6h-1.6A6 6 0 0 1 18 11.5z"/></svg></button>
       </div>
       <div id="askSuggest" class="suggestRow" aria-live="polite"></div>
+      <button type="button" class="pasteLocBtn" onclick="pasteLocation('ask')" data-he="📋 הדבק מיקום — ניווט מיד" data-en="📋 Paste location — navigate now">📋 הדבק מיקום — ניווט מיד</button>
       <button class="doitbtn" onclick="doIt()" data-he="✦ DO IT FOR ME — בצע בשבילי" data-en="✦ DO IT FOR ME">✦ DO IT FOR ME — בצע בשבילי</button>
     </div>
     <div class="chips" id="suggest"></div>
@@ -2543,6 +2549,169 @@ function stripNavPrefix(q){
   }
   return null; /* no navigation prefix */
 }
+/* ===== Pasted location: maps link or raw coordinates =====
+   A location shared from WhatsApp / Google Maps / Waze / Apple Maps
+   pasted into any DO IT search bar is a navigation destination:
+   the real coordinates inside the link become the destination and
+   live navigation opens immediately, exactly like a place search.
+   Recognized: Google q=/query=/destination=/center= and @lat,lng
+   and !3d..!4d.. place data, Waze ll= and to=ll.., Apple ll= /
+   coordinate= / daddr=, OpenStreetMap mlat/mlon and #map=z/lat/lng,
+   geo: URIs, and bare "31.243845,34.857841" coordinates. A maps
+   link carrying only a place name (q=סורוקה) routes to that place
+   through the geocoders. A short link with no coordinates inside
+   (maps.app.goo.gl…) cannot be resolved from the page, and the UI
+   says so honestly instead of searching the link text. */
+function parsePastedLocation(text){
+  if(!text||typeof text!=='string')return null;
+  var s=text.trim();if(!s)return null;
+  var dec=s;try{dec=decodeURIComponent(s)}catch(e){}
+  var NUM='[+-]?\\d{1,3}(?:\\.\\d+)?';
+  var PAIR='('+NUM+')\\s*[,;]\\s*('+NUM+')';
+  function mk(a,b,src){
+    var lat=parseFloat(a),lng=parseFloat(b);
+    if(!isFinite(lat)||!isFinite(lng))return null;
+    /* lng,lat order is only corrected when lat cannot be a latitude */
+    if(Math.abs(lat)>90&&Math.abs(lat)<=180&&Math.abs(lng)<=90){var tmp=lat;lat=lng;lng=tmp}
+    if(Math.abs(lat)>90||Math.abs(lng)>180)return null;
+    if(lat===0&&lng===0)return null;
+    return{lat:lat,lng:lng,source:src};
+  }
+  var m,r;
+  /* Google Maps place data: !3d<lat>!4d<lng> is the place itself,
+     while @<lat>,<lng> is only the map viewport centre */
+  m=dec.match(new RegExp('!3d('+NUM+')!4d('+NUM+')'));
+  if(m&&(r=mk(m[1],m[2],'google-maps-link')))return r;
+  /* Waze: to=ll.<lat>,<lng> */
+  m=dec.match(new RegExp('[?&#]to=ll\\.('+NUM+')\\s*,\\s*('+NUM+')','i'));
+  if(m&&(r=mk(m[1],m[2],'waze-link')))return r;
+  /* coordinate parameters: Google q/query/destination/center,
+     Waze + Apple ll, Apple coordinate/daddr, generic coord(s) */
+  m=dec.match(new RegExp('[?&#](?:q|query|ll|center|destination|daddr|coordinates|coordinate|coord)=(?:loc:)?'+PAIR,'i'));
+  if(m&&(r=mk(m[1],m[2],'maps-link')))return r;
+  /* separate lat + lng/lon parameters (incl. OSM mlat/mlon) */
+  var mLat=dec.match(new RegExp('[?&#](?:mlat|lat)=('+NUM+')','i'));
+  var mLng=dec.match(new RegExp('[?&#](?:mlon|lng|lon)=('+NUM+')','i'));
+  if(mLat&&mLng&&(r=mk(mLat[1],mLng[1],'maps-link')))return r;
+  /* OpenStreetMap #map=<zoom>/<lat>/<lng> */
+  m=dec.match(new RegExp('#map=[\\d.]+/('+NUM+')/('+NUM+')'));
+  if(m&&(r=mk(m[1],m[2],'openstreetmap-link')))return r;
+  /* geo: URI */
+  m=dec.match(new RegExp('geo:'+PAIR,'i'));
+  if(m&&(r=mk(m[1],m[2],'geo-uri')))return r;
+  /* Google Maps @<lat>,<lng> in the path */
+  m=dec.match(new RegExp('@'+PAIR));
+  if(m&&(r=mk(m[1],m[2],'google-maps-link')))return r;
+  /* bare coordinates as the whole text (decimals required, so a
+     plain search like "3,4" is never mistaken for a location) */
+  var DEC='[+-]?\\d{1,3}\\.\\d+';
+  m=s.match(new RegExp('^\\(?\\s*('+DEC+')\\s*[,;]\\s*('+DEC+')\\s*\\)?$'));
+  if(m&&(r=mk(m[1],m[2],'pasted-coordinates')))return r;
+  m=s.match(new RegExp('^('+DEC+')\\s+('+DEC+')$'));
+  if(m&&(r=mk(m[1],m[2],'pasted-coordinates')))return r;
+  /* short links carry no coordinates and cannot be resolved here */
+  if(/(maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/maps|share\.google|waze\.com\/ul|ul\.waze\.com)/i.test(s))
+    return{shortLink:true};
+  /* a maps link with only a place name: route to that place */
+  if(/(maps\.google\.|google\.[a-z.]+\/maps|waze\.com|maps\.apple\.com|openstreetmap\.org)/i.test(dec)){
+    var name=null;
+    m=dec.match(/\/maps\/place\/([^/@?#]+)/i);
+    if(m)name=m[1];
+    if(!name){
+      m=dec.match(/[?&#](?:q|query|destination|daddr|address)=([^&#]+)/i);
+      if(m)name=m[1];
+    }
+    if(name){
+      name=name.replace(/\+/g,' ').trim();
+      if(name&&!/^https?:/i.test(name)&&!/^[\d\s,.;+-]+$/.test(name))
+        return{placeName:name,source:'maps-link-name'};
+    }
+  }
+  return null;
+}
+function pastedDest(p){
+  return{label:'מיקום שהודבק',labelEn:'Pasted location',
+    lat:p.lat,lng:p.lng,kind:'pasted-location',source:p.source||'pasted-location'};
+}
+function shortLinkToast(){
+  toast(t('זה קישור מקוצר בלי קואורדינטות — פתח אותו, העתק את הקישור המלא או את הקואורדינטות, והדבק כאן',
+    'That is a short link with no coordinates inside — open it, copy the full link or the coordinates, and paste here'));
+}
+function submitSearchInput(inputId){
+  if(inputId==='splashAsk')splashSubmit();
+  else if(inputId==='resultsAsk')doIt(true);
+  else doIt();
+}
+/* Pasting a location into a search bar opens navigation at once,
+   with no intermediate page; an ordinary paste is left untouched. */
+function handleSearchPaste(event,inputId){
+  var cd=event&&event.clipboardData;
+  var text=cd?cd.getData('text'):'';
+  if(!text)return;
+  var p=parsePastedLocation(text);
+  if(p&&p.shortLink){setTimeout(shortLinkToast,60);return}
+  if(!p||(p.lat==null&&!p.placeName))return;
+  event.preventDefault();
+  var input=$(inputId);if(input)input.value=text.trim();
+  submitSearchInput(inputId);
+}
+/* "הדבק מיקום" button: the clipboard is read only on this tap and
+   only with the browser's permission; when reading is refused the
+   honest fallback is a long-press paste in the search bar itself,
+   which opens navigation the same way. Clipboard text that is not
+   a location is pasted into the bar, never searched on its own. */
+function pasteLocation(inputId){
+  var input=$(inputId);
+  function manual(){
+    toast(t('הדפדפן לא נתן לקרוא את הלוח — לחץ לחיצה ארוכה בשורת החיפוש ובחר ״הדבק״, והניווט ייפתח מיד',
+      'The browser did not allow reading the clipboard — long-press the search bar and choose Paste, and navigation opens at once'));
+    if(input)input.focus();
+  }
+  if(!navigator.clipboard||!navigator.clipboard.readText){manual();return}
+  navigator.clipboard.readText().then(function(text){
+    text=(text||'').trim();
+    if(!text){
+      toast(t('הלוח ריק — העתק קישור מיקום או קואורדינטות ונסה שוב',
+        'The clipboard is empty — copy a location link or coordinates and try again'));
+      if(input)input.focus();return;
+    }
+    var p=parsePastedLocation(text);
+    if(p&&p.shortLink){if(input)input.value=text;shortLinkToast();return}
+    if(!p||(p.lat==null&&!p.placeName)){
+      if(input){input.value=text;input.focus()}
+      toast(t('לא זוהה מיקום בלוח — הטקסט הודבק בשורת החיפוש',
+        'No location recognized in the clipboard — the text was pasted into the search bar'));
+      return;
+    }
+    if(input)input.value=text;
+    submitSearchInput(inputId);
+  }).catch(manual);
+}
+/* A real address for the pasted point, when a real source has one:
+   navigation starts immediately as "מיקום שהודבק", and the name is
+   upgraded in place only if Nominatim (OpenStreetMap) returns an
+   actual street/city for the point. Never invented, never blocking. */
+function enrichPastedDestLabel(dest,cr){
+  if(!dest||dest.kind!=='pasted-location'||dest._addrTried)return;
+  if(typeof liveNetBlocked!=='undefined'&&liveNetBlocked)return;
+  dest._addrTried=true;
+  fetchJson('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&addressdetails=1&accept-language='+(lang==='he'?'he':'en')+'&lat='+dest.lat+'&lon='+dest.lng,{},12000)
+    .then(function(d){
+      var a=d&&d.address?d.address:{};
+      var addr=[[a.road,a.house_number].filter(Boolean).join(' '),
+        a.city||a.town||a.village||a.suburb||''].filter(Boolean).join(', ');
+      if(!addr)return;
+      dest.address=addr;dest.label=addr;dest.labelEn=addr;
+      dest.source=(dest.source||'pasted-location')+' + Nominatim reverse (OpenStreetMap)';
+      if(cr&&plan&&plan.cityRoute===cr)updateDestHead(cr);
+      if(nav&&nav.dest===dest){
+        var dl=$('navDestLine');if(dl)dl.textContent='🏁 '+navDisplayName();
+        var biz=$('navBizBtn');
+        if(biz)biz.textContent='🔎 '+t('חפש עסקים ב','Search businesses in ')+navDisplayName();
+        if(!nav.route)navSetComputingHeader();
+      }
+    }).catch(function(){});
+}
 /* A city typed with a spelling mistake (חיפא, באר שבא, תל אביבב)
    still routes to the real city — only when one city is clearly the
    closest, never a guess between two. */
@@ -3551,10 +3720,14 @@ var raiderPlanDest=null,raiderPlanRoute=null; /* last route planned in the Raide
 function planRoute(){
   var f=$('rFrom').value.trim(),to=$('rTo').value.trim();
   if(!to){toast(t('כתוב יעד','Type a destination'));return}
-  var dest=(raiderRouteDest&&normalizeSearch(to)===normalizeSearch(raiderRouteDest.label))
+  var pastedTo=parsePastedLocation(to),pastedFrom=f?parsePastedLocation(f):null;
+  var dest=(pastedTo&&pastedTo.lat!=null)?pastedDest(pastedTo)
+    :(raiderRouteDest&&normalizeSearch(to)===normalizeSearch(raiderRouteDest.label))
     ?raiderRouteDest
     :(exactCityDestination(to)||offlineCityLookup(to));
-  var origin=f?(exactCityDestination(f)||offlineCityLookup(f)):userLoc;
+  var origin=(pastedFrom&&pastedFrom.lat!=null)?pastedDest(pastedFrom)
+    :f?(exactCityDestination(f)||offlineCityLookup(f)):userLoc;
+  if(dest)enrichPastedDestLabel(dest,null);
   if(f&&userLoc&&normalizeSearch(f)===normalizeSearch(userLoc.label))origin=userLoc;
   var out=$('routeOut');
   if(!dest){
@@ -6063,6 +6236,14 @@ function useManualLoc(inputId,choicesId){
   var inp=$(inputId||'manualLoc'),box=$(choicesId||'locChoices');
   var q=inp?inp.value.trim():'';
   if(!q){toast(t('כתוב עיר, כתובת או מיקוד','Type a city, address or postal code'));if(inp)inp.focus();return}
+  /* pasted coordinates / maps link set the location directly */
+  var pastedLoc=parsePastedLocation(q);
+  if(pastedLoc&&pastedLoc.lat!=null){
+    if(box)box.innerHTML='';
+    setUserLoc({lat:pastedLoc.lat,lng:pastedLoc.lng,
+      label:t('מיקום שהודבק','Pasted location'),source:'pasted-location',accuracy:null});
+    return;
+  }
   /* offline first: a known city sets the location instantly, even
      when the live geocoders are blocked on this device */
   var off=offlineCityLookup(q);
@@ -9983,6 +10164,13 @@ function buildSearchInternal(q,skipLearned){
      "לתל אביב") is a destination: show the real road route there.
      An explicit navigation phrase ("ניווט לסורוקה") is a destination
      too, resolved through the geocoders on the results page. */
+  /* A pasted maps link / raw coordinates is a destination whose
+     real point is already known — direct navigation, no geocoding
+     and no intermediate page. A maps link with only a place name
+     routes to that place through the geocoders. */
+  var pasted=parsePastedLocation(q);
+  if(pasted&&pasted.lat!=null)return destinationPlan(q,brain,pastedDest(pasted),q,null);
+  if(pasted&&pasted.placeName)return destinationPlan(q,brain,null,pasted.placeName,null);
   var cityDest=exactCityDestination(q);
   if(cityDest)return destinationPlan(q,brain,cityDest,q,null);
   var navTarget=stripNavPrefix(q);
@@ -10177,6 +10365,8 @@ function doIt(fromResults){
   var input=fromResults?$('resultsAsk'):$('ask');
   var q=input?input.value.trim():'';
   if(!q){toast(t('כתוב מה אתה צריך','Tell us what you need'));if(input)input.focus();return}
+  var pastedCheck=parsePastedLocation(q);
+  if(pastedCheck&&pastedCheck.shortLink){shortLinkToast();if(input)input.focus();return}
   reqCount++;
   if(recents.indexOf(q)===-1)recents.unshift(q);
   recents=recents.slice(0,8);
@@ -10200,7 +10390,10 @@ function doIt(fromResults){
   var autoGps=!!(plan.localType&&!userLoc&&!plan.cityHint&&!gpsError);
   if(autoGps)plan.gpsPending=true;
   openResults();
-  if(isDest)startDirectNavigation();
+  if(isDest){
+    startDirectNavigation();
+    if(plan.cityRoute.dest)enrichPastedDestLabel(plan.cityRoute.dest,plan.cityRoute);
+  }
   else if(autoGps&&!userLoc)useGps(null);
   else if(plan)plan.gpsPending=false;
 }
@@ -10211,7 +10404,10 @@ function goBackSearch(){
     var autoGps=!!(plan.localType&&!userLoc&&!gpsError);
     if(autoGps)plan.gpsPending=true;
     openResults();
-    if(isDest)startDirectNavigation();
+    if(isDest){
+      startDirectNavigation();
+      if(plan.cityRoute.dest)enrichPastedDestLabel(plan.cityRoute.dest,plan.cityRoute);
+    }
     else if(autoGps&&!userLoc)useGps(null);
     else if(plan)plan.gpsPending=false;
     return;
@@ -10323,10 +10519,11 @@ function renderResultsHead(preserveTyped){
     (plan.placeFallbackNote?'<div class="note" style="margin-top:10px">'+esc(plan.placeFallbackNote)+'</div>':'')+
     '<div id="brainAlt"></div>'+
     '<form class="resultsBar" onsubmit="event.preventDefault();doIt(true)">'+
-      '<input id="resultsAsk" type="text" autocomplete="off" enterkeyhint="search" oninput="updateSuggest(\'resultsAsk\',\'resultsSuggest\')" '+
+      '<input id="resultsAsk" type="text" autocomplete="off" enterkeyhint="search" oninput="updateSuggest(\'resultsAsk\',\'resultsSuggest\')" onpaste="handleSearchPaste(event,\'resultsAsk\')" '+
         'placeholder="'+t('מה אתה צריך?','What do you need?')+'" aria-label="'+t('מה אתה צריך?','What do you need?')+'">'+
       '<button type="button" class="rbIcon micBtn" id="resultsVoiceBtn" onclick="voice(\'resultsAsk\',\'resultsVoiceBtn\')" aria-label="'+t('חיפוש קולי','Voice search')+'" title="'+t('חיפוש קולי','Voice search')+'">'+MIC_SVG+'</button>'+
       '<button type="button" class="rbIcon" onclick="useGps(this)" aria-label="'+t('השתמש במיקום שלי (GPS)','Use my location (GPS)')+'" title="'+t('השתמש במיקום שלי (GPS)','Use my location (GPS)')+'">📍</button>'+
+      '<button type="button" class="rbIcon" onclick="pasteLocation(\'resultsAsk\')" aria-label="'+t('הדבק מיקום מהלוח','Paste location from clipboard')+'" title="'+t('הדבק מיקום','Paste location')+'">📋</button>'+
       '<button type="submit" class="rbSearch">'+t('חיפוש','Search')+'</button>'+
     '</form><div id="resultsSuggest" class="suggestRow" aria-live="polite"></div>'+
     '<button class="backBtn" onclick="goBackSearch()">'+(lang==='he'?'→ ':'← ')+esc(backLabel)+'</button>';
@@ -12010,6 +12207,8 @@ function splashSubmit(e){
     if(input)input.focus();
     return false;
   }
+  var pastedCheck=parsePastedLocation(q);
+  if(pastedCheck&&pastedCheck.shortLink){shortLinkToast();if(input)input.focus();return false}
   resetSplashPlaceholder();
   $('ask').value=q;
   closeSplash();
