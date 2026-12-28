@@ -1270,6 +1270,18 @@ body{background:
  #view-results .mcPhoneRow .val,#view-results .mcPhoneRow a{font-size:15.5px}
  #view-results #localCard .mcLink{font-size:13.5px;min-height:42px}
 }
+/* No overlap inside the phone cards (28.12.2026 screenshot): the
+   business type gets its own full line, the distance/near/partial
+   badges wrap on the line under it, and the name wraps naturally
+   instead of a clamped box sitting over the rows below. */
+@media(max-width:759px){
+ #view-results #localCard .modernCard{gap:6px}
+ #view-results #localCard .mcName{display:block;-webkit-line-clamp:unset;overflow:visible;line-height:1.3}
+ #view-results #localCard .mcSubName{margin-top:2px;line-height:1.35}
+ #view-results #localCard .mcMeta{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;align-items:center}
+ #view-results #localCard .mcTypeDist{flex:1 0 100%;line-height:1.35}
+ #view-results #localCard .mcRows{margin-top:6px}
+}
 </style>
 </head>
 <body class="splash-open">
@@ -9040,15 +9052,21 @@ var SOLUTION_WHY={
           'a nearby hardware store carries gas equipment and cylinders and can point to a gas technician in the area, and a nearby plumber or AC technician handles piping and connections']
 };
 function solutionNoteHtml(type,radius,solTypes,loading){
+  /* Plain words only (28.12.2026 screenshot: "למעלה אומר לא מצא
+     ולמטה מציג"): the line above the cards must describe the
+     businesses shown below it — never "not found" over a full
+     list, and no grade letters or long explanation. The cards
+     themselves carry their real type (מוסך ומכונאי etc.), so it
+     stays clear these are nearby businesses that can help, not
+     the exact thing searched for. */
   var labels=solTypes.map(function(st){return t(st.he,st.en)}).join(' · ');
-  var why=SOLUTION_WHY[type.id];
   return '<div class="note" style="margin-top:12px"><b>'+
-    t('לא נמצאו עסקים מדויקים (A/B) של '+type.he+' ברדיוס '+(radius/1000)+' ק״מ — אלה חלופות קשורות (C) קרובות באזור, לא התאמה מדויקת:',
-      'No exact (A/B) '+type.en+' businesses were found within '+(radius/1000)+' km — these are nearby related alternatives (C), not exact matches:',
-      'لم يُوجد '+type.he+' ضمن '+(radius/1000)+' كم — هذه أقرب الحلول في المنطقة:')+'</b><br>'+
-    esc(labels)+(why?' — '+t(why[0],why[1]):'')+'. '+
-    t('ממוינים לפי מרחק, הקרוב ראשון.','Sorted by distance, nearest first.')+
-    (loading?' <span class="spin"></span>'+t('מעדכן מהמקורות החיים…','Updating from the live sources…'):'')+
+    t('אלה העסקים הקרובים שיכולים לעזור לך:',
+      'These nearby businesses can help you:',
+      'هذه أقرب الأعمال التي يمكن أن تساعدك:')+'</b><br>'+
+    esc(labels)+'. '+
+    t('הקרוב ביותר ראשון.','Nearest first.')+
+    (loading?' <span class="spin"></span>'+t('מחפש עוד…','Searching for more…'):'')+
     '</div>';
 }
 function runLocalSearch(forceRadius,forceLive,exactRadius){
@@ -11702,10 +11720,10 @@ function aiReasons(b,type,list){
   if(type){
     var grade=bizRelevanceGrade(b,type);
     var evidence=t(b._relEvidenceHe||'',b._relEvidenceEn||b._relEvidenceHe||'');
-    if(grade==='A')reasons.push(t('התאמה מדויקת (A)','exact match (A)')+(evidence?' — '+evidence:''));
-    else if(grade==='B')reasons.push(t('התאמה חזקה (B)','strong match (B)')+(evidence?' — '+evidence:''));
-    else if(grade==='C')reasons.push(t('חלופה קשורה (C) — לא התאמה מדויקת','related alternative (C) — not an exact match')+(evidence?' — '+evidence:''));
-    else if(grade==='D')reasons.push(t('לא אומת (D) — לא מוצג כהתאמה','unverified (D) — not presented as a match'));
+    if(grade==='A')reasons.push(t('מתאים לחיפוש','matches your search')+(evidence?' — '+evidence:''));
+    else if(grade==='B')reasons.push(t('מתאים לחיפוש','matches your search')+(evidence?' — '+evidence:''));
+    else if(grade==='C')reasons.push(t('עסק קרוב שיכול לעזור','a nearby business that can help')+(evidence?' — '+evidence:''));
+    else if(grade==='D')reasons.push(t('לא אומת','unverified'));
   }
   if(b._solTypeId&&type&&b._solTypeId!==type.id){
     reasons.push(t('פתרון קרוב: '+b.labelHe+' שיכול לטפל בבעיה',
@@ -12223,7 +12241,7 @@ function aiBoxHtml(shown,type,indexOffset){
   var missing=shown.filter(function(b){return !b.phone||!b.address}).length;
   renderAiFab();
   return '<div class="aiRecStrip">🤖 <b>'+
-    t('המלצת DO IT AI','DO IT AI recommendation')+(fromServer?t(' (שרת)',' (server)'):t(' (מקומי)',' (local)'))+': '+
+    t('המלצת DO IT AI','DO IT AI recommendation')+': '+
     '<button type="button" class="mini" onclick="openBizDetails('+(rec.index+(indexOffset||0))+')">'+esc(displayBizName(rec.b).main)+'</button></b> — '+
     esc(rec.reasons.slice(0,1).join(' · '))+
     (aiMissingWarning(rec.b)?' '+esc(aiMissingWarning(rec.b)):'')+
@@ -12329,7 +12347,7 @@ function wideHtml(type){
     body=(st.status==='loading'?'<p class="matchMeta" style="margin:6px 0 0"><span class="spin"></span>'+t('מעדכן מהמקורות החיים…','Updating from the live sources…')+'</p>':'')+
       (shown.length&&st.status==='done'?aiBoxHtml(shown,type):'')+
       verifyChipsHtml(allSorted)+
-      '<h4 class="localGroup">'+t('התאמות מדויקות (A/B)','Exact matches (A/B)')+'</h4>'+
+      '<h4 class="localGroup">'+t('עסקים מתאימים','Matching businesses')+'</h4>'+
       (shown.length
         ?'<div class="bizGrid">'+shown.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'
         :'<div class="note" style="margin-top:12px">'+t('אין עסקים בסינון הזה בתוצאות הנוכחיות — בחר "הכל" כדי לראות את כולן.','No businesses match this filter in the current results — choose "All" to see them all.')+'</div>')+
@@ -12355,8 +12373,8 @@ function wideHtml(type){
     if(solWide.length){lastShownBiz=solWide;bizShownCount=solWide.length}
     body=errorHtml+(solWide.length
       ?'<div class="note" style="margin-top:14px"><b>'+
-        t('לא נמצאו עסקים מדויקים (A/B) של '+type.he+' במקורות המחוברים — אלה חלופות קשורות (C), לא התאמה מדויקת:',
-          'No '+type.en+' was found in the connected sources — these are the closest solutions:')+'</b><br>'+
+        t('אלה העסקים הקרובים שיכולים לעזור לך:',
+          'These nearby businesses can help you:')+'</b><br>'+
         esc(solutionTypesFor(type).map(function(st2){return t(st2.he,st2.en)}).join(' · '))+
         (userLoc?'. '+t('ממוינים לפי מרחק, הקרוב ראשון.','Sorted by distance, nearest first.'):'')+'</div>'+
         aiBoxHtml(solWide,type,0)+
@@ -12883,13 +12901,7 @@ function searchTransparencyHtml(st,type,exactList){
   var failed=(st&&st.failedSources)||[];
   return '<p class="srcNote" style="margin-top:10px;font-weight:700">'+
     t('חופש סביב: ','Searched around: ')+loc+
-    t(' · רדיוס שנבדק: ',' · radius checked: ')+radius+
-    t(' · התאמות מדויקות A: ',' · exact A: ')+c.a+
-    t(' · חזקות B: ',' · strong B: ')+c.b+
-    t(' · קשורות C (בנפרד): ',' · related C (separate): ')+c.c+
-    t(' · לא אומתו D (לא ברשימה הראשית): ',' · unverified D (not in main list): ')+c.d+
-    (failed.length?t(' · מקורות שלא ענו: ',' · sources that did not answer: ')+failed.length
-      :t(' · כל המקורות ענו',' · every source answered'))+
+    t(' · רדיוס: ',' · radius: ')+radius+
     '</p>';
 }
 function unverifiedHtml(type){
@@ -12898,7 +12910,7 @@ function unverifiedHtml(type){
   lastUnverifiedBiz=list;
   if(!list.length)return '';
   return '<details class="relDetails"><summary>'+
-    t('לא אומתו (D) — '+list.length+' · לא מוצגים כהתאמה','Unverified (D) — '+list.length+' · not shown as matches')+
+    t('לא אומתו — '+list.length,'Unverified — '+list.length)+
     '</summary><p class="matchMeta">'+
     t('המקורות החזירו את העסקים האלה, אבל אין ראיות מספיקות שהם '+type.he+'. בדוק לפני הגעה.',
       'Sources returned these businesses, but there is not enough evidence they are '+type.en+'. Check before going.')+
@@ -12999,12 +13011,12 @@ function renderLocalPanel(){
       t('מחפש '+type.he+' ברדיוס '+((st?st.radius:5000)/1000)+' ק״מ…',
         'Searching for '+type.en+' within '+((st?st.radius:5000)/1000)+' km…')+'</p>'+
       (preview.length
-        ?'<h4 class="localGroup">'+t('התאמות מדויקות (A/B)','Exact matches (A/B)')+'</h4>'+
+        ?'<h4 class="localGroup">'+t('עסקים מתאימים','Matching businesses')+'</h4>'+
           '<div class="bizGrid">'+preview.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'
         :previewSol.length
         ?'<p class="matchMeta" style="font-weight:800;margin:6px 0">'+
-          t('בינתיים, חלופות קשורות (C) קרובות מהמאגר — לא התאמה מדויקת. אם יימצא '+type.he+' קרוב, הוא יופיע ראשון:',
-            'Meanwhile, the closest solutions from the database — if a nearer '+type.en+' is found, it will appear first:')+'</p>'+
+          t('אלה העסקים הקרובים שיכולים לעזור לך:',
+            'These nearby businesses can help you:')+'</p>'+
           '<div class="bizGrid">'+previewSol.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'
         :'')+
       localMapSlotHtml()+
@@ -13105,16 +13117,16 @@ function renderLocalPanel(){
         !!(st.fallback&&st.fallback.loading))+
       aiBoxHtml(shownRel,type,0)+
       '<div class="bizGrid">'+shownRel.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'+
-      '<h4 class="localGroup">'+t('התאמות מדויקות (A/B) של '+type.he+' — רחוק יותר','Exact matches (A/B) for '+type.en+' — farther away')+'</h4>'+
+      '<h4 class="localGroup">'+t(type.he+' — רחוק יותר',type.en+' — farther away')+'</h4>'+
       '<p class="matchMeta" style="margin:2px 0 8px">'+
-      t('המדויק הקרוב ביותר במרחק '+fmtDist(exactNearest)+' מהמיקום שלך — לכן החלופות הקשורות הקרובות באזור מופיעות ראשונות, והמדויקות אחריהן:',
-        'The nearest is '+fmtDist(exactNearest)+' away — so the near solutions appear first:')+'</p>'+
+      t('הקרוב ביותר של '+type.he+' במרחק '+fmtDist(exactNearest)+' ממך — לכן העסקים הקרובים מוצגים ראשונים:',
+        'The nearest '+type.en+' is '+fmtDist(exactNearest)+' away — so the nearby businesses are shown first:')+'</p>'+
       '<div class="bizGrid">'+shownExact.map(function(b,i){return bizCardHtml(b,shownRel.length+i+1)}).join('')+'</div>'+
       farNoteHtml+optionsHtml(type)+moreBizHtml(filteredExact.length+fbListRaw.length,shown.length)+localDetails;
   }else if(shownExact.length){
     var mainList=plan.cityHint?shown:shownExact;
     html+=aiBoxHtml(mainList,type)+verifyChipsHtml(st.exact)+
-      '<h4 class="localGroup">'+t('התאמות מדויקות (A/B)','Exact matches (A/B)')+'</h4>'+
+      '<h4 class="localGroup">'+t('עסקים מתאימים','Matching businesses')+'</h4>'+
       (plan.cityHint?'<p class="matchMeta" style="font-weight:800;margin:6px 0">'+
         t('תוצאות ב'+plan.cityHint+' קודם, אחר כך הסביבה — התאמה ואז מרחק:',
           'Results in '+plan.cityHint+' first, then the surroundings — near & Hebrew first:')+'</p>':'')+
@@ -13124,14 +13136,14 @@ function renderLocalPanel(){
     html+=solutionNoteHtml(type,st.radius,(st.fallback&&st.fallback.types)||solutionTypesFor(type),
         !!(st.fallback&&st.fallback.loading))+
       aiBoxHtml(fbShown,type,0)+verifyChipsHtml(fbList)+
-      '<h4 class="localGroup">'+t('חלופות קשורות (C) — לא התאמה מדויקת','Related alternatives (C) — not exact matches')+'</h4>'+
+      '<h4 class="localGroup">'+t('עסקים קרובים שיכולים לעזור','Nearby businesses that can help')+'</h4>'+
       '<div class="bizGrid">'+fbShown.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'+
       farNoteHtml+optionsHtml(type)+moreBizHtml(fbListRaw.length,fbShown.length)+localDetails;
   }else if(st.exact.length){
     html+='<div class="note" style="margin-top:12px">'+t('אין עסקים בסינון הזה ברדיוס הנוכחי — בחר "הכל" או הרחב רדיוס.','No businesses match this filter at this radius — choose "All" or expand the radius.')+'</div>';
   }else{
     var nearestDb=dbMatchesForType(type).filter(function(b){return b.dist!=null})[0];
-    html+='<div class="note" style="margin-top:12px"><b>'+t('לא נמצאו עסקים מדויקים (A/B) התואמים בדיוק את ״'+type.he+'״ ברדיוס '+(st.radius/1000)+' ק״מ.','No exact (A/B) businesses matching “'+type.en+'” were found within '+(st.radius/1000)+' km.')+'</b><br>'+
+    html+='<div class="note" style="margin-top:12px"><b>'+t('לא נמצא עסק של '+type.he+' ברדיוס '+(st.radius/1000)+' ק״מ.','No '+type.en+' business was found within '+(st.radius/1000)+' km.')+'</b><br>'+
       (nearestDb?t('הקרוב ביותר במאגר: '+esc(displayBizName(nearestDb).main)+' · '+fmtDist(nearestDb.dist)+' ממך. ','Nearest in the database: '+esc(displayBizName(nearestDb).main)+' · '+fmtDist(nearestDb.dist)+' from you. '):'')+
       t('אפשר להרחיב רדיוס, להציג תוצאות ארציות או לשנות חיפוש.','Expand the radius, show nationwide results, or change the search.')+
       '<div class="bizActions" style="margin-top:10px">'+
@@ -13142,10 +13154,10 @@ function renderLocalPanel(){
   if(!shownExact.length&&!fbShown.length)html+=optionsHtml(type);
   if(shownRel.length&&!plan.cityHint&&!solutionsFirst){
     html+='<h4 class="localGroup">'+
-      t('חלופות קשורות (C) — לא התאמה מדויקת','Related alternatives (C) — not exact matches')+'</h4>'+
+      t('עסקים קרובים שיכולים לעזור','Nearby businesses that can help')+'</h4>'+
       '<p class="matchMeta" style="margin:2px 0 8px">'+
-      t('נמצאו מעט התאמות מדויקות של '+type.he+' ברדיוס '+(st.radius/1000)+' ק״מ — אלה חלופות קשורות קרובות באזור, בנפרד מהמדויקות:',
-        'Few '+type.en+' were found within '+(st.radius/1000)+' km — these are nearby relevant solutions, near & Hebrew first:')+'</p>'+
+      t('אלה עסקים קרובים נוספים שיכולים לעזור:',
+        'More nearby businesses that can help:')+'</p>'+
       '<div class="bizGrid">'+shownRel.map(function(b,i){return bizCardHtml(b,shownExact.length+i+1)}).join('')+'</div>';
   }
   /* the cards first; the map below them, always centered on the
@@ -13216,10 +13228,10 @@ function openBizDetailsObj(b,idx){
   var relType=plan&&plan.localType?plan.localType:null;
   if(relType)annotateBizRelevance(b,relType);
   var grade=b._relGrade||'';
-  var gradeLabel=grade==='A'?t('A · התאמה מדויקת','A · Exact match')
-    :grade==='B'?t('B · התאמה חזקה — לא אומת בנפרד','B · Strong match — not independently confirmed')
-    :grade==='C'?t('C · חלופה קשורה — לא התאמה מדויקת','C · Related alternative — not an exact match')
-    :grade==='D'?t('D · לא אומת','D · Unverified'):'';
+  var gradeLabel=grade==='A'?t('מתאים לחיפוש','Matches your search')
+    :grade==='B'?t('מתאים לחיפוש','Matches your search')
+    :grade==='C'?t('עסק קרוב שיכול לעזור','Nearby business that can help')
+    :grade==='D'?t('לא אומת','Unverified'):'';
   var rows=
     (grade?row('🎯 '+t('דרגת התאמה','Match grade'),'<b>'+esc(gradeLabel)+
       (b._relEvidenceHe?' · '+esc(t(b._relEvidenceHe,b._relEvidenceEn||b._relEvidenceHe)):'')+'</b>'):'')+
