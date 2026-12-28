@@ -1303,8 +1303,9 @@ body{background:
    bottom nav — sized and spaced to the viewport height so nothing is
    cut off and the page does not scroll. Shorter screens get a tighter
    step; landscape-height screens may scroll rather than crush text. */
-#splash{overflow:hidden;height:100dvh}
-#splash .homePremium{height:100%;max-height:100dvh;display:flex;flex-direction:column;
+#splash{overflow:hidden;height:100dvh;height:100svh;scrollbar-width:none;overscroll-behavior:none}
+#splash::-webkit-scrollbar{display:none;width:0;height:0}
+#splash .homePremium{height:100%;max-height:100dvh;max-height:100svh;display:flex;flex-direction:column;
  justify-content:space-between;gap:8px;
  padding:calc(10px + env(safe-area-inset-top,0px)) 16px calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 #splash .homePremium>*{flex:none;margin-top:0;margin-bottom:0}
@@ -1409,6 +1410,71 @@ body{background:
  #splash .hpLang{padding:5px 9px;font-size:13px}
  #splash .hpCats button{padding:6px 9px;font-size:12.5px}
  #splash .hpAiChips button{padding:5px 9px;font-size:11.5px}
+}
+/* One screen on the phone as actually seen (28.12.2026 screenshot):
+   Safari's toolbars leave far less than the full device height, so
+   at these heights everything shrinks another step and the whole
+   opening screen — brand to bottom nav — stays inside the visible
+   screen. No scrolling, no side scrollbar, nothing under the nav. */
+#splash .hpSearch{width:100%}
+#splash .suggestRow{margin-top:0}
+#splash .suggestChip{min-height:30px;padding:5px 10px;font-size:12.5px}
+@media(max-height:720px){
+ #splash .homePremium{gap:5px;padding-top:calc(6px + env(safe-area-inset-top,0px));
+  padding-bottom:calc(70px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+ #splash .hpSphere{width:32px;height:32px}
+ #splash .hpLogo{font-size:21px}
+ #splash .hpPremium{font-size:8px;padding:2px 6px 2px 8px}
+ #splash .hpLang{padding:4px 9px;font-size:13px;min-height:34px}
+ #splash .hpTitle{font-size:clamp(24px,min(6.8vw,4.6svh),32px)}
+ #splash .hpSub{font-size:13px}
+ #splash .hpSearch{padding:5px}
+ #splash #splashAsk{font-size:16px;padding:7px;min-height:40px;height:40px}
+ #splash .micBtn{width:40px;height:40px;border-radius:12px}
+ #splash .voiceLangBtn{min-width:40px;height:40px;border-radius:12px;font-size:13px}
+ #splash .hpSearchBtn{padding:7px 12px;font-size:15px;border-radius:12px;min-height:40px}
+ #splash .sosBtn{padding:8px 12px}
+ #splash .sosBtn .sosIc{width:34px;height:34px;font-size:18px}
+ #splash .sosBtn b{font-size:16px}
+ #splash .sosBtn small{font-size:11px}
+ #splash .hpLabel{font-size:12.5px}
+ #splash .hpCats{gap:6px}
+ #splash .hpCats button{padding:5px 10px;font-size:12.5px;min-height:30px}
+ #splash .hpAi{padding:10px 12px}
+ #splash .hpAiHead{font-size:15px}
+ #splash .hpAi p{margin:3px 0 6px;font-size:12.5px;line-height:1.35}
+ #splash .hpAiChips{gap:5px}
+ #splash .hpAiChips button{padding:4px 9px;font-size:11.5px;min-height:27px}
+ #splash .hpNav button{min-height:44px;font-size:11px}
+ #splash .hpNav button .bi{font-size:17px}
+ #splash .hpNav button.aiCenter{width:50px;height:50px;min-height:50px;font-size:20px;transform:translateY(-10px)}
+ #splash .hpNav button.aiCenter:active{transform:translateY(-10px) scale(.96)}
+}
+@media(max-height:620px){
+ #splash .homePremium{gap:4px;padding-top:calc(5px + env(safe-area-inset-top,0px));
+  padding-bottom:calc(64px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+ #splash .hpSphere{width:28px;height:28px}
+ #splash .hpLogo{font-size:19px}
+ #splash .hpLang{min-height:31px;font-size:12.5px}
+ #splash .hpTitle{font-size:clamp(22px,min(6.4vw,4.2svh),28px)}
+ #splash .hpSub{font-size:12px}
+ #splash #splashAsk{min-height:36px;height:36px;font-size:15.5px}
+ #splash .micBtn{width:36px;height:36px}
+ #splash .voiceLangBtn{min-width:36px;height:36px}
+ #splash .hpSearchBtn{min-height:36px;font-size:14.5px}
+ #splash .sosBtn{padding:7px 11px}
+ #splash .sosBtn .sosIc{width:30px;height:30px;font-size:16px}
+ #splash .sosBtn b{font-size:15px}
+ #splash .sosBtn small{font-size:10.5px}
+ #splash .hpCats{gap:5px}
+ #splash .hpCats button{padding:4px 9px;font-size:12px;min-height:27px}
+ #splash .hpAi{padding:8px 11px}
+ #splash .hpAiHead{font-size:14px}
+ #splash .hpAi p{font-size:12px;margin:2px 0 5px}
+ #splash .hpAiChips button{padding:3px 8px;font-size:11px;min-height:25px}
+ #splash .hpNav button{min-height:40px}
+ #splash .hpNav button.aiCenter{width:46px;height:46px;min-height:46px;transform:translateY(-9px)}
+ #splash .hpNav button.aiCenter:active{transform:translateY(-9px) scale(.96)}
 }
 @media(max-height:520px){
  #splash{overflow-y:auto}
