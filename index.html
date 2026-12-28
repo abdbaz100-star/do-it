@@ -476,9 +476,16 @@ a.acRect{display:flex;flex-direction:column;align-items:center;justify-content:c
    the camera moves by CSS-transforming this layer between remounts,
    and the extra 70% margin on every side means tiles still fill the
    whole screen while it shifts/scales — never an empty band. */
-.navMapLayer{position:absolute;inset:-70%;transition:transform .85s linear}
+.navMapLayer{position:absolute;inset:-70%;transition:transform .85s linear,opacity .28s ease}
 @media(prefers-reduced-motion:reduce){.navMapLayer{transition:none}}
 .navMapLayer.back{opacity:0;pointer-events:none}
+/* Shown only while the very first map of a session is still
+   painting; once roads are on screen it never comes back —
+   zoom/pan/follow keep the rendered map visible and load the
+   next view behind it. */
+#navMapLoading{position:absolute;z-index:5;top:12px;inset-inline-start:50%;transform:translateX(50%);background:rgba(13,18,48,.88);color:#fff;font-weight:800;font-size:14px;padding:8px 16px;border-radius:999px;pointer-events:none;white-space:nowrap}
+html[dir="ltr"] #navMapLoading{transform:translateX(-50%)}
+#navMapLoading[hidden]{display:none}
 /* One zoom control set only: DO IT's own +/-/◎ buttons. The map's
    built-in navigation control is disabled at mount and hidden here
    as a backstop, so it can never duplicate or slide in cut off. */
@@ -1462,8 +1469,11 @@ body{padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom
   </div>
   <div id="navBanner" role="status"></div>
   <div id="navMapWrap">
-    <div class="navMapLayer" id="navMapA"></div>
-    <div class="navMapLayer back" id="navMapB"></div>
+    <!-- Rendered map layers are pooled here by JS (navMapPool):
+         the visible layer is never destroyed or hidden until a
+         replacement has actually painted its roads, and recent
+         zoom levels stay cached in memory for instant return. -->
+    <div id="navMapLoading" hidden></div>
     <div id="navShield" aria-hidden="true"></div>
     <div id="navVehicle" aria-hidden="true"><svg viewBox="0 0 54 54" width="54" height="54"><circle cx="27" cy="27" r="24" fill="#16a34a" stroke="#fff" stroke-width="4"/><path d="M27 11 L39 38 L27 31 L15 38 Z" fill="#fff"/></svg></div>
     <div id="navSide">
@@ -3820,8 +3830,22 @@ function navVoiceNote(){
   }
   return '';
 }
+/* iOS Safari only lets speechSynthesis speak after a user gesture;
+   navigation starts from a tap, so unlock the voice there with a
+   silent utterance — later GPS-driven announcements then sound. */
+var navVoiceUnlocked=false;
+function navUnlockVoice(){
+  if(navVoiceUnlocked||navMuted||!navVoiceSupported())return;
+  try{
+    var u=new SpeechSynthesisUtterance(' ');
+    u.volume=0;u.lang=lang==='he'?'he-IL':'en-US';
+    window.speechSynthesis.speak(u);
+    navVoiceUnlocked=true;
+  }catch(e){}
+}
 function toggleNavMute(){
   navMuted=!navMuted;
+  if(!navMuted)navUnlockVoice();
   var b=$('navMute');
   if(b){b.textContent=navMuted?'🔇':'🔊';b.classList.toggle('off',navMuted)}
   if(navMuted&&navVoiceSupported()){try{window.speechSynthesis.cancel()}catch(e){}}
@@ -4039,10 +4063,25 @@ function startNavigation(dest,existingRoute,opts){
     baseCenter:null,baseZoom:16.5,viewMode:'follow',animId:0,returnTimer:0,
     gesturing:false,scale:1,lastMountAt:0,mounting:false,mountSeq:0,announced:{},lastInstrText:'',
     offRouteSince:0,lastRerouteAt:0,rerouting:false,wakeLock:null,rotAccum:0,lastRot:0,
-    headingSmooth:null,bearingAnchor:null,lastTravelled:null,overlayTravelled:null,overlayNextIdx:null};
+    headingSmooth:null,bearingAnchor:null,lastTravelled:null,overlayTravelled:null,overlayNextIdx:null,
+    premountTimer:0,ticker:0,lastProg:null};
   var scr=$('navScreen');scr.hidden=false;
   document.body.style.overflow='hidden';
   navInitGestures();
+  navUnlockVoice();
+  /* Warm the map while GPS and the route are still computing:
+     a base map at the last known position (or the destination)
+     loads style/tiles in the background, so roads are already
+     painted when guidance begins instead of a blank beige map.
+     A cached map from a previous session near here is reused
+     instantly; a far-away one is hidden, never shown wrong. */
+  var warmCenter=(typeof userLoc!=='undefined'&&userLoc)?{lat:userLoc.lat,lng:userLoc.lng}
+    :(dest?{lat:dest.lat,lng:dest.lng}:null);
+  if(warmCenter){
+    navHideVisibleIfFar(warmCenter);
+    navPreMountBase(warmCenter,userLoc?16.5:13);
+  }
+  navUpdateMapLoading();
   $('navStop').textContent='■ '+(nav.direct
     ?t('סיום · חזרה לחיפוש','End · back to search')
     :t('סיום ניווט','End navigation'));
@@ -4163,6 +4202,8 @@ function navMaybeComputeRoute(){
     return;
   }
   myNav.computing=true;
+  /* roads at the vehicle position load behind the computing card */
+  navPreMountBase({lat:myNav.pos.lat,lng:myNav.pos.lng},navZoomForSpeed());
   navSetComputingHeader();
   navStateHtml('<h3><span class="spin"></span>'+t('מחשב מסלול ל','Computing route to ')+esc(navDisplayName())+'…</h3><p>'+
     t('מ','From ')+(myNav.manualOrigin?esc(myNav.originLabel):t('המיקום שלך','your location'))+
@@ -4215,6 +4256,14 @@ function navBegin(route){
     navMountMap(true,follow);
   }
   navUpdate(myNav.pos,true);
+  /* ETA clock stays honest between GPS fixes */
+  if(myNav.ticker)clearInterval(myNav.ticker);
+  myNav.ticker=setInterval(function(){
+    if(nav!==myNav){clearInterval(myNav.ticker);return}
+    if(myNav.lastProg&&!myNav.arrived)
+      $('navEtaTime').textContent=new Date(Date.now()+myNav.lastProg.remainS*1000)
+        .toLocaleTimeString(lang==='he'?'he-IL':'en-US',{hour:'2-digit',minute:'2-digit'});
+  },1000);
   /* live tracking only on a real GPS fix — a manual origin never
      pretends to move */
   if(myNav.watchId!=null&&navigator.geolocation.clearWatch)
@@ -4278,6 +4327,7 @@ function navUpdate(pos,isFirst){
   var snap=navSnap(myNav.prep,pos.lat,pos.lng,myNav.lastTravelled);
   if(snap.off<=120)myNav.lastTravelled=snap.travelled;
   var prog=navProgress(myNav.prep,snap.travelled);
+  myNav.lastProg=prog;
   var nextStep=myNav.prep.steps[prog.nextIdx];
   var curStep=myNav.prep.steps[prog.stepIdx];
   if(myNav.heading==null)navSetHeading(myNav,snap.bearing);
@@ -4293,6 +4343,7 @@ function navUpdate(pos,isFirst){
     $('navEtaTime').textContent=new Date().toLocaleTimeString(lang==='he'?'he-IL':'en-US',{hour:'2-digit',minute:'2-digit'});
     $('navRemain').textContent=t('הניווט הסתיים — סע בזהירות','Navigation finished — drive safely');
     navSpeak(t('הגעת ליעד: ','You have arrived: ')+navDestName(myNav.dest),true);
+    navFollowCamera();
     navPositionVehicle();
     return;
   }
@@ -4384,6 +4435,12 @@ function navPositionVehicle(){
   if(!wrap||!veh)return;
   var pt=navProject(myNav.pos.lat,myNav.pos.lng);
   if(!pt)return;
+  /* Follow mode: the vehicle is exactly at the center of the map
+     area, always — the map moves underneath it. (Overview and
+     free pinch/drag project it geographically, then the camera
+     glides back here after 3 seconds.) */
+  if(myNav.viewMode==='follow'&&!myNav.gesturing&&!myNav.animId)
+    pt={x:wrap.clientWidth/2,y:wrap.clientHeight/2};
   /* rotate(heading) on a north-up map: 0 up, 90 right, 180 down,
      270 left. Smoothed heading, no 359°→0° spin. */
   var target=myNav.headingSmooth!=null?myNav.headingSmooth
@@ -4449,12 +4506,16 @@ function navRouteFitView(){
   return{center:{lat:Math.atan(Math.sinh(Math.PI*(1-2*cy)))*180/Math.PI,
                  lng:cx*360-180},zoom:zoom};
 }
+var navSwapNoTrans=false;
 function navApplyTransform(){
   var myNav=nav;if(!myNav)return;
-  var el=$('navMap'+myNav.mapLayer);if(!el)return;
+  var el=navMapVisible&&navMapVisible.el;if(!el)return;
   /* glide with the vehicle arrow between GPS fixes; track the
-     finger/frame exactly during gestures and camera animations */
-  el.style.transition=(myNav.animId||myNav.gesturing)?'none':'';
+     finger/frame exactly during gestures and camera animations.
+     This transform is what makes zoom/pan instant: the already
+     rendered tiles scale and shift immediately, while crisp
+     tiles for the new view load behind them. */
+  el.style.transition=(myNav.animId||myNav.gesturing||navSwapNoTrans)?'none':'';
   if(!myNav.baseCenter||!myNav.mapCenter){el.style.transform='';return}
   var s=Math.pow(2,myNav.mapZoom-myNav.baseZoom);
   var bc=navMercator(myNav.baseCenter.lat,myNav.baseCenter.lng);
@@ -4462,15 +4523,16 @@ function navApplyTransform(){
   var w0=512*Math.pow(2,myNav.baseZoom)*myNav.scale;
   var tx=(bc.x-cc.x)*w0*s,ty=(bc.y-cc.y)*w0*s;
   /* Hard coverage clamp: never shift/scale the oversized layer far
-     enough to uncover the wrap (GPS jump, deep pinch-out before the
-     remount lands). Tiles always fill the screen; the remount a
-     fraction of a second later restores exact alignment. */
+     enough to uncover the wrap (GPS jump, deep pinch before the
+     background map lands). Tiles always fill the screen; the
+     background swap restores exact alignment when it is ready. */
   var wrap=$('navMapWrap');
   if(wrap){
     var maxTx=wrap.clientWidth*0.62,maxTy=wrap.clientHeight*0.62;
     tx=Math.max(-maxTx,Math.min(maxTx,tx));
     ty=Math.max(-maxTy,Math.min(maxTy,ty));
     if(s<0.45)s=0.45;
+    if(s>3.2)s=3.2;
   }
   el.style.transform=(Math.abs(s-1)<0.001&&Math.abs(tx)<0.5&&Math.abs(ty)<0.5)
     ?'':'translate('+tx.toFixed(1)+'px,'+ty.toFixed(1)+'px) scale('+s.toFixed(4)+')';
@@ -4536,6 +4598,9 @@ function navAnimateView(toCenter,toZoom,durMs,done){
   var fromC=navMercator(myNav.mapCenter.lat,myNav.mapCenter.lng);
   var toC=navMercator(toCenter.lat,toCenter.lng);
   var fromZ=myNav.mapZoom,t0=performance.now();
+  /* destination view loads behind the visible map during the
+     glide; the visible tiles scale/shift instantly meanwhile */
+  if(myNav.route)navPreMountMap({center:toCenter,zoom:toZoom});
   var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var dur=reduced?1:(durMs||1400);
   function frame(now){
@@ -4545,10 +4610,6 @@ function navAnimateView(toCenter,toZoom,durMs,done){
     var cx=fromC.x+(toC.x-fromC.x)*e,cy=fromC.y+(toC.y-fromC.y)*e;
     navSetView({lat:Math.atan(Math.sinh(Math.PI*(1-2*cy)))*180/Math.PI,
                 lng:cx*360-180},fromZ+(toZoom-fromZ)*e);
-    /* refresh tiles mid-glide once the CSS scale gets extreme */
-    if(k<1&&Math.abs(myNav.mapZoom-myNav.baseZoom)>1.6&&
-       Date.now()-myNav.lastMountAt>350)
-      navMountMap(true,{center:myNav.mapCenter,zoom:myNav.mapZoom},220);
     if(k<1){myNav.animId=requestAnimationFrame(frame);return}
     myNav.animId=0;
     navMountMap(true,{center:toCenter,zoom:toZoom},280);
@@ -4563,12 +4624,23 @@ function navReturnToVehicle(){
   myNav.viewMode='returning';
   var follow=navFollowView();
   navAnimateView(follow.center,follow.zoom,1500,function(){
-    if(nav===myNav)myNav.viewMode='follow';
+    if(nav!==myNav)return;
+    myNav.viewMode='follow';
+    /* the vehicle may have moved during the glide: re-center on
+       the freshest fix so the arrow lands exactly in the middle */
+    navFollowCamera();
+    navPositionVehicle();
   });
 }
 function navScheduleReturn(ms){
   var myNav=nav;if(!myNav)return;
   if(myNav.returnTimer)clearTimeout(myNav.returnTimer);
+  if(myNav.premountTimer)clearTimeout(myNav.premountTimer);
+  /* load the follow view behind the current map during the wait,
+     so the glide back lands on already-painted roads */
+  myNav.premountTimer=setTimeout(function(){
+    if(nav===myNav&&myNav.pos&&myNav.route)navPreMountMap(navFollowView());
+  },700);
   myNav.returnTimer=setTimeout(function(){
     if(nav===myNav&&!myNav.gesturing)navReturnToVehicle();
   },ms||3000);
@@ -4622,6 +4694,7 @@ function navInitGestures(){
     var myNav=nav;if(!myNav||!myNav.mapCenter)return false;
     navCancelAnim();
     if(myNav.returnTimer)clearTimeout(myNav.returnTimer);
+    if(myNav.premountTimer)clearTimeout(myNav.premountTimer);
     myNav.returnTimer=0;
     myNav.viewMode='free';
     myNav.gesturing=true;
@@ -4838,104 +4911,430 @@ function navRouteLayers(){
     layer('raider-nav-turn','turn','#0b6bff',w([12,3.2,14,4.8,16,6,18,7.5]),1)
   ];
 }
-/* Mount (or re-center) the live map at a view: route line on real
-   roads, destination flag, and a small calibration dot at the
-   vehicle position. Double-buffered: the new map loads behind the
-   old one and swaps in, so the map never blanks while driving.
-   The displayed view updates immediately; the CSS transform bridges
-   the old rendered map to it until the swap. */
-function navMountMap(force,view,swapMs){
-  var myNav=nav;if(!myNav||!myNav.pos||!myNav.route)return;
-  if(myNav.mounting&&!force)return;
-  var wrap=$('navMapWrap');if(!wrap)return;
-  if(!view)view=(myNav.viewMode==='follow'||!myNav.mapCenter)
-    ?navFollowView():{center:myNav.mapCenter,zoom:myNav.mapZoom};
-  var center=view.center,zoom=view.zoom;
-  var seq=++myNav.mountSeq;
-  myNav.mounting=true;myNav.lastMountAt=Date.now();
-  myNav.mapCenter=center;myNav.mapZoom=zoom;
-  navApplyTransform();
-  var nextLayer=myNav.mapLayer==='A'?'B':'A';
-  var el=$('navMap'+nextLayer),oldEl=$('navMap'+myNav.mapLayer);
-  var oldHandle=myNav.mapHandle;
-  function fail(){
-    if(nav!==myNav||seq!==myNav.mountSeq)return;
-    myNav.mounting=false;
-    if(!myNav.mapHandle){
-      el.innerHTML='<div class="empty" style="height:100%;display:grid;place-items:center;background:var(--card)">'+
-        t('המפה לא זמינה בדפדפן זה — הוראות הפנייה, המרחק וזמן ההגעה למעלה ולמטה מלאים ומתעדכנים מה-GPS.',
-          'The map is unavailable in this browser — turn instructions, distance and ETA above and below are complete and update from GPS.')+'</div>';
-      el.classList.remove('back');oldEl.classList.add('back');
-      myNav.mapLayer=nextLayer;myNav.baseCenter=center;myNav.baseZoom=zoom;
-      el.style.transform='';oldEl.style.transform='';
-      navPositionVehicle();
-    }
+/* ===== Rendered-map pool (28.12.2026 bug fix) =====
+   Root cause of the blank beige map + "map disappears for seconds
+   on zoom": every camera move mounted a brand-new map and swapped
+   to it after a fixed 60-850 ms timer, destroying the old one —
+   long before the new map's style/tiles had painted, so the
+   driver stared at the empty background. The blue route overlay
+   made each fresh mount heavier, which exposed it.
+   Fix: rendered maps are pooled in memory (max 5). The visible
+   map is NEVER hidden or destroyed until a replacement has
+   actually painted roads; zoom/pan/follow move the visible tiles
+   instantly by CSS transform while the next view loads behind
+   them; returning to a recent zoom reuses its cached rendered
+   map with no reload and no flicker. */
+var navMapPool=[],navMapVisible=null,navMapPending=null,navMapQueued=null;
+try{if(window.performance&&performance.setResourceTimingBufferSize)
+  performance.setResourceTimingBufferSize(1000)}catch(e){}
+function navRouteKey(myNav){
+  if(!myNav||!myNav.route||!myNav.dest||!myNav.route.geometry)return 'base';
+  var c=myNav.route.geometry.coordinates||[];
+  var a=c[0]||[0,0],b=c[c.length-1]||[0,0];
+  return [myNav.dest.lat.toFixed(4),myNav.dest.lng.toFixed(4),
+    a[0].toFixed(4),a[1].toFixed(4),b[0].toFixed(4),b[1].toFixed(4),
+    Math.round(myNav.route.distanceM||0)].join('|');
+}
+function navEntryOffset(entry,center){
+  var world=512*Math.pow(2,entry.zoom);
+  var a=navMercator(entry.center.lat,entry.center.lng);
+  var b=navMercator(center.lat,center.lng);
+  return{dx:(b.x-a.x)*world,dy:(b.y-a.y)*world};
+}
+function navEntryClose(entry,center,zoom,tolPx,tolZoom){
+  if(!entry||!center)return false;
+  if(Math.abs(entry.zoom-zoom)>tolZoom)return false;
+  var o=navEntryOffset(entry,center);
+  return Math.abs(o.dx)<=tolPx&&Math.abs(o.dy)<=tolPx;
+}
+function navOverlayFresh(entry,myNav){
+  if(entry.routeKey!==navRouteKey(myNav))return false;
+  if(entry.nextIdx!=null&&myNav.overlayNextIdx!=null&&
+     entry.nextIdx!==myNav.overlayNextIdx)return false;
+  return Math.abs((entry.travelled||0)-(myNav.overlayTravelled||0))<450;
+}
+function navMapTol(){
+  var wrap=$('navMapWrap');
+  if(!wrap)return 160;
+  return Math.max(100,Math.min(wrap.clientWidth,wrap.clientHeight)*0.42);
+}
+function navUpdateMapLoading(){
+  var el=$('navMapLoading');if(!el)return;
+  var show=!!(nav&&(!navMapVisible||!navMapVisible.ready));
+  el.hidden=!show;
+  if(show)el.textContent='🗺 '+t('טוען מפה…','Loading map…');
+}
+function navHideVisibleIfFar(center){
+  if(!navMapVisible||!center)return;
+  var o=navEntryOffset(navMapVisible,center);
+  var tol=navMapTol()*2.2;
+  if(Math.abs(o.dx)>tol||Math.abs(o.dy)>tol){
+    navMapVisible.el.classList.add('back');
+    navMapVisible.el.style.zIndex=0;
+    navMapVisible=null;
+    if(nav){nav.baseCenter=null}
   }
-  if(typeof MapHelpers==='undefined'){fail();return}
-  var dark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;
-  var handle=null;
+}
+function navPreMountMap(view){
+  if(nav&&view)navMountMap(false,view,null,{premount:true});
+}
+function navPreMountBase(center,zoom){
+  if(nav&&center)navMountMap(false,{center:center,zoom:zoom},null,
+    {premount:true,base:true});
+}
+function navBestCached(center,zoom,routeKey,anyRoute){
+  var tol=navMapTol(),best=null,bestScore=1e18;
+  navMapPool.forEach(function(e){
+    if(!e.ready||e.failed||e===navMapVisible)return;
+    if(!anyRoute&&e.routeKey!==routeKey)return;
+    if(!navEntryClose(e,center,zoom,tol*(anyRoute?1.5:1),anyRoute?1.4:0.42))return;
+    if(!anyRoute&&nav&&e.travelled!=null&&nav.overlayTravelled!=null&&
+       Math.abs(e.travelled-nav.overlayTravelled)>1200)return;
+    var o=navEntryOffset(e,center);
+    var score=Math.hypot(o.dx,o.dy)+Math.abs(e.zoom-zoom)*220;
+    if(score<bestScore){bestScore=score;best=e}
+  });
+  return best;
+}
+/* Show a view: update the displayed camera immediately (visible
+   tiles transform instantly), reuse a cached rendered map when
+   one fits, otherwise load the new view behind the visible map
+   and crossfade only once it has painted. opts.premount loads
+   into the cache without touching the displayed camera. */
+function navMountMap(force,view,swapMs,opts){
+  var myNav=nav;if(!myNav)return;
+  opts=opts||{};
+  var premount=!!opts.premount;
+  if(!view)view=(myNav.viewMode==='follow'||!myNav.mapCenter)
+    ?(myNav.pos?navFollowView():null)
+    :{center:myNav.mapCenter,zoom:myNav.mapZoom};
+  if(!view||!view.center)return;
+  var center=view.center,zoom=view.zoom;
+  if(!premount){
+    myNav.mapCenter=center;myNav.mapZoom=zoom;
+    navApplyTransform();navPositionVehicle();
+  }
+  var routeKey=(!opts.base&&myNav.route&&myNav.pos)?navRouteKey(myNav):'base';
+  var tol=navMapTol();
+  /* visible map already shows this view with a fresh overlay */
+  if(navMapVisible&&navMapVisible.ready&&
+     navEntryClose(navMapVisible,center,zoom,tol,0.32)&&
+     navMapVisible.routeKey===routeKey&&navOverlayFresh(navMapVisible,myNav)){
+    navMapVisible.lastUsed=Date.now();
+    navUpdateMapLoading();
+    return;
+  }
+  /* cached rendered map for this view: instant, no reload */
+  var cached=navBestCached(center,zoom,routeKey,false);
+  if(cached){
+    cached.lastUsed=Date.now();
+    if(!premount)navSwapMap(cached);
+    return;
+  }
+  /* roads first: if the visible map is far from this view (or
+     there is none), show any cached map of the area while the
+     exact route-overlay view loads behind it */
+  if(!premount&&(!navMapVisible||
+     !navEntryClose(navMapVisible,center,zoom,tol*1.7,1.3))){
+    var interim=navBestCached(center,zoom,routeKey,true);
+    if(interim)navSwapMap(interim);
+  }
+  /* one background load at a time; queue the latest desire */
+  if(navMapPending&&!navMapPending.failed){
+    if(navEntryClose(navMapPending,center,zoom,tol,0.42)&&
+       navMapPending.routeKey===routeKey){
+      if(!premount)navMapPending.wantSwap=true;
+      return;
+    }
+    navMapQueued={center:center,zoom:zoom,premount:premount,
+      force:force,base:!!opts.base};
+    return;
+  }
+  navStartMapMount(center,zoom,routeKey,premount,!!opts.simple,0);
+}
+function navStartMapMount(center,zoom,routeKey,premount,simple,attempts){
+  var myNav=nav;if(!myNav)return;
+  var wrap=$('navMapWrap');if(!wrap)return;
+  /* cap live map contexts; evict least-recently-used hidden maps */
+  while(navMapPool.length>=5){
+    var victim=null;
+    navMapPool.forEach(function(e){
+      if(e!==navMapVisible&&e!==navMapPending&&
+         (!victim||e.lastUsed<victim.lastUsed))victim=e;
+    });
+    if(!victim)break;
+    navDestroyMapEntry(victim);
+  }
+  var el=document.createElement('div');
+  el.className='navMapLayer back';
+  el.style.zIndex=1;
+  wrap.insertBefore(el,$('navShield'));
+  var entry={el:el,handle:null,center:center,zoom:zoom,routeKey:routeKey,
+    ready:false,failed:false,simple:!!simple,wantSwap:!premount,
+    bornAt:Date.now(),
+    bornPerf:(window.performance&&performance.now)?performance.now():0,
+    lastUsed:Date.now(),travelled:null,nextIdx:null,pollTimer:0,hadError:false,
+    attempts:attempts||0};
+  navMapPool.push(entry);
+  navMapPending=entry;
+  myNav.mounting=true;myNav.lastMountAt=Date.now();
+  /* first map of the session: show it at once so tiles and the
+     route line paint progressively instead of a blank wrap */
+  if(!navMapVisible&&!premount){entry.wantSwap=false;navSwapMap(entry,true)}
+  navUpdateMapLoading();
+  if(typeof MapHelpers==='undefined'){navMapMountFailed(entry);return}
+  var dark=window.matchMedia&&
+    window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var hadPos=!!myNav.pos;
+  var places=[];
+  if(myNav.pos)places.push({label:t('אתה כאן','You are here'),
+    lat:myNav.pos.lat,lng:myNav.pos.lng});
+  if(myNav.dest)places.push({label:navDestName(myNav.dest),
+    lat:myNav.dest.lat,lng:myNav.dest.lng});
+  var features=[];
+  if(routeKey!=='base'&&myNav.route&&myNav.pos){
+    features=navRouteFeatures(myNav,zoom);
+    entry.travelled=myNav.overlayTravelled;
+    entry.nextIdx=myNav.overlayNextIdx;
+    if(simple)features=features.filter(function(f){
+      return f.properties.k==='next'||f.properties.k==='past'});
+  }
   try{
-    handle=MapHelpers.mountMap(el,{
+    entry.handle=MapHelpers.mountMap(el,{
       center:center,zoom:zoom,showNavigationControl:false,
-      places:[{label:t('אתה כאן','You are here'),lat:myNav.pos.lat,lng:myNav.pos.lng},
-              {label:navDestName(myNav.dest),lat:myNav.dest.lat,lng:myNav.dest.lng}],
+      places:places,
       baseStyle:dark?'dark':'light',
-      overlays:[{id:'raider-nav-route',
-        data:{type:'FeatureCollection',features:navRouteFeatures(myNav,zoom)},
-        layers:navRouteLayers()}],
+      overlays:features.length?[{id:'raider-nav-route',
+        data:{type:'FeatureCollection',features:features},
+        layers:navRouteLayers()}]:[],
       marker:function(place,index){
-        return index===0?'<div class="navCalDot"></div>'
+        return (hadPos&&index===0)?'<div class="navCalDot"></div>'
           :'<div class="pin"><span>🏁</span></div>';
       }
-    },fail);
-  }catch(e){fail();return}
-  if(!handle){fail();return}
-  var firstMount=!oldHandle;
-  var swapDelay=swapMs!=null?swapMs:(firstMount?60:850);
-  setTimeout(function(){
-    /* a newer mount superseded this one: never let a stale swap
-       overwrite baseCenter/mapLayer, which left the visible tiles
-       shifted half a screen from the arrow */
-    if(nav!==myNav||seq!==myNav.mountSeq){try{handle.destroy()}catch(e){}return}
-    el.classList.remove('back');oldEl.classList.add('back');
-    myNav.mapLayer=nextLayer;myNav.mapHandle=handle;
-    myNav.baseCenter=center;myNav.baseZoom=zoom;
-    myNav.mounting=false;
-    if(oldHandle&&oldHandle.destroy){try{oldHandle.destroy()}catch(e){}}
-    oldEl.innerHTML='';oldEl.style.transform='';oldEl.style.transition='';
-    navApplyTransform();
-    navCalibrate(el,center,zoom);
-    navPositionVehicle();
-  },swapDelay);
+    },function(){navMapError(entry)});
+  }catch(e){navMapMountFailed(entry);return}
+  if(!entry.handle){navMapMountFailed(entry);return}
+  navPollMapReady(entry);
 }
-/* Self-calibrate the projection scale against the map's own vehicle
-   marker (known lat/lng, known center): whatever tile convention
-   the control uses internally, the arrow then sits exactly on the
-   roads. */
-function navCalibrate(el,center,zoom){
-  var myNav=nav;if(!myNav||!myNav.pos)return;
-  var tries=0;
+/* Map errors: a tile/sprite/glyph error after the canvas exists
+   is non-fatal — the map stays and keeps painting. Only a map
+   that never produces a canvas is a real failure. */
+function navMapError(entry){
+  if(entry.failed)return;
+  if(entry.el.querySelector('canvas')){entry.hadError=true;return}
+  setTimeout(function(){
+    if(entry.failed||navMapPool.indexOf(entry)<0)return;
+    if(entry.el.querySelector('canvas')){entry.hadError=true;return}
+    navMapMountFailed(entry);
+  },1400);
+}
+function navCanvasPainted(el){
+  try{
+    var canvas=el.querySelector('canvas');
+    if(!canvas||!canvas.width||!canvas.height)return false;
+    var c=navCanvasPainted._c||
+      (navCanvasPainted._c=document.createElement('canvas'));
+    c.width=48;c.height=48;
+    var ctx=c.getContext('2d',{willReadFrequently:true});
+    if(!ctx)return false;
+    ctx.drawImage(canvas,0,0,48,48);
+    var d=ctx.getImageData(0,0,48,48).data;
+    var varied=0,total=0;
+    for(var i=0;i<d.length;i+=16){
+      total++;
+      var r=d[i],g=d[i+1],b=d[i+2],a=d[i+3];
+      if(a<200)continue;
+      /* not the empty beige/white background */
+      if(!(r>225&&g>215&&b>195)&&!(r>245&&g>245&&b>245))varied++;
+    }
+    return total>0&&varied/total>0.10;
+  }catch(e){return false}
+}
+function navMapResourceStats(entry){
+  var stats={count:0,completed:0,last:0};
+  try{
+    if(!window.performance||!performance.getEntriesByType)return stats;
+    var es=performance.getEntriesByType('resource');
+    for(var i=0;i<es.length;i++){
+      var e=es[i];
+      if(e.startTime>=entry.bornPerf-60&&/fbcdn|maplibre/i.test(e.name)){
+        stats.count++;
+        if(e.responseEnd>0){
+          stats.completed++;
+          if(e.responseEnd>stats.last)stats.last=e.responseEnd;
+        }
+      }
+    }
+  }catch(e){}
+  return stats;
+}
+/* A background map may replace the visible one only with real
+   evidence its roads painted: sampled canvas content, or its
+   style/tile requests completed and went quiet. Time alone is
+   never proof — on a slow connection that swapped in the blank
+   beige background. If evidence never comes, the good visible
+   map stays and the load retries once in the background. */
+function navPollMapReady(entry){
+  clearTimeout(entry.pollTimer);
+  entry.pollTimer=setTimeout(function(){
+    if(entry.failed||navMapPool.indexOf(entry)<0)return;
+    var age=Date.now()-entry.bornAt;
+    var canvas=entry.el.querySelector('canvas');
+    var markers=entry.el.querySelector('.maplibregl-marker');
+    var painted=!!(canvas&&markers&&navCanvasPainted(entry.el));
+    var stats=navMapResourceStats(entry);
+    var quietMs=(window.performance&&performance.now&&stats.last)
+      ?performance.now()-stats.last:0;
+    var ready=painted||
+      (canvas&&markers&&age>1400&&stats.completed>=3&&quietMs>650)||
+      (canvas&&markers&&age>3500&&stats.completed>=1&&quietMs>1800);
+    if(ready){navMapEntryReady(entry);return}
+    if(age>15000){
+      if(entry===navMapVisible){
+        /* already on screen painting progressively; stop waiting */
+        navMapEntryReady(entry);
+        return;
+      }
+      var c=entry.center,z=entry.zoom,k=entry.routeKey,
+          w=entry.wantSwap,simple=entry.simple,att=entry.attempts;
+      navDestroyMapEntry(entry);
+      if(att<1&&nav){
+        navStartMapMount(c,z,k,!w,simple,att+1);
+      }else if(navMapQueued&&nav){
+        var q=navMapQueued;navMapQueued=null;
+        navMountMap(q.force,{center:q.center,zoom:q.zoom},null,
+          {premount:q.premount,base:q.base});
+      }
+      navUpdateMapLoading();
+      return;
+    }
+    navPollMapReady(entry);
+  },180);
+}
+function navMapEntryReady(entry){
+  entry.ready=true;entry.lastUsed=Date.now();
+  if(navMapPending===entry){
+    navMapPending=null;
+    if(nav)nav.mounting=false;
+  }
+  if(entry!==navMapVisible){
+    if(entry.wantSwap&&nav&&nav.mapCenter&&
+       navEntryClose(entry,nav.mapCenter,nav.mapZoom,navMapTol()*1.3,0.65))
+      navSwapMap(entry);
+    else entry.el.classList.add('back');
+  }
+  navUpdateMapLoading();
+  if(navMapQueued&&nav){
+    var q=navMapQueued;navMapQueued=null;
+    navMountMap(q.force,{center:q.center,zoom:q.zoom},null,
+      {premount:q.premount,base:q.base});
+  }
+}
+function navSwapMap(entry,immediate){
+  var old=navMapVisible;
+  navMapVisible=entry;
+  entry.lastUsed=Date.now();
+  entry.wantSwap=false;
+  entry.el.style.zIndex=2;
+  if(old&&old!==entry)old.el.style.zIndex=1;
+  entry.el.classList.remove('back');
+  if(old&&old!==entry){
+    setTimeout(function(){
+      if(navMapVisible!==old){
+        old.el.classList.add('back');
+        old.el.style.zIndex=0;
+      }
+    },immediate?0:340);
+  }
+  if(nav){
+    nav.baseCenter=entry.center;
+    nav.baseZoom=entry.zoom;
+    nav.mapHandle=entry.handle;
+  }
+  navSwapNoTrans=true;
+  navApplyTransform();
+  navSwapNoTrans=false;
+  navPositionVehicle();
+  navUpdateMapLoading();
+  navCalibrate(entry);
+}
+function navDestroyMapEntry(entry){
+  clearTimeout(entry.pollTimer);
+  if(entry.handle&&entry.handle.destroy)
+    try{entry.handle.destroy()}catch(e){}
+  if(entry.el&&entry.el.parentNode)entry.el.parentNode.removeChild(entry.el);
+  var i=navMapPool.indexOf(entry);
+  if(i>=0)navMapPool.splice(i,1);
+  if(navMapVisible===entry)navMapVisible=null;
+  if(navMapPending===entry){
+    navMapPending=null;
+    if(nav)nav.mounting=false;
+  }
+}
+function navMapMountFailed(entry){
+  if(entry.failed)return;
+  entry.failed=true;
+  clearTimeout(entry.pollTimer);
+  if(navMapPending===entry){
+    navMapPending=null;
+    if(nav)nav.mounting=false;
+  }
+  /* one retry with a simplified route overlay (casing + line
+     only) in case the chevron/turn layers broke this mount */
+  if(!entry.simple&&entry.routeKey!=='base'&&nav&&nav.route&&nav.pos){
+    var c=entry.center,z=entry.zoom,k=entry.routeKey,w=entry.wantSwap;
+    navDestroyMapEntry(entry);
+    navStartMapMount(c,z,k,!w,true);
+    return;
+  }
+  if(!navMapVisible||entry===navMapVisible){
+    entry.el.innerHTML='<div class="empty" style="height:100%;display:grid;place-items:center;background:var(--card)">'+
+      t('המפה לא זמינה בדפדפן זה — הוראות הפנייה, המרחק וזמן ההגעה למעלה ולמטה מלאים ומתעדכנים מה-GPS.',
+        'The map is unavailable in this browser — turn instructions, distance and ETA above and below are complete and update from GPS.')+'</div>';
+    entry.el.classList.remove('back');
+    entry.ready=true;
+    navMapVisible=entry;
+    if(nav){nav.baseCenter=entry.center;nav.baseZoom=entry.zoom}
+    navPositionVehicle();
+  }else{
+    /* a good map is on screen: keep it, drop the failed load */
+    navDestroyMapEntry(entry);
+  }
+  navUpdateMapLoading();
+  if(navMapQueued&&nav){
+    var q=navMapQueued;navMapQueued=null;
+    navMountMap(q.force,{center:q.center,zoom:q.zoom},null,
+      {premount:q.premount,base:q.base});
+  }
+}
+/* Self-calibrate the projection scale against the map's own
+   vehicle marker. Accepted only in a tight band around 1 — a
+   wild measurement must never park the arrow off the road. */
+function navCalibrate(entry){
+  var myNav=nav;if(!myNav||!myNav.pos||!entry)return;
+  var el=entry.el,center=entry.center,zoom=entry.zoom,tries=0;
   (function poll(){
-    if(nav!==myNav)return;
+    if(nav!==myNav||navMapVisible!==entry)return;
     if(Math.abs(myNav.mapZoom-zoom)>0.01||!myNav.mapCenter||
        Math.abs(myNav.mapCenter.lat-center.lat)>0.00001||
        Math.abs(myNav.mapCenter.lng-center.lng)>0.00001)return;
     var dot=el.querySelector('.navCalDot');
     var wrap=$('navMapWrap');
-    /* only measure at identity transform — a bridging/transitioning
-       transform would corrupt the scale and park the arrow off-road */
     if(dot&&wrap&&!el.style.transform){
       var r=dot.getBoundingClientRect(),wr=wrap.getBoundingClientRect();
       var mx=r.left-wr.left+r.width/2,my=r.bottom-wr.top;
       var world=512*Math.pow(2,zoom);
-      var c=navMercator(center.lat,center.lng),p=navMercator(myNav.pos.lat,myNav.pos.lng);
+      var c=navMercator(center.lat,center.lng),
+          p=navMercator(myNav.pos.lat,myNav.pos.lng);
       var ex=(p.x-c.x)*world,ey=(p.y-c.y)*world;
       var ax=mx-wrap.clientWidth/2,ay=my-wrap.clientHeight/2;
       var denom=Math.abs(ex)>Math.abs(ey)?ex:ey;
       var numer=Math.abs(ex)>Math.abs(ey)?ax:ay;
-      if(Math.abs(denom)>25&&Math.abs(numer)>5){
+      if(Math.abs(denom)>50&&Math.abs(numer)>10){
         var s=numer/denom;
-        if(isFinite(s)&&s>0.5&&s<2){myNav.scale=s;navPositionVehicle();return}
+        if(isFinite(s)&&s>0.9&&s<1.1){
+          myNav.scale=s;navPositionVehicle();return;
+        }
       }
     }
     if(++tries<24)setTimeout(poll,180);
@@ -4943,30 +5342,38 @@ function navCalibrate(el,center,zoom){
 }
 function stopNavigation(keepScreen){
   var myNav=nav;nav=null;
-  if(myNav)myNav.mountSeq++;
+  navMapQueued=null;
   if(myNav){
+    myNav.mountSeq++;
     if(myNav.animId)cancelAnimationFrame(myNav.animId);
     if(myNav.returnTimer)clearTimeout(myNav.returnTimer);
-  }
-  ['navMapA','navMapB'].forEach(function(id){var el=$(id);if(el){el.style.transform='';el.style.transition=''}});
-  if(myNav){
-    if(myNav.watchId!=null&&navigator.geolocation&&navigator.geolocation.clearWatch)
+    if(myNav.premountTimer)clearTimeout(myNav.premountTimer);
+    if(myNav.ticker)clearInterval(myNav.ticker);
+    if(myNav.watchId!=null&&navigator.geolocation&&
+       navigator.geolocation.clearWatch)
       try{navigator.geolocation.clearWatch(myNav.watchId)}catch(e){}
-    if(myNav.mapHandle&&myNav.mapHandle.destroy)try{myNav.mapHandle.destroy()}catch(e){}
-    if(myNav.wakeLock&&myNav.wakeLock.release)try{myNav.wakeLock.release()}catch(e){}
+    if(myNav.wakeLock&&myNav.wakeLock.release)
+      try{myNav.wakeLock.release()}catch(e){}
   }
+  /* Rendered maps stay cached in memory for the next navigation
+     (instant roads, no blank reload); the pool cap bounds the
+     number of live map contexts. */
   if(navVoiceSupported()){try{window.speechSynthesis.cancel()}catch(e){}}
-  ['navMapA','navMapB'].forEach(function(id){var el=$(id);if(el){el.innerHTML='';el.classList.toggle('back',id==='navMapB')}});
   navBanner('');navStateHtml('');
   var sum=$('navSummary');if(sum)sum.innerHTML='';
   var biz=$('navBizBtn');if(biz)biz.hidden=true;
+  var loading=$('navMapLoading');if(loading)loading.hidden=true;
   if(!keepScreen){
     $('navScreen').hidden=true;
     document.body.style.overflow='';
   }
 }
 window.addEventListener('resize',function(){
-  if(nav&&nav.pos&&nav.route)navMountMap(true);
+  if(nav&&nav.pos&&nav.route){
+    navApplyTransform();
+    navPositionVehicle();
+    navMountMap(false);
+  }
 });
 
 /* ================= LOCATION-BASED SMART SEARCH =================
@@ -8861,6 +9268,7 @@ function renderLocalPanel(){
   if(plan&&plan.nameSearch){
     card.style.display='block';
     card.innerHTML=nameSearchHtml(plan.nameSearch);
+    if(typeof renderAiFab==='function')renderAiFab();
     return;
   }
   if(!plan||!plan.localType){card.style.display='none';card.innerHTML='';updateResultsRegistry();return}
@@ -10135,6 +10543,10 @@ function pickSuggest(e,inputId,boxId,q){
    section is omitted only when businesses were found and no registry
    service matches, i.e. there is nothing related left to add. */
 function updateResultsRegistry(){
+  /* the floating AI button follows the shown businesses on every
+     results render (it was only refreshed on nationwide results,
+     so it never appeared over local results) */
+  if(typeof renderAiFab==='function')renderAiFab();
   var box=$('resultsRegistry');if(!box)return;
   if(!plan){box.innerHTML='';return}
   var search=plan.search||searchServices(plan.q,plan.intent.cat,plan.localType);
