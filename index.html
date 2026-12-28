@@ -1168,9 +1168,9 @@ body{background:
  box-shadow:0 0 18px color-mix(in srgb,var(--neon) 22%,transparent),inset 0 -3px 0 var(--neon)}
 /* bottom bar with the big orange AI button raised at the centre */
 .bnav{background:linear-gradient(180deg,rgba(13,27,76,.96),rgba(5,9,32,.98));
- border:1.5px solid rgba(96,165,250,.55);
+ border:1.5px solid rgba(96,165,250,.55);overflow:visible;
  box-shadow:0 -6px 34px rgba(37,99,235,.35),0 0 30px rgba(37,99,235,.25)}
-.bnavin{grid-template-columns:repeat(6,1fr);align-items:end}
+.bnavin{grid-template-columns:repeat(6,1fr);align-items:end;overflow:visible}
 .bnav button{color:#a9b8e8;background:transparent}
 .bnav button.on{color:#38bdf8;background:rgba(56,189,248,.14);
  text-shadow:0 0 12px rgba(56,189,248,.7)}
@@ -1268,6 +1268,7 @@ body{background:
 #view-results .mcLink{white-space:normal;word-break:normal;overflow-wrap:normal;
  min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
 #view-results .mcSrc{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere}
+#view-results .mcSrcShort,.mcSrcShort{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;overflow-wrap:normal!important}
 @media(max-width:759px){
  #view-results #localCard .mcName{font-size:16.5px!important;-webkit-line-clamp:3}
  #view-results .mcDistText{font-size:14.5px;padding:3px 9px}
@@ -1375,7 +1376,7 @@ body{background:
     <div class="chips" id="suggest"></div>
     <div class="locbar" id="locbar">
       <h3 data-he="📍 חיפוש לפי מיקום" data-en="📍 Location-based search">📍 חיפוש לפי מיקום</h3>
-      <p data-he="כל חיפוש מדורג לפי רלוונטיות מדויקת, ועסקים קרובים ממוינים מהקרוב לרחוק (רדיוס 5 ק״מ, מתרחב ל-10, 25 ו-50 רק אם אין מספיק תוצאות). המיקום נלקח רק בלחיצה שלך על הכפתור — GPS אמיתי מהמכשיר או עיר/כתובת/מיקוד ידני — והקואורדינטות נשלחות לחיפוש בשרת (Supabase)." data-en="Every search is ranked by exact relevance, and nearby businesses are sorted nearest first (5 km radius, expanding to 10, 25 and 50 only if results are too few). Location is taken only when you tap the button — real device GPS or a manual city/address/postal code — and the coordinates are sent to the server search (Supabase).">כל חיפוש מדורג לפי רלוונטיות מדויקת, ועסקים קרובים ממוינים מהקרוב לרחוק (רדיוס 5 ק״מ, מתרחב ל-10, 25 ו-50 רק אם אין מספיק תוצאות). המיקום נלקח רק בלחיצה שלך על הכפתור — GPS אמיתי מהמכשיר או עיר/כתובת/מיקוד ידני — והקואורדינטות נשלחות לחיפוש בשרת (Supabase).</p>
+      <p data-he="כל חיפוש מדורג לפי רלוונטיות מדויקת, ועסקים קרובים ממוינים מהקרוב לרחוק (רדיוס 5 ק״מ, מתרחב ל-10, 25 ו-50 רק אם אין מספיק תוצאות). המיקום נלקח רק בלחיצה שלך על הכפתור — GPS אמיתי מהמכשיר או עיר/כתובת/מיקוד ידני — והקואורדינטות נשלחות לחיפוש בשרת." data-en="Every search is ranked by exact relevance, and nearby businesses are sorted nearest first (5 km radius, expanding to 10, 25 and 50 only if results are too few). Location is taken only when you tap the button — real device GPS or a manual city/address/postal code — and the coordinates are sent to the server search.">כל חיפוש מדורג לפי רלוונטיות מדויקת, ועסקים קרובים ממוינים מהקרוב לרחוק (רדיוס 5 ק״מ, מתרחב ל-10, 25 ו-50 רק אם אין מספיק תוצאות). המיקום נלקח רק בלחיצה שלך על הכפתור — GPS אמיתי מהמכשיר או עיר/כתובת/מיקוד ידני — והקואורדינטות נשלחות לחיפוש בשרת.</p>
       <div class="locrow">
         <button type="button" class="locbtn" id="gpsBtn" onclick="useGps()" data-he="📍 השתמש במיקום שלי" data-en="📍 Use my location">📍 השתמש במיקום שלי</button>
         <input id="manualLoc" placeholder="עיר, כתובת או מיקוד — למשל: תל שבע" aria-label="עיר, כתובת או מיקוד">
@@ -2142,7 +2143,7 @@ var AR_DICT={
 '📋 הדבק מיקום — ניווט מיד':'📋 الصق موقعًا — تنقّل فورًا',
 '✦ DO IT FOR ME — בצע בשבילי':'✦ DO IT FOR ME — نفّذ من أجلي',
 '📍 חיפוש לפי מיקום':'📍 بحث حسب الموقع','קבע מיקום':'حدّد الموقع',
-'כל חיפוש מדורג לפי רלוונטיות מדויקת, ועסקים קרובים ממוינים מהקרוב לרחוק (רדיוס 5 ק״מ, מתרחב ל-10, 25 ו-50 רק אם אין מספיק תוצאות). המיקום נלקח רק בלחיצה שלך על הכפתור — GPS אמיתי מהמכשיר או עיר/כתובת/מיקוד ידני — והקואורדינטות נשלחות לחיפוש בשרת (Supabase).':'كل بحث مرتّب حسب الصلة الدقيقة، والأعمال القريبة مرتّبة من الأقرب إلى الأبعد (نطاق 5 كم، يتوسع إلى 10 و25 و50 فقط إذا لم تكفِ النتائج). يُؤخذ الموقع فقط عند ضغطك الزر — GPS حقيقي من الجهاز أو مدينة/عنوان/رمز بريدي يدويًا — وتُرسل الإحداثيات إلى بحث الخادم (Supabase).',
+'כל חיפוש מדורג לפי רלוונטיות מדויקת, ועסקים קרובים ממוינים מהקרוב לרחוק (רדיוס 5 ק״מ, מתרחב ל-10, 25 ו-50 רק אם אין מספיק תוצאות). המיקום נלקח רק בלחיצה שלך על הכפתור — GPS אמיתי מהמכשיר או עיר/כתובת/מיקוד ידני — והקואורדינטות נשלחות לחיפוש בשרת.':'كل بحث مرتّب حسب الصلة الدقيقة، والأعمال القريبة مرتّبة من الأقرب إلى الأبعد (نطاق 5 كم، يتوسع إلى 10 و25 و50 فقط إذا لم تكفِ النتائج). يُؤخذ الموقع فقط عند ضغطك الزر — GPS حقيقي من الجهاز أو مدينة/عنوان/رمز بريدي يدويًا — وتُرسل الإحداثيات إلى بحث الخادم.',
 'שירותים נטענו בפועל · יעד 435':'خدمات محمّلة فعليًا · الهدف 435',
 'שירותים נטענו בפועל · 432 מקוריים + 149 תוספות':'خدمات محمّلة فعليًا · 432 أصلية + 149 إضافات',
 'קטגוריות במבנה · יעד 33':'فئات في البنية · الهدف 33',
@@ -2169,7 +2170,7 @@ var AR_DICT={
 '📍 המיקום לא נקבע עדיין':'📍 لم يُحدَّد الموقع بعد','המיקום שלי (GPS)':'موقعي (GPS)',
 'דיוק GPS כ-':'دقة GPS حوالي ','המיקום נקבע: ':'تم تحديد الموقع: ',
 'מיקום שהודבק':'موقع ملصوق','נקודת מוצא ידנית':'نقطة انطلاق يدوية',
-'הקואורדינטות נשלחות לחיפוש בשרת (Supabase) והתוצאות ממוינות מהקרוב לרחוק':'تُرسل الإحداثيات إلى بحث الخادم (Supabase) والنتائج مرتّبة من الأقرب إلى الأبعد',
+'הקואורדינטות נשלחות לחיפוש בשרת והתוצאות ממוינות מהקרוב לרחוק':'تُرسل الإحداثيات إلى بحث الخادم والنتائج مرتّبة من الأقرب إلى الأبعد',
 'עדיין לא נקבע מיקום. בלי מיקום לא יוצגו מרחקים ולא נשלחות קואורדינטות — לא ממציאים אותם.':'لم يُحدَّد موقع بعد. بدون موقع لا تُعرض مسافات ولا تُرسل إحداثيات — لا نخترعها.',
 'מאתר מיקום… אשר את בקשת ההרשאה':'جارٍ تحديد الموقع… وافق على طلب الإذن',
 'כתוב עיר, כתובת או מיקוד':'اكتب مدينة أو عنوانًا أو رمزًا بريديًا',
@@ -5835,8 +5836,8 @@ function fmtRouteDist(m){
   return (Math.round(m/100)/10)+' '+t('ק״מ','km');
 }
 function routeSourceNote(route){
-  return t('מקור המסלול: ','Route source: ')+esc(route.source)+
-    t(' על נתוני OpenStreetMap · זמן הנסיעה הוא הערכה בלי עומסי תנועה חיים',' over OpenStreetMap data · driving time is an estimate without live traffic')+
+  return t('מקור המסלול: נתוני מפה','Route source: map data','مصدر المسار: بيانات خريطة')+
+    t(' · זמן הנסיעה הוא הערכה בלי עומסי תנועה חיים',' · driving time is an estimate without live traffic',' · وقت القيادة تقديري بدون حركة مرور مباشرة')+
     (route.fetchedAt?' · '+t('חושב ב-','computed at ')+route.fetchedAt.toLocaleTimeString(uiLocale(),{hour:'2-digit',minute:'2-digit'}):'')+'.';
 }
 var raiderRouteDest=null; /* destination handed over with its real coordinates (any place, not only cities) */
@@ -8001,7 +8002,7 @@ function renderLocStatus(){
     el.innerHTML='📍 '+esc(userLoc.label)+
       (userLoc.accuracy?' <span class="dim">('+t('דיוק GPS כ-','GPS accuracy ~')+fmtDist(userLoc.accuracy)+')</span>':'')+
       ' <span class="dim" dir="ltr">'+userLoc.lat.toFixed(5)+', '+userLoc.lng.toFixed(5)+'</span>'+
-      ' <span class="dim">· '+t('הקואורדינטות נשלחות לחיפוש בשרת (Supabase) והתוצאות ממוינות מהקרוב לרחוק','coordinates are sent to the server search (Supabase) and results sort nearest first')+'</span>';
+      ' <span class="dim">· '+t('הקואורדינטות נשלחות לחיפוש בשרת והתוצאות ממוינות מהקרוב לרחוק','coordinates are sent to the server search and results sort nearest first')+'</span>';
   }else if(gpsError){
     el.innerHTML=gpsErrorHtml();
   }else{
@@ -8774,6 +8775,49 @@ function isSameBiz(a,b){
   if(geo!=null&&geo<=40&&sameName)return true;
   return false;
 }
+/* All distinct sources of a record, flattened and de-duplicated.
+   A merged record's b.source is itself a composite ("A + B"), so it
+   must be split back apart — never added whole next to its parts,
+   which is what repeated "OpenStreetMap + Supabase + Geoapify + …"
+   over and over on the cards. Full list: business details only. */
+function bizAllSources(b){
+  var out=[];
+  if(!b)return out;
+  [b._sources,b.source].forEach(function(v){
+    (Array.isArray(v)?v:[v]).forEach(function(s){
+      String(s||'').split(' + ').forEach(function(part){
+        part=part.trim();
+        if(part&&out.indexOf(part)<0)out.push(part);
+      });
+    });
+  });
+  return out;
+}
+/* One short, plain source for the card face — simple Hebrew, never
+   a technical provider name (user rule, 28.12.2026: no programming
+   words on the main screens). The full, exact source list with its
+   real provider names stays in the business-details sheet only. */
+function bizShortSource(b){
+  var list=bizAllSources(b);
+  if(!list.length)return '';
+  for(var i=0;i<list.length;i++){
+    var s=list[i];
+    if(/Geoapify|Photon|Nominatim|Overpass|OpenStreetMap/i.test(s))
+      return t('נתוני מפה','Map data','بيانات خريطة');
+    if(/Foursquare/i.test(s))
+      return t('מדריך עסקים','Business directory','دليل أعمال');
+    if(/Wikidata/i.test(s))
+      return t('מאגר ידע פתוח','Open knowledge base','قاعدة معرفة مفتوحة');
+    if(/Supabase/i.test(s))
+      return t('חיפוש עדכני','Up-to-date search','بحث محدّث');
+    if(/מאגר|internal|database/i.test(s))
+      return t('מאגר DO IT','DO IT database','قاعدة DO IT');
+    if(/הרשמה עצמאית|self-registration/i.test(s))
+      return t('הרשמת בעל העסק','Owner registration','تسجيل صاحب العمل');
+  }
+  /* unknown source: plain words, never the raw technical string */
+  return t('מקור חיצוני','External source','مصدر خارجي');
+}
 function mergeBizRecords(prev,b){
   if(!prev)return b;
   if(!b||prev===b)return prev;
@@ -8791,14 +8835,12 @@ function mergeBizRecords(prev,b){
     prev.services=prev.services||[];
     b.services.forEach(function(s){if(prev.services.indexOf(s)<0)prev.services.push(s)});
   }
-  var sources=[];
-  [prev._sources,prev.source,b._sources,b.source].forEach(function(v){
-    (Array.isArray(v)?v:[v]).forEach(function(s){
-      if(s&&sources.indexOf(s)<0)sources.push(s);
-    });
+  var sources=bizAllSources(prev);
+  bizAllSources(b).forEach(function(s){
+    if(sources.indexOf(s)<0)sources.push(s);
   });
   prev._sources=sources;
-  if(sources.length>1)prev.source=sources.join(' + ');
+  if(sources.length)prev.source=sources.join(' + ');
   if(b.status==='verified')prev.status='verified';
   prev.richness=Math.max(prev.richness||0,b.richness||0)+
     ((prev.phone?1:0)+(prev.address?1:0)+(prev.hours?1:0));
@@ -8818,7 +8860,7 @@ function dedupeBiz(list){
     for(var i=0;i<out.length;i++){
       if(isSameBiz(out[i],b)){mergeBizRecords(out[i],b);return}
     }
-    if(b.source&&!b._sources)b._sources=[b.source];
+    if(b.source&&!b._sources)b._sources=bizAllSources(b);
     out.push(b);
   });
   return out;
@@ -9482,7 +9524,7 @@ function businessCardHtml(o){
       (o.matchEvidence?' · '+esc(o.matchEvidence):'')+'</div>':'')+
     (rows?'<div class="mcRows">'+rows+'</div>':'')+
     (o.sub?'<div class="mcSrc">'+esc(o.sub)+'</div>':'')+
-    (o.sourceLine?'<div class="mcSrc">'+esc(o.sourceLine)+'</div>':'')+
+    (o.sourceLine?'<div class="mcSrc mcSrcShort">'+esc(o.sourceLine)+'</div>':'')+
     actions+
   '</article>';
 }
@@ -9525,7 +9567,8 @@ function bizCardHtml(b,num){
     :grade==='C'?t('חלופה קשורה — לא התאמה מדויקת','Related alternative — not an exact match')
     :grade==='D'?t('לא אומת','Unverified'):'';
   var matchEvidence=grade?t(b._relEvidenceHe||'',b._relEvidenceEn||b._relEvidenceHe||''):'';
-  var sourceLine=b.source?t('מקור: ','Source: ')+b.source:'';
+  var shortSource=bizShortSource(b);
+  var sourceLine=shortSource?t('מקור: ','Source: ')+shortSource:'';
   var compareOn=!!compareSelection[bizFavKey(b)];
   return businessCardHtml({
     biz:true,dataBiz:num-1,onclick:'openBizDetails('+(num-1)+')',
@@ -9537,9 +9580,8 @@ function bizCardHtml(b,num){
     address:displayBizAddr(addr),phone:b.phone||'',hours:b.hours||'',rating:b.rating||'',
     reviewCount:b.reviewCount||b.reviews||'',sourceLine:sourceLine,
     compareHtml:'<button type="button" class="mcLink" aria-pressed="'+(compareOn?'true':'false')+'" onclick="event.stopPropagation();toggleCompareBiz('+(num-1)+',this)">'+(compareOn?'✓ ':'')+t('השוואה','Compare')+'</button>',
-    /* source + full verification status stay in the details sheet
-       and in the source counts under the list; the compact card
-       face carries the honest badge (partial/verified/…) only */
+    /* card face: one short source name only. The full source list
+       and verification status stay in the details sheet. */
     navUrl:bizNavUrl(b),
     favHtml:'<button type="button" class="mcFav" onclick="event.stopPropagation();toggleBizFav(decodeURIComponent(\''+jsArg(favKey)+'\'),this)" aria-label="'+t('שמירה למועדפים','Save to favorites')+'">'+(bizFavs[favKey]?'★':'☆')+'</button>'
   });
@@ -12712,8 +12754,9 @@ function destinationHtml(cr){
           (c.dist!=null?' · '+fmtDist(c.dist)+' '+t('בקו אווירי','straight-line'):'')+
           '<small>'+esc(c.display||'')+'</small></button>';
       }).join('')+'</div>'+
-      '<p class="srcNote">'+t('מקור המקומות: OpenStreetMap (Nominatim/Photon). המרחק ברשימה הוא בקו אווירי; מרחק הנסיעה האמיתי יחושב על כבישים אחרי הבחירה.',
-        'Places source: OpenStreetMap (Nominatim/Photon). Distances in this list are straight-line; the real driving distance is computed on roads after you pick.')+'</p></div>';
+      '<p class="srcNote">'+t('מקור המקומות: נתוני מפה. המרחק ברשימה הוא בקו אווירי; מרחק הנסיעה האמיתי יחושב על כבישים אחרי הבחירה.',
+        'Places source: map data. Distances in this list are straight-line; the real driving distance is computed on roads after you pick.',
+        'مصدر الأماكن: بيانات خريطة. المسافات في هذه القائمة بخط مستقيم؛ ومسافة القيادة الحقيقية تُحسب على الطرق بعد الاختيار.')+'</p></div>';
   }
   if(cr.status==='not-found'||cr.status==='geocode-error'){
     return '<div class="card routeCard">'+head+
@@ -12867,8 +12910,8 @@ function searchTransparencyHtml(st,type,exactList){
     t(' · חזקות B: ',' · strong B: ')+c.b+
     t(' · קשורות C (בנפרד): ',' · related C (separate): ')+c.c+
     t(' · לא אומתו D (לא ברשימה הראשית): ',' · unverified D (not in main list): ')+c.d+
-    (failed.length?t(' · מקורות שנכשלו: ',' · sources that failed: ')+esc(failed.join(' · '))
-      :t(' · כל המקורות שנופעלו ענו',' · every enabled source answered'))+
+    (failed.length?t(' · מקורות שלא ענו: ',' · sources that did not answer: ')+failed.length
+      :t(' · כל המקורות ענו',' · every source answered'))+
     '</p>';
 }
 function unverifiedHtml(type){
@@ -12884,7 +12927,7 @@ function unverifiedHtml(type){
     '</p>'+list.slice(0,20).map(function(b,i){
       return '<div class="relRow"><span><b>'+esc(b.name||t('ללא שם במקור','Unnamed in source'))+'</b>'+
         (b.dist!=null&&isFinite(b.dist)?' · '+esc(fmtDist(b.dist)):'')+
-        (b.source?' · '+esc(b.source):'')+
+        (bizShortSource(b)?' · '+esc(t('מקור: ','Source: ')+bizShortSource(b)):'')+
         '<br><span class="matchMeta">'+esc(t(b._relEvidenceHe||'אין ראיות מספיקות',b._relEvidenceEn||'insufficient evidence'))+'</span></span>'+
         '<button type="button" class="mini" onclick="openUnverifiedDetails('+i+')">'+t('פרטים','Details')+'</button></div>';
     }).join('')+'</details>';
@@ -13204,7 +13247,7 @@ function openBizDetailsObj(b,idx){
       (b._relEvidenceHe?' · '+esc(t(b._relEvidenceHe,b._relEvidenceEn||b._relEvidenceHe)):'')+'</b>'):'')+
     row('📍 '+t('כתובת מלאה','Full address'),address?'<b>'+esc(address)+'</b>':na)+
     row('📞 '+t('מספר טלפון','Phone number'),phone&&tel?'<b><span dir="ltr">'+esc(phone)+'</span></b>':na)+
-    row('🗄️ '+t('מקור המידע','Data source'),(b._sources&&b._sources.length)?'<b>'+esc(b._sources.join(' · '))+'</b>':b.source?'<b>'+esc(b.source)+'</b>':na)+
+    row('🗄️ '+t('מקור המידע','Data source'),bizAllSources(b).length?'<b>'+esc(bizAllSources(b).join(' · '))+'</b>':na)+
     row('✓ '+t('סטטוס אימות','Verification status'),'<b>'+esc(bizStatusLabel(b.status,b))+'</b>')+
     row('🗓️ '+t('מקור וזמן עדכון','Source & update time'),'<b>'+
       esc(b.updatedAt||(b.fetchedAt?String(b.fetchedAt).slice(0,10):t('מהמאגר הפנימי','from the internal database')))+
