@@ -8126,6 +8126,7 @@ function renderLocStatus(){
       (userLoc.source==='gps'&&userLoc.at?' <span class="dim">· '+t('אותר ב-','fixed at ')+
         new Date(userLoc.at).toLocaleTimeString(uiLocale(),{hour:'2-digit',minute:'2-digit'})+'</span>':'')+
       ' <span class="dim" dir="ltr">'+userLoc.lat.toFixed(5)+', '+userLoc.lng.toFixed(5)+'</span>'+
+      (userLoc.refining?' <span class="dim">· '+t('משפר דיוק GPS…','refining GPS accuracy…')+'</span>':'')+
       ' <span class="dim">· '+t('הקואורדינטות נשלחות לחיפוש בשרת והתוצאות ממוינות מהקרוב לרחוק','coordinates are sent to the server search and results sort nearest first')+'</span>';
   }else if(gpsError){
     el.innerHTML=gpsErrorHtml();
@@ -8253,6 +8254,45 @@ function gpsDiagText(env,permState){
     ' · '+t('הרשאת מיקום: ','Location permission: ')+perm+'.';
 }
 var gpsLastFix=null;
+/* A coarse first fix (accuracy over ~800 m, common indoors on
+   iPhone/Android) or a stale cached fix still starts the search at
+   once — nearest-first must not wait — but a short watch then
+   refines it: the first clearly better real fix replaces the point,
+   distances and sorting update, and the status line says so while
+   it runs. A manual city chosen meanwhile always wins; the watch
+   stops after 25 s or once accuracy is good. No position is ever
+   invented — only device fixes replace device fixes. */
+var gpsRefineWatch=null;
+function refineGpsFix(){
+  if(gpsRefineWatch!=null||!navigator.geolocation||!navigator.geolocation.watchPosition)return;
+  if(!userLoc||userLoc.source!=='gps')return;
+  userLoc.refining=true;renderLocStatus();
+  var stopAt=Date.now()+25000;
+  function stop(){
+    if(gpsRefineWatch!=null){try{navigator.geolocation.clearWatch(gpsRefineWatch)}catch(e){}}
+    gpsRefineWatch=null;
+    if(userLoc&&userLoc.refining){userLoc.refining=false;renderLocStatus()}
+  }
+  gpsRefineWatch=navigator.geolocation.watchPosition(function(pos){
+    if(Date.now()>stopAt||manualLocChosen||!userLoc||userLoc.source!=='gps'){stop();return}
+    var lat=pos.coords.latitude,lng=pos.coords.longitude,acc=pos.coords.accuracy||null;
+    if(!isFinite(lat)||!isFinite(lng))return;
+    var better=acc!=null&&(!userLoc.accuracy||acc<userLoc.accuracy*0.6);
+    if(better){
+      var moved=haversine(userLoc.lat,userLoc.lng,lat,lng);
+      gpsLastFix={at:pos.timestamp||Date.now(),accuracy:acc,lat:lat,lng:lng};
+      userLoc.lat=lat;userLoc.lng=lng;userLoc.accuracy=acc;
+      userLoc.at=pos.timestamp||Date.now();
+      renderLocStatus();
+      if(plan)renderResultsHead();
+      /* re-sort around the refined point only when it really moved,
+         so a search already running is not restarted for metres */
+      if(moved>150&&plan&&plan.localType&&!plan.nationwide)runLocalSearch();
+    }
+    if((acc!=null&&acc<=80)||Date.now()>stopAt)stop();
+  },function(){stop()},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+  setTimeout(stop,26000);
+}
 function useGps(btnEl,opts){
   if(gpsBusy)return;
   var btn=btnEl||((opts&&opts.auto)?null:$('gpsBtn'));
@@ -8314,6 +8354,10 @@ function useGps(btnEl,opts){
       setUserLoc({lat:lat,lng:lng,label:t('המיקום שלי (GPS)','My location (GPS)'),source:'gps',
         accuracy:pos.coords.accuracy||null,at:pos.timestamp||Date.now()},
         {silent:!!(opts&&opts.auto)});
+      /* coarse or stale first fix: search starts now, accuracy
+         refines in the background (see refineGpsFix) */
+      if((pos.coords.accuracy&&pos.coords.accuracy>800)||
+         (pos.timestamp&&Date.now()-pos.timestamp>300000))refineGpsFix();
       /* Best-effort human label for the GPS point; failure keeps the honest
          generic label and never blocks the search. Nominatim first, then
          the second reverse geocoder (BigDataCloud) when Nominatim fails
@@ -8581,11 +8625,23 @@ function useManualLoc(inputId,choicesId){
             }).join('')+'</div>';
         })
         .catch(function(){
-          liveNetBlocked=true;
-          if(box)box.innerHTML='<div class="locstatus">'+
-            t('המיקום החי חסום במכשיר כרגע. כתוב שם עיר (למשל: באר שבע, תל שבע, רהט) והמיקום ייקבע מיד מהרשימה הפנימית.',
-              'Live location lookup is blocked on this device right now. Type a city name (e.g. Beersheba, Tel Sheva, Rahat) and it is set instantly from the internal list.')+
-            suggHtml()+'</div>';
+          /* third geocoder: Open-Meteo — an independent free engine,
+             so a city still resolves when both OSM geocoders fail */
+          openMeteoGeocode(q).then(function(list){
+            if(!list.length)throw new Error('empty');
+            if(list.length===1){pickManualLoc(list[0],box);return}
+            window._locChoices=list;
+            if(box)box.innerHTML='<div class="locstatus" style="margin-bottom:8px">'+t('נמצאו כמה מקומות — בחר את הנכון:','Several places found — pick the right one:')+'</div>'+
+              '<div class="recent">'+list.map(function(pl,i){
+                return '<button onclick="pickManualLoc(window._locChoices['+i+'],document.getElementById(\''+(choicesId||'locChoices')+'\'))">'+esc(shortPlaceName(pl))+'</button>';
+              }).join('')+'</div>';
+          }).catch(function(){
+            liveNetBlocked=true;
+            if(box)box.innerHTML='<div class="locstatus">'+
+              t('המיקום החי חסום במכשיר כרגע. כתוב שם עיר (למשל: באר שבע, תל שבע, רהט) והמיקום ייקבע מיד מהרשימה הפנימית.',
+                'Live location lookup is blocked on this device right now. Type a city name (e.g. Beersheba, Tel Sheva, Rahat) and it is set instantly from the internal list.')+
+              suggHtml()+'</div>';
+          });
         });
     });
 }
@@ -8829,13 +8885,40 @@ function overpassFetch(filters,radius){
 function osmPhoneFromTags(tags){
   tags=tags||{};
   var v=tags['contact:phone']||tags.phone||tags['contact:mobile']||tags.mobile||
-        tags['phone:mobile']||tags['contact:telephone']||tags.telephone||
-        tags['contact:whatsapp']||tags.whatsapp||'';
-  return String(v).split(/[;\/]/)[0].trim();
+        tags['phone:mobile']||tags['contact:phone:mobile']||tags['phone:office']||
+        tags['contact:telephone']||tags.telephone||tags['contact:whatsapp']||
+        tags.whatsapp||tags['contact:phone:office']||'';
+  return serverPhoneText(v);
 }
 function osmHoursFromTags(tags){
   tags=tags||{};
-  return String(tags.opening_hours||tags['opening_hours:']||tags.service_times||'').trim();
+  return serverHoursText(tags.opening_hours||tags['opening_hours:']||
+    tags.service_times||tags.collection_times||'');
+}
+/* Server rows (Geoapify/Foursquare via do-it-search) do not always
+   carry phone/hours as plain strings: Foursquare hours can arrive as
+   {display:"Mon-Fri 8:00 AM-5:00 PM"} or an array of day strings, and
+   a phone can arrive as an array. String(object) used to print
+   "[object Object]" as the hours and lose the real value entirely
+   (28.12.2026 audit). Normalize every real shape; invent nothing. */
+function serverPhoneText(v){
+  if(Array.isArray(v))v=v[0];
+  if(v&&typeof v==='object')v=v.number||v.phone||v.formatted||v.value||'';
+  return String(v||'').split(/[;\/,]/)[0].trim();
+}
+function serverHoursText(v){
+  if(!v)return '';
+  if(Array.isArray(v))
+    return v.map(serverHoursText).filter(Boolean).join('; ');
+  if(typeof v==='object'){
+    if(v.display)return String(v.display).trim();
+    if(v.opening_hours)return serverHoursText(v.opening_hours);
+    if(v.regular)return serverHoursText(v.regular);
+    if(v.day!=null&&v.open&&v.close)
+      return ['Su','Mo','Tu','We','Th','Fr','Sa'][v.day%7]+' '+v.open+'-'+v.close;
+    return '';
+  }
+  return String(v).trim();
 }
 function osmSiteFromTags(tags){
   tags=tags||{};
@@ -10761,6 +10844,26 @@ function bigDataCloudReverse(lat,lng){
   return providerCall('bigdatacloud','bdc-reverse:'+lat.toFixed(3)+','+lng.toFixed(3),
     function(){return fetchJson(url,{headers:{'Accept':'application/json'}},12000)});
 }
+/* ===== Additional engine: Open-Meteo Geocoding (28.12.2026) =====
+   A genuinely independent free geocoder, no key, CORS-open
+   (verified live 28.12.2026: "תל שבע" and "Beersheba" answer real
+   coordinates with Hebrew place names). Third in the manual-location
+   chain after Nominatim and Photon, so typing a city still sets the
+   location when both OpenStreetMap geocoders are down or blocked.
+   Places only — it never invents businesses, phones or hours. */
+function openMeteoGeocode(query){
+  var locLang=(lang==='ar')?'ar':(lang==='en')?'en':'he';
+  var url='https://geocoding-api.open-meteo.com/v1/search?count=5&format=json'+
+    '&language='+locLang+'&name='+encodeURIComponent(query);
+  return providerCall('openmeteo','openmeteo-geocode:'+normalizeSearch(query)+'|'+locLang,
+    function(){return fetchJson(url,{headers:{'Accept':'application/json'}},12000)}
+  ).then(function(d){
+    return ((d&&d.results)||[]).map(function(r){
+      return{lat:r.latitude,lon:r.longitude,countryCode:r.country_code||'',
+        display_name:[r.name,r.admin1,r.country].filter(Boolean).join(', ')};
+    }).filter(function(r){return isFinite(r.lat)&&isFinite(r.lon)});
+  });
+}
 /* ===== Supabase Edge Function — the primary live search =====
    Chain: user tap -> navigator.geolocation (or a manual city with real
    coordinates) -> POST {query, lat, lon, type, lang} to the deployed
@@ -10882,9 +10985,10 @@ function supabaseSearch(type,opts){
       var addr=String(r.address||'').trim();
       if(addr&&addr.indexOf(name)===0)addr=addr.slice(name.length).replace(/^[\s,·-]+/,'');
       var rtags=(r.tags&&typeof r.tags==='object')?r.tags:{};
-      var phone=String(r.phone||r.mobile||r.telephone||r.tel||r.contact_phone||
-        r['contact:phone']||'').split(/[;\/]/)[0].trim()||osmPhoneFromTags(rtags);
-      var rhours=String(r.hours||r.opening_hours||r.openingHours||'').trim()||osmHoursFromTags(rtags);
+      var phone=serverPhoneText(r.phone||r.mobile||r.telephone||r.tel||
+        r.contact_phone||r['contact:phone']||r.formatted_phone||'')||osmPhoneFromTags(rtags);
+      var rhours=serverHoursText(r.hours||r.opening_hours||r.openingHours||
+        r.hours_display||r.display_hours||'')||osmHoursFromTags(rtags);
       var rsite=String(r.website||r.url||'').trim()||osmSiteFromTags(rtags);
       return{id:'supabase/'+name+'@'+blat.toFixed(5)+','+blng.toFixed(5),
         name:name,unnamed:false,tier:0,
@@ -11016,6 +11120,8 @@ var PROVIDER_LIMITS={
    costHe:'חינם (Wikidata SPARQL, בלי מפתח)',costEn:'Free (Wikidata SPARQL, no key)'},
  wikipedia:{daily:1000,minIntervalMs:400,creditsPerCall:0,
    costHe:'חינם (Wikipedia GeoSearch, בלי מפתח) — מוסדות ומקומות מוכרים בלבד, כותרת חייבת לציין את הסוג',costEn:'Free (Wikipedia GeoSearch, no key) — known institutions/places only, title must state the type'},
+ openmeteo:{daily:1000,minIntervalMs:400,creditsPerCall:0,
+   costHe:'חינם (Open-Meteo Geocoding, בלי מפתח) — מנוע גיאוקודינג נוסף לעיר/מקום כש-Nominatim ו-Photon לא עונים',costEn:'Free (Open-Meteo Geocoding, no key) — extra city/place geocoder when Nominatim and Photon do not answer'},
  bigdatacloud:{daily:1000,minIntervalMs:400,creditsPerCall:0,
    costHe:'חינם (BigDataCloud reverse-geocode-client, בלי מפתח) — שם מקום ל-GPS כש-Nominatim לא עונה',costEn:'Free (BigDataCloud reverse-geocode-client, no key) — GPS place label when Nominatim does not answer'},
  google:{daily:0,minIntervalMs:0,creditsPerCall:0,
@@ -11388,6 +11494,25 @@ var SearchProviders={
     return bigDataCloudReverse(area.center.lat,area.center.lng)
       .then(function(d){return{ok:!!(d&&(d.city||d.locality||d.countryName)),
         detail:(d&&(d.city||d.locality||d.countryName))||''}})
+      .catch(function(e){return{ok:false,detail:sourceErrorText(e)}});
+  }
+ },
+ openmeteo:{
+  id:'openmeteo',label:'Open-Meteo Geocoding',
+  roleHe:'מנוע גיאוקודינג נוסף בלי מפתח — עיר/מקום לקואורדינטות כש-Nominatim ו-Photon לא עונים; מקומות בלבד, לא עסקים',roleEn:'Extra geocoding engine, no key — city/place to coordinates when Nominatim and Photon do not answer; places only, never businesses',
+  runnable:function(){return true},
+  searchPlaces:function(){return null},
+  searchByCategory:function(){return null},
+  searchByLocation:function(){return null},
+  getPlaceDetails:function(biz){return Promise.resolve(biz)},
+  geocode:function(query){return openMeteoGeocode(query)},
+  checkProviderHealth:function(){
+    var area=searchArea();
+    var q=(userLoc&&userLoc.label)?userLoc.label.replace(/\s*\(GPS\)\s*/,'').split(',')[0]
+      :'Beersheba';
+    return openMeteoGeocode(q)
+      .then(function(list){return{ok:list.length>0,
+        detail:list.length?(list[0].display_name||q):t('אין תוצאה בבדיקה','no result in probe')}})
       .catch(function(e){return{ok:false,detail:sourceErrorText(e)}});
   }
  },
@@ -11874,8 +11999,13 @@ var enrichQueue=[],enrichRunning=false,enrichSeen={};
 function enrichAddresses(list,onDone){
   if(liveNetBlocked)return; /* known-blocked: no queue of doomed requests */
   (list||[]).slice(0,24).forEach(function(b){
-    if(b&&!b.address&&b.lat!=null&&!bizOsmRef(b)&&!enrichSeen[b.id||b.name+b.lat]){
-      enrichSeen[b.id||b.name+b.lat]=1;
+    var key=b&&(b.id||b.name+b.lat);
+    /* a failed check may retry after 60s — before, one network blip
+       marked the business seen forever and its address stayed
+       "לא זמין" for the whole session (28.12.2026 audit) */
+    if(b&&!b.address&&b.lat!=null&&!bizOsmRef(b)&&
+       !(enrichSeen[key]&&Date.now()-enrichSeen[key]<60000)){
+      enrichSeen[key]=Date.now();
       enrichQueue.push({b:b,onDone:onDone});
     }
   });
@@ -11896,8 +12026,32 @@ function enrichAddresses(list,onDone){
           b.completedFrom='Nominatim reverse (OpenStreetMap)';
           b.updatedAt=new Date().toISOString().slice(0,10);
           if(item.onDone)item.onDone();
+          return null;
         }
-      }).catch(function(){})
+        throw new Error('no address in reverse result');
+      }).catch(function(){
+        /* second reverse geocoder: BigDataCloud (free, no key) —
+           locality + street when it carries them, never invented */
+        if(typeof bigDataCloudReverse!=='function')return null;
+        return bigDataCloudReverse(b.lat,b.lng).then(function(d){
+          if(!d||b.address)return;
+          var addr=[d.localityInfo&&d.localityInfo.administrative&&
+              d.localityInfo.administrative[0]&&d.localityInfo.administrative[0].name,
+            d.city||d.locality||''].filter(Boolean).join(', ');
+          var city=d.city||d.locality||'';
+          if(city&&!b.city)b.city=city;
+          if(addr&&addr!==city){b.address=addr;
+            b.completedFrom='BigDataCloud reverse geocoding';
+            b.updatedAt=new Date().toISOString().slice(0,10);
+            enrichStats.filledAddr++;
+            if(item.onDone)item.onDone();}
+          else if(city&&!b.address){b.address=city;
+            b.completedFrom='BigDataCloud reverse geocoding (locality)';
+            b.updatedAt=new Date().toISOString().slice(0,10);
+            enrichStats.filledAddr++;
+            if(item.onDone)item.onDone();}
+        }).catch(function(){});
+      })
       .then(function(){setTimeout(next,1100)});
   })();
 }
@@ -11961,13 +12115,13 @@ function enrichContacts(list,onDone){
     if(!b||(b.phone&&b.hours&&b.address))return;
     var ref=bizOsmRef(b);
     if(ref){
-      if(enrichContactSeen[ref.ref])return;
-      enrichContactSeen[ref.ref]=1;
+      if(enrichContactSeen[ref.ref]&&Date.now()-enrichContactSeen[ref.ref]<60000)return;
+      enrichContactSeen[ref.ref]=Date.now();
       b._osmRef=ref;b._contactPending=true;want.push(b);
     }else if(b.name&&b.lat!=null&&b.lng!=null&&(!b.phone||!b.hours)){
       var key='name:'+normalizeSearch(b.name)+'@'+b.lat.toFixed(4)+','+b.lng.toFixed(4);
-      if(enrichContactSeen[key])return;
-      enrichContactSeen[key]=1;
+      if(enrichContactSeen[key]&&Date.now()-enrichContactSeen[key]<60000)return;
+      enrichContactSeen[key]=Date.now();
       b._contactPending=true;byName.push(b);
     }
   });
@@ -12020,9 +12174,13 @@ function enrichContacts(list,onDone){
       });
     });
   });
-  /* Path 2: strict name match, one at a time (Nominatim spacing is
-     enforced by the provider gateway), at most 6 per render */
-  byName.slice(0,6).forEach(function(b){
+  /* Path 2: strict name match for EVERY shown business missing a
+     phone/hours — the old cap of 6 per render settled the rest as
+     "checked" without checking, so cards 7+ kept "טלפון לא זמין"
+     even when the source had the number (28.12.2026 audit).
+     Nominatim spacing (1.1s) is enforced by the provider gateway,
+     so the queue drains one request at a time, never a burst. */
+  byName.forEach(function(b){
     nominatimNameSearch(b.name,{limit:10}).then(function(cands){
       var best=null;
       (cands||[]).forEach(function(c){
@@ -12046,10 +12204,38 @@ function enrichContacts(list,onDone){
           enrichSyncToDb(b);
         }
       }
-      settle(b,changed);
+      if(changed){settle(b,true);return}
+      /* Nominatim name search found no strict match: Photon may
+         still know the same business — it carries the OSM identity,
+         and one Nominatim lookup on that identity returns the real
+         phone/hours tags. Same strict gate: every name word matches
+         AND within 250 m, so another business's number can never
+         land on this card. */
+      photonNameSearch(b.name,{limit:10}).then(function(cands){
+        var cand=null;
+        (cands||[]).forEach(function(c){
+          if(!c||c.lat==null||!bizOsmRef(c))return;
+          if(haversine(b.lat,b.lng,c.lat,c.lng)>250)return;
+          if(nameMatchScore(b.name,c.name)<2&&
+             normalizeSearch(b.name)!==normalizeSearch(c.name))return;
+          if(!cand||haversine(b.lat,b.lng,c.lat,c.lng)<haversine(b.lat,b.lng,cand.lat,cand.lng))cand=c;
+        });
+        if(!cand){settle(b,false);return}
+        var ref=bizOsmRef(cand);
+        var url='https://nominatim.openstreetmap.org/lookup?format=jsonv2&extratags=1&addressdetails=1'+
+          '&accept-language='+acceptLang()+'&osm_ids='+ref.letter+ref.id;
+        providerCall('nominatim','nominatim-lookup:'+ref.letter+ref.id,function(){
+          return fetchJson(url,{headers:{'Accept':'application/json'}},20000);
+        }).then(function(rows){
+          var r=(rows||[])[0];
+          var ch=r?enrichApplyTags(b,r.extratags||{},r.address||{},
+            'OpenStreetMap live tags (Photon identity + Nominatim lookup)'):false;
+          if(ch){enrichStats.byName++;b.sourceId=ref.ref;enrichSyncToDb(b)}
+          settle(b,ch);
+        }).catch(function(){settle(b,false)});
+      }).catch(function(){settle(b,false)});
     }).catch(function(){settle(b,false)});
   });
-  byName.slice(6).forEach(function(b){settle(b,false)});
 }
 function enrichWideAddresses(state){
   enrichAddresses(state.list,function(){
@@ -12248,21 +12434,40 @@ function aiMissingWarning(b){
   if(b.status!=='verified')parts.push(t('לא מאומת','not verified'));
   return '⚠️ '+parts.join(' · ');
 }
-/* Opening-hours check from the source string only (OSM format).
+/* Opening-hours check from the source string only (OSM format,
+   Foursquare AM/PM display hours and Hebrew day names).
    Returns true/false when the string parses, null when there is no
    usable data — never a guessed "open". */
 function aiOpenNow(hours,now){
   if(!hours)return null;
   var h=String(hours).trim();
-  if(/^24\/7$/.test(h))return true;
+  if(/^24\s*\/\s*7$/.test(h)||/פתוח\s*24\s*שעות|24\s*hours|على مدار الساعة/.test(h))return true;
   now=now||new Date();
   var days=['Su','Mo','Tu','We','Th','Fr','Sa'];
   var today=days[now.getDay()],mins=now.getHours()*60+now.getMinutes();
+  /* Normalize the other real formats the sources send, so "open now"
+     is known instead of unknown: Foursquare display hours
+     ("Mon-Fri 8:00 AM-5:00 PM", en-dashes) and Hebrew day names
+     ("יום ראשון–יום חמישי 08:00–17:00", "שבת סגור"). */
+  h=h.replace(/[–—]/g,'-')
+     .replace(/יום\s+/g,'')
+     .replace(/ראשון/g,'Su').replace(/שני/g,'Mo').replace(/שלישי/g,'Tu')
+     .replace(/רביעי/g,'We').replace(/חמישי/g,'Th').replace(/שישי/g,'Fr')
+     .replace(/שבת/g,'Sa')
+     .replace(/\bSunday\b/gi,'Su').replace(/\bMonday\b/gi,'Mo')
+     .replace(/\bTuesday\b/gi,'Tu').replace(/\bWednesday\b/gi,'We')
+     .replace(/\bThursday\b/gi,'Th').replace(/\bFriday\b/gi,'Fr')
+     .replace(/\bSaturday\b/gi,'Sa')
+     .replace(/\bSun\b/g,'Su').replace(/\bMon\b/g,'Mo').replace(/\bTue\b/g,'Tu')
+     .replace(/\bWed\b/g,'We').replace(/\bThu\b/g,'Th').replace(/\bFri\b/g,'Fr')
+     .replace(/\bSat\b/g,'Sa')
+     .replace(/סגור|مغلق/g,'off');
   var parsed=false;
-  var parts=h.split(';');
+  var parts=h.split(/[;\n]/);
   for(var i=0;i<parts.length;i++){
     var part=parts[i].trim();
-    var m=part.match(/^(?:(Mo|Tu|We|Th|Fr|Sa|Su)(?:\s*-\s*(Mo|Tu|We|Th|Fr|Sa|Su))?(?:\s*,\s*(?:Mo|Tu|We|Th|Fr|Sa|Su))*)\s+(.+)$/);
+    if(!part)continue;
+    var m=part.match(/^(?:(Mo|Tu|We|Th|Fr|Sa|Su)(?:\s*-\s*(Mo|Tu|We|Th|Fr|Sa|Su))?(?:\s*,\s*(?:Mo|Tu|We|Th|Fr|Sa|Su))*)[:\s]+(.+)$/);
     var dayOk=true,timePart=part;
     if(m){
       timePart=m[3];
@@ -12274,13 +12479,23 @@ function aiOpenNow(hours,now){
         dayOk=part.indexOf(today)>-1;
       }
     }
-    var ranges=timePart.match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/g);
+    if(/\boff\b|\bclosed\b/i.test(timePart)){parsed=true;continue}
+    var ranges=timePart.match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?\s*-\s*(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?/gi);
     if(!ranges)continue;
     parsed=true;
     if(!dayOk)continue;
     for(var j=0;j<ranges.length;j++){
-      var r=ranges[j].match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/);
-      var from=(+r[1])*60+(+r[2]),to=(+r[3])*60+(+r[4]);
+      var r=ranges[j].match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?\s*-\s*(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?/i);
+      function toMins(hh,mm,ap){
+        hh=+hh;mm=+(mm||0);
+        if(ap){ap=ap.toUpperCase();
+          if(ap==='PM'&&hh<12)hh+=12;
+          if(ap==='AM'&&hh===12)hh=0;}
+        return hh*60+mm;
+      }
+      /* "8:00-5:00 PM": the PM belongs to both ends in display hours */
+      var from=toMins(r[1],r[2],r[3]||(r[6]&&+r[1]<+r[4]?r[6]:null));
+      var to=toMins(r[4],r[5],r[6]);
       if(to<=from)to+=1440;
       var cur2=mins<from&&to>1440?mins+1440:mins;
       if(cur2>=from&&cur2<to)return true;
@@ -15392,7 +15607,7 @@ function relevanceTestHtml(){
 function runProviderHealthCheck(){
   providerHealthReport='<span class="spin"></span>'+t('בודק כל ספק חי…','Probing every live provider…');
   renderBrainReport();
-  var ids=['supabase','foursquare','overpass','nominatim','photon','wikidata','wikipedia','bigdatacloud','internal','google'];
+  var ids=['supabase','foursquare','overpass','nominatim','photon','wikidata','wikipedia','bigdatacloud','openmeteo','internal','google'];
   Promise.all(ids.map(function(id){
     return SearchProviders[id].checkProviderHealth().then(function(h){
       PROVIDER_GATEWAY.health[id]={ok:h.ok,at:new Date(),detail:h.detail||''};
@@ -15519,7 +15734,7 @@ function fullAuditHtml(){
        (enrichStats.byName?' · '+t('בהתאמת שם מדויקת ','by strict name match ')+enrichStats.byName:''))+
     kv(t('מנועי חיפוש','Search engines'),
        'Supabase (Geoapify+Foursquare+Overpass) · Overpass ×'+OVERPASS_MIRRORS.length+
-       ' · Photon · Wikidata · Wikipedia · Nominatim · BigDataCloud · '+
+       ' · Photon · Wikidata · Wikipedia · Nominatim · BigDataCloud · Open-Meteo · '+
        t('מאגר פנימי','internal DB'))+
     kv('GPS',gpsLine+'<br><span style="font-size:13px">'+permLine+' · '+
        esc(gpsDiagText(env,fullAuditGpsPerm))+'</span>')+
