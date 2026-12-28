@@ -132,7 +132,7 @@ footer{margin:44px 0 10px;text-align:center;color:var(--muted);font-size:13.5px;
 /* ===== DO IT PREMIUM home (opening screen, 28.12.2026) =====
    The green sphere stays as a small brand mark; the screen itself is
    the full PREMIUM home: logo, headline, big search with voice,
-   quick categories, DO IT AI area, bottom nav. Phone location is
+   SOS, the most-important squares, bottom nav. Phone location is
    requested automatically on open — no location row on this screen. */
 body.splash-open{overflow:hidden}
 #splash{position:fixed;inset:0;z-index:200;overflow-y:auto;color:#fff;
@@ -211,6 +211,36 @@ body.splash-open{overflow:hidden}
 .hpAi p{margin:8px 0 14px;color:#dbe7ff;line-height:1.55;font-weight:600}
 .hpAiChips{display:flex;flex-wrap:wrap;gap:8px}
 .hpAiChips button{border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:9px 15px;font-weight:800;font-size:14px}
+/* Most-important squares (28.12.2026, user-marked): the quick-category
+   chips and the DO IT AI card were removed from the opening screen and
+   replaced by 8 square tiles with the most important things. Every
+   tile opens a real existing area or runs a real search; all services,
+   categories and the AI assistant (bottom Ai button) stay as they were. */
+.hpTiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%;max-width:100%}
+.hpTile{aspect-ratio:1/1;min-width:0;border:1px solid rgba(255,255,255,.22);border-radius:20px;color:#fff;cursor:pointer;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 4px;text-align:center;
+ box-shadow:0 12px 26px rgba(4,14,40,.4),inset 0 1px 0 rgba(255,255,255,.25);-webkit-tap-highlight-color:transparent}
+.hpTile:active{transform:scale(.96)}
+.hpTile:focus-visible{outline:3px solid #5eead4;outline-offset:2px}
+.hpTile .ti{font-size:26px;line-height:1.05}
+.hpTile b{font-size:13.5px;font-weight:900;line-height:1.2;max-width:100%;overflow-wrap:anywhere}
+.hpTile small{font-size:10px;font-weight:700;color:rgba(255,255,255,.85);line-height:1.25;max-width:100%;overflow-wrap:anywhere}
+.hpTile:nth-child(1){background:linear-gradient(150deg,#f97316,#ea580c)}
+.hpTile:nth-child(2){background:linear-gradient(150deg,#2563eb,#1d4ed8)}
+.hpTile:nth-child(3){background:linear-gradient(150deg,#0ea5a4,#0f766e)}
+.hpTile:nth-child(4){background:linear-gradient(150deg,#e11d48,#be123c)}
+.hpTile:nth-child(5){background:linear-gradient(150deg,#0284c7,#0369a1)}
+.hpTile:nth-child(6){background:linear-gradient(150deg,#7c3aed,#6d28d9)}
+.hpTile:nth-child(7){background:linear-gradient(150deg,#16a34a,#15803d)}
+.hpTile:nth-child(8){background:linear-gradient(150deg,#475569,#334155)}
+@media(max-width:360px){
+ .hpTiles{gap:8px}
+ .hpTile{border-radius:16px;padding:6px 2px}
+ .hpTile .ti{font-size:24px}
+ .hpTile b{font-size:12.5px}
+ .hpTile small{display:none}
+}
+@media(prefers-reduced-motion:reduce){.hpTile:active{transform:none}}
 .hpNav{position:fixed;left:10px;right:10px;bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
  max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);
  background:rgba(10,24,64,.82);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.2);
@@ -1517,8 +1547,8 @@ html[dir="ltr"] #backFab svg{transform:scaleX(-1)}
 
 <div id="splash">
   <!-- DO IT PREMIUM home: logo + green sphere brand mark, headline,
-       big central search with voice, quick categories, DO IT AI area
-       and bottom navigation. Phone location starts automatically. -->
+       big central search with voice, SOS, the most-important
+       squares and bottom navigation. Phone location starts automatically. -->
   <div class="homePremium">
     <div class="hpTop">
       <div class="hpBrand"><span class="hpSphere" aria-hidden="true"></span><span class="hpLogo" dir="ltr">DO IT</span><span class="hpPremium" dir="ltr">PREMIUM</span></div>
@@ -1538,33 +1568,27 @@ html[dir="ltr"] #backFab svg{transform:scaleX(-1)}
       <span><b><span dir="ltr">SOS</span> · <span data-he="עזרה דחופה" data-en="Urgent help">עזרה דחופה</span></b>
       <small data-he="גרר · מנעולן · חשמלאי · אינסטלטור · רופא · מספרי חירום" data-en="Towing · Locksmith · Electrician · Plumber · Doctor · Emergency numbers">גרר · מנעולן · חשמלאי · אינסטלטור · רופא · מספרי חירום</small></span>
     </button>
-    <div class="hpLabel" data-he="גישה מהירה לקטגוריות" data-en="Quick access to categories">גישה מהירה לקטגוריות</div>
-    <div class="hpCats">
-      <button type="button" onclick="splashQuick(t('אוכל מהיר','fast food','وجبات سريعة'))">🍔 <span data-he="אוכל מהיר" data-en="Fast food">אוכל מהיר</span></button>
-      <button type="button" onclick="splashQuick(t('מוסך','garage','كراج'))">🔧 <span data-he="מוסך" data-en="Garage">מוסך</span></button>
-      <button type="button" onclick="splashQuick(t('טכנאי מזגנים','AC technician','فني مكيفات'))">❄️ <span data-he="מזגנים" data-en="Air conditioning">מזגנים</span></button>
-      <button type="button" onclick="splashQuick(t('אינסטלטור','plumber','سباك'))">🔩 <span data-he="אינסטלטור" data-en="Plumber">אינסטלטור</span></button>
-      <button type="button" onclick="splashQuick(t('חשמלאי','electrician','كهربائي'))">💡 <span data-he="חשמלאי" data-en="Electrician">חשמלאי</span></button>
-      <button type="button" onclick="splashQuick(t('בית מרקחת','pharmacy','صيدلية'))">💊 <span data-he="בית מרקחת" data-en="Pharmacy">בית מרקחת</span></button>
-      <button type="button" onclick="splashQuick(t('מספרה','hairdresser','صالون حلاقة'))">💈 <span data-he="מספרה" data-en="Hairdresser">מספרה</span></button>
-      <button type="button" onclick="splashGo('raider')">🚗 Raider</button>
-    </div>
-    <div class="hpAi">
-      <div class="hpAiHead">✦ DO IT AI</div>
-      <p data-he="העוזר האישי שלך: כתוב או דבר בשפה טבעית — אבין את הכוונה ואמצא רק תוצאות רלוונטיות בדיוק." data-en="Your personal assistant: type or speak naturally — I understand the intent and find only exactly relevant results.">העוזר האישי שלך: כתוב או דבר בשפה טבעית — אבין את הכוונה ואמצא רק תוצאות רלוונטיות בדיוק.</p>
-      <div class="hpAiChips">
-        <button type="button" onclick="splashQuick(t('המזגן לא מקרר','my AC is not cooling','المكيف لا يبرد'))">❄️ <span data-he="המזגן לא מקרר" data-en="AC not cooling">המזגן לא מקרר</span></button>
-        <button type="button" onclick="splashQuick(t('אני רעב','I am hungry','أنا جائع'))">🍽️ <span data-he="אני רעב" data-en="I am hungry">אני רעב</span></button>
-        <button type="button" onclick="splashQuick(t('הרכב לא מניע','my car will not start','السيارة لا تشتغل'))">🚗 <span data-he="הרכב לא מניע" data-en="Car will not start">הרכב לא מניע</span></button>
-        <button type="button" onclick="splashQuick(t('צריך אינסטלטור דחוף','I need a plumber urgently','أحتاج سباكًا عاجلًا'))">🔩 <span data-he="אינסטלטור דחוף" data-en="Urgent plumber">אינסטלטור דחוף</span></button>
-        <button type="button" onclick="openCameraHelp()">📷 <span data-he="צלם תקלה" data-en="Photograph a problem">צלם תקלה</span></button>
-      </div>
+    <!-- Most-important squares (28.12.2026, user-marked): replaces the
+         quick-category chips and the DO IT AI card on the opening
+         screen. Nothing was deleted from the app — every service and
+         category stays in search and in בעלי מקצוע, and DO IT AI stays
+         on the bottom Ai button. -->
+    <div class="hpLabel" data-he="הדברים הכי חשובים" data-en="The most important things">הדברים הכי חשובים</div>
+    <div class="hpTiles">
+      <button type="button" class="hpTile" onclick="splashQuick(t('אוכל מהיר','fast food','وجبات سريعة'))"><span class="ti" aria-hidden="true">🍔</span><b data-he="אוכל מהיר" data-en="Fast food">אוכל מהיר</b><small data-he="קרוב אליך" data-en="Near you">קרוב אליך</small></button>
+      <button type="button" class="hpTile" onclick="splashGo('raider')"><span class="ti" aria-hidden="true">🚗</span><b>Raider</b><small data-he="ניווט ודרך" data-en="Navigation">ניווט ודרך</small></button>
+      <button type="button" class="hpTile" onclick="splashGo('services')"><span class="ti" aria-hidden="true">🔧</span><b data-he="בעלי מקצוע" data-en="Professionals">בעלי מקצוע</b><small data-he="כל השירותים" data-en="All services">כל השירותים</small></button>
+      <button type="button" class="hpTile" onclick="splashQuick(t('רופא','doctor','طبيب'))"><span class="ti" aria-hidden="true">🏥</span><b data-he="בריאות" data-en="Health">בריאות</b><small data-he="רופא קרוב" data-en="Doctor near you">רופא קרוב</small></button>
+      <button type="button" class="hpTile" onclick="splashQuick(t('תארגן לי חופשה','organize my vacation','نظّم لي إجازة'))"><span class="ti" aria-hidden="true">✈️</span><b data-he="חופשה" data-en="Vacation">חופשה</b><small data-he="טיסות ומלונות" data-en="Flights &amp; hotels">טיסות ומלונות</small></button>
+      <button type="button" class="hpTile" onclick="splashGo('market')"><span class="ti" aria-hidden="true">🛍️</span><b data-he="קניות" data-en="Shopping">קניות</b><small data-he="מוצרים ומחירים" data-en="Products &amp; prices">מוצרים ומחירים</small></button>
+      <button type="button" class="hpTile" onclick="splashGo('orders')"><span class="ti" aria-hidden="true">📋</span><b data-he="ההזמנות שלי" data-en="My orders">ההזמנות שלי</b><small data-he="מעקב ובקשות" data-en="Tracking &amp; requests">מעקב ובקשות</small></button>
+      <button type="button" class="hpTile" onclick="splashGo('profile')"><span class="ti" aria-hidden="true">👤</span><b data-he="החשבון שלי" data-en="My account">החשבון שלי</b><small data-he="פרופיל והגדרות" data-en="Profile &amp; settings">פרופיל והגדרות</small></button>
     </div>
   </div>
   <!-- Bottom menu, user-marked 28.12.2026: בית + Ai only.
        שירותים / Raider / קניות / עוד were removed from the bottom
        menu (the areas themselves stay reachable by search and by
-       the quick categories above). -->
+       the most-important squares above). -->
   <nav class="hpNav" aria-label="DO IT">
     <button type="button" class="on" onclick="goHome()" aria-label="חזרה למסך הבית"><span class="bi">🏠</span><span data-he="בית" data-en="Home">בית</span></button>
     <button type="button" class="aiCenter" onclick="aiCenterTap()" aria-label="DO IT AI">Ai</button>
@@ -2373,6 +2397,10 @@ var AR_DICT={
 'כל השירותים, העסקים והפתרונות במקום אחד':'كل الخدمات والأعمال والحلول في مكان واحد',
 '📍 השתמש במיקום שלי':'📍 استخدم موقعي','📋 הדבק מיקום':'📋 الصق موقعًا',
 'גישה מהירה לקטגוריות':'وصول سريع إلى الفئات','אוכל מהיר':'وجبات سريعة','מוסך':'كراج',
+'הדברים הכי חשובים':'الأشياء الأكثر أهمية','בעלי מקצוע':'أصحاب المهن','בריאות':'الصحة','חופשה':'إجازة',
+'ההזמנות שלי':'طلباتي','החשבון שלי':'حسابي','קרוב אליך':'قريب منك','ניווט ודרך':'ملاحة وطريق',
+'כל השירותים':'كل الخدمات','רופא קרוב':'طبيب قريب','טיסות ומלונות':'رحلات وفنادق',
+'מוצרים ומחירים':'منتجات وأسعار','מעקב ובקשות':'متابعة وطلبات','פרופיל והגדרות':'الملف والإعدادات',
 'מזגנים':'مكيفات','אינסטלטור':'سباك','חשמלאי':'كهربائي','בית מרקחת':'صيدلية','מספרה':'صالون حلاقة',
 'העוזר האישי שלך: כתוב או דבר בשפה טבעית — אבין את הכוונה ואמצא רק תוצאות רלוונטיות בדיוק.':'مساعدك الشخصي: اكتب أو تحدث بلغة طبيعية — أفهم القصد وأجد فقط النتائج ذات الصلة بدقة.',
 'המזגן לא מקרר':'المكيف لا يبرد','אני רעב':'أنا جائع','הרכב לא מניע':'السيارة لا تشتغل',
@@ -19060,11 +19088,20 @@ function muProfilePush(){
 }
 /* ---------- Server tables probe + sync (honest until SQL is run) ---------- */
 function muProbeTables(){
-  var names=['profiles','businesses','categories','services','customer_requests','orders','activity_log','documents_meta'];
-  return Promise.all(names.map(function(n){
-    return muFetch(MU_SB+'/rest/v1/'+n+'?select=*&limit=1',{headers:muSbHeaders(MU.auth&&MU.auth.access_token)},12000)
+  /* Personal tables are probed only with a signed-in session and
+     only for existence (select=id) — never read anonymously.
+     Public catalog tables (businesses/categories/services) are
+     probed the same minimal way. Row-level security on the server
+     ties every personal row to its authenticated owner. */
+  var pub=['businesses','categories','services'];
+  var personal=['profiles','customer_requests','orders','activity_log','documents_meta'];
+  var names=MU.auth?pub.concat(personal):pub;
+  var probes=names.map(function(n){
+    return muFetch(MU_SB+'/rest/v1/'+n+'?select=id&limit=1',{headers:muSbHeaders(MU.auth&&MU.auth.access_token)},12000)
      .then(function(r){return [n,r.status];}).catch(function(){return [n,0];});
-  })).then(function(rows){MU.tables={};rows.forEach(function(r){MU.tables[r[0]]=r[1];});
+  });
+  if(!MU.auth)personal.forEach(function(n){probes.push(Promise.resolve([n,401]));});
+  return Promise.all(probes).then(function(rows){MU.tables={};rows.forEach(function(r){MU.tables[r[0]]=r[1];});
     if(muTableReady('businesses'))return muServerCounts().then(function(){return MU.tables;});
     MU.server.counts=null;return MU.tables;});
 }
@@ -19092,7 +19129,7 @@ function muServerCounts(){
    and availability only as the owner stated them on the server. */
 function muLoadServerBusinesses(){
   if(!muTableReady('businesses'))return Promise.resolve(0);
-  return muFetch(MU_SB+'/rest/v1/businesses?select=*&status=in.(pending,verified)&order=created_at.desc&limit=1000',
+  return muFetch(MU_SB+'/rest/v1/businesses?select=id,name,address,phone,hours,website,category,services,city,region,country,lat,lng,type_id,status,created_at,updated_at&status=in.(pending,verified)&order=created_at.desc&limit=1000',
     {headers:muSbHeaders(MU.auth&&MU.auth.access_token)},20000)
    .then(function(r){return r.ok?r.json():[];})
    .then(function(rows){
