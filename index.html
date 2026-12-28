@@ -470,9 +470,23 @@ a.acRect{display:flex;flex-direction:column;align-items:center;justify-content:c
 #navBanner{display:none;background:#fff3cd;color:#664d03;font-weight:800;font-size:14.5px;line-height:1.45;padding:10px 16px;z-index:5}
 @media(prefers-color-scheme:dark){#navBanner{background:#3d3205;color:#ffe08a}}
 #navBanner.show{display:block}
-#navMapWrap{position:relative;flex:1;min-height:0;background:var(--soft);overflow:hidden}
-.navMapLayer{position:absolute;inset:0}
+#navMapWrap{position:relative;flex:1;min-height:0;background:#e9e5da;overflow:hidden}
+@media(prefers-color-scheme:dark){#navMapWrap{background:#171a21}}
+/* The layer is deliberately oversized (240% of the wrap, centered):
+   the camera moves by CSS-transforming this layer between remounts,
+   and the extra 70% margin on every side means tiles still fill the
+   whole screen while it shifts/scales — never an empty band. */
+.navMapLayer{position:absolute;inset:-70%;transition:transform .85s linear}
+@media(prefers-reduced-motion:reduce){.navMapLayer{transition:none}}
 .navMapLayer.back{opacity:0;pointer-events:none}
+/* One zoom control set only: DO IT's own +/-/◎ buttons. The map's
+   built-in navigation control is disabled at mount and hidden here
+   as a backstop, so it can never duplicate or slide in cut off. */
+#navMapWrap .maplibregl-ctrl-group{display:none!important}
+/* Attribution stays visible inside the wrap despite the oversized
+   layer: the visible edges sit at 70/240 ≈ 29.2% of the layer. */
+#navMapWrap .maplibregl-ctrl-bottom-left{bottom:29.2%;left:29.2%}
+#navMapWrap .maplibregl-ctrl-bottom-right{bottom:29.2%;right:29.2%}
 /* Gesture surface over the map (28.12.2026): pinch to zoom, drag to
    pan, wheel on desktop. It sits above the map tiles but below the
    vehicle arrow and the +/-/◎ buttons, so no UI layer blocks touch
@@ -3944,7 +3958,7 @@ function startNavigation(dest,existingRoute,opts){
     pos:null,heading:null,speedKmh:null,watchId:null,arrived:false,
     mapHandle:null,mapLayer:'A',mapCenter:null,mapZoom:16.5,zoomManual:null,
     baseCenter:null,baseZoom:16.5,viewMode:'follow',animId:0,returnTimer:0,
-    gesturing:false,scale:1,lastMountAt:0,mounting:false,announced:{},lastInstrText:'',
+    gesturing:false,scale:1,lastMountAt:0,mounting:false,mountSeq:0,announced:{},lastInstrText:'',
     offRouteSince:0,lastRerouteAt:0,rerouting:false,wakeLock:null,rotAccum:0,lastRot:0,
     headingSmooth:null,bearingAnchor:null};
   var scr=$('navScreen');scr.hidden=false;
@@ -4255,6 +4269,7 @@ function navUpdate(pos,isFirst){
       });
     }
   }else if(snap.off<=65)myNav.offRouteSince=0;
+  navFollowCamera();
   navPositionVehicle();
 }
 /* Web-Mercator projection of a point relative to the map center, in
@@ -4316,13 +4331,12 @@ function navZoomForSpeed(){
    - 3s after the last touch: smooth glide back to the vehicle.
    Turn instructions, ETA, voice and end-navigation are untouched. */
 function navFollowView(){
-  var myNav=nav,wrap=$('navMapWrap');
-  var zoom=navZoomForSpeed();
-  var mpp=(78271.51696*Math.cos(myNav.pos.lat*Math.PI/180))/Math.pow(2,zoom);
-  var aheadM=Math.max(60,(wrap?wrap.clientHeight:600)*0.30*mpp);
-  return{center:navDestPoint(myNav.pos.lat,myNav.pos.lng,
-    myNav.headingSmooth!=null?myNav.headingSmooth
-      :(myNav.heading==null?0:myNav.heading),aheadM),zoom:zoom};
+  var myNav=nav;
+  /* The vehicle is always exactly at the center of the map area
+     (user requirement, 28.12.2026): camera center = GPS position,
+     the map moves underneath it. This is also the target of the
+     gradual return 3s after pinch/drag/zoom. */
+  return{center:{lat:myNav.pos.lat,lng:myNav.pos.lng},zoom:navZoomForSpeed()};
 }
 function navRouteFitView(){
   var myNav=nav,wrap=$('navMapWrap');
@@ -4347,12 +4361,26 @@ function navRouteFitView(){
 function navApplyTransform(){
   var myNav=nav;if(!myNav)return;
   var el=$('navMap'+myNav.mapLayer);if(!el)return;
+  /* glide with the vehicle arrow between GPS fixes; track the
+     finger/frame exactly during gestures and camera animations */
+  el.style.transition=(myNav.animId||myNav.gesturing)?'none':'';
   if(!myNav.baseCenter||!myNav.mapCenter){el.style.transform='';return}
   var s=Math.pow(2,myNav.mapZoom-myNav.baseZoom);
   var bc=navMercator(myNav.baseCenter.lat,myNav.baseCenter.lng);
   var cc=navMercator(myNav.mapCenter.lat,myNav.mapCenter.lng);
   var w0=512*Math.pow(2,myNav.baseZoom)*myNav.scale;
   var tx=(bc.x-cc.x)*w0*s,ty=(bc.y-cc.y)*w0*s;
+  /* Hard coverage clamp: never shift/scale the oversized layer far
+     enough to uncover the wrap (GPS jump, deep pinch-out before the
+     remount lands). Tiles always fill the screen; the remount a
+     fraction of a second later restores exact alignment. */
+  var wrap=$('navMapWrap');
+  if(wrap){
+    var maxTx=wrap.clientWidth*0.62,maxTy=wrap.clientHeight*0.62;
+    tx=Math.max(-maxTx,Math.min(maxTx,tx));
+    ty=Math.max(-maxTy,Math.min(maxTy,ty));
+    if(s<0.45)s=0.45;
+  }
   el.style.transform=(Math.abs(s-1)<0.001&&Math.abs(tx)<0.5&&Math.abs(ty)<0.5)
     ?'':'translate('+tx.toFixed(1)+'px,'+ty.toFixed(1)+'px) scale('+s.toFixed(4)+')';
 }
@@ -4361,7 +4389,50 @@ function navSetView(center,zoom){
   myNav.mapCenter=center;
   myNav.mapZoom=Math.max(5,Math.min(18.5,zoom));
   navApplyTransform();
+  /* Coverage guard: if the transform shift/scale approaches the
+     oversized layer's margin (fast pan, deep pinch-out, long
+     glide), remount tiles at the current view before any empty
+     band can appear. Throttled; the mount sequence number makes
+     overlapping remounts safe. */
+  var wrap=$('navMapWrap');
+  if(wrap&&myNav.baseCenter&&Date.now()-myNav.lastMountAt>450){
+    var sc=Math.pow(2,myNav.mapZoom-myNav.baseZoom);
+    var bc=navMercator(myNav.baseCenter.lat,myNav.baseCenter.lng);
+    var cc=navMercator(center.lat,center.lng);
+    var w0=512*Math.pow(2,myNav.baseZoom)*myNav.scale;
+    var tx=Math.abs((bc.x-cc.x)*w0*sc),ty=Math.abs((bc.y-cc.y)*w0*sc);
+    if(sc<0.52||tx>wrap.clientWidth*0.55||ty>wrap.clientHeight*0.55)
+      navMountMap(true,{center:center,zoom:myNav.mapZoom},250);
+  }
   navPositionVehicle();
+}
+/* Follow camera: on every GPS fix in follow mode the camera center
+   moves with the vehicle (center = GPS position, arrow exactly
+   at screen center), so the arrow stays on the road/route instead of drifting
+   to an edge and jumping. Tiles remount in the background well
+   before the transform shift reaches the layer margin. */
+function navFollowCamera(){
+  var myNav=nav;
+  if(!myNav||!myNav.pos||myNav.viewMode!=='follow'||myNav.gesturing||myNav.animId)return;
+  var follow=navFollowView();
+  myNav.mapCenter=follow.center;myNav.mapZoom=follow.zoom;
+  navApplyTransform();
+  var wrap=$('navMapWrap');
+  if(wrap&&myNav.baseCenter){
+    var sc=Math.pow(2,myNav.mapZoom-myNav.baseZoom);
+    var bc=navMercator(myNav.baseCenter.lat,myNav.baseCenter.lng);
+    var cc=navMercator(follow.center.lat,follow.center.lng);
+    var w0=512*Math.pow(2,myNav.baseZoom)*myNav.scale;
+    var tx=Math.abs((bc.x-cc.x)*w0*sc),ty=Math.abs((bc.y-cc.y)*w0*sc);
+    /* routine background remount, throttled; a big GPS jump that
+       approaches the layer margin remounts immediately, throttle
+       or not, so tiles can never uncover an empty band */
+    if(sc<0.52||tx>wrap.clientWidth*0.55||ty>wrap.clientHeight*0.55)
+      navMountMap(true,{center:follow.center,zoom:follow.zoom},250);
+    else if(!myNav.mounting&&Date.now()-myNav.lastMountAt>1500&&
+       (sc<0.65||sc>1.55||tx>wrap.clientWidth*0.38||ty>wrap.clientHeight*0.38))
+      navMountMap(false,{center:follow.center,zoom:follow.zoom},700);
+  }
 }
 function navCancelAnim(){
   var myNav=nav;if(!myNav)return;
@@ -4570,6 +4641,7 @@ function navMountMap(force,view,swapMs){
   if(!view)view=(myNav.viewMode==='follow'||!myNav.mapCenter)
     ?navFollowView():{center:myNav.mapCenter,zoom:myNav.mapZoom};
   var center=view.center,zoom=view.zoom;
+  var seq=++myNav.mountSeq;
   myNav.mounting=true;myNav.lastMountAt=Date.now();
   myNav.mapCenter=center;myNav.mapZoom=zoom;
   navApplyTransform();
@@ -4577,7 +4649,7 @@ function navMountMap(force,view,swapMs){
   var el=$('navMap'+nextLayer),oldEl=$('navMap'+myNav.mapLayer);
   var oldHandle=myNav.mapHandle;
   function fail(){
-    if(nav!==myNav)return;
+    if(nav!==myNav||seq!==myNav.mountSeq)return;
     myNav.mounting=false;
     if(!myNav.mapHandle){
       el.innerHTML='<div class="empty" style="height:100%;display:grid;place-items:center;background:var(--card)">'+
@@ -4594,7 +4666,7 @@ function navMountMap(force,view,swapMs){
   var handle=null;
   try{
     handle=MapHelpers.mountMap(el,{
-      center:center,zoom:zoom,
+      center:center,zoom:zoom,showNavigationControl:false,
       places:[{label:t('אתה כאן','You are here'),lat:myNav.pos.lat,lng:myNav.pos.lng},
               {label:navDestName(myNav.dest),lat:myNav.dest.lat,lng:myNav.dest.lng}],
       baseStyle:dark?'dark':'light',
@@ -4618,13 +4690,16 @@ function navMountMap(force,view,swapMs){
   var firstMount=!oldHandle;
   var swapDelay=swapMs!=null?swapMs:(firstMount?60:850);
   setTimeout(function(){
-    if(nav!==myNav){try{handle.destroy()}catch(e){}return}
+    /* a newer mount superseded this one: never let a stale swap
+       overwrite baseCenter/mapLayer, which left the visible tiles
+       shifted half a screen from the arrow */
+    if(nav!==myNav||seq!==myNav.mountSeq){try{handle.destroy()}catch(e){}return}
     el.classList.remove('back');oldEl.classList.add('back');
     myNav.mapLayer=nextLayer;myNav.mapHandle=handle;
     myNav.baseCenter=center;myNav.baseZoom=zoom;
     myNav.mounting=false;
-    if(oldHandle&&oldHandle.destroy){try{oldHandle.destroy()}catch(e){}oldEl.innerHTML=''}
-    oldEl.style.transform='';
+    if(oldHandle&&oldHandle.destroy){try{oldHandle.destroy()}catch(e){}}
+    oldEl.innerHTML='';oldEl.style.transform='';oldEl.style.transition='';
     navApplyTransform();
     navCalibrate(el,center,zoom);
     navPositionVehicle();
@@ -4642,10 +4717,12 @@ function navCalibrate(el,center,zoom){
     if(Math.abs(myNav.mapZoom-zoom)>0.01||!myNav.mapCenter||
        Math.abs(myNav.mapCenter.lat-center.lat)>0.00001||
        Math.abs(myNav.mapCenter.lng-center.lng)>0.00001)return;
-    var markers=el.querySelectorAll('.maplibregl-marker');
+    var dot=el.querySelector('.navCalDot');
     var wrap=$('navMapWrap');
-    if(markers.length&&wrap){
-      var r=markers[0].getBoundingClientRect(),wr=wrap.getBoundingClientRect();
+    /* only measure at identity transform — a bridging/transitioning
+       transform would corrupt the scale and park the arrow off-road */
+    if(dot&&wrap&&!el.style.transform){
+      var r=dot.getBoundingClientRect(),wr=wrap.getBoundingClientRect();
       var mx=r.left-wr.left+r.width/2,my=r.bottom-wr.top;
       var world=512*Math.pow(2,zoom);
       var c=navMercator(center.lat,center.lng),p=navMercator(myNav.pos.lat,myNav.pos.lng);
@@ -4655,7 +4732,7 @@ function navCalibrate(el,center,zoom){
       var numer=Math.abs(ex)>Math.abs(ey)?ax:ay;
       if(Math.abs(denom)>25&&Math.abs(numer)>5){
         var s=numer/denom;
-        if(isFinite(s)&&s>0.25&&s<4){myNav.scale=s;navPositionVehicle();return}
+        if(isFinite(s)&&s>0.5&&s<2){myNav.scale=s;navPositionVehicle();return}
       }
     }
     if(++tries<24)setTimeout(poll,180);
@@ -4663,11 +4740,12 @@ function navCalibrate(el,center,zoom){
 }
 function stopNavigation(keepScreen){
   var myNav=nav;nav=null;
+  if(myNav)myNav.mountSeq++;
   if(myNav){
     if(myNav.animId)cancelAnimationFrame(myNav.animId);
     if(myNav.returnTimer)clearTimeout(myNav.returnTimer);
   }
-  ['navMapA','navMapB'].forEach(function(id){var el=$(id);if(el)el.style.transform=''});
+  ['navMapA','navMapB'].forEach(function(id){var el=$(id);if(el){el.style.transform='';el.style.transition=''}});
   if(myNav){
     if(myNav.watchId!=null&&navigator.geolocation&&navigator.geolocation.clearWatch)
       try{navigator.geolocation.clearWatch(myNav.watchId)}catch(e){}
