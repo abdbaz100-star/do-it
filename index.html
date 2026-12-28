@@ -433,6 +433,27 @@ a.acRect{display:flex;flex-direction:column;align-items:center;justify-content:c
 @media(prefers-color-scheme:dark){.suggestChip{color:#4ade80}}
 .clarifyCard{margin-top:22px}
 .clarifyCard h3{margin:0 0 4px;font-size:20px}
+/* ===== place / city destination: real road route (Raider) ===== */
+.routeCard{margin-top:18px}
+.routeCard h3{margin:0 0 4px;font-size:21px}
+.routeFromTo{font-weight:800;font-size:16px;line-height:1.6;margin:8px 0 0;overflow-wrap:anywhere}
+.routeStats{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}
+.routeStat{flex:1 1 140px;background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:12px 14px;text-align:center}
+.routeStat b{display:block;font-size:clamp(22px,6vw,30px);color:var(--violet);line-height:1.15}
+.routeStat span{color:var(--muted);font-size:13px;font-weight:700}
+#routeMap{height:340px;border-radius:18px;overflow:hidden;border:1px solid var(--line);margin:12px 0;background:var(--soft)}
+#routeMap:empty{display:none}
+@media(max-width:560px){#routeMap{height:290px}}
+.routeActions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.routeGoBtn{flex:1 1 200px;border:0;border-radius:999px;background:#16a34a;color:#fff;font-weight:900;font-size:18px;padding:15px 22px;min-height:54px;box-shadow:0 12px 26px rgba(22,163,74,.35)}
+.routeGoBtn:active{transform:scale(.98)}
+.routeAltBtn{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;font-weight:800;font-size:14.5px;padding:11px 18px;min-height:46px;text-decoration:none;display:inline-flex;align-items:center}
+.routeSecondary{margin-top:12px;background:none;border:0;color:var(--violet);font-weight:800;font-size:14.5px;padding:8px 4px;text-decoration:underline;text-underline-offset:3px}
+.destList{display:grid;gap:10px;margin-top:12px}
+.destBtn{text-align:start;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;padding:13px 16px;font-weight:800;font-size:16px;line-height:1.45;width:100%}
+.destBtn small{display:block;color:var(--muted);font-weight:700;font-size:13px;margin-top:2px;overflow-wrap:anywhere}
+.destBtn:active{transform:scale(.99)}
+@media(hover:hover){.destBtn:hover{border-color:var(--violet)}}
 /* advanced brain report: provider status + measured accuracy */
 .brainMetrics{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}
 @media(min-width:700px){.brainMetrics{grid-template-columns:repeat(4,1fr)}}
@@ -1522,14 +1543,63 @@ function detectCityHint(q){
   }
   return '';
 }
+/* A place/destination name on its own ("תל אביב", "באר שבע",
+   "ניווט לסורוקה") is a navigation request: a real road route from
+   the current location to that place — never a generic clarification
+   list (מוסך/מסעדה/מלון). A known city resolves instantly from the
+   internal list with its real coordinates; any other place name is
+   resolved through the geocoders when the results page opens. */
+var CITY_ALIASES={'תל אביב יפו':'תל אביב','tel aviv yafo':'תל אביב','beer sheva':'באר שבע','בארשבע':'באר שבע','קרית גת':'קריית גת','קרית שמונה':'קריית שמונה','קרית מלאכי':'קריית מלאכי'};
+var NAV_PREFIXES=['ניווט ל','מסלול ל','נסיעה ל','איך מגיעים ל','דרך ל','לנסוע ל','סע ל','navigate to','directions to','route to','drive to','go to'];
+function stripNavPrefix(q){
+  var qn=normalizeSearch(q);
+  for(var i=0;i<NAV_PREFIXES.length;i++){
+    var p=normalizeSearch(NAV_PREFIXES[i]);
+    if(qn===p)return'';
+    if(qn.indexOf(p+' ')===0)return qn.slice(p.length+1).trim();
+    /* attached prefix: "ניווט לתל אביב" / "סע לבאר שבע" */
+    if(p.slice(-1)==='ל'&&qn.indexOf(p)===0&&qn.length>p.length)return qn.slice(p.length).trim();
+  }
+  return null; /* no navigation prefix */
+}
+function exactCityDestination(q){
+  var qn=normalizeSearch(q);
+  if(!qn||typeof OFFLINE_CITIES==='undefined')return null;
+  var tries=[qn];
+  var stripped=stripNavPrefix(q);
+  if(stripped)tries.push(stripped);
+  if(qn.indexOf('אל ')===0)tries.push(qn.slice(3).trim());
+  if(qn.length>2&&qn.charAt(0)==='ל')tries.push(qn.slice(1).trim()); /* לתל אביב (לוד itself matches first) */
+  for(var ti=0;ti<tries.length;ti++){
+    var cand=CITY_ALIASES[tries[ti]]?normalizeSearch(CITY_ALIASES[tries[ti]]):tries[ti];
+    for(var i=0;i<OFFLINE_CITIES.length;i++){
+      var c=OFFLINE_CITIES[i];
+      for(var a=0;a<3;a++){
+        if(normalizeSearch(c[a])===cand)
+          return{label:c[0],labelEn:c[2],lat:c[3],lng:c[4],kind:'city',source:'internal-city-list'};
+      }
+    }
+  }
+  return null;
+}
 function applyCityHint(city){
-  if(!city||userLoc)return;
+  if(!city)return;
+  /* A city named in the request ("מסעדה בתל אביב") is an explicit
+     area instruction: it wins over a previous GPS/manual location
+     for this search, so results are the right type in the right
+     city, sorted by distance from that city's centre. */
   var off=offlineCityLookup(city);
-  if(off){setUserLoc({lat:off.lat,lng:off.lng,label:off.label,source:'query-city',accuracy:null});return}
+  if(off){
+    if(userLoc&&Math.abs(userLoc.lat-off.lat)<0.00001&&Math.abs(userLoc.lng-off.lng)<0.00001)return;
+    setUserLoc({lat:off.lat,lng:off.lng,label:off.label,source:'query-city',accuracy:null});
+    return;
+  }
+  if(userLoc&&normalizeSearch(userLoc.label)===normalizeSearch(city))return;
   if(liveNetBlocked)return;
   fetchJson('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language='+(lang==='he'?'he':'en')+'&q='+encodeURIComponent(city+', ישראל'),{},15000)
     .then(function(rows){
-      if(!rows||!rows[0]||userLoc)return;
+      if(!rows||!rows[0])return;
+      if(!plan||plan.cityHint!==city)return; /* a newer search took over */
       setUserLoc({lat:parseFloat(rows[0].lat),lng:parseFloat(rows[0].lon),label:city,source:'query-city',accuracy:null});
     }).catch(function(){});
 }
@@ -2136,12 +2206,112 @@ function raiderDetail(i){
   openSheetHtml('<h3>'+esc(r[0])+'</h3><p><b>'+esc(r[1])+'</b></p><p>'+esc(r[2])+'</p><p><span class="tag soon">'+esc(r[3])+'</span></p>'+
     '<button class="bigbtn" onclick="closeSheet();askRaider('+i+')">'+t('בקש דרך DO IT','Request via DO IT')+'</button>');
 }
+/* ===== REAL ROAD ROUTES (Raider) =====
+   A destination name on its own is a navigation request. The route
+   is computed by OSRM over real OpenStreetMap roads (free, no key):
+   real distance, real driving-time estimate and the actual road
+   geometry drawn on the map — never a straight line presented as a
+   route, never invented numbers. The time estimate carries no live
+   traffic and says so. If both OSRM endpoints fail, the page says
+   so honestly and offers retry + an external navigation link. */
+var OSRM_ENDPOINTS=[
+  {base:'https://router.project-osrm.org/route/v1/driving/',label:'OSRM (router.project-osrm.org)'},
+  {base:'https://routing.openstreetmap.de/routed-car/route/v1/driving/',label:'OSRM (routing.openstreetmap.de)'}
+];
+function fetchRoadRoute(origin,dest){
+  var coords=origin.lng+','+origin.lat+';'+dest.lng+','+dest.lat;
+  function attempt(i){
+    if(i>=OSRM_ENDPOINTS.length)return Promise.reject(new Error('routing unavailable'));
+    var ep=OSRM_ENDPOINTS[i];
+    return fetchJson(ep.base+coords+'?overview=full&geometries=geojson&steps=true',{},25000)
+      .then(function(d){
+        var r=d&&d.routes&&d.routes[0];
+        if(!r||!(r.distance>=0)||!r.geometry||!r.geometry.coordinates||r.geometry.coordinates.length<2)
+          throw new Error('no route');
+        var roads={};
+        ((r.legs&&r.legs[0]&&r.legs[0].steps)||[]).forEach(function(s){
+          if(s.name)roads[s.name]=(roads[s.name]||0)+(s.distance||0);
+        });
+        var mainRoads=Object.keys(roads).map(function(n){return{name:n,dist:roads[n]}})
+          .filter(function(x){return x.dist>=1500})
+          .sort(function(a,b){return b.dist-a.dist}).slice(0,4);
+        return{distanceM:r.distance,durationS:r.duration,geometry:r.geometry,
+          summary:(r.legs&&r.legs[0]&&r.legs[0].summary)||'',mainRoads:mainRoads,
+          source:ep.label,fetchedAt:new Date()};
+      })
+      .catch(function(e){
+        if(i+1<OSRM_ENDPOINTS.length)return attempt(i+1);
+        throw e;
+      });
+  }
+  return attempt(0);
+}
+function fmtDriveTime(sec){
+  var min=Math.max(1,Math.round(sec/60));
+  if(min<60)return min+' '+t('דקות','min');
+  var h=Math.floor(min/60),m=min%60;
+  return h+' '+t('שעות','h')+(m?' '+m+' '+t('דקות','min'):'');
+}
+function fmtRouteDist(m){
+  if(m<950)return Math.round(m/10)*10+' '+t('מטר','m');
+  return (Math.round(m/100)/10)+' '+t('ק״מ','km');
+}
+function routeSourceNote(route){
+  return t('מקור המסלול: ','Route source: ')+esc(route.source)+
+    t(' על נתוני OpenStreetMap · זמן הנסיעה הוא הערכה בלי עומסי תנועה חיים',' over OpenStreetMap data · driving time is an estimate without live traffic')+
+    (route.fetchedAt?' · '+t('חושב ב-','computed at ')+route.fetchedAt.toLocaleTimeString(lang==='he'?'he-IL':'en-US',{hour:'2-digit',minute:'2-digit'}):'')+'.';
+}
+var raiderRouteDest=null; /* destination handed over with its real coordinates (any place, not only cities) */
 function planRoute(){
   var f=$('rFrom').value.trim(),to=$('rTo').value.trim();
-  if(!f||!to){toast(t('מלא מוצא ויעד','Fill in origin and destination'));return}
-  $('routeOut').innerHTML='<div class="note" style="background:rgba(255,255,255,.1);color:#fff">🧭 <b>'+esc(f)+' ← '+esc(to)+'</b><br>'+
-    t('תוכנית הנסיעה נוצרה: מסלול, חניה ליד היעד, עצירות דלק/טעינה והתראות בטיחות. ניווט חי עם GPS ותנועה בזמן אמת יופעל עם חיבור ספק הניווט של Raider — לא מוצגים נתונים מדומים.',
-      'Trip plan created: route, parking near destination, fuel/charging stops and safety alerts. Live GPS navigation and real-time traffic activate with the Raider routing provider — no simulated data is shown.')+'</div>';
+  if(!to){toast(t('כתוב יעד','Type a destination'));return}
+  var dest=(raiderRouteDest&&normalizeSearch(to)===normalizeSearch(raiderRouteDest.label))
+    ?raiderRouteDest
+    :(exactCityDestination(to)||offlineCityLookup(to));
+  var origin=f?(exactCityDestination(f)||offlineCityLookup(f)):userLoc;
+  if(f&&userLoc&&normalizeSearch(f)===normalizeSearch(userLoc.label))origin=userLoc;
+  var out=$('routeOut');
+  if(!dest){
+    out.innerHTML='<div class="note" style="background:rgba(255,255,255,.1);color:#fff">🧭 '+
+      t('היעד ״'+esc(to)+'״ לא נמצא ברשימת הערים הפנימית. חפש אותו בשורת החיפוש הראשית של DO IT — שם המקום יאותר מהמקורות החיים ויוצג מסלול אמיתי אליו.',
+        'The destination "'+esc(to)+'" is not in the internal city list. Search it in the main DO IT search bar — the place will be located from the live sources and a real route shown.')+'</div>';
+    return;
+  }
+  if(!origin){
+    out.innerHTML='<div class="note" style="background:rgba(255,255,255,.1);color:#fff">🧭 '+
+      t('כדי לחשב מסלול אמיתי ל'+esc(dest.label)+' צריך נקודת מוצא: כתוב עיר מוצא, או קבע מיקום (GPS בלחיצה או ידני) בדף הבית.',
+        'A real route to '+esc(dest.label)+' needs an origin: type an origin city, or set your location (GPS tap or manual) on Home.')+'</div>';
+    return;
+  }
+  out.innerHTML='<div class="note" style="background:rgba(255,255,255,.1);color:#fff"><span class="spin"></span>'+
+    t('מחשב מסלול על כבישים אמיתיים מ'+esc(origin.label)+' ל'+esc(dest.label)+'…',
+      'Computing a real-road route from '+esc(origin.label)+' to '+esc(dest.label)+'…')+'</div>';
+  fetchRoadRoute(origin,dest).then(function(route){
+    out.innerHTML='<div class="note" style="background:rgba(255,255,255,.1);color:#fff">🧭 <b>'+
+      esc(origin.label)+' ← '+esc(dest.label)+'</b><br>'+
+      '<b>'+fmtRouteDist(route.distanceM)+'</b> · <b>'+fmtDriveTime(route.durationS)+'</b>'+
+      (route.mainRoads.length?'<br>'+t('דרכים עיקריות: ','Main roads: ')+esc(route.mainRoads.map(function(x){return x.name}).join(' · ')):'')+
+      '<br><span style="opacity:.85">'+routeSourceNote(route)+' '+
+      t('ניווט חי עם GPS ועומסי תנועה בזמן אמת יופעל עם חיבור ספק הניווט של Raider — לא מוצגים נתונים מדומים.',
+        'Live GPS navigation with real-time traffic activates with the Raider routing provider — no simulated data is shown.')+'</span></div>';
+  }).catch(function(){
+    out.innerHTML='<div class="note" style="background:rgba(255,255,255,.1);color:#fff">⚠️ '+
+      t('שרת המסלולים לא ענה כרגע, ולכן לא מוצג מרחק או זמן מומצא. נסה שוב בעוד רגע.',
+        'The routing server did not answer right now, so no invented distance or time is shown. Try again in a moment.')+
+      '<br><button class="gpsRetryBtn" onclick="planRoute()">↻ '+t('נסה שוב','Try again')+'</button></div>';
+  });
+}
+/* "צא לדרך" from a destination results page: open Raider with this
+   exact origin and destination filled in, and compute the route
+   there too. */
+function openRaiderRoute(){
+  if(!plan||!plan.cityRoute||!plan.cityRoute.dest)return;
+  var dest=plan.cityRoute.dest;
+  raiderRouteDest=dest; /* coordinates travel with the name: any place works in Raider, not only cities */
+  go('raider');
+  $('rFrom').value=userLoc?userLoc.label:'';
+  $('rTo').value=dest.label;
+  planRoute();
 }
 
 /* ================= LOCATION-BASED SMART SEARCH =================
@@ -4688,8 +4858,328 @@ function nameSearchHtml(ns){
     supabaseErrorNoteHtml((ns.failed||[]).filter(function(f){return /^Supabase/.test(f)})[0]||'')+
     partialSourceNoteHtml((ns.failed||[]).filter(function(f){return !/^Supabase/.test(f)}))+locControlsHtml();
 }
+/* ===== DESTINATION / PLACE ROUTE PAGE =====
+   City, town, address, institution, mall, hospital, station — any
+   place name on its own opens this page: the place is located from
+   the live OpenStreetMap geocoders, same-name places are listed
+   nearest-first for a pick, and then a real road route is computed
+   from the current location (approved GPS or manual). */
+var routeMapHandle=null,routeMapSig='';
+function destDisplayName(dest){return t(dest.label,dest.labelEn||dest.label)}
+function externalDirectionsUrl(dest){
+  return 'https://www.google.com/maps/dir/?api=1'+
+    (userLoc?'&origin='+userLoc.lat+','+userLoc.lng:'')+
+    '&destination='+dest.lat+','+dest.lng+'&travelmode=driving';
+}
+function placeOverlap(query,name,display){
+  var toks=searchTokens(query);
+  if(!toks.length)return 0;
+  var hayWords=normalizeSearch((name||'')+' '+(display||'')).split(' ').filter(Boolean);
+  var hit=toks.filter(function(tok){return wordExplained(tok,hayWords)}).length;
+  return hit/toks.length;
+}
+function normalizePlaceRows(rows,query,source){
+  var seen={},out=[];
+  rows.forEach(function(r){
+    if(!isFinite(r.lat)||!isFinite(r.lng))return;
+    if(placeOverlap(query,r.label,r.display)<0.6)return;
+    var k=r.lat.toFixed(3)+','+r.lng.toFixed(3);
+    if(seen[k])return;seen[k]=1;
+    r.source=source;
+    r.dist=userLoc?haversine(userLoc.lat,userLoc.lng,r.lat,r.lng):null;
+    out.push(r);
+  });
+  out.sort(function(a,b){
+    if(a.dist!=null&&b.dist!=null)return a.dist-b.dist;
+    return (b.importance||0)-(a.importance||0);
+  });
+  return out.slice(0,6);
+}
+function geocodePlaceNominatim(query){
+  var url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&addressdetails=1&accept-language='+(lang==='he'?'he':'en')+
+    (userLoc?'&viewbox='+(userLoc.lng-0.6)+','+(userLoc.lat+0.6)+','+(userLoc.lng+0.6)+','+(userLoc.lat-0.6)+'&bounded=0':'')+
+    '&q='+encodeURIComponent(query);
+  return fetchJson(url,{headers:{'Accept':'application/json'}},15000).then(function(rows){
+    return normalizePlaceRows((rows||[]).map(function(r){
+      return{label:r.name||String(r.display_name||'').split(',')[0].trim(),
+        labelEn:r.name||'',lat:parseFloat(r.lat),lng:parseFloat(r.lon),
+        display:r.display_name||'',importance:r.importance||0,kind:'place'};
+    }),query,'Nominatim (OpenStreetMap)');
+  });
+}
+function geocodePlacePhoton(query){
+  var url='https://photon.komoot.io/api/?limit=8'+
+    (userLoc?'&lat='+userLoc.lat+'&lon='+userLoc.lng:'')+
+    '&q='+encodeURIComponent(query);
+  return fetchJson(url,{headers:{'Accept':'application/json'}},14000).then(function(d){
+    return normalizePlaceRows(((d&&d.features)||[]).filter(function(f){
+      return f.geometry&&f.geometry.coordinates&&f.properties&&f.properties.name;
+    }).map(function(f){
+      var p=f.properties;
+      return{label:p.name,labelEn:p.name,lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],
+        display:[p.name,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(', '),
+        importance:0,kind:'place'};
+    }),query,'Photon (OpenStreetMap)');
+  });
+}
+function updateDestHead(cr){
+  if(!plan||!cr.dest)return;
+  plan.intent={title:['מסלול ל'+cr.dest.label,'Route to '+(cr.dest.labelEn||cr.dest.label)],cat:'mobility',steps:[]};
+  plan.brain.labelHe='יעד: '+cr.dest.label+' — מסלול נסיעה';
+  plan.brain.labelEn='Destination: '+(cr.dest.labelEn||cr.dest.label)+' — driving route';
+}
+function resolvePlaceDestination(cr){
+  if(cr.searchStarted)return;
+  cr.searchStarted=true;
+  var myPlan=plan;
+  function finish(list){
+    if(plan!==myPlan||plan.cityRoute!==cr)return;
+    if(list.length===1){cr.dest=list[0];cr.status='ready';updateDestHead(cr)}
+    else if(list.length>1){cr.choices=list;cr.status='choose'}
+    else if(cr.fallbackType){fallbackToService(cr);return}
+    else cr.status='not-found';
+    renderResultsHead();renderLocalPanel();
+  }
+  function fail(){
+    if(plan!==myPlan||plan.cityRoute!==cr)return;
+    if(cr.fallbackType){fallbackToService(cr);return}
+    cr.status='geocode-error';renderLocalPanel();
+  }
+  function supabaseFallback(){
+    /* third source: the DO IT server search (Geoapify) by place name,
+       only with an approved/manual location — one dead geocoder must
+       not block routing to a real place */
+    if(!userLoc||typeof SearchProviders==='undefined'){fail();return}
+    var pr;
+    try{pr=SearchProviders.supabase.searchPlaces({query:cr.query})}catch(e){pr=null}
+    if(!pr){fail();return}
+    pr.then(function(list){
+      finish(normalizePlaceRows((list||[]).map(function(b){
+        return{label:b.name,labelEn:b.name,lat:b.lat,lng:b.lng,
+          display:[b.name,b.address,b.city].filter(Boolean).join(', '),
+          importance:0,kind:'place'};
+      }),cr.query,'Supabase · Geoapify (שרת)'));
+    },fail);
+  }
+  geocodePlaceNominatim(cr.query).then(function(list){
+    if(list.length){finish(list);return}
+    return geocodePlacePhoton(cr.query).then(function(list2){
+      if(list2.length)finish(list2);else supabaseFallback();
+    },supabaseFallback);
+  },function(){
+    geocodePlacePhoton(cr.query).then(function(list2){
+      if(list2.length)finish(list2);else supabaseFallback();
+    },supabaseFallback);
+  });
+}
+function fallbackToService(cr){
+  var type=cr.fallbackType;
+  if(!type)return;
+  var keepQ=plan.q,city=detectCityHint(keepQ);
+  var svcQ=(type.matchedKey||type.he)+(city?' ב'+city:'');
+  plan=buildSearch(svcQ);
+  plan.q=keepQ;
+  plan.placeFallbackNote=t('לא נמצא מקום בשם ״'+keepQ+'״ במקורות החיים, ולכן מוצגים '+type.he+' קרובים במקום מסלול ליעד שלא אותר.',
+    'No place named "'+keepQ+'" was found in the live sources, so nearby '+type.en+' results are shown instead of a route to an unlocated destination.');
+  openResults();
+}
+function pickDestination(i){
+  if(!plan||!plan.cityRoute||!plan.cityRoute.choices)return;
+  var dest=plan.cityRoute.choices[i];if(!dest)return;
+  plan.cityRoute.dest=dest;plan.cityRoute.choices=null;plan.cityRoute.status='ready';
+  updateDestHead(plan.cityRoute);
+  plan.cityRoute.route=null;plan.cityRoute.routeSig='';
+  renderResultsHead();renderLocalPanel();
+}
+function retryPlaceSearch(){
+  if(!plan||!plan.cityRoute)return;
+  plan.cityRoute.status='searching';plan.cityRoute.searchStarted=false;
+  renderLocalPanel();
+}
+function retryRoute(){
+  if(!plan||!plan.cityRoute)return;
+  plan.cityRoute.status='ready';plan.cityRoute.routeSig='';plan.cityRoute.route=null;
+  renderLocalPanel();
+}
+function ensureRoute(cr){
+  if(!cr.dest||!userLoc)return;
+  var sig=userLoc.lat.toFixed(5)+','+userLoc.lng.toFixed(5)+'->'+cr.dest.lat.toFixed(5)+','+cr.dest.lng.toFixed(5);
+  if(cr.routeSig===sig)return;
+  cr.routeSig=sig;cr.route=null;
+  if(haversine(userLoc.lat,userLoc.lng,cr.dest.lat,cr.dest.lng)<800){
+    cr.status='already';return;
+  }
+  cr.status='loading-route';
+  var myPlan=plan;
+  fetchRoadRoute(userLoc,cr.dest).then(function(route){
+    if(plan!==myPlan||plan.cityRoute!==cr)return;
+    cr.route=route;cr.status='done';renderLocalPanel();
+  }).catch(function(){
+    if(plan!==myPlan||plan.cityRoute!==cr)return;
+    cr.status='route-error';renderLocalPanel();
+  });
+}
+function routeOriginControlsHtml(){
+  return (gpsError&&!userLoc?'<div class="srcFailNote">'+gpsErrorHtml()+'</div>':'')+
+    '<div class="locrow" style="margin-top:10px">'+
+    '<button type="button" class="locbtn" onclick="useGps(this)">'+t('📍 השתמש במיקום שלי','📍 Use my location')+'</button>'+
+    '<input id="routeManualLoc" placeholder="'+t('עיר מוצא — למשל: תל שבע','Origin city — e.g. Tel Sheva')+'" aria-label="'+t('עיר מוצא','Origin city')+'">'+
+    '<button type="button" class="ghost" onclick="useManualLoc(\'routeManualLoc\',\'routeChoices\')">'+t('קבע מיקום','Set location')+'</button></div>'+
+    '<div id="routeChoices"></div>';
+}
+function toggleRouteOrigin(){
+  var el=$('routeOriginBox');if(el)el.style.display=el.style.display==='none'?'block':'none';
+}
+function searchBusinessesAtDest(){
+  if(!plan||!plan.cityRoute||!plan.cityRoute.dest)return;
+  var dest=plan.cityRoute.dest;
+  plan.cityPrompt=dest;plan.cityRoute=null;
+  setUserLoc({lat:dest.lat,lng:dest.lng,label:dest.label,source:'query-city',accuracy:null});
+  toast(t('המיקום נקבע: '+dest.label+' — מה אתה צריך שם?','Location set: '+(dest.labelEn||dest.label)+' — what do you need there?'));
+  var input=$('resultsAsk');
+  if(input){input.value='';input.placeholder=t('מה אתה צריך ב'+dest.label+'?','What do you need in '+(dest.labelEn||dest.label)+'?');input.focus()}
+}
+function destinationHtml(cr){
+  var head='<h3>🧭 '+t('מסלול ליעד','Route to destination')+'</h3>';
+  if(cr.status==='searching'){
+    return '<div class="card routeCard">'+head+
+      '<p style="font-weight:800;margin:8px 0"><span class="spin"></span>'+
+      t('מאתר את ״'+esc(cr.query)+'״ במקורות החיים (OpenStreetMap)…','Locating "'+esc(cr.query)+'" in the live sources (OpenStreetMap)…')+'</p></div>';
+  }
+  if(cr.status==='choose'&&cr.choices){
+    return '<div class="card routeCard">'+head+
+      '<p class="sub" style="margin:0">'+t('נמצאו כמה מקומות בשם הזה'+(userLoc?' — הקרובים אליך ראשונים':'')+'. בחר יעד ואחשב מסלול אמיתי אליו:',
+        'Several places share this name'+(userLoc?' — nearest first':'')+'. Pick a destination and I will compute a real route:')+'</p>'+
+      '<div class="destList">'+cr.choices.map(function(c,i){
+        return '<button type="button" class="destBtn" onclick="pickDestination('+i+')">📍 '+esc(destDisplayName(c))+
+          (c.dist!=null?' · '+fmtDist(c.dist)+' '+t('בקו אווירי','straight-line'):'')+
+          '<small>'+esc(c.display||'')+'</small></button>';
+      }).join('')+'</div>'+
+      '<p class="srcNote">'+t('מקור המקומות: OpenStreetMap (Nominatim/Photon). המרחק ברשימה הוא בקו אווירי; מרחק הנסיעה האמיתי יחושב על כבישים אחרי הבחירה.',
+        'Places source: OpenStreetMap (Nominatim/Photon). Distances in this list are straight-line; the real driving distance is computed on roads after you pick.')+'</p></div>';
+  }
+  if(cr.status==='not-found'||cr.status==='geocode-error'){
+    return '<div class="card routeCard">'+head+
+      '<div class="note"><b>'+(cr.status==='not-found'
+        ?t('לא נמצא מקום בשם ״'+esc(cr.query)+'״ במקורות החיים.','No place named "'+esc(cr.query)+'" was found in the live sources.')
+        :t('איתור המקום נכשל כרגע — המקורות החיים לא ענו.','Locating the place failed right now — the live sources did not answer.'))+'</b><br>'+
+      t('בדוק את הכתיב, הוסף עיר לשם המקום (למשל: ״קניון עזריאלי תל אביב״), או חפש עסק בשם הזה — לא הומצא יעד במקום.',
+        'Check the spelling, add a city to the place name, or search for a business by that name — no destination was invented instead.')+'</div>'+
+      '<div class="routeActions">'+
+      (cr.status==='geocode-error'?'<button type="button" class="routeGoBtn" onclick="retryPlaceSearch()">↻ '+t('נסה שוב','Try again')+'</button>':'')+
+      '<button type="button" class="routeAltBtn" onclick="runNameSearch()">🔎 '+t('חפש עסק בשם: ','Search a business named: ')+'״'+esc(plan.q.trim())+'״</button>'+
+      '<a class="routeAltBtn" target="_blank" rel="noopener" href="'+esc(googleSearchUrl(null))+'">🔍 '+t('חיפוש חיצוני במפות','External maps search')+'</a>'+
+      '</div></div>';
+  }
+  var dest=cr.dest;
+  if(!dest)return '<div class="card routeCard">'+head+'</div>';
+  ensureRoute(cr);
+  var html='<div class="card routeCard"><h3>🧭 '+t('מסלול ל','Route to ')+esc(destDisplayName(dest))+'</h3>'+
+    '<p class="routeFromTo">'+(userLoc
+      ?'📍 '+esc(userLoc.label)+' ← 🏁 '+esc(destDisplayName(dest))
+      :'🏁 '+esc(destDisplayName(dest)))+'</p>'+
+    (dest.display&&normalizeSearch(dest.display)!==normalizeSearch(dest.label)
+      ?'<p class="sub" style="margin:2px 0 0">'+esc(dest.display)+'</p>':'');
+  if(!userLoc){
+    html+='<p style="font-weight:800;margin:12px 0 0">'+
+      t('כדי לחשב מסלול אמיתי על כבישים, עם מרחק וזמן נסיעה, צריך את נקודת המוצא שלך. GPS מתבקש רק בלחיצה:',
+        'To compute a real road route with distance and driving time, your starting point is needed. GPS is requested only on tap:')+'</p>'+
+      routeOriginControlsHtml();
+  }else if(cr.status==='already'){
+    html+='<div class="note" style="margin-top:12px"><b>'+
+      t('המיקום הנוכחי שלך כבר ב'+esc(dest.label)+' — פחות מקילומטר ממרכז היעד, ולכן אין צורך במסלול נסיעה.',
+        'Your current location is already in '+esc(dest.labelEn||dest.label)+' — under a kilometre from the destination centre, so no driving route is needed.')+'</b></div>';
+  }else if(cr.status==='loading-route'){
+    html+='<p style="font-weight:800;margin:12px 0"><span class="spin"></span>'+
+      t('מחשב מסלול על כבישים אמיתיים מ'+esc(userLoc.label)+' ל'+esc(dest.label)+'…',
+        'Computing a real-road route from '+esc(userLoc.label)+' to '+esc(dest.labelEn||dest.label)+'…')+'</p>';
+  }else if(cr.status==='route-error'){
+    html+='<div class="note" style="margin-top:12px"><b>'+
+      t('שרת המסלולים לא ענה כרגע, ולכן לא מוצג מרחק או זמן מומצא ולא מצויר קו אווירי כמסלול.',
+        'The routing server did not answer right now, so no invented distance or time is shown and no straight line is drawn as a route.')+'</b></div>'+
+      '<div class="routeActions"><button type="button" class="routeGoBtn" onclick="retryRoute()">↻ '+t('נסה שוב','Try again')+'</button>'+
+      '<a class="routeAltBtn" target="_blank" rel="noopener" href="'+esc(externalDirectionsUrl(dest))+'">🧭 '+t('פתח בניווט חיצוני','Open in external navigation')+'</a></div>';
+  }else if(cr.status==='done'&&cr.route){
+    var route=cr.route;
+    html+='<div class="routeStats">'+
+      '<div class="routeStat"><b>'+fmtRouteDist(route.distanceM)+'</b><span>'+t('מרחק נסיעה על כבישים','Driving distance on roads')+'</span></div>'+
+      '<div class="routeStat"><b>'+fmtDriveTime(route.durationS)+'</b><span>'+t('זמן נסיעה משוער','Estimated driving time')+'</span></div></div>'+
+      (route.mainRoads.length?'<p style="font-weight:800;margin:8px 0 0">'+t('דרכים עיקריות: ','Main roads: ')+
+        esc(route.mainRoads.map(function(x){return x.name}).join(' · '))+'</p>':'')+
+      '<div id="routeMap" role="img" aria-label="'+esc(t('מפת המסלול ל'+dest.label,'Route map to '+(dest.labelEn||dest.label)))+'"></div>'+
+      '<p class="srcNote">'+routeSourceNote(route)+'</p>'+
+      '<div class="routeActions">'+
+      '<button type="button" class="routeGoBtn" onclick="openRaiderRoute()">🚗 '+t('צא לדרך עם Raider','Start driving with Raider')+'</button>'+
+      '<a class="routeAltBtn" target="_blank" rel="noopener" href="'+esc(externalDirectionsUrl(dest))+'">🧭 '+t('פתח בניווט חיצוני','Open in external navigation')+'</a></div>';
+  }
+  if(userLoc&&cr.status!=='route-error'){
+    html+='<div id="routeOriginBox" style="display:none">'+routeOriginControlsHtml()+'</div>'+
+      '<button type="button" class="routeSecondary" onclick="toggleRouteOrigin()">'+t('שנה נקודת מוצא','Change starting point')+'</button>';
+  }
+  html+='<div><button type="button" class="routeSecondary" onclick="searchBusinessesAtDest()">🔎 '+
+    t('חפש עסקים ב'+esc(dest.label),'Search businesses in '+esc(dest.labelEn||dest.label))+'</button></div>';
+  return html+'</div>';
+}
+function mountRouteMap(cr){
+  var el=$('routeMap');
+  if(!el||!cr.route||!userLoc)return;
+  if(cr.routeSig===routeMapSig&&el.childNodes.length)return;
+  routeMapSig=cr.routeSig;
+  if(routeMapHandle&&routeMapHandle.destroy){try{routeMapHandle.destroy()}catch(e){}routeMapHandle=null}
+  el.innerHTML='';
+  if(typeof MapHelpers==='undefined'){
+    el.innerHTML='<div class="empty" style="height:100%;display:grid;place-items:center">'+t('המפה נטענת… המסלול, המרחק והזמן למעלה מלאים.','Map is loading… the route, distance and time above are complete.')+'</div>';
+    setTimeout(function(){routeMapSig='';mountRouteMap(cr)},900);
+    return;
+  }
+  var dark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;
+  try{
+    routeMapHandle=MapHelpers.mountMap(el,{
+      places:[{label:t('אתה כאן','You are here'),lat:userLoc.lat,lng:userLoc.lng},
+              {label:destDisplayName(cr.dest),lat:cr.dest.lat,lng:cr.dest.lng}],
+      baseStyle:dark?'dark':'light',
+      overlays:[{id:'doit-route',
+        data:{type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:cr.route.geometry}]},
+        layers:[
+          {id:'doit-route-casing',type:'line',source:'doit-route',
+           layout:{'line-cap':'round','line-join':'round'},
+           paint:{'line-color':'#ffffff','line-width':9,'line-opacity':0.9}},
+          {id:'doit-route-line',type:'line',source:'doit-route',
+           layout:{'line-cap':'round','line-join':'round'},
+           paint:{'line-color':'#16a34a','line-width':5.5,'line-opacity':0.95}}
+        ]}],
+      marker:function(place,index){
+        return '<div class="pin'+(index===0?' pin--me':'')+'"><span>'+(index===0?'📍':'🏁')+'</span></div>';
+      }
+    },function(){
+      el.innerHTML='<div class="empty" style="height:100%;display:grid;place-items:center">'+t('המפה לא זמינה בדפדפן זה — המסלול, המרחק, הזמן והדרכים העיקריות למעלה מלאים, וכפתור הניווט החיצוני פותח את אותו מסלול.','The map is unavailable in this browser — the route, distance, time and main roads above are complete, and the external navigation button opens the same route.')+'</div>';
+    });
+  }catch(e){
+    el.innerHTML='<div class="empty" style="height:100%;display:grid;place-items:center">'+t('המפה לא נטענה — המסלול, המרחק והזמן למעלה מלאים.','The map did not load — the route, distance and time above are complete.')+'</div>';
+  }
+}
 function renderLocalPanel(){
   var card=$('localCard');if(!card)return;
+  if(plan&&plan.cityPrompt){
+    card.style.display='block';
+    card.innerHTML='<div class="card routeCard"><h3>📍 '+
+      t('המיקום נקבע: '+esc(plan.cityPrompt.label)+' — מה אתה צריך שם?',
+        'Location set: '+esc(plan.cityPrompt.labelEn||plan.cityPrompt.label)+' — what do you need there?')+'</h3>'+
+      '<p class="sub" style="margin:0">'+t('כתוב בשורת החיפוש למעלה מה אתה מחפש ב'+esc(plan.cityPrompt.label)+' — למשל ״מסעדה״ או ״מוסך״ — והתוצאות ימוינו לפי מרחק ממרכז '+esc(plan.cityPrompt.label)+'.',
+        'Type in the search bar above what you need in '+esc(plan.cityPrompt.labelEn||plan.cityPrompt.label)+' — for example "restaurant" or "garage" — and results will sort by distance from its centre.')+'</p></div>';
+    updateResultsRegistry();
+    return;
+  }
+  if(plan&&plan.cityRoute){
+    card.style.display='block';
+    card.innerHTML=destinationHtml(plan.cityRoute);
+    var rinp=$('routeManualLoc');
+    if(rinp)rinp.addEventListener('keydown',function(e){if(e.key==='Enter')useManualLoc('routeManualLoc','routeChoices')});
+    if(plan.cityRoute.status==='searching')resolvePlaceDestination(plan.cityRoute);
+    if(plan.cityRoute.status==='done')mountRouteMap(plan.cityRoute);
+    updateResultsRegistry();
+    return;
+  }
   if(plan&&plan.nameSearch){
     card.style.display='block';
     card.innerHTML=nameSearchHtml(plan.nameSearch);
@@ -5031,7 +5521,10 @@ var CLARIFY_RULES=[
 {keys:['לקנות','קנייה','buy','shopping'],q:['מה אתה רוצה לקנות?','What do you want to buy?'],opts:[['סופר','מצרכים וסופר','Groceries'],['חנות בגדים','בגדים','Clothes'],['חנות רהיטים','רהיטים','Furniture'],['חיפוש מוצרים','מוצר אחר','Another product']]},
 {keys:['עזרה','help','משהו','לא יודע','something'],q:['במה אפשר לעזור?','How can I help?'],opts:null}
 ];
-var POPULAR_OPTS=[['מוסך','מוסך','Garage'],['מסעדה','מסעדה','Restaurant'],['אינסטלטור','אינסטלטור','Plumber'],['מלון','מלון','Hotel'],['רופא','רופא','Doctor'],['עורך דין','עורך דין','Lawyer']];
+/* No generic clarification list exists in DO IT: a clarification is
+   asked only when the word itself is truly ambiguous, and then only
+   with options directly related to that word. A place/destination
+   name on its own is a route request, never a clarification. */
 function jsArg(s){return encodeURIComponent(String(s)).replace(/'/g,'%27')}
 function optsButtonsHtml(opts,fromQ){
   return '<div class="optionBtns">'+opts.map(function(o){
@@ -5042,8 +5535,66 @@ function optsButtonsHtml(opts,fromQ){
    straight to the type the user actually meant (this session). */
 function runQuery(q,fromQ){
   if(fromQ&&normalizeSearch(fromQ)!==normalizeSearch(q))learned[normalizeSearch(fromQ)]={kind:'query',q:q};
+  /* a city named in the original request stays the area for the
+     option the user picked ("חנות בתל אביב" -> "חנות בגדים בתל אביב") */
+  if(plan&&plan.cityHint&&normalizeSearch(q).indexOf(normalizeSearch(plan.cityHint))===-1)
+    q=q+' ב'+plan.cityHint;
   $('ask').value=q;
   doIt();
+}
+/* Words in the query that the matched service key, the named city
+   and generic modifiers do not explain. Leftovers usually mean a
+   specific named place ("בית חולים סורוקה"), not a service type. */
+var GENERIC_MODIFIERS={'קרוב':1,'קרובה':1,'הכי':1,'טוב':1,'טובה':1,'מומלץ':1,'מומלצת':1,'זול':1,'בזול':1,'דחוף':1,'דחופה':1,'עכשיו':1,'מהר':1,'אליי':1,'לידי':1,'באזור':1,'באיזור':1,'שלי':1,'עם':1,'בלי':1,'חדש':1,'חדשה':1,'איכותי':1,'מחיר':1,'מחירים':1,'ילדים':1,'פלילי':1,'איטלקי':1,'איטלקית':1,'סיני':1,'יפני':1,'בריכה':1,'כשר':1,'טבעוני':1,'בשרי':1,'חלבי':1,'משפחה':1,'משפחתי':1,'גדול':1,'קטן':1,'מרכזי':1,'פרטי':1,'ציבורי':1,'לא':1,'בא':1,'מקום':1,'חדר':1,'הלילה':1,'שבת':1,'לשבת':1,'חול':1,'לחול':1,'תור':1,'מטבח':1,'סלון':1,'שירותים':1,'מקלחת':1,'near':1,'nearby':1,'closest':1,'best':1,'cheap':1,'good':1,'new':1,'urgent':1,'price':1,'prices':1,'appointment':1,'i':1,'am':1,'is':1,'please':1};
+/* Types that are themselves destinations: "type + specific name"
+   (בית חולים סורוקה, מלון הילטון) is a place to route to. Repair /
+   problem types (מוסך, אינסטלטור, גרר) never convert this way —
+   extra words there are a problem description, not a place name. */
+var DEST_TYPES={hospital:1,hotel:1,restaurant:1,cafe:1,fastfood:1,supermarket:1,pharmacy:1,bank:1,school:1,kindergarten:1,gym:1,pool:1,beach:1,eventhall:1,train:1,bus:1,post:1,parking:1,fuel:1,charging:1,doctor:1,dentist:1,vet:1,travelagency:1,lawyer:1,bakery:1,optician:1};
+var _explainedWords=null;
+function explainedVocabulary(){
+  if(_explainedWords)return _explainedWords;
+  var words=[];
+  function addPhrase(p){normalizeSearch(p).split(' ').forEach(function(w){if(w)words.push(w)})}
+  if(typeof CONCEPT_LEXICON!=='undefined')
+    Object.keys(CONCEPT_LEXICON).forEach(function(c){CONCEPT_LEXICON[c].forEach(addPhrase)});
+  if(typeof ACTION_DEFS!=='undefined')
+    ACTION_DEFS.forEach(function(a){a[1].forEach(addPhrase)});
+  PRICE_WORDS.concat(URGENT_WORDS,QUALITY_WORDS).forEach(addPhrase);
+  Object.keys(PROBLEM_LABELS).forEach(addPhrase);
+  LOCAL_TYPES.forEach(function(lt){lt.keys.forEach(addPhrase)});
+  _explainedWords=words;
+  return words;
+}
+function wordExplained(tok,words){
+  var tf=foldFinals(tok);
+  var bare=(tok.length>2&&'בלמה'.indexOf(tok.charAt(0))>-1)?foldFinals(tok.slice(1)):tf;
+  return words.some(function(w){
+    var wf=foldFinals(w);
+    if(tf===wf||bare===wf)return true;
+    var prefix=0;
+    while(prefix<Math.min(tf.length,wf.length)&&tf.charAt(prefix)===wf.charAt(prefix))prefix++;
+    return prefix>=4&&prefix>=Math.min(tf.length,wf.length)-2;
+  });
+}
+function extraQueryWords(q,localType,cityHint){
+  var explained=normalizeSearch((localType&&localType.matchedKey)||'').split(' ').filter(Boolean)
+    .concat(normalizeSearch(cityHint||'').split(' ').filter(Boolean))
+    .concat(explainedVocabulary());
+  return searchTokens(q).filter(function(tok){
+    return !GENERIC_MODIFIERS[tok]&&!wordExplained(tok,explained);
+  });
+}
+function destinationPlan(q,brain,dest,placeQuery,fallbackType){
+  brain.labelHe=dest?('יעד: '+dest.label+' — מסלול נסיעה'):'יעד — מאתר את המקום ומחשב מסלול';
+  brain.labelEn=dest?('Destination: '+(dest.labelEn||dest.label)+' — driving route'):'Destination — locating the place and computing a route';
+  return{q:q,
+    intent:{title:dest?['מסלול ל'+dest.label,'Route to '+(dest.labelEn||dest.label)]:['מסלול ליעד','Route to destination'],cat:'mobility',steps:[]},
+    search:{list:[],total:0,searched:SVC.length},
+    localType:null,acMode:null,familyId:null,familyMode:null,
+    brain:brain,multiOptions:null,clarify:null,cityHint:'',
+    cityRoute:{dest:dest||null,query:placeQuery||q,status:dest?'ready':'searching',
+      fallbackType:fallbackType||null,route:null,routeSig:'',choices:null}};
 }
 function buildSearch(q){return buildSearchInternal(q,false)}
 function buildSearchInternal(q,skipLearned){
@@ -5051,6 +5602,14 @@ function buildSearchInternal(q,skipLearned){
   var brain={labelHe:'',labelEn:'',price:hasPhrase(qn,PRICE_WORDS),
     urgent:hasPhrase(qn,URGENT_WORDS),quality:hasPhrase(qn,QUALITY_WORDS),
     corrected:'',learned:false};
+  /* A known city/town name on its own ("תל אביב", "באר שבע",
+     "לתל אביב") is a destination: show the real road route there.
+     An explicit navigation phrase ("ניווט לסורוקה") is a destination
+     too, resolved through the geocoders on the results page. */
+  var cityDest=exactCityDestination(q);
+  if(cityDest)return destinationPlan(q,brain,cityDest,q,null);
+  var navTarget=stripNavPrefix(q);
+  if(navTarget)return destinationPlan(q,brain,null,navTarget,null);
   var L=skipLearned?null:learned[qn];
   if(L&&L.kind==='query'&&normalizeSearch(L.q)!==qn){
     var inner=buildSearchInternal(L.q,true);
@@ -5114,7 +5673,7 @@ function buildSearchInternal(q,skipLearned){
     for(var ri=0;ri<CLARIFY_RULES.length;ri++){
       if(hasPhrase(qn,CLARIFY_RULES[ri].keys)){rule=CLARIFY_RULES[ri];break}
     }
-    clarify=rule?{q:rule.q,opts:rule.opts||POPULAR_OPTS}
+    clarify=rule?{q:rule.q,opts:rule.opts||[]}
       :{q:['למה בדיוק התכוונת?','What exactly did you mean?'],
       opts:analysis.candidates.slice(0,4).map(function(c){
         return c.type.id==='hvac'?['מזגן',c.type.he,c.type.en]:[c.type.he,c.type.he,c.type.en];
@@ -5140,24 +5699,36 @@ function buildSearchInternal(q,skipLearned){
       return x.id==='hvac'?['מזגן','מזגנים','Air conditioners']:[t(x.he,x.en),x.he,x.en];
     });
   }
-  /* genuinely unclear -> one short question with clear options */
+  /* Genuinely ambiguous word -> one short question, only with
+     options directly related to that word. Everything else that is
+     not a service/product is a place/destination name: route there.
+     There is no generic clarification list in DO IT. */
   if(clarify)multiOptions=null;
   if(!clarify&&!localType){
     for(var j=0;j<CLARIFY_RULES.length;j++){
       if(hasPhrase(qn,CLARIFY_RULES[j].keys)){
-        clarify={q:CLARIFY_RULES[j].q,opts:CLARIFY_RULES[j].opts||POPULAR_OPTS};break;
+        clarify={q:CLARIFY_RULES[j].q,opts:CLARIFY_RULES[j].opts||[]};break;
       }
     }
-    if(!clarify&&!intent.steps.length&&!search.total&&!multiOptions){
-      /* Even the clarification is about THIS word: when the brain has
-         near candidates, they are the options — never a generic list
-         unrelated to what was typed. Popular options are only for a
-         word with no candidate at all. */
-      var candOpts=(analysis.candidates||[]).slice(0,4).map(function(c){
-        return c.type.id==='hvac'?['מזגן',c.type.he,c.type.en]:[c.type.he,c.type.he,c.type.en];
-      });
-      clarify={q:['לא בטוח שהבנתי — למה התכוונת?','Not sure I understood — what did you mean?'],
-        opts:candOpts.length>=2?candOpts:POPULAR_OPTS};
+  }
+  var cityHintEarly=detectCityHint(q);
+  if(!clarify&&!multiOptions&&!acMode&&!familyMode&&!problem){
+    if(cityHintEarly&&!localType&&!extraQueryWords(q,null,cityHintEarly).length){
+      /* a known town name on its own that is not in the internal
+         list ("יפו", "גבעתיים"): locate it live, then route there */
+      return destinationPlan(q,brain,null,cityHintEarly,null);
+    }
+    if(!localType&&!intent.steps.length&&(!search.total||(search.list[0]&&search.list[0].score<50))){
+      /* not a service, not a product, not an ambiguous word:
+         a place/destination name ("סורוקה", "קניון עזריאלי", "יפו") */
+      return destinationPlan(q,brain,null,q,null);
+    }
+    if(localType&&DEST_TYPES[localType.id]&&!localType.corrected&&!brain.semanticOnly&&
+       extraQueryWords(q,localType,cityHintEarly).length){
+      /* service word + a specific name ("בית חולים סורוקה"): route
+         to that place; if no such place is found, fall back to the
+         service results instead of inventing a destination */
+      return destinationPlan(q,brain,null,q,localType);
     }
   }
   if(clarify){brain.labelHe='הכוונה לא חד-משמעית — שאלת הבהרה קצרה';brain.labelEn='Intent is ambiguous — a short clarifying question'}
@@ -5173,7 +5744,7 @@ function buildSearchInternal(q,skipLearned){
 }
 function pushSearchHistory(){
   if(!plan)return;
-  searchHistory.push({q:plan.q,intent:plan.intent,search:plan.search,localType:plan.localType,acMode:plan.acMode,familyId:plan.familyId,familyMode:plan.familyMode,brain:plan.brain,multiOptions:plan.multiOptions,clarify:plan.clarify});
+  searchHistory.push({q:plan.q,intent:plan.intent,search:plan.search,localType:plan.localType,acMode:plan.acMode,familyId:plan.familyId,familyMode:plan.familyMode,brain:plan.brain,multiOptions:plan.multiOptions,clarify:plan.clarify,cityHint:plan.cityHint,cityRoute:plan.cityRoute,cityPrompt:plan.cityPrompt});
   if(searchHistory.length>20)searchHistory.shift();
 }
 function openResults(){
@@ -5221,7 +5792,11 @@ function renderResultsHead(preserveTyped){
     ?t('חזרה לחיפוש הקודם: ','Back to previous search: ')+prevSearch.q
     :t('חזרה לחיפוש','Back to search');
   var type=plan.localType;
-  var sub=type
+  var sub=plan.cityRoute
+    ?esc(t(plan.intent.title[0],plan.intent.title[1]))+' · '+t('מסלול נסיעה על כבישים אמיתיים מהמיקום הנוכחי','Real-road driving route from your current location')
+    :plan.cityPrompt
+    ?'📍 '+esc(t('המיקום נקבע: '+plan.cityPrompt.label,'Location set: '+(plan.cityPrompt.labelEn||plan.cityPrompt.label)))
+    :type
     ?esc(t(type.he,type.en))+' · '+t('תוצאות מדויקות בלבד, מהקרוב לרחוק','Exact results only, nearest first')+(userLoc?' · 📍 '+esc(userLoc.label):'')
     :esc(t(plan.intent.title[0],plan.intent.title[1]))+' · '+t('שירותים רלוונטיים בלבד מהמאגר','Relevant registry services only');
   var brain=plan.brain||{};
@@ -5243,6 +5818,7 @@ function renderResultsHead(preserveTyped){
     '<div class="brainLine"><span>🧠 '+t('הבנתי: ','I understood: ')+'<b>'+esc(t(brain.labelHe||'',brain.labelEn||''))+'</b></span>'+brainChips+
       '<span class="brainFb"><button onclick="brainFeedback(true)">✓ '+t('הבנת נכון','That\'s right')+'</button>'+
       '<button onclick="brainFeedback(false)">✗ '+t('לא לזה התכוונתי','Not what I meant')+'</button></span></div>'+
+    (plan.placeFallbackNote?'<div class="note" style="margin-top:10px">'+esc(plan.placeFallbackNote)+'</div>':'')+
     '<div id="brainAlt"></div>'+
     '<form class="resultsBar" onsubmit="event.preventDefault();doIt(true)">'+
       '<input id="resultsAsk" type="text" autocomplete="off" enterkeyhint="search" oninput="updateSuggest(\'resultsAsk\',\'resultsSuggest\')" '+
@@ -5274,11 +5850,13 @@ function brainFeedback(ok){
     addOpt(target?[t(target.he,target.en),target.he,target.en]:[r.he,r.he,r.en]);
   });
   (plan.multiOptions||[]).forEach(addOpt);
-  POPULAR_OPTS.forEach(addOpt);
+  /* only options related to this request — never a generic list */
   var box=$('brainAlt');
   if(box)box.innerHTML='<div class="note" style="margin-top:12px"><b>'+
-    t('סליחה — למה התכוונת? הבחירה שלך תלמד אותי לבקשה הזו:','Sorry — what did you mean? Your pick teaches me for this request:')+'</b>'+
-    optsButtonsHtml(opts.slice(0,6),plan.q)+'</div>';
+    (opts.length
+      ?t('סליחה — למה התכוונת? הבחירה שלך תלמד אותי לבקשה הזו:','Sorry — what did you mean? Your pick teaches me for this request:')
+      :t('סליחה — נסח את הבקשה במילים אחרות בשורת החיפוש, ואחפש בדיוק את זה.','Sorry — rephrase the request in the search bar and I will search exactly that.'))+'</b>'+
+    (opts.length?optsButtonsHtml(opts.slice(0,6),plan.q):'')+'</div>';
 }
 /* ===== Brain quality measurement =====
    Hundreds of Hebrew and English phrases — generated from every
@@ -5345,7 +5923,15 @@ var BRAIN_HAND_TESTS=[
  ['lawyer near me','lawyer'],['dentist appointment','dentist','book'],
  ['garaje','garage'],['resturant','restaurant'],['plumer','plumber'],['hotle','hotel'],['electrcian','electrician'],
  ['תיקון','clarify'],['התקנה','clarify'],['רכב','clarify'],['לקנות','clarify'],
- ['עזרה','clarify'],['משהו','clarify'],['אוכל','clarify'],['חנות','clarify'],['זזזזז','clarify']
+ ['עזרה','clarify'],['משהו','clarify'],['אוכל','clarify'],['חנות','clarify'],['זזזזז','place-route'],
+ /* place/destination name on its own = route, never generic clarify;
+    service + city = that service in that city */
+ ['תל אביב','city-route'],['באר שבע','city-route'],['תל שבע','city-route'],
+ ['ירושלים','city-route'],['חיפה','city-route'],['לתל אביב','city-route'],
+ ['ניווט לחיפה','city-route'],['Tel Aviv','city-route'],
+ ['סורוקה','place-route'],['בית חולים סורוקה','place-route'],
+ ['קניון עזריאלי','place-route'],['ניווט לסורוקה','place-route'],
+ ['מסעדה בתל אביב','restaurant'],['מוסך בבאר שבע','garage']
 ];
 function brainTestCases(){
   var cases=BRAIN_HAND_TESTS.slice(),seen={};
@@ -5369,6 +5955,7 @@ function brainTestCases(){
   return cases;
 }
 function brainPredictedId(result){
+  if(result.cityRoute)return result.cityRoute.dest?'city-route':'place-route';
   if(result.clarify)return 'clarify';
   if(result.acMode)return 'hvac-'+result.acMode;
   if(result.familyMode)return result.familyId+'-'+result.familyMode;
@@ -5659,7 +6246,7 @@ function updateResultsRegistry(){
   /* Product/AC page is exactly: result circles + the two rectangles
      below. Registry service spheres would only confuse that, so they
      are omitted for AC and product-family searches. */
-  var show=!plan.acMode&&!plan.familyMode&&bizShownCount===0&&!!(plan.clarify||plan.multiOptions||search.list.length||!plan.localType||
+  var show=!plan.cityRoute&&!plan.cityPrompt&&!plan.acMode&&!plan.familyMode&&bizShownCount===0&&!!(plan.clarify||plan.multiOptions||search.list.length||!plan.localType||
     (localState&&(localState.status==='error'||(localState.status==='done'&&!localState.exact.length))));
   if(!show){box.innerHTML='';return}
   var html='';
@@ -5668,9 +6255,11 @@ function updateResultsRegistry(){
   if(plan.clarify){
     /* unclear intent: the question IS the result — no registry fillers */
     box.innerHTML='<div class="card clarifyCard"><h3>🧠 '+esc(t(plan.clarify.q[0],plan.clarify.q[1]))+'</h3>'+
-      '<p class="sub" style="margin:0">'+t('בחר את הכוונה המדויקת — ואציג רק תוצאות מתאימות, בלי תוצאות לא קשורות.','Pick the exact meaning — and only matching results will show, nothing unrelated.')+'</p>'+
-      optsButtonsHtml(plan.clarify.opts,plan.q)+
-      (plan.q.trim().length>=3?'<div class="optionBtns"><button class="bigOption" onclick="runNameSearch()">🔎 '+
+      '<p class="sub" style="margin:0">'+(plan.clarify.opts.length
+        ?t('בחר את הכוונה המדויקת — ואציג רק תוצאות מתאימות, בלי תוצאות לא קשורות.','Pick the exact meaning — and only matching results will show, nothing unrelated.')
+        :t('כתוב בשורת החיפוש למעלה מה בדיוק אתה צריך — שירות, מוצר או שם מקום — ואחפש בדיוק את זה.','Type in the search bar above exactly what you need — a service, a product or a place name — and I will search exactly that.'))+'</p>'+
+      (plan.clarify.opts.length?optsButtonsHtml(plan.clarify.opts,plan.q):'')+
+      (plan.clarify.opts.length&&plan.q.trim().length>=3?'<div class="optionBtns"><button class="bigOption" onclick="runNameSearch()">🔎 '+
         t('חפש בשם העסק: ','Search by business name: ')+'״'+esc(plan.q.trim())+'״</button></div>':'')+
       '</div>';
     return;
