@@ -831,6 +831,10 @@ body.splash-open #aiFab{display:none!important}
 .resSearchQ{font-size:clamp(23px,6vw,29px);font-weight:900;color:#fff;line-height:1.25;margin:3px 0 5px;overflow-wrap:anywhere}
 .resSearchLoc{color:#c3cbec;font-size:14.5px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
 .resUnderstood{color:#5eead4;font-size:14.5px;font-weight:800;line-height:1.5;margin-top:3px;overflow-wrap:anywhere}
+/* clean vacation form: fields never overflow the card on a phone */
+.vacForm{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.vacForm>*{min-width:0}
+.vacForm input,.vacForm select{min-width:0}
 #view-results .backBtn{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.28);color:#fff;margin-top:12px}
 #view-results .brainLine{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.13);color:#e6eaff}
 #view-results .brainLine b{color:#c4b5fd}
@@ -15191,13 +15195,13 @@ function vacationHtml(){
   vacInitFromPlan();
   var v=vacState;
   var approvedCount=VAC_SECTIONS.filter(function(s){return v.approved[s.id]}).length;
+  /* Clean form only (28.12.2026): no explanation paragraph — the
+     "מה היעד?" question above plus the fields. The destination field
+     spans the full row so its example text is never cut. */
   var html='<div class="card" style="margin-top:12px"><h3 style="margin-top:0">✈️ '+
     t('תוכנית חופשה','Vacation plan')+(v.dest?' · '+esc(v.dest):'')+'</h3>'+
-    '<p class="sub" style="margin-top:0">'+t(
-      'ה-AI מכין תוכנית מלאה: טיסות, מלונות, תחבורה, מסעדות, אטרקציות, ביטוח ותקציב. שום הזמנה לא מתבצעת בלי האישור שלך לכל חלק, ומחירים מוצגים רק במקור החיצוני — לא מומצאים כאן.',
-      'The AI prepares a full plan: flights, hotels, transport, restaurants, attractions, insurance and budget. Nothing is booked without your approval for each part, and prices show only at the external source — never invented here.')+'</p>'+
-    '<div class="grid g2">'+
-    '<div class="field"><label>'+t('יעד','Destination')+'</label><input id="vacDest" value="'+esc(v.dest)+'" placeholder="'+t('למשל: דובאי, אילת, יוון','e.g. Dubai, Eilat, Greece')+'"></div>'+
+    '<div class="grid g2 vacForm">'+
+    '<div class="field" style="grid-column:1/-1"><label>'+t('מה היעד?','What is the destination?','ما هي الوجهة؟')+'</label><input id="vacDest" value="'+esc(v.dest)+'" placeholder="'+t('למשל: דובאי, אילת, יוון','e.g. Dubai, Eilat, Greece')+'"></div>'+
     '<div class="field"><label>'+t('סגנון','Style')+'</label><select id="vacStyle">'+
       [['',t('בחר סגנון','Choose style')],[t('רגוע','Relaxed'),t('רגוע','Relaxed')],
        [t('משפחתי','Family'),t('משפחתי','Family')],[t('זוגי','Couple'),t('זוגי','Couple')],
@@ -15218,7 +15222,7 @@ function vacationHtml(){
       (v.style?' · '+esc(v.style):'')+'</b><br>'+
       t('אושרו '+approvedCount+' מתוך '+VAC_SECTIONS.length+' חלקים. שום הזמנה לא בוצעה — כל חלק נפתח להזמנה רק אחרי האישור שלך.',
         approvedCount+' of '+VAC_SECTIONS.length+' parts approved. Nothing has been booked — each part opens for booking only after your approval.')+'</div>'+
-      '<div class="grid g2" style="margin-top:14px">'+
+      '<div class="grid g2 vacForm" style="margin-top:14px">'+
       VAC_SECTIONS.map(function(sec){
         var ok=!!v.approved[sec.id];
         var alloc=v.budget?Math.round(v.budget*sec.pct/100):0;
@@ -15250,7 +15254,7 @@ function vacBuild(){
   vacInitFromPlan();
   var v=vacState;
   v.dest=($('vacDest').value||'').trim();
-  if(!v.dest){toast(t('כתוב יעד לחופשה','Enter a vacation destination'));$('vacDest').focus();return}
+  if(!v.dest){toast(t('כתוב מה היעד','Write the destination','اكتب الوجهة'));$('vacDest').focus();return}
   v.from=$('vacFrom').value||'';v.to=$('vacTo').value||'';
   v.nights=Math.max(1,parseInt($('vacNights').value,10)||3);
   if(v.from&&v.to){
@@ -15714,6 +15718,21 @@ function renderResultsHead(preserveTyped){
     ?t('חזרה לחיפוש הקודם: ','Back to previous search: ')+prevPage.plan.q
     :t('חזרה לדף הקודם','Back to previous page','العودة إلى الصفحة السابقة');
   var type=plan.localType;
+  /* Vacation page (28.12.2026, user-marked): no explanation card, no
+     "תארגן לי חופשה" echo, no "הבנתי…" line and no search bar — only
+     the one question "מה היעד?" above the clean vacation form below,
+     plus the Back/Home buttons. The internal query stays in plan.q
+     for the Brain; it is simply not shown on this page. */
+  if(plan.vacation){
+    head.innerHTML=
+      '<div class="resSearchCard">'+
+        '<div class="resSearchQ">✈️ '+t('מה היעד?','What is the destination?','ما هي الوجهة؟')+'</div>'+
+      '</div>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">'+
+      '<button class="backBtn" onclick="goHome()" aria-label="'+t('חזרה למסך הבית','Back to home screen','العودة إلى الشاشة الرئيسية')+'">🏠 '+t('בית','Home','الرئيسية')+'</button>'+
+      '<button class="backBtn" onclick="goBack()">'+(document.documentElement.dir==='rtl'?'→ ':'← ')+esc(backLabel)+'</button></div>';
+    return;
+  }
   /* navy-design search card: מה מחפשים? + the query large with its
      type emoji (אוכל מהיר 🍔) + a short location line only —
      בקרבת המיקום שלך, with no place name and no (GPS) label
