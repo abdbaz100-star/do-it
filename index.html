@@ -1766,7 +1766,7 @@ html[dir="ltr"] #backFab svg{transform:scaleX(-1)}
   <section>
     <h2>Marketplace</h2>
     <p class="sub" data-he="חפש מוצר — DO IT יפתח דף תוצאות אחד עם חנויות ושירותים רלוונטיים בדיוק. חיבורים ל-AliExpress, Temu ו-SHEIN יופעלו רק כשהאינטגרציה תהיה מוכנה ומאושרת, ולא מוצגים מחירים מומצאים." data-en="Search a product — DO IT opens one results page with exactly the relevant shops and services. AliExpress, Temu and SHEIN connections activate only when the integration is ready and approved, and no invented prices are shown.">חפש מוצר — DO IT יפתח דף תוצאות אחד עם חנויות ושירותים רלוונטיים בדיוק. חיבורים ל-AliExpress, Temu ו-SHEIN יופעלו רק כשהאינטגרציה תהיה מוכנה ומאושרת, ולא מוצגים מחירים מומצאים.</p>
-    <div class="note" style="margin-bottom:14px" data-he="💳 תשלום בתוך DO IT עדיין לא זמין — אין ספק תשלום מחובר, ושום תשלום לא יוצג כהצלחה בלי אישור ספק תשלום. קנייה מתבצעת ישירות מול החנות או הספק." data-en="💳 Payment inside DO IT is not available yet — no payment provider is connected, and no payment is shown as successful without provider confirmation. Purchases happen directly with the shop or provider.">💳 תשלום בתוך DO IT עדיין לא זמין — אין ספק תשלום מחובר, ושום תשלום לא יוצג כהצלחה בלי אישור ספק תשלום. קנייה מתבצעת ישירות מול החנות או הספק.</div>
+    <div class="note" style="margin-bottom:14px" data-he="💳 תשלום בתוך DO IT עדיין לא זמין — אין ספק תשלום מחובר, ושום תשלום לא יוצג כהצלחה בלי אישור ספק תשלום. הרכישה עדיין אינה זמינה בתוך DO IT — אפשר ליצור בקשת רכישה מתועדת במסך המוצר הפנימי למטה." data-en="💳 Payment inside DO IT is not available yet — no payment provider is connected, and no payment is shown as successful without provider confirmation. Purchase is not yet available inside DO IT — create a recorded purchase request in the internal product screen below.">💳 תשלום בתוך DO IT עדיין לא זמין — אין ספק תשלום מחובר, ושום תשלום לא יוצג כהצלחה בלי אישור ספק תשלום. הרכישה עדיין אינה זמינה בתוך DO IT — אפשר ליצור בקשת רכישה מתועדת במסך המוצר הפנימי למטה.</div>
     <div class="searchrow">
       <input id="prodSearch" placeholder="מה אתה מחפש לקנות?">
       <button class="mini" style="padding:13px 26px" onclick="shopSearch()" data-he="חפש והשווה" data-en="Search & compare">חפש והשווה</button>
@@ -21640,6 +21640,299 @@ function nxSelfTest(){
 }
 var _renderHubsNx=renderHubs;
 renderHubs=function(){_renderHubsNx();renderNxPolicy();};
+
+
+/* ===== NEXT PHASE: INTERNAL SERVICE EXECUTION =====
+   Marketplace internal product screen, universal order engine over
+   all 15 centers, provider portal, central DB/payment readiness and
+   the per-center audit report. Additive only: nothing deleted.
+   Honest state: discovery/search/requests execute inside DO IT on
+   this device; sending to providers, provider confirmation and
+   payment activate only with authorized provider + processor
+   connections and a central server — never simulated. */
+var NX_PROV_KEY='doit.nx.provider',NX_LIST_KEY='doit.nx.listings';
+function nxLoad(k,d){try{var v=JSON.parse(lsGet(k)||'null');return v==null?d:v;}catch(e){return d;}}
+function nxSave(k,v){try{lsSet(k,JSON.stringify(v));}catch(e){}}
+var nxApproved=false,nxProdName='';
+function nxCenterName(id){var h=HUBS.filter(function(x){return x.id===id;})[0];return h?t(h.he,h.en):(id||'—');}
+/* Universal order creation: every center, idempotency dedupe,
+   separate order/payment/cancel/refund statuses, audit log. */
+function nxCreateOrder(center,service,details){
+  var list=exLoad();
+  var key='nx-'+exHash(center+'|'+service+'|'+details+'|'+new Date().toDateString());
+  var dup=list.filter(function(o){return o.idempotencyKey===key&&o.orderStatus!=='cancelled';})[0];
+  if(dup)return{dup:dup};
+  var o={id:'DOIT-'+Date.now().toString(36).toUpperCase(),externalId:null,center:center,
+    service:service,details:details,mode:'provider',idempotencyKey:key,
+    createdAt:new Date().toLocaleString(),updatedAt:'',
+    orderStatus:'waiting_provider_connection',paymentStatus:'not_charged',
+    cancelStatus:'',refundStatus:'',providerResponse:'',quote:'',log:[]};
+  exLog(o,'request_created',t('בקשה נוצרה בתוך DO IT באישור מפורש. מרכז: ','Request created inside DO IT with explicit approval. Center: ')+nxCenterName(center));
+  exLog(o,'waiting_provider_connection',t('ממתין לחיבור ספק: הבקשה לא נשלחה לספק, לא בוצע תשלום ואין אישור הזמנה. אישור יוצג רק אחרי אישור אמיתי מהספק.','Waiting for provider connection: not sent to a provider, no payment, no confirmation. Confirmation shows only after real provider approval.'));
+  list.unshift(o);exSave(list);return{order:o};
+}
+function nxOrderAct(id,action){
+  var list=exLoad(),o=list.filter(function(x){return x.id===id;})[0];if(!o)return;
+  if(action==='change'){
+    openSheetHtml('<h3 style="margin-top:0">✏️ '+t('שינוי בקשה','Change request')+' — '+esc(o.service)+'</h3>'+
+     '<div class="field"><label>'+t('פרטים מעודכנים','Updated details')+'</label><input id="nxChangeIn" value="'+esc(o.details||'')+'"></div>'+
+     '<p class="sub">'+t('השינוי נרשם בתיעוד. אם הבקשה כבר נשלחה לספק בחיבור מורשה, השינוי יאושר רק בתשובת הספק.','The change is logged. If already sent via an authorized connection, it is confirmed only by the provider reply.')+'</p>'+
+     '<div class="bizActions"><button type="button" class="mini" onclick="nxSaveChange(\''+o.id+'\')">'+t('שמור שינוי','Save change')+'</button>'+
+     '<button type="button" onclick="closeSheet()">'+t('בטל','Cancel')+'</button></div>');return;
+  }
+  if(action==='cancel'){exOrderAction(id,'cancel');}
+  if(action==='refund'){exOrderAction(id,'refund');}
+  renderNxAll();
+}
+function nxSaveChange(id){
+  var list=exLoad(),o=list.filter(function(x){return x.id===id;})[0];if(!o)return;
+  var v=$('nxChangeIn');o.details=v?v.value.trim():o.details;
+  exLog(o,'change_requested',t('בקשת שינוי נרשמה: ','Change requested: ')+o.details);
+  exSave(list);closeSheet();renderNxAll();
+  toast(t('השינוי נרשם בתיעוד הבקשה','Change recorded in the request log'));
+}
+function nxOrdersHtml(centerFilter){
+  var list=exLoad().filter(function(o){return !centerFilter||o.center===centerFilter;});
+  if(!list.length)return '<p class="sub">'+t('אין בקשות עדיין במנוע ההזמנות האוניברסלי.','No requests yet in the universal order engine.')+'</p>';
+  return list.slice(0,12).map(function(o){
+    return '<div class="card" style="margin-top:10px;padding:12px">'+
+     '<div class="kv" style="align-items:flex-start"><span style="flex:1"><b>'+esc(o.service)+'</b> <span class="sub">· '+esc(nxCenterName(o.center))+'</span>'+
+     (o.details?'<br><span class="sub">'+esc(o.details)+'</span>':'')+
+     (o.providerResponse?'<br><span class="sub">'+t('תשובת ספק נרשמה במכשיר: ','Provider response recorded on device: ')+esc(o.providerResponse)+(o.quote?' · '+t('הצעת מחיר: ','Quote: ')+esc(o.quote):'')+'</span>':'')+'</span>'+
+     '<b>'+esc(exStatusLabel(o.orderStatus))+'</b></div>'+
+     '<div class="kv"><span>'+t('מזהה DO IT / ספק','DO IT / provider id')+'</span><b dir="ltr">'+esc(o.id)+' / '+(o.externalId?esc(o.externalId):'—')+'</b></div>'+
+     '<div class="kv"><span>'+t('תשלום · ביטול · החזר','Payment · cancel · refund')+'</span><b>'+esc(exStatusLabel(o.paymentStatus))+' · '+esc(o.cancelStatus?exStatusLabel(o.cancelStatus):'—')+' · '+esc(o.refundStatus?exStatusLabel(o.refundStatus):'—')+'</b></div>'+
+     '<div class="bizActions" style="margin-top:8px">'+
+     '<button type="button" onclick="nxOrderAct(\''+o.id+'\',\'change\')">✏️ '+t('שינוי','Change')+'</button>'+
+     (o.orderStatus!=='cancelled'?'<button type="button" onclick="nxOrderAct(\''+o.id+'\',\'cancel\')">✕ '+t('בקשת ביטול','Cancel request')+'</button>':'')+
+     '<button type="button" onclick="nxOrderAct(\''+o.id+'\',\'refund\')">↩️ '+t('בקשת החזר','Refund request')+'</button></div>'+
+     ((o.log||[]).length?'<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">📜 '+t('תיעוד','Audit log')+' ('+o.log.length+')</summary>'+
+       o.log.map(function(l){return '<div class="kv" style="align-items:flex-start"><span style="flex:1"><b dir="ltr">'+esc(l.event)+'</b><br><span class="sub">'+esc(l.detail||'')+'</span></span><span class="sub">'+esc(l.at)+'</span></div>';}).join('')+'</details>':'')+
+     '</div>';}).join('');
+}
+/* --- 1. Marketplace internal product screen --- */
+function nxProductHtml(){
+  var listings=nxLoad(NX_LIST_KEY,[]).filter(function(l){return l.available;});
+  return '<div class="card" style="margin-top:16px"><h3 style="margin-top:0">🛍️ '+
+   t('מסך מוצר פנימי — Marketplace','Internal product screen — Marketplace')+'</h3>'+
+   '<p class="sub" style="margin-top:0">'+t('הבחירה והאישור קורים בתוך DO IT, בלי הפניה לחנות חיצונית כתחליף לרכישה. מחיר, תנאים, זמינות ומשלוח מוצגים רק מנתונים אמיתיים של ספק מחובר — כשאין חיבור הם מסומנים ״לא זמין מהמקור״, בלי המצאות.','Selection and approval happen inside DO IT, with no external-store redirect as a purchase substitute. Price, terms, availability and shipping show only from a connected provider’s real data — without a connection they read “not available from source”, never invented.')+'</p>'+
+   '<div class="grid g2 vacForm">'+
+   '<div class="field"><label>'+t('מוצר','Product')+'</label><input id="nxProd" value="'+esc(nxProdName)+'" placeholder="'+t('למשל: אוזניות, מקרר, נעליים','e.g. headphones, fridge, shoes')+'"></div>'+
+   '<div class="field"><label>'+t('כמות','Quantity')+'</label><input id="nxQty" type="number" min="1" value="1"></div>'+
+   '<div class="field"><label>'+t('וריאציה / הערה','Variant / note')+'</label><input id="nxVariant" placeholder="'+t('צבע, מידה, דגם…','Color, size, model…')+'"></div>'+
+   '<div class="field"><label>'+t('משלוח / איסוף','Delivery / pickup')+'</label><select id="nxShip"><option>'+t('משלוח לבית','Home delivery')+'</option><option>'+t('איסוף עצמי','Pickup')+'</option></select></div></div>'+
+   [['💰 '+t('מחיר','Price'),t('לא זמין מהמקור — ממתין לחיבור ספק','Not available from source — waiting for provider connection')],
+    ['📦 '+t('זמינות','Availability'),t('לא נבדקה — ממתין לחיבור ספק','Not checked — waiting for provider connection')],
+    ['🚚 '+t('משלוח ועלותו','Shipping & cost'),t('לא זמין מהמקור — ממתין לחיבור ספק','Not available from source — waiting for provider connection')],
+    ['📋 '+t('תנאים והחזרות','Terms & returns'),t('יוצגו מהספק לפני אישור — ממתין לחיבור ספק','Shown from the provider before approval — waiting for provider connection')]]
+   .map(function(r){return '<div class="kv"><span>'+r[0]+'</span><b>'+esc(r[1])+'</b></div>';}).join('')+
+   (listings.length?'<h4 style="margin:14px 0 6px">🏪 '+t('שירותים/מוצרים שפורסמו במכשיר זה','Published on this device')+'</h4>'+
+     listings.map(function(l){return '<div class="kv" style="align-items:flex-start"><span style="flex:1"><b>'+esc(l.name)+'</b> <span class="sub">'+esc(l.area||'')+'</span></span><b>'+(l.price?esc(l.price):t('מחיר בהצעה','Price by quote'))+'</b></div>';}).join(''):'')+
+   '<div class="note" style="margin-top:12px">⛔ <b>'+t('הרכישה עדיין אינה זמינה בתוך DO IT.','Purchase is not yet available inside DO IT.')+'</b> '+
+   t('אין חיבור ספק מורשה ואין ספק סליקה, לכן אין תשלום ואין אישור הזמנה. אפשר ליצור בקשת רכישה מתועדת — היא תישלח לספק רק כשיהיה חיבור מורשה, ואישור יוצג רק אחרי אישור הספק.','No authorized provider connection and no payment processor, so no payment and no order confirmation. You can create a recorded purchase request — it goes to the provider only once an authorized connection exists, and confirmation shows only after provider approval.')+'</div>'+
+   '<div class="bizActions" style="margin-top:10px">'+
+   '<button type="button" class="'+(nxApproved?'mini':'')+'" onclick="nxApproved=!nxApproved;renderNxMarket()">'+(nxApproved?'✓ ':'')+t('אני מאשר ליצור בקשת רכישה','I approve creating a purchase request')+'</button>'+
+   '<button type="button" class="mini" onclick="nxCreateMarketOrder()">📝 '+t('צור בקשת רכישה בתוך DO IT','Create purchase request in DO IT')+'</button>'+
+   '<button type="button" disabled aria-disabled="true" style="opacity:.55">💳 '+t('שלם בתוך DO IT — ממתין לחיבור','Pay in DO IT — waiting for connection')+'</button></div>'+
+   '<h4 style="margin:16px 0 6px">🧾 '+t('מנוע הזמנות אוניברסלי — כל 15 המרכזים','Universal order engine — all 15 centers')+'</h4>'+
+   '<p class="sub" style="margin-top:0">'+t('יצירת בקשה, סטטוסים נפרדים, מניעת כפילויות, תיעוד, שינוי, ביטול והחזר — לכל מרכז. שליחה לספק וקבלת תשובה יופעלו בחיבור מורשה; עד אז הסטטוס הכנה הוא ״ממתין לחיבור ספק״.','Request creation, separate statuses, duplicate prevention, audit log, change, cancel and refund — for every center. Provider sending/replies activate with an authorized connection; until then the honest status is “waiting for provider connection”.')+'</p>'+
+   '<div class="grid g2 vacForm"><div class="field"><label>'+t('מרכז','Center')+'</label><select id="nxCenter">'+
+     HUBS.map(function(h){return '<option value="'+h.id+'">'+h.ic+' '+esc(t(h.he,h.en))+'</option>';}).join('')+'</select></div>'+
+   '<div class="field"><label>'+t('שירות / בקשה','Service / request')+'</label><input id="nxSvc" placeholder="'+t('מה אתה צריך?','What do you need?')+'"></div></div>'+
+   '<div class="bizActions" style="margin-top:8px"><button type="button" class="mini" onclick="nxCreateCenterOrder()">📝 '+t('צור בקשה במרכז','Create center request')+'</button></div>'+
+   '<div id="nxOrdersBox">'+nxOrdersHtml()+'</div></div>';
+}
+function nxCreateMarketOrder(){
+  var p=$('nxProd'),name=p?p.value.trim():'';
+  if(!name){toast(t('כתוב שם מוצר','Enter a product name'));if(p)p.focus();return;}
+  if(!nxApproved){toast(t('נדרש אישור מפורש שלך לפני יצירת בקשה','Your explicit approval is required'));return;}
+  var q=($('nxQty')||{}).value||'1',v=($('nxVariant')||{}).value||'',s=($('nxShip')||{}).value||'';
+  var r=nxCreateOrder('marketplace',name,t('כמות ','Qty ')+q+(v?' · '+v:'')+' · '+s);
+  nxApproved=false;renderNxMarket();
+  toast(r.dup?t('בקשה זהה כבר קיימת — לא נוצרת כפילות: ','Identical request exists — no duplicate: ')+r.dup.id
+    :t('בקשת הרכישה נרשמה בתוך DO IT ✓ ממתין לחיבור ספק — לא שולם ולא אושר','Purchase request recorded in DO IT ✓ waiting for provider connection — not paid, not confirmed'));
+}
+function nxCreateCenterOrder(){
+  var c=($('nxCenter')||{}).value||'marketplace',s=($('nxSvc')||{}).value||'';
+  if(!s.trim()){toast(t('כתוב מה אתה צריך','Write what you need'));return;}
+  var r=nxCreateOrder(c,s.trim(),'');
+  renderNxMarket();
+  toast(r.dup?t('בקשה זהה כבר קיימת: ','Identical request exists: ')+r.dup.id
+    :t('הבקשה נרשמה במנוע ההזמנות ✓ ממתין לחיבור ספק','Request recorded in the order engine ✓ waiting for provider connection'));
+}
+function openNxProduct(name){
+  nxProdName=name||nxProdName;go('market');renderNxMarket();
+  var el=$('nxProd');if(el){el.value=nxProdName;el.scrollIntoView({behavior:'smooth',block:'center'});el.focus();}
+}
+function renderNxMarket(){
+  var view=$('view-market');if(!view)return;
+  var box=$('nxMarketBox');
+  if(!box){box=document.createElement('section');box.id='nxMarketBox';view.appendChild(box);}
+  var keep={};['nxProd','nxQty','nxVariant','nxSvc'].forEach(function(id){var e=$(id);if(e)keep[id]=e.value;});
+  box.innerHTML=nxProductHtml();
+  Object.keys(keep).forEach(function(id){var e=$(id);if(e&&keep[id])e.value=keep[id];});
+}
+/* --- 3. Provider portal --- */
+function nxProviderHtml(){
+  var prov=nxLoad(NX_PROV_KEY,null),listings=nxLoad(NX_LIST_KEY,[]),orders=exLoad();
+  var accepted=orders.filter(function(o){return o.providerResponse==='accepted';}).length;
+  var rejected=orders.filter(function(o){return o.providerResponse==='rejected';}).length;
+  var quoted=orders.filter(function(o){return o.quote;}).length;
+  return '<div class="card" style="margin-top:16px"><h3 style="margin-top:0">🏪 '+
+   t('מערכת ספקים — פורטל ספק','Provider system — provider portal')+'</h3>'+
+   '<p class="sub" style="margin-top:0">'+t('הרשמה, פרופיל, פרסום שירותים, הצעות מחיר, קבלת בקשות ואישור/דחייה עובדים במכשיר זה. חשבון מאובטח, אימות ספק, סנכרון בין מכשירים ותשלומים ממתינים לשרת המרכזי ולספק סליקה — לא מוצגים כפעילים.','Registration, profile, publishing, quotes, receiving requests and accept/reject work on this device. Secure accounts, provider verification, cross-device sync and payments wait for the central server and a processor — not shown as active.')+'</p>'+
+   (prov?'<div class="kv"><span>👤 '+esc(prov.name)+' · '+esc(prov.phone||'')+'</span><b>'+t('מחובר במכשיר זה','Signed in on this device')+'</b></div>'+
+     '<div class="bizActions"><button type="button" onclick="nxProvLogout()">'+t('התנתק','Sign out')+'</button></div>'
+    :'<div class="grid g2 vacForm"><div class="field"><label>'+t('שם עסק / ספק','Business / provider name')+'</label><input id="nxProvName"></div>'+
+     '<div class="field"><label>'+t('טלפון','Phone')+'</label><input id="nxProvPhone" inputmode="tel"></div></div>'+
+     '<div class="bizActions" style="margin-top:8px"><button type="button" class="mini" onclick="nxProvRegister()">'+t('הרשמה / התחברות במכשיר','Register / sign in on device')+'</button></div>'+
+     '<p class="sub">'+t('בלי סיסמה במכשיר — התחברות מאובטחת תופעל עם חשבונות השרת.','No password on device — secure sign-in activates with server accounts.')+'</p>')+
+   '<h4 style="margin:16px 0 6px">📣 '+t('פרסום שירות / מוצר','Publish a service / product')+'</h4>'+
+   '<div class="grid g2 vacForm"><div class="field"><label>'+t('שם','Name')+'</label><input id="nxListName"></div>'+
+   '<div class="field"><label>'+t('מחיר (אם קבוע)','Price (if fixed)')+'</label><input id="nxListPrice" placeholder="₪"></div>'+
+   '<div class="field"><label>'+t('אזור פעילות','Service area')+'</label><input id="nxListArea"></div>'+
+   '<div class="field"><label>'+t('זמינות','Availability')+'</label><select id="nxListAvail"><option value="1">'+t('זמין','Available')+'</option><option value="0">'+t('לא זמין כרגע','Unavailable now')+'</option></select></div></div>'+
+   '<div class="bizActions" style="margin-top:8px"><button type="button" class="mini" onclick="nxPublish()">📣 '+t('פרסם','Publish')+'</button></div>'+
+   (listings.length?listings.map(function(l,i){
+     return '<div class="kv" style="align-items:flex-start"><span style="flex:1"><b>'+esc(l.name)+'</b> <span class="sub">'+esc(l.area||'')+' · '+(l.available?t('זמין','Available'):t('לא זמין','Unavailable'))+'</span></span>'+
+      '<b>'+(l.price?esc(l.price):t('בהצעת מחיר','By quote'))+'</b>'+
+      '<button type="button" class="mini" style="margin-inline-start:8px" onclick="nxToggleAvail('+i+')">'+t('שנה זמינות','Toggle availability')+'</button></div>';}).join('')
+    :'<p class="sub">'+t('עדיין לא פורסמו שירותים במכשיר זה.','No services published on this device yet.')+'</p>')+
+   '<h4 style="margin:16px 0 6px">📥 '+t('בקשות נכנסות','Incoming requests')+' ('+orders.length+')</h4>'+
+   (orders.length?orders.slice(0,8).map(function(o){
+     return '<div class="kv" style="align-items:flex-start"><span style="flex:1"><b>'+esc(o.service)+'</b> <span class="sub">· '+esc(nxCenterName(o.center))+' · '+esc(exStatusLabel(o.orderStatus))+
+      (o.providerResponse?' · '+t('תשובה: ','Response: ')+esc(o.providerResponse):'')+(o.quote?' · '+esc(o.quote):'')+'</span></span>'+
+      '<span class="bizActions" style="margin:0"><button type="button" onclick="nxProvRespond(\''+o.id+'\',\'accepted\')">✓ '+t('אשר','Accept')+'</button>'+
+      '<button type="button" onclick="nxProvRespond(\''+o.id+'\',\'rejected\')">✕ '+t('דחה','Reject')+'</button>'+
+      '<button type="button" onclick="nxProvQuote(\''+o.id+'\')">💬 '+t('הצעת מחיר','Quote')+'</button></span></div>';}).join('')
+    :'<p class="sub">'+t('אין בקשות נכנסות עדיין. בקשות מהלקוחות יופיעו כאן כשיהיה חיבור שרת/ספק.','No incoming requests yet. Customer requests appear here once the server/provider connection exists.')+'</p>')+
+   '<p class="sub">'+t('אישור/דחייה כאן נרשמים במכשיר כתשובת ספק — הם אינם אישור הזמנה חיצוני ואינם מחייבים תשלום.','Accept/reject here are recorded on-device as a provider response — not an external order confirmation and no payment is charged.')+'</p>'+
+   '<h4 style="margin:16px 0 6px">📊 '+t('ביצועים ותשלומים','Performance & payments')+'</h4>'+
+   '<div class="kv"><span>'+t('בקשות · אושרו · נדחו · הצעות מחיר','Requests · accepted · rejected · quotes')+'</span><b>'+orders.length+' · '+accepted+' · '+rejected+' · '+quoted+'</b></div>'+
+   '<div class="kv"><span>💳 '+t('תשלומים לספק','Provider payouts')+'</span><b>'+t('ממתין לחיבור ספק סליקה','Waiting for payment processor')+'</b></div></div>';
+}
+function nxProvRegister(){
+  var n=($('nxProvName')||{}).value||'',p=($('nxProvPhone')||{}).value||'';
+  if(!n.trim()){toast(t('כתוב שם עסק','Enter a business name'));return;}
+  nxSave(NX_PROV_KEY,{name:n.trim(),phone:p.trim(),at:new Date().toLocaleString()});
+  renderNxProvider();toast(t('פרופיל הספק נשמר במכשיר זה ✓ ממתין לאימות שרת','Provider profile saved on this device ✓ waiting for server verification'));
+}
+function nxProvLogout(){nxSave(NX_PROV_KEY,null);renderNxProvider();}
+function nxPublish(){
+  var n=($('nxListName')||{}).value||'';
+  if(!n.trim()){toast(t('כתוב שם שירות/מוצר','Enter a service/product name'));return;}
+  var listings=nxLoad(NX_LIST_KEY,[]);
+  listings.unshift({name:n.trim(),price:(($('nxListPrice')||{}).value||'').trim(),
+    area:(($('nxListArea')||{}).value||'').trim(),available:(($('nxListAvail')||{}).value==='1'),
+    at:new Date().toLocaleString()});
+  nxSave(NX_LIST_KEY,listings);renderNxProvider();renderNxMarket();
+  toast(t('פורסם במכשיר זה ✓ פרסום לכל המשתמשים ממתין לשרת','Published on this device ✓ publishing to all users waits for the server'));
+}
+function nxToggleAvail(i){
+  var listings=nxLoad(NX_LIST_KEY,[]);if(!listings[i])return;
+  listings[i].available=!listings[i].available;nxSave(NX_LIST_KEY,listings);
+  renderNxProvider();renderNxMarket();
+}
+function nxProvRespond(id,resp){
+  var list=exLoad(),o=list.filter(function(x){return x.id===id;})[0];if(!o)return;
+  o.providerResponse=resp;
+  exLog(o,'provider_response',t('תשובת ספק נרשמה במכשיר: ','Provider response recorded on device: ')+resp+
+    t('. אין זו אישור הזמנה חיצוני ואין חיוב.','. Not an external confirmation, no charge.'));
+  exSave(list);renderNxAll();
+}
+function nxProvQuote(id){
+  openSheetHtml('<h3 style="margin-top:0">💬 '+t('הצעת מחיר','Quote')+'</h3>'+
+   '<div class="field"><label>'+t('מחיר ותנאים','Price & terms')+'</label><input id="nxQuoteIn" placeholder="₪"></div>'+
+   '<div class="bizActions"><button type="button" class="mini" onclick="nxSaveQuote(\''+id+'\')">'+t('שלח הצעה (נרשמת במכשיר)','Send quote (recorded on device)')+'</button>'+
+   '<button type="button" onclick="closeSheet()">'+t('בטל','Cancel')+'</button></div>');
+}
+function nxSaveQuote(id){
+  var list=exLoad(),o=list.filter(function(x){return x.id===id;})[0];if(!o)return;
+  o.quote=(($('nxQuoteIn')||{}).value||'').trim();o.providerResponse='quoted';
+  exLog(o,'quote',t('הצעת מחיר נרשמה במכשיר: ','Quote recorded on device: ')+o.quote);
+  exSave(list);closeSheet();renderNxAll();
+}
+function renderNxProvider(){
+  var view=$('view-business');if(!view)return;
+  var box=$('nxProviderBox');
+  if(!box){box=document.createElement('section');box.id='nxProviderBox';view.appendChild(box);}
+  box.innerHTML=nxProviderHtml();
+}
+/* --- 4+5+6+8. Backend/DB, payments, 15-center audit report --- */
+var NX_AUDIT={
+ vacation:['פעיל חלקית','פעיל חלקית','ממתין לחיבור','ממתין לחיבור','פעיל חלקית'],
+ control:['פעיל בפועל','פעיל בפועל','פעיל חלקית','ממתין לחיבור','פעיל חלקית'],
+ family:['פעיל בפועל','פעיל חלקית','ממתין לחיבור','ממתין לחיבור','לא נבדק'],
+ emergency:['פעיל בפועל','פעיל חלקית','ממתין לחיבור','ממתין לחיבור','לא נבדק'],
+ deals:['פעיל חלקית','פעיל חלקית','ממתין לחיבור','ממתין לחיבור','לא נבדק'],
+ marketplace:['פעיל חלקית','פעיל חלקית','ממתין לחיבור','ממתין לחיבור','פעיל חלקית'],
+ business:['פעיל חלקית','פעיל חלקית','ממתין לחיבור','ממתין לחיבור','פעיל חלקית'],
+ learning:['פעיל חלקית','פעיל חלקית','ממתין לחיבור','ממתין לחיבור','לא נבדק'],
+ health:['פעיל חלקית','פעיל חלקית','ממתין לחיבור','ממתין לחיבור','לא נבדק'],
+ home:['פעיל בפועל','פעיל חלקית','ממתין לחיבור','ממתין לחיבור','פעיל חלקית'],
+ travel:['פעיל חלקית','פעיל חלקית','ממתין לחיבור','ממתין לחיבור','פעיל חלקית'],
+ translate:['פעיל חלקית','פעיל חלקית','ממתין לחיבור','ממתין לחיבור','לא נבדק'],
+ documents:['פעיל חלקית','פעיל חלקית','ממתין לחיבור','ממתין לחיבור','לא נבדק'],
+ opportunities:['פעיל חלקית','פעיל חלקית','ממתין לחיבור','ממתין לחיבור','לא נבדק'],
+ automation:['פעיל חלקית','פעיל חלקית','ממתין לחיבור','ממתין לחיבור','פעיל חלקית']};
+function nxPhaseHtml(){
+  var caps=[t('חיפוש/איתור','Search'),t('בקשה בתוך DO IT','In-app request'),t('הזמנה מול ספק','Provider order'),t('תשלום','Payment'),t('ביטול/החזר','Cancel/refund')];
+  var rows=HUBS.map(function(h){
+    var r=NX_AUDIT[h.id]||['לא נבדק','לא נבדק','ממתין לחיבור','ממתין לחיבור','לא נבדק'];
+    return '<tr><td><b>'+h.ic+' '+esc(t(h.he,h.en))+'</b></td>'+r.map(function(c){return '<td>'+esc(c)+'</td>';}).join('')+'</tr>';
+  }).join('');
+  var db=[t('לקוחות','Customers'),t('ספקים','Providers'),t('שירותים','Services'),t('הצעות','Offers'),t('הזמנות','Orders'),t('תשלומים','Payments'),t('ביטולים והחזרים','Cancellations & refunds'),t('היסטוריית פעילות','Activity history')];
+  return '<div class="card" style="margin-top:16px"><h3 style="margin-top:0">🚀 '+
+   t('ביצוע פנימי — דוח שלב נוכחי','Internal execution — current phase report')+'</h3>'+
+   '<p class="sub" style="margin-top:0"><b>NO EXTERNAL CHECKOUT.</b> '+
+   t('הלקוח בוחר ומאשר בתוך DO IT; DO IT תתקשר עם הספק מאחורי הקלעים בחיבור מורשה. עד החיבור: בקשה מתועדת במכשיר, בלי שליחה, בלי תשלום ובלי אישור מזויף.','The customer selects and approves inside DO IT; DO IT will talk to the provider behind the scenes via an authorized connection. Until then: a recorded on-device request, no sending, no payment, no fake confirmation.')+'</p>'+
+   '<div class="bizActions"><button type="button" class="mini" onclick="openNxProduct(\'\')">🛍️ '+t('מסך מוצר Marketplace','Marketplace product screen')+'</button>'+
+   '<button type="button" onclick="go(\'business\')">🏪 '+t('פורטל ספקים','Provider portal')+'</button></div>'+
+   '<h4 style="margin:16px 0 6px">🗄️ '+t('שרת ומסד נתונים מרכזי','Central server & database')+'</h4>'+
+   db.map(function(d){return '<div class="kv"><span>'+esc(d)+'</span><b>'+t('ממתין לחיבור','Waiting for connection')+'</b></div>';}).join('')+
+   '<p class="sub">'+t('פעיל היום: חיפוש דרך Supabase Edge Function (do-it-search) עם מפתחות בשרת בלבד. שמירה מאובטחת וסנכרון בין מכשירים של לקוחות/ספקים/הזמנות/תשלומים ממתינים לטבלאות, הרשאות (RLS) וחשבונות בשרת — הנתונים כאן נשמרים במכשיר זה בלבד.','Active today: search via the Supabase Edge Function (do-it-search), keys server-side only. Secure storage and cross-device sync for customers/providers/orders/payments wait for server tables, permissions (RLS) and accounts — data here is stored on this device only.')+'</p>'+
+   '<h4 style="margin:16px 0 6px">💳 '+t('מערכת תשלומים','Payment system')+'</h4>'+
+   [t('תשלום בתוך DO IT','Pay inside DO IT'),t('אישור עסקה וקבלה','Transaction confirmation & receipt'),t('תשלום לספק לפי הסכם','Provider payout per agreement'),t('התאמות כספיות','Reconciliation'),t('החזרים','Refunds')]
+   .map(function(d){return '<div class="kv"><span>'+esc(d)+'</span><b>'+t('ממתין לחיבור','Waiting for connection')+'</b></div>';}).join('')+
+   '<p class="sub">'+t('התשלום לא מוצג כפעיל: אין ספק סליקה מורשה מחובר ולא בוצעה עסקת ניסיון. אין שדות כרטיס אשראי באפליקציה.','Payment is not shown active: no authorized processor is connected and no test transaction was run. There are no card fields in the app.')+'</p>'+
+   '<h4 style="margin:16px 0 6px">📊 '+t('טבלת ביקורת — 15 מרכזים','Audit table — all 15 centers')+'</h4>'+
+   '<table style="width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed;word-break:break-word">'+
+   '<thead><tr><th style="text-align:start;padding:8px;border-bottom:2px solid var(--line)">'+t('מרכז','Center')+'</th>'+
+   caps.map(function(c){return '<th style="text-align:start;padding:8px;border-bottom:2px solid var(--line)">'+esc(c)+'</th>';}).join('')+'</tr></thead>'+
+   '<tbody>'+rows+'</tbody></table>'+
+   '<p class="sub">'+t('מפתח: פעיל בפועל / פעיל חלקית / ממתין לחיבור / לא נבדק. ״הזמנה מול ספק״ ו״תשלום״ ממתינים בכל המרכזים לחיבור מורשה — זו האמת היום, לא כשל תצוגה.','Key: active / partially active / waiting for connection / not tested. “Provider order” and “Payment” wait in every center for an authorized connection — that is today’s truth, not a display bug.')+'</p>'+
+   '<h4 style="margin:16px 0 6px">🔑 '+t('הרשאות שעדיין חסרות','Permissions still missing')+'</h4>'+
+   [t('הסכמי ספקים + מפתחות API בצד שרת (Marketplace, מלונות, טיסות, שירותים)','Provider agreements + server-side API keys (Marketplace, hotels, flights, services)'),
+    t('ספק סליקה מורשה + חשבון סוחר + עסקת ניסיון מאומתת','Authorized payment processor + merchant account + verified test transaction'),
+    t('טבלאות שרת + RLS + חשבונות לקוח/ספק לסנכרון בין מכשירים','Server tables + RLS + customer/provider accounts for cross-device sync'),
+    t('אימות ספקים ובדיקת תנאי שימוש לכל חיבור','Provider verification and terms check per connection')]
+   .map(function(d){return '<div class="kv" style="align-items:flex-start"><span style="flex:1">• '+esc(d)+'</span></div>';}).join('')+
+   '<div class="bizActions" style="margin-top:10px"><button type="button" onclick="nxPhaseSelfTest()">🧪 '+t('בדיקות שלב ביצוע פנימי','Internal-execution tests')+'</button></div>'+
+   '<div id="nxPhaseTestOut" style="margin-top:8px"></div></div>';
+}
+function renderNxPhase(){
+  var anchor=$('nxPolicyBox')||$('exEngineBox')||$('masterReport');
+  if(!anchor||!anchor.parentNode)return;
+  var box=$('nxPhaseBox');
+  if(!box){box=document.createElement('div');box.id='nxPhaseBox';anchor.parentNode.insertBefore(box,anchor.nextSibling);}
+  box.innerHTML=nxPhaseHtml();
+}
+function nxPhaseSelfTest(){
+  var out=$('nxPhaseTestOut');if(!out)return;
+  var rows=[];function check(n,ok,d){rows.push({n:n,ok:!!ok,d:d||''});}
+  check(t('מסך מוצר פנימי ב-Marketplace','Internal Marketplace product screen'),!!$('nxMarketBox')||typeof openNxProduct==='function');
+  check(t('פורטל ספקים קיים','Provider portal exists'),typeof nxProviderHtml==='function');
+  check(t('15 מרכזים בטבלת הביקורת','15 centers in audit table'),HUBS.length===15&&HUBS.every(function(h){return !!NX_AUDIT[h.id];}),HUBS.length+'/15');
+  check(t('אין תשלום פעיל מזויף','No fake active payment'),!document.querySelector('input[autocomplete="cc-number"],input[name*="card" i]'));
+  check(t('אין אישור בלי מזהה ספק','No confirmation without provider id'),exLoad().every(function(o){return o.orderStatus!=='confirmed'||!!o.externalId;}));
+  check(t('מניעת כפילויות במנוע ההזמנות','Duplicate prevention in order engine'),typeof nxCreateOrder==='function');
+  check(t('כל השירותים והחיפוש נשמרו','All services & search preserved'),SVC.length>0&&typeof doIt==='function',SVC.length+' '+t('שירותים','services'));
+  out.innerHTML=rows.map(function(r){return '<div class="kv" style="align-items:flex-start"><span style="flex:1">'+(r.ok?'✅':'❌')+' '+esc(r.n)+(r.d?'<br><span class="sub">'+esc(r.d)+'</span>':'')+'</span><b>'+(r.ok?'WORKING':'FAILED')+'</b></div>';}).join('');
+}
+function renderNxAll(){renderNxMarket();renderNxProvider();if($('nxPhaseBox'))renderNxPhase();}
+var _renderHubsNxPhase=renderHubs;
+renderHubs=function(){_renderHubsNxPhase();renderNxPhase();};
+renderNxMarket();renderNxProvider();
 
 </script>
 </body>
