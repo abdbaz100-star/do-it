@@ -1561,6 +1561,10 @@ body{background:
     <p class="sub" data-he="15 מרכזים במקום אחד. כל מרכז מחובר לפעולות אמיתיות באפליקציה, עם סטטוס כנה: מה עובד עכשיו ומה ממתין לחיבור." data-en="15 centers in one place. Each center connects to real actions in the app, with an honest status: what works now and what waits for a connection.">15 מרכזים במקום אחד. כל מרכז מחובר לפעולות אמיתיות באפליקציה, עם סטטוס כנה: מה עובד עכשיו ומה ממתין לחיבור.</p>
     <div class="grid g3" id="hubGrid"></div>
     <div id="hubDetail" style="margin-top:16px"></div>
+    <h3 style="margin:22px 0 6px" data-he="יכולות גלובליות" data-en="Global capabilities">יכולות גלובליות</h3>
+    <p class="sub" data-he="Global ID, Wallet, AI Agent, Family Sharing ו-Command Center — עם סטטוס כנה לכל יכולת." data-en="Global ID, Wallet, AI Agent, Family Sharing and Command Center — each with an honest status.">Global ID, Wallet, AI Agent, Family Sharing ו-Command Center — עם סטטוס כנה לכל יכולת.</p>
+    <div class="grid g3" id="globalGrid"></div>
+    <div id="masterReport" style="margin-top:16px"></div>
   </section>
 </div>
 
@@ -17526,30 +17530,47 @@ function renderBookingPreview(){
   box.textContent=bookingText(bookingBiz,bookingLang,bookingFields());
   box.dir=bookingLang==='en'?'ltr':'rtl';
 }
-var ORDER_STEPS=[['sent','נשלחה לספק','Sent to provider','أُرسل إلى المزود'],
+var ORDER_STEPS=[['created','בקשה נוצרה','Request created','تم إنشاء الطلب'],
+ ['sent','נשלחה לספק','Sent to provider','أُرسل إلى المزود'],
+ ['waiting','ממתינה לאישור','Waiting for approval','بانتظار الموافقة'],
  ['confirmed','אושרה','Confirmed','تم التأكيد'],
- ['onway','בדרך','On the way','في الطريق'],
- ['done','הושלמה','Completed','اكتمل']];
+ ['onway','הספק בדרך','Provider on the way','المزود في الطريق'],
+ ['started','השירות התחיל','Service started','بدأت الخدمة'],
+ ['done','השירות הושלם','Service completed','اكتملت الخدمة'],
+ ['cancelled','בוטלה','Cancelled','أُلغي']];
+function orderStepLabel(code){var st=ORDER_STEPS.filter(function(x){return x[0]===code})[0];return st?t(st[1],st[2],st[3]):code}
+function orderLog(o,code){o.log=o.log||[];o.log.push({status:code,at:new Date().toLocaleString()})}
 function ordersTrackingHtml(){
   if(!myOrders.length)
-    return '<div class="empty">'+t('עדיין אין הזמנות במפגש זה. שלח בקשת הזמנה מהדף הזה — והיא תופיע כאן למעקב סטטוס.',
-      'No orders yet this session. Send a booking request from this page — it will appear here for status tracking.',
-      'لا طلبات بعد في هذه الجلسة. أرسل طلب حجز من هذه الصفحة — وسيظهر هنا لتتبع الحالة.')+'</div>';
+    return '<div class="empty">'+t('אין הזמנה פעילה כרגע','No active order right now','لا طلب نشط الآن')+'. '+
+      t('שלח בקשת הזמנה מהדף הזה — והיא תופיע כאן למעקב סטטוס.','Send a booking request from this page — it will appear here for status tracking.','أرسل طلب حجز من هذه الصفحة — وسيظهر هنا لتتبع الحالة.')+'</div>';
+  var flow=ORDER_STEPS.filter(function(x){return x[0]!=='cancelled'});
   return myOrders.map(function(o,i){
-    var idx=ORDER_STEPS.map(function(s){return s[0]}).indexOf(o.status);
-    if(idx<0)idx=0;
-    var step=ORDER_STEPS[idx],next=ORDER_STEPS[idx+1];
-    var steps='<div class="orderSteps">'+ORDER_STEPS.map(function(s,si){
-      return '<span class="orderStep'+(si<=idx?' done':'')+'">'+(si<idx?'✓ ':'')+esc(t(s[1],s[2],s[3]))+'</span>';
-    }).join('')+'</div>';
+    var cancelled=o.status==='cancelled', done=o.status==='done';
+    var idx=flow.map(function(x){return x[0]}).indexOf(o.status); if(idx<0)idx=0;
+    var next=(!cancelled&&!done)?flow[idx+1]:null;
+    var steps='<div class="orderSteps">'+flow.map(function(x,si){
+      return '<span class="orderStep'+(!cancelled&&si<=idx?' done':'')+'">'+(!cancelled&&si<idx?'✓ ':'')+esc(t(x[1],x[2],x[3]))+'</span>';
+    }).join('')+(cancelled?'<span class="orderStep done">✕ '+esc(orderStepLabel('cancelled'))+'</span>':'')+'</div>';
+    var hist=(o.log&&o.log.length)?'<div class="sub" style="margin-top:8px">'+t('היסטוריית שינויים: ','Change history: ','سجل التغييرات: ')+
+      o.log.map(function(l){return esc(orderStepLabel(l.status))+' · '+esc(l.at)}).join(' ← ')+'</div>':'';
     return '<div class="orderItem"><div class="kv" style="border:0;padding:0"><span><b>'+esc(o.biz||o.what)+'</b>'+
-      (o.what?'<br>'+esc(o.what):'')+
-      (o.when?'<br>🕘 '+esc(o.when):'')+
-      '<br>'+t('סטטוס: ','Status: ','الحالة: ')+'<b>'+esc(t(step[1],step[2],step[3]))+'</b></span>'+
-      (next?'<button type="button" class="mini" onclick="advanceOrder('+i+')">'+esc(t(next[1],next[2],next[3]))+' ✓</button>':'<span class="tag in">✓ '+t('הושלמה','Completed','اكتمل')+'</span>')+
-      '</div>'+steps+'</div>';
+      (o.what?'<br>'+esc(o.what):'')+(o.when?'<br>🕘 '+esc(o.when):'')+
+      '<br>'+t('סטטוס: ','Status: ','الحالة: ')+'<b>'+esc(orderStepLabel(o.status))+'</b>'+
+      '<br><span class="sub">'+t('מיקום חי וזמן הגעה יוצגו רק כשהספק ישתף מיקום ממקור אמין — לא מומצאים כאן.','Live location and ETA appear only when the provider shares location from a reliable source — never invented here.','الموقع المباشر ووقت الوصول يظهران فقط عندما يشارك المزود موقعه من مصدر موثوق.')+'</span></span>'+
+      (next?'<button type="button" class="mini" onclick="advanceOrder('+i+')">'+esc(t(next[1],next[2],next[3]))+' ✓</button>'
+        :'<span class="tag in">'+(cancelled?'✕ ':'✓ ')+esc(orderStepLabel(o.status))+'</span>')+
+      '</div>'+steps+hist+
+      '<div class="bizActions" style="margin-top:10px">'+
+      (!cancelled&&!done?'<button type="button" onclick="cancelOrder('+i+')">✕ '+t('בטל בקשה','Cancel request','إلغاء الطلب')+'</button>':'')+
+      '<button type="button" onclick="reportOrderProblem('+i+')">⚠️ '+t('דווח על בעיה','Report a problem','الإبلاغ عن مشكلة')+'</button>'+
+      '<button type="button" onclick="refundInfo()">↩️ '+t('בקשת החזר','Refund request','طلب استرداد')+'</button>'+
+      '</div></div>';
   }).join('');
 }
+function cancelOrder(i){var o=myOrders[i];if(!o||o.status==='done')return;o.status='cancelled';orderLog(o,'cancelled');renderOrdersTracking();if(typeof renderLiveTrack==='function')renderLiveTrack();toast(t('הבקשה בוטלה במעקב במפגש זה. אם כבר נשלחה לספק — הודע לו גם ישירות.','Request cancelled in this session tracking. If already sent to the provider, tell them directly too.','أُلغي الطلب في تتبع هذه الجلسة.'))}
+function reportOrderProblem(i){var o=myOrders[i];if(!o)return;o.log=o.log||[];o.log.push({status:o.status,at:new Date().toLocaleString()+' · '+t('דווחה בעיה','problem reported','تم الإبلاغ عن مشكلة')});renderOrdersTracking();toast(t('הבעיה נרשמה בהיסטוריית ההזמנה במפגש זה. תמיכה מחוברת תופעל עם חיבור השרת.','Problem recorded in this session order history. Connected support activates with the server.','سُجلت المشكلة في سجل الطلب.'))}
+function refundInfo(){toast(t('החזר אפשרי רק לפי תנאי הספק וספק התשלום. תשלום בתוך DO IT עדיין לא מחובר — פנה לספק ששילמת לו.','Refunds follow the provider and payment-provider terms. In-app payment is not connected yet — contact whoever you paid.','الاسترداد حسب شروط المزود ومزود الدفع. الدفع داخل DO IT غير متصل بعد.'))}
 function renderOrdersTracking(){
   var box=$('ordersTracking');if(box)box.innerHTML=ordersTrackingHtml();
 }
@@ -17675,7 +17696,7 @@ function recordOrder(how){
   if(first&&first.status==='sent'&&first.biz===bizName&&first.what===f.what&&first.when===f.when){
     first.how=how;first.at=new Date();
   }else{
-    myOrders.unshift({biz:bizName,what:f.what,when:f.when,status:'sent',how:how,at:new Date()});
+    var _o={biz:bizName,what:f.what,when:f.when,status:'sent',how:how,at:new Date(),log:[]};orderLog(_o,'created');orderLog(_o,'sent');myOrders.unshift(_o);
   }
   renderOrdersTracking();
   toast(t('הבקשה נרשמה במעקב ההזמנות בדף זה (מפגש זה)','Request recorded in the order tracking on this page (this session)','سُجّل الطلب في تتبع الطلبات في هذه الصفحة (هذه الجلسة)'));
@@ -17695,10 +17716,11 @@ function copyBooking(){
   else toast(t('העתקה לא זמינה במכשיר זה','Copy is not available on this device','النسخ غير متاح على هذا الجهاز'));
 }
 function advanceOrder(i){
-  var o=myOrders[i];if(!o)return;
-  var idx=ORDER_STEPS.map(function(s){return s[0]}).indexOf(o.status);
-  if(idx>-1&&idx<ORDER_STEPS.length-1)o.status=ORDER_STEPS[idx+1][0];
-  renderOrdersTracking();
+  var o=myOrders[i];if(!o||o.status==='done'||o.status==='cancelled')return;
+  var flow=ORDER_STEPS.filter(function(x){return x[0]!=='cancelled'});
+  var idx=flow.map(function(x){return x[0]}).indexOf(o.status);
+  if(idx>-1&&idx<flow.length-1){o.status=flow[idx+1][0];orderLog(o,o.status)}
+  renderOrdersTracking();if(typeof renderLiveTrack==='function')renderLiveTrack();
 }
 
 /* --- Idea 6: camera problem photo (identification waits for a
@@ -18153,6 +18175,95 @@ var HUBS=[
   acts:[['תזכורות חכמות','Smart reminders','openReminders()'],['העוזר האישי','Personal assistant',"go('assistant')"]]}
 ];
 var activeHub='';
+/* ===== MASTER UPGRADE: full center screens =====
+   Each center: feature map from the master spec, in-center search
+   wired to the real search engine, related registry services (from
+   the preserved 581), session activity history, orders/reminders
+   counts and an honest status. Nothing here deletes or renames any
+   existing service, category or alias. */
+var HUB_FEATURES={
+ vacation:['בניית חופשה ובחירת יעד','טיסות ומלונות','מסעדות ואטרקציות','תחבורה וביטוח','תקציב ומסלול יומי','מסמכים ושיתוף עם המשפחה','התראות לפני ובמהלך החופשה'],
+ control:['סיכום כל הפעילות','הזמנות פעילות ובקשות ממתינות','משימות פתוחות ותורים קרובים','תשלומים והתראות','פעולות אחרונות','סטטוס כל 15 המרכזים','קיצורי דרך לפעולות נפוצות'],
+ family:['חשבון משפחתי והרשאות','לוח שנה ומשימות משותפות','תורים לכל בן משפחה','תזכורות ורשימת קניות','מעקב הזמנות','שיתוף כתובות וספקים מועדפים','פרטיות והרשאות'],
+ emergency:['SOS וחיוג חירום מקומי','אמבולנסים ובתי חולים','משטרה וכיבוי אש','שירותי דרך וגרירה','בתי מרקחת ושירותים חיוניים','שיתוף מיקום לאנשי קשר נבחרים','הוראות חירום לפי מדינה'],
+ deals:['השוואת מחירים','מבצעים וקופונים','התראות ירידת מחיר','השוואת עלויות משלוח','מעקב מוצרים מועדפים','השוואת הצעות מבעלי מקצוע','מחיר סופי כולל עמלות'],
+ marketplace:['חיפוש מוצרים חדשים ומשומשים','השוואת מוכרים ומחירים','רשימות קניות ומועדפים','מעקב משלוחים','פניות למוכרים וביקורות','דיווח על מוכרים','חיבור לעסקים ולחנויות'],
+ business:['חשבון ופרופיל עסקי','פרסום שירותים ומוצרים','קטלוג ויומן זמינות','פניות, הזמנות והצעות מחיר','עובדים ולקוחות','חשבוניות, קבלות ותשלומים','מבצעים, דוחות וביקורות'],
+ learning:['חיפוש קורסים ולימוד אונליין','לימוד שפות','תוכניות לימוד אישיות','תרגול, מבחנים ומעקב התקדמות','תזכורות לימוד','מורים ומדריכים','השוואת קורסים והמלצות AI'],
+ health:['רופאים, מרפאות ובתי חולים','תורים ובתי מרקחת','תזכורות לתרופות ולבדיקות','מסמכים רפואיים','מעקב תורים','שירותי רווחה ובריאות','הכנה לביקור רפואי'],
+ home:['תחזוקה ותיקונים','חשמלאים ואינסטלטורים','טכנאי מיזוג, ניקיון והדברה','שיפוצים, הובלות וגינון','ניהול חשבונות','תזכורות תחזוקה','מעקב בעלי מקצוע והזמנות'],
+ travel:['טיסות ומלונות','השכרת רכב ותחבורה ציבורית','מסעדות ואטרקציות','ביטוח נסיעות','תכנון מסלולים ותקציב','מסמכי נסיעה והזמנות','עדכונים, התראות והשוואה'],
+ translate:['תרגום טקסט ומסמכים','תרגום שיחות והודעות לקוח–ספק','זיהוי שפה','שפות רבות וממשק דו-לשוני','האזנה לתרגום','תרגום תוכן עסקי'],
+ documents:['אחסון וארגון תיקיות','סריקה וזיהוי טקסט','חיפוש במסמכים','תזכורות תפוגה','חוזים וחתימות דיגיטליות','שיתוף מאובטח','גיבוי ושחזור'],
+ opportunities:['משרות ופרויקטים','פרילנסרים והצעות עסקיות','לימודים, הכשרות ומלגות','שיתופי פעולה ומכרזים','השקעות ממקורות מאומתים','התאמה אישית ב-AI'],
+ automation:['תזכורות אוטומטיות ומשימות חוזרות','פעולות לפי מיקום','מעקב תאריכים והתראות מחיר','פעולות משינוי סטטוס הזמנה','אוטומציות בין מרכזים','תהליכים רב-שלביים','אישור לפני פעולות רגישות']
+};
+var HUB_KEYS={
+ vacation:['חופשה','מלון','טיסות','נסיעות'],control:['תזכורות','משימות','יומן'],
+ family:['גן ילדים','רופא','בית ספר'],emergency:['גרר','בית חולים','מנעולן','אמבולנס'],
+ deals:['קניות','מבצעים','השוואת מחירים'],marketplace:['קניות','חנות','משלוח'],
+ business:['עסק','שיווק','הנהלת חשבונות'],learning:['קורסים','מורה','בית ספר','שפות'],
+ health:['רופא','בית מרקחת','בית חולים','שיניים'],home:['אינסטלטור','חשמלאי','שיפוצים','ניקיון'],
+ travel:['השכרת רכב','מלון','מונית','חניה'],translate:['תרגום','נוטריון'],
+ documents:['נוטריון','עורך דין','דואר'],opportunities:['עבודה','תעסוקה','פרילנס'],
+ automation:['תזכורות','אוטומציה','בית חכם']};
+var HUB_EXTRA_ACTS={
+ travel:[['חניה קרובה','Parking near me',"hubSearch('חניה')"],['תחנת דלק קרובה','Fuel station near me',"hubSearch('תחנת דלק')"],['טעינת רכב חשמלי','EV charging',"hubSearch('טעינת רכב חשמלי')"],['מוסך קרוב','Garage near me',"hubSearch('מוסך')"],['גרר קרוב','Towing near me',"hubSearch('גרר')"]],
+ emergency:[['בית מרקחת קרוב','Pharmacy near me',"hubSearch('בית מרקחת')"],['מנעולן קרוב','Locksmith near me',"hubSearch('מנעולן')"]],
+ health:[['בית חולים קרוב','Hospital near me',"hubSearch('בית חולים')"],['וטרינר קרוב','Vet near me',"hubSearch('וטרינר')"]],
+ documents:[['רשימת מסמכים ותזכורות','Document checklist & reminders','openReminders()']],
+ automation:[['DO IT FOR ME — בקשה בשפה טבעית','DO IT FOR ME — natural request','commandCenter()']],
+ control:[['DO IT FOR ME — בקשה בשפה טבעית','DO IT FOR ME — natural request','commandCenter()'],['כל 15 המרכזים','All 15 centers',"go('hubs')"]]
+};
+var GLOBAL_MODULES=[
+ {ic:'🪪',he:'DO IT GLOBAL ID',en:'DO IT GLOBAL ID',dHe:'חשבון אחד לכל השירותים והמדינות.',dEn:'One account for all services and countries.',sHe:'חלקי: פרופיל במכשיר עובד עכשיו. חשבון מסונכרן בין מכשירים ומדינות ממתין לשרת ולאימות.',sEn:'Partial: on-device profile works now. Synced account across devices and countries waits for server and auth.',act:"go('profile')",aHe:'פתח פרופיל',aEn:'Open profile'},
+ {ic:'👛',he:'DO IT WALLET',en:'DO IT WALLET',dHe:'ארנק לתשלומים, חשבוניות, החזרים והיסטוריית עסקאות.',dEn:'Wallet for payments, invoices, refunds and transaction history.',sHe:'לא מחובר: אין עדיין ספק תשלום מאובטח. שום תשלום לא יוצג כהצלחה בלי אישור ספק תשלום.',sEn:'Not connected: no secure payment provider yet. No payment is shown as successful without provider confirmation.',act:'openOrders()',aHe:'הזמנות והצעות',aEn:'Orders & quotes'},
+ {ic:'🤖',he:'DO IT AI AGENT',en:'DO IT AI AGENT',dHe:'סוכן שמקבל משימה, מתכנן שלבים ומציע פעולות — מבצע רק באישורך.',dEn:'An agent that takes a task, plans steps and proposes actions — acts only with your approval.',sHe:'חלקי: הבנת בקשה, תכנון וחיפוש עובדים עכשיו. ביצוע אוטומטי מול ספקים ממתין לחיבור ספקים והרשאות.',sEn:'Partial: request understanding, planning and search work now. Automatic execution with providers waits for provider connection and permissions.',act:"go('assistant')",aHe:'פתח עוזר אישי',aEn:'Open assistant'},
+ {ic:'👨‍👩‍👧',he:'DO IT FAMILY SHARING',en:'DO IT FAMILY SHARING',dHe:'שיתוף משימות, הזמנות ושירותים עם המשפחה לפי הרשאות.',dEn:'Share tasks, orders and services with family by permission.',sHe:'חלקי: רשימת משפחה ושיתוף בהודעה שאתה שולח עובדים עכשיו. שיתוף מסונכרן ממתין לשרת.',sEn:'Partial: family list and sharing via a message you send work now. Synced sharing waits for the server.',act:'openFamily()',aHe:'פתח Family',aEn:'Open Family'},
+ {ic:'🎛️',he:'DO IT COMMAND CENTER',en:'DO IT COMMAND CENTER',dHe:'מקום אחד לכתוב כל בקשה בשפה טבעית ולנהל את התהליך.',dEn:'One place to write any request in natural language and manage the process.',sHe:'עובד עכשיו: חיפוש מרכזי, משימות, תזכורות והזמנות במפגש זה.',sEn:'Works now: central search, tasks, reminders and orders in this session.',act:'commandCenter()',aHe:'DO IT FOR ME',aEn:'DO IT FOR ME'}
+];
+var hubActivity=[];
+function hubLog(id,what){hubActivity.unshift({hub:id,what:what,at:new Date().toLocaleTimeString()});if(hubActivity.length>40)hubActivity.length=40}
+function commandCenter(){go('home');setTimeout(function(){var a=$('ask');if(a){a.focus();a.scrollIntoView({behavior:'smooth',block:'center'})}},80);toast(t('כתוב מה אתה צריך — DO IT FOR ME','Write what you need — DO IT FOR ME'))}
+function hubLocalSearch(id){var inp=$('hubSearchIn');var q=inp?inp.value.trim():'';if(!q){toast(t('כתוב מה לחפש במרכז הזה','Write what to search in this center'));return}hubLog(id,q);hubSearch(q)}
+function hubRelatedServices(h){
+  var keys=HUB_KEYS[h.id]||[],out=[];
+  SVC.forEach(function(sv){if(out.length>=8)return;var hit=keys.some(function(k){return sv.he.indexOf(k)>-1||(sv.alias&&sv.alias.indexOf(k)>-1)});if(hit&&out.indexOf(sv.he)===-1)out.push(sv.he)});
+  return out;
+}
+function hubCounts(){
+  return {orders:(typeof myOrders!=='undefined'?myOrders.length:0),
+    reminders:(typeof myReminders!=='undefined'?myReminders.length:0),
+    tasks:(typeof tasks!=='undefined'?tasks.filter(function(x){return !x.done}).length:0),
+    family:(typeof familyMembers!=='undefined'?familyMembers.length:0),
+    recents:(typeof recents!=='undefined'?recents.length:0)};
+}
+function renderGlobalModules(){
+  var g=$('globalGrid');if(!g)return;
+  g.innerHTML=GLOBAL_MODULES.map(function(m){
+    return '<div class="card"><h3 style="margin-top:0">'+m.ic+' '+esc(t(m.he,m.en))+'</h3>'+
+      '<p class="sub" style="margin:0 0 8px">'+esc(t(m.dHe,m.dEn))+'</p>'+
+      '<div class="note" style="margin:0 0 10px"><b>'+t('סטטוס כנה: ','Honest status: ')+'</b>'+esc(t(m.sHe,m.sEn))+'</div>'+
+      '<button type="button" class="mini" onclick="'+m.act+'">'+esc(t(m.aHe,m.aEn))+'</button></div>';
+  }).join('');
+}
+function renderMasterReport(){
+  var box=$('masterReport');if(!box)return;
+  var c=hubCounts();
+  var rows=[
+   [t('מרכזים','Centers'),HUBS.length+' / 15'],
+   [t('שירותים נשמרים','Services preserved'),SVC.length+' ('+origCount()+'/'+TARGET_SVC+' + '+extraCount()+' '+t('תוספות','extras')+')'],
+   [t('קטגוריות נשמרות','Categories preserved'),CATS.length],
+   [t('שמות חיפוש חלופיים','Search aliases'),(typeof LEGACY70!=='undefined'?LEGACY70.length:70)],
+   [t('שמות מקוריים חסרים (לא הומצאו)','Missing original names (not invented)'),missingOriginal()],
+   [t('הזמנות במפגש','Orders this session'),c.orders],
+   [t('משימות פתוחות / תזכורות','Open tasks / reminders'),c.tasks+' / '+c.reminders]
+  ];
+  box.innerHTML='<div class="card"><h3 style="margin-top:0">📋 '+t('דוח MASTER UPGRADE — בדיקה חיה במכשיר','MASTER UPGRADE report — live on-device check')+'</h3>'+
+    rows.map(function(r){return '<div class="kv"><span>'+esc(r[0])+'</span><b>'+esc(String(r[1]))+'</b></div>'}).join('')+
+    '<p class="sub" style="margin:10px 0 0">'+t('פעיל בפועל: חיפוש קרוב אמיתי, 15 מרכזים עם פעולות, הזמנות/הצעות בוואטסאפ והעתקה, מעקב 8 סטטוסים, SOS, Raider, תזכורות ומשימות במפגש. דורש חיבור חיצוני: חשבונות וסנכרון, תשלומים (Wallet), הזמנה ישירה מול ספקים, תנועה חיה, תרגום משפטים מלא, אחסון מסמכים מאובטח ולוח משרות חי. לפני פרסום בחנויות נדרשים שרת, ספק תשלום, אימות ספקים ובדיקות GPS במכשיר אמיתי.',
+    'Actually active: real nearby search, 15 centers with actions, orders/quotes via WhatsApp and copy, 8-status tracking, SOS, Raider, session reminders and tasks. Needs external connection: accounts and sync, payments (Wallet), direct provider booking, live traffic, full sentence translation, secure document storage and a live job board. Before store release: server, payment provider, provider verification and real-device GPS tests.')+'</p></div>';
+}
 function renderHubs(){
   var grid=$('hubGrid'),home=$('homeHubs');
   if(grid)grid.innerHTML=HUBS.map(function(h){
@@ -18163,24 +18274,54 @@ function renderHubs(){
   if(home)home.innerHTML=HUBS.map(function(h){
     return '<button type="button" class="chip" onclick="openHub(\''+h.id+'\')">'+h.ic+' '+esc(t(h.he,h.en))+'</button>';
   }).join('');
+  renderGlobalModules();renderMasterReport();
 }
 function openHub(id){
   var h=HUBS.filter(function(x){return x.id===id})[0];
   if(!h)return;
-  activeHub=id;
+  activeHub=id;hubLog(id,t('נפתח המרכז','Center opened'));
   if(curView!=='hubs')go('hubs');
   renderHubs();
   var box=$('hubDetail');if(!box)return;
+  var feats=HUB_FEATURES[h.id]||[];
+  var rel=hubRelatedServices(h);
+  var c=hubCounts();
+  var acts=h.acts.concat(HUB_EXTRA_ACTS[h.id]||[]);
+  var hist=hubActivity.filter(function(a){return a.hub===id}).slice(0,6);
+  var controlExtra='';
+  if(id==='control'){
+    controlExtra='<div class="kv"><span>'+t('הזמנות / בקשות','Orders / requests')+'</span><b>'+c.orders+'</b></div>'+
+      '<div class="kv"><span>'+t('משימות פתוחות','Open tasks')+'</span><b>'+c.tasks+'</b></div>'+
+      '<div class="kv"><span>'+t('תזכורות','Reminders')+'</span><b>'+c.reminders+'</b></div>'+
+      '<div class="kv"><span>'+t('בני משפחה ברשימה','Family members listed')+'</span><b>'+c.family+'</b></div>'+
+      '<div class="kv"><span>'+t('בקשות אחרונות','Recent requests')+'</span><b>'+c.recents+'</b></div>'+
+      '<p class="sub" style="margin:10px 0 6px"><b>'+t('סטטוס כל 15 המרכזים','Status of all 15 centers')+'</b></p>'+
+      '<div class="chips">'+HUBS.map(function(x){return '<button type="button" class="chip" onclick="openHub(\''+x.id+'\')">'+x.ic+' '+esc(t(x.he,x.en))+'</button>'}).join('')+'</div>';
+  }
   box.innerHTML='<div class="card"><h3 style="margin-top:0">'+h.ic+' '+esc(t(h.he,h.en))+'</h3>'+
     '<p class="sub" style="margin-top:0">'+esc(t(h.dHe,h.dEn))+'</p>'+
     '<div class="note" style="margin:10px 0"><b>'+t('סטטוס כנה: ','Honest status: ')+'</b>'+esc(t(h.sHe,h.sEn))+'</div>'+
-    (h.translate?'<div class="field"><label>'+t('מילה או ביטוי לתרגום (עברית / عربي / English)','Word or phrase to translate')+'</label>'+
+    (feats.length?'<p class="sub" style="margin:0 0 6px"><b>'+t('מה המרכז כולל','What this center includes')+'</b></p><div class="chips" style="margin-bottom:12px">'+
+      feats.map(function(f){return '<span class="chip" style="cursor:default">'+esc(f)+'</span>'}).join('')+'</div>':'')+
+    controlExtra+
+    '<div class="field"><label>'+t('חיפוש שירותים במרכז הזה','Search services in this center')+'</label>'+
+    '<input id="hubSearchIn" placeholder="'+t('למשל: ','e.g. ')+esc((HUB_KEYS[h.id]||[''])[0])+'" onkeydown="if(event.key===\'Enter\'){event.preventDefault();hubLocalSearch(\''+h.id+'\')}"></div>'+
+    '<div class="bizActions"><button type="button" class="mini" onclick="hubLocalSearch(\''+h.id+'\')">🔎 '+t('חפש קרוב אליי','Search near me')+'</button>'+
+    '<button type="button" onclick="openOrders()">📦 '+t('הזמנות ומעקב','Orders & tracking')+' ('+c.orders+')</button>'+
+    '<button type="button" onclick="openReminders()">⏰ '+t('תזכורות והתראות','Reminders & alerts')+' ('+c.reminders+')</button></div>'+
+    (rel.length?'<p class="sub" style="margin:14px 0 6px"><b>'+t('שירותים מהמאגר למרכז הזה','Registry services for this center')+'</b></p><div class="chips">'+
+      rel.map(function(name){return '<button type="button" class="chip" onclick="hubLog(\''+h.id+'\',this.textContent);hubSearch(this.textContent)">'+esc(name)+'</button>'}).join('')+'</div>':'')+
+    (h.translate?'<div class="field" style="margin-top:14px"><label>'+t('מילה או ביטוי לתרגום (עברית / عربي / English)','Word or phrase to translate')+'</label>'+
       '<input id="hubTrIn" placeholder="'+t('למשל: טכנאי גז · فني غاز · doctor','e.g. doctor · فني غاز · טכנאי גז')+'"></div>'+
       '<div class="bizActions"><button type="button" class="mini" onclick="hubTranslate()">🌐 '+t('תרגם','Translate')+'</button></div>'+
       '<div id="hubTrOut" style="margin-top:10px"></div>':'')+
-    '<div class="bizActions" style="margin-top:10px">'+
-    h.acts.map(function(a){return '<button type="button" onclick="'+a[2]+'">'+esc(t(a[0],a[1]))+'</button>'}).join('')+
-    '</div></div>';
+    '<div class="bizActions" style="margin-top:14px">'+
+    acts.map(function(a){return '<button type="button" onclick="hubLog(\''+h.id+'\',\''+esc(t(a[0],a[1])).replace(/'/g,"\\'")+'\');'+a[2]+'">'+esc(t(a[0],a[1]))+'</button>'}).join('')+
+    '</div>'+
+    '<p class="sub" style="margin:14px 0 0">'+t('אם שירות אינו זמין או מקור מידע לא עונה, החיפוש יציג זאת במפורש ויציע חלופות — בלי עסק, מחיר, זמינות או דירוג מומצאים.','If a service is unavailable or a source does not answer, search says so explicitly and offers alternatives — no invented business, price, availability or rating.')+'</p>'+
+    (hist.length?'<p class="sub" style="margin:10px 0 0"><b>'+t('היסטוריית פעילות במפגש: ','Session activity: ')+'</b>'+
+      hist.map(function(a){return esc(a.what)+' · '+esc(a.at)}).join(' ← ')+'</p>':'')+
+    '</div>';
   box.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function hubTranslate(){
