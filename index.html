@@ -2462,8 +2462,10 @@ function setUserLoc(loc){
   else if(plan)renderLocalPanel();
 }
 /* GPS is requested ONLY from this function, which runs only on an
-   explicit tap of "השתמש במיקום שלי" — never on page load, never on
-   search. That single user gesture is what makes iOS Safari and
+   explicit user gesture: a tap of "השתמש במיקום שלי", or submitting
+   a destination search ("תל אביב") — the search tap itself is the
+   gesture, so the route appears directly with no intermediate card.
+   Never on page load. That gesture is what makes iOS Safari and
    Android Chrome show their real permission prompt. The coordinates
    returned by the device are the only ones ever sent to the server
    search; there is no default or simulated location anywhere. */
@@ -2571,6 +2573,7 @@ function useGps(btnEl){
   watchGeoPermission();
   function fail(msg,permState){
     gpsBusy=false;gpsError=msg;gpsDiag=gpsDiagText(env,permState);
+    if(plan&&plan.cityRoute)plan.cityRoute.gpsState='failed';
     if(btn){btn.disabled=false;btn.textContent=t('📍 השתמש במיקום שלי','📍 Use my location')}
     /* Shown in place with its exact cause and a retry button — no
        giant toast, and no auto-focus stealing the screen/keyboard. */
@@ -2601,6 +2604,9 @@ function useGps(btnEl){
   gpsBusy=true;gpsError='';gpsDiag='';
   if(btn){btn.disabled=true;btn.textContent=t('מאתר מיקום… אשר את בקשת ההרשאה','Locating… approve the permission prompt')}
   renderLocStatus();
+  /* a route waiting on this fix shows its loading line, not a stale
+     failure/manual row, while GPS locates */
+  if(plan&&plan.cityRoute&&curView==='results')renderLocalPanel();
   /* Permission state is probed in parallel — getCurrentPosition is
      still called synchronously from the tap, which is what makes
      iOS Safari and Android Chrome show their real prompt. */
@@ -5096,7 +5102,12 @@ function pickDestination(i){
   plan.cityRoute.dest=dest;plan.cityRoute.choices=null;plan.cityRoute.status='ready';
   updateDestHead(plan.cityRoute);
   plan.cityRoute.route=null;plan.cityRoute.routeSig='';
+  /* picking the destination is the gesture: request GPS right away
+     if there is no location yet, so the route appears directly */
+  var autoGps=!userLoc;
+  if(autoGps)plan.cityRoute.gpsState='locating';
   renderResultsHead();renderLocalPanel();
+  if(autoGps)useGps(null);
 }
 function retryPlaceSearch(){
   if(!plan||!plan.cityRoute)return;
@@ -5126,10 +5137,10 @@ function ensureRoute(cr){
     cr.status='route-error';renderLocalPanel();
   });
 }
-function routeOriginControlsHtml(){
+function routeOriginControlsHtml(manualOnly){
   return (gpsError&&!userLoc?'<div class="srcFailNote">'+gpsErrorHtml()+'</div>':'')+
     '<div class="locrow" style="margin-top:10px">'+
-    '<button type="button" class="locbtn" onclick="useGps(this)">'+t('📍 השתמש במיקום שלי','📍 Use my location')+'</button>'+
+    (manualOnly?'':'<button type="button" class="locbtn" onclick="useGps(this)">'+t('📍 השתמש במיקום שלי','📍 Use my location')+'</button>')+
     '<input id="routeManualLoc" placeholder="'+t('עיר מוצא — למשל: תל שבע','Origin city — e.g. Tel Sheva')+'" aria-label="'+t('עיר מוצא','Origin city')+'">'+
     '<button type="button" class="ghost" onclick="useManualLoc(\'routeManualLoc\',\'routeChoices\')">'+t('קבע מיקום','Set location')+'</button></div>'+
     '<div id="routeChoices"></div>';
@@ -5151,7 +5162,7 @@ function destinationHtml(cr){
   if(cr.status==='searching'){
     return '<div class="card routeCard">'+head+
       '<p style="font-weight:800;margin:8px 0"><span class="spin"></span>'+
-      t('מאתר את ״'+esc(cr.query)+'״ במקורות החיים (OpenStreetMap)…','Locating "'+esc(cr.query)+'" in the live sources (OpenStreetMap)…')+'</p></div>';
+      t('מחשב מסלול ל'+esc(cr.query)+'…','Computing route to '+esc(cr.query)+'…')+'</p></div>';
   }
   if(cr.status==='choose'&&cr.choices){
     return '<div class="card routeCard">'+head+
@@ -5188,18 +5199,28 @@ function destinationHtml(cr){
     (dest.display&&normalizeSearch(dest.display)!==normalizeSearch(dest.label)
       ?'<p class="sub" style="margin:2px 0 0">'+esc(dest.display)+'</p>':'');
   if(!userLoc){
-    html+='<p style="font-weight:800;margin:12px 0 0">'+
-      t('כדי לחשב מסלול אמיתי על כבישים, עם מרחק וזמן נסיעה, צריך את נקודת המוצא שלך. GPS מתבקש רק בלחיצה:',
-        'To compute a real road route with distance and driving time, your starting point is needed. GPS is requested only on tap:')+'</p>'+
-      routeOriginControlsHtml();
+    /* No intermediate card: GPS was already requested automatically
+       when the search was submitted. While it locates, only a short
+       loading line on the route itself; the manual origin row
+       appears only if GPS was denied/unavailable. */
+    if(gpsBusy||(cr.gpsState==='locating'&&!gpsError)){
+      html+='<p style="font-weight:800;margin:12px 0"><span class="spin"></span>'+
+        t('מחשב מסלול ל'+esc(dest.label)+'… מאתר את המיקום שלך',
+          'Computing route to '+esc(dest.labelEn||dest.label)+'… locating you')+'</p>';
+    }else{
+      html+='<p style="font-weight:800;margin:12px 0 0">'+
+        t('לא הצלחתי לקבל את המיקום שלך. הזן עיר מוצא והמסלול ל'+esc(dest.label)+' יחושב מיד:',
+          'I could not get your location. Enter an origin city and the route to '+esc(dest.labelEn||dest.label)+' will compute immediately:')+'</p>'+
+        routeOriginControlsHtml(true);
+    }
   }else if(cr.status==='already'){
     html+='<div class="note" style="margin-top:12px"><b>'+
       t('המיקום הנוכחי שלך כבר ב'+esc(dest.label)+' — פחות מקילומטר ממרכז היעד, ולכן אין צורך במסלול נסיעה.',
         'Your current location is already in '+esc(dest.labelEn||dest.label)+' — under a kilometre from the destination centre, so no driving route is needed.')+'</b></div>';
   }else if(cr.status==='loading-route'){
     html+='<p style="font-weight:800;margin:12px 0"><span class="spin"></span>'+
-      t('מחשב מסלול על כבישים אמיתיים מ'+esc(userLoc.label)+' ל'+esc(dest.label)+'…',
-        'Computing a real-road route from '+esc(userLoc.label)+' to '+esc(dest.labelEn||dest.label)+'…')+'</p>';
+      t('מחשב מסלול ל'+esc(dest.label)+'…',
+        'Computing route to '+esc(dest.labelEn||dest.label)+'…')+'</p>';
   }else if(cr.status==='route-error'){
     html+='<div class="note" style="margin-top:12px"><b>'+
       t('שרת המסלולים לא ענה כרגע, ולכן לא מוצג מרחק או זמן מומצא ולא מצויר קו אווירי כמסלול.',
@@ -5702,7 +5723,7 @@ function destinationPlan(q,brain,dest,placeQuery,fallbackType){
     localType:null,acMode:null,familyId:null,familyMode:null,
     brain:brain,multiOptions:null,clarify:null,cityHint:'',
     cityRoute:{dest:dest||null,query:placeQuery||q,status:dest?'ready':'searching',
-      fallbackType:fallbackType||null,route:null,routeSig:'',choices:null}};
+      fallbackType:fallbackType||null,route:null,routeSig:'',choices:null,gpsState:'idle'}};
 }
 function buildSearch(q){return buildSearchInternal(q,false)}
 function buildSearchInternal(q,skipLearned){
@@ -5875,12 +5896,22 @@ function doIt(fromResults){
   ['askSuggest','resultsSuggest'].forEach(function(id){var b=$(id);if(b)b.innerHTML=''});
   plan=buildSearch(q);
   renderRecent();renderServices();
+  /* A destination search goes straight to the route: submitting the
+     search is the gesture, so GPS is requested immediately in this
+     same tap handler — no intermediate "use my location" card. If
+     permission was already granted, the route just appears. */
+  var autoGps=!!(plan.cityRoute&&!userLoc);
+  if(autoGps)plan.cityRoute.gpsState='locating';
   openResults();
+  if(autoGps)useGps(null);
 }
 function goBackSearch(){
   if(searchHistory.length){
     plan=searchHistory.pop();
+    var autoGps=!!(plan.cityRoute&&!userLoc&&!gpsError);
+    if(autoGps)plan.cityRoute.gpsState='locating';
     openResults();
+    if(autoGps)useGps(null);
     return;
   }
   go('home');
