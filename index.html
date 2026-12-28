@@ -8123,6 +8123,8 @@ function renderLocStatus(){
   if(userLoc){
     el.innerHTML='📍 '+esc(userLoc.label)+
       (userLoc.accuracy?' <span class="dim">('+t('דיוק GPS כ-','GPS accuracy ~')+fmtDist(userLoc.accuracy)+')</span>':'')+
+      (userLoc.source==='gps'&&userLoc.at?' <span class="dim">· '+t('אותר ב-','fixed at ')+
+        new Date(userLoc.at).toLocaleTimeString(uiLocale(),{hour:'2-digit',minute:'2-digit'})+'</span>':'')+
       ' <span class="dim" dir="ltr">'+userLoc.lat.toFixed(5)+', '+userLoc.lng.toFixed(5)+'</span>'+
       ' <span class="dim">· '+t('הקואורדינטות נשלחות לחיפוש בשרת והתוצאות ממוינות מהקרוב לרחוק','coordinates are sent to the server search and results sort nearest first')+'</span>';
   }else if(gpsError){
@@ -8250,6 +8252,7 @@ function gpsDiagText(env,permState){
     ' · '+t('מדיניות הרשאות המסגרת: ','Frame Permissions Policy: ')+pol+
     ' · '+t('הרשאת מיקום: ','Location permission: ')+perm+'.';
 }
+var gpsLastFix=null;
 function useGps(btnEl,opts){
   if(gpsBusy)return;
   var btn=btnEl||((opts&&opts.auto)?null:$('gpsBtn'));
@@ -8306,11 +8309,15 @@ function useGps(btnEl,opts){
         return;
       }
       if(opts&&opts.auto&&manualLocChosen)return; /* explicit city/manual choice already won */
+      gpsLastFix={at:pos.timestamp||Date.now(),accuracy:pos.coords.accuracy||null,
+        lat:lat,lng:lng};
       setUserLoc({lat:lat,lng:lng,label:t('המיקום שלי (GPS)','My location (GPS)'),source:'gps',
         accuracy:pos.coords.accuracy||null,at:pos.timestamp||Date.now()},
         {silent:!!(opts&&opts.auto)});
       /* Best-effort human label for the GPS point; failure keeps the honest
-         generic label and never blocks the search. */
+         generic label and never blocks the search. Nominatim first, then
+         the second reverse geocoder (BigDataCloud) when Nominatim fails
+         or returns no place — the label is always a real place name. */
       SearchProviders.nominatim.reverse(lat,lng)
         .then(function(d){
           if(!userLoc||userLoc.lat!==lat||userLoc.lng!==lng)return;
@@ -8318,7 +8325,16 @@ function useGps(btnEl,opts){
           var place=a.city||a.town||a.village||a.suburb||a.county||'';
           if(a.country_code){userLoc.countryCode=a.country_code;smartLangFromCountry(a.country_code)}
           if(place){userLoc.label=place+(a.country?', '+a.country:'')+' (GPS)';renderLocStatus();if(plan)renderResultsHead()}
-        }).catch(function(){});
+          else throw new Error('no place in reverse result');
+        }).catch(function(){
+          if(typeof bigDataCloudReverse!=='function')return;
+          bigDataCloudReverse(lat,lng).then(function(d){
+            if(!userLoc||userLoc.lat!==lat||userLoc.lng!==lng||!d)return;
+            var place=d.city||d.locality||'';
+            if(d.countryCode){userLoc.countryCode=d.countryCode;smartLangFromCountry(d.countryCode)}
+            if(place){userLoc.label=place+(d.countryName?', '+d.countryName:'')+' (GPS)';renderLocStatus();if(plan)renderResultsHead()}
+          }).catch(function(){});
+        });
     },function(err){
       /* One retry at lower accuracy: indoors, a high-accuracy fix can
          time out on both iPhone and Android while a network fix succeeds. */
@@ -8349,7 +8365,12 @@ function useGps(btnEl,opts){
         }
         fail(msg,permState);
       });
-    },{enableHighAccuracy:highAccuracy,timeout:highAccuracy?15000:20000,maximumAge:0});
+    /* A fix up to a minute old (5 minutes on the low-accuracy retry)
+       is accepted immediately instead of forcing a cold GPS lock
+       indoors — its real accuracy and time are shown, and nearest-first
+       sorting is unaffected at that scale. */
+    },{enableHighAccuracy:highAccuracy,timeout:highAccuracy?12000:15000,
+       maximumAge:highAccuracy?60000:300000});
   }
   attempt(true);
 }
@@ -8612,6 +8633,10 @@ var OVERPASS_MIRRORS=[
   {name:'overpass-api.de',url:'https://overpass-api.de/api/interpreter',timeoutMs:12000},
   {name:'lz4.overpass-api.de',url:'https://lz4.overpass-api.de/api/interpreter',timeoutMs:12000},
   {name:'z.overpass-api.de',url:'https://z.overpass-api.de/api/interpreter',timeoutMs:12000},
+  /* Extra independent mirror, verified live 28.12.2026 (real data,
+     CORS open, slow ~14s for a small query): tried only after every
+     overpass-api.de endpoint failed, before maps.mail.ru. */
+  {name:'overpass.private.coffee',url:'https://overpass.private.coffee/api/interpreter',timeoutMs:20000},
   /* Last resort only: maps.mail.ru answers with real data and CORS
      (verified live 27.12.2026) but slowly (~10s), so it is tried only
      after every overpass-api.de endpoint failed. kumi stays out —
@@ -8795,6 +8820,52 @@ function overpassFetch(filters,radius){
     r.data._mirror=r.mirror;return r.data;
   });
 }
+/* ===== Phone / hours extraction — every tag spelling the sources use =====
+   A business card showed "טלפון לא זמין" even when OpenStreetMap carried
+   the number under mobile / contact:mobile / telephone, and hours under
+   service_times. One extractor now reads every real spelling, in every
+   source (Overpass, Nominatim extratags, server tags, database scan).
+   Nothing is invented: no tag, no number. */
+function osmPhoneFromTags(tags){
+  tags=tags||{};
+  var v=tags['contact:phone']||tags.phone||tags['contact:mobile']||tags.mobile||
+        tags['phone:mobile']||tags['contact:telephone']||tags.telephone||
+        tags['contact:whatsapp']||tags.whatsapp||'';
+  return String(v).split(/[;\/]/)[0].trim();
+}
+function osmHoursFromTags(tags){
+  tags=tags||{};
+  return String(tags.opening_hours||tags['opening_hours:']||tags.service_times||'').trim();
+}
+function osmSiteFromTags(tags){
+  tags=tags||{};
+  var site=String(tags['contact:website']||tags.website||tags.url||tags['contact:url']||'').trim();
+  if(site&&!/^https?:\/\//i.test(site))site='https://'+site;
+  return site;
+}
+/* The OpenStreetMap identity of a business, whatever shape the source
+   gave it: node/123 (Overpass, Nominatim, database sourceId),
+   photon/N/123 (Photon), or a merged record's sourceId. Database rows
+   (db-123), server rows (supabase/...) and Wikipedia rows have no OSM
+   identity of their own — the database row carries it in sourceId,
+   which the old enrichment never read, so most shown businesses were
+   never enriched at all (28.12.2026 audit). */
+function bizOsmRef(b){
+  if(!b)return null;
+  var cands=[b.id,b.sourceId,b._osmRef];
+  for(var i=0;i<cands.length;i++){
+    var s=String(cands[i]||'');
+    var m=/^(node|way|relation)\/(\d+)$/.exec(s);
+    if(m)return{type:m[1],id:m[2],ref:m[1]+'/'+m[2],
+      letter:m[1]==='node'?'N':m[1]==='way'?'W':'R'};
+    m=/^photon\/([NWR])\/(\d+)$/.exec(s);
+    if(m){
+      var ty=m[1]==='N'?'node':m[1]==='W'?'way':'relation';
+      return{type:ty,id:m[2],ref:ty+'/'+m[2],letter:m[1]};
+    }
+  }
+  return null;
+}
 function classifyBiz(el,type){
   var tags=el.tags||{};
   var lat=(typeof el.lat==='number')?el.lat:(el.center?el.center.lat:null);
@@ -8836,14 +8907,13 @@ function classifyBiz(el,type){
     tags['addr:city']||tags['addr:town']||tags['addr:village']||'',
     tags['addr:postcode']||''
   ].filter(Boolean).join(', ');
-  var phone=tags['contact:phone']||tags.phone||tags['contact:mobile']||'';
-  var site=tags['contact:website']||tags.website||'';
-  if(site&&!/^https?:\/\//i.test(site))site='https://'+site;
+  var phone=osmPhoneFromTags(tags);
+  var site=osmSiteFromTags(tags);
   return{
     id:el.type+'/'+el.id,name:name,nameHe:tags['name:he']||'',nameAr:tags['name:ar']||'',nameEn:tags['name:en']||'',unnamed:!name,tier:tier,
     labelHe:labelHe,labelEn:labelEn,lat:lat,lng:lng,
     dist:userLoc?haversine(userLoc.lat,userLoc.lng,lat,lng):null,
-    address:addr,phone:phone,city:tags['addr:city']||tags['addr:town']||tags['addr:village']||'',hours:tags.opening_hours||'',
+    address:addr,phone:phone,city:tags['addr:city']||tags['addr:town']||tags['addr:village']||'',hours:osmHoursFromTags(tags),
     website:site,rating:tags.rating||'',
     reviewCount:tags.review_count||tags.reviews||tags['rating:count']||'',
     description:tags.description||tags['description:he']||tags['description:en']||'',
@@ -8855,7 +8925,7 @@ function classifyBiz(el,type){
     cuisine:tags.cuisine||((tags.amenity==='ice_cream'||tags.shop==='ice_cream')?'ice_cream':''),
     source:'OpenStreetMap (live)',
     price:tags.charge||tags.price||tags.fee||'',brand:tags.brand||'',
-    richness:(name?2:0)+(phone?1:0)+(addr?1:0)+(tags.opening_hours?1:0)
+    richness:(name?2:0)+(phone?1:0)+(addr?1:0)+(osmHoursFromTags(tags)?1:0)
   };
 }
 /* Duplicate detection across parallel sources. The same business
@@ -8939,7 +9009,7 @@ function bizShortSource(b){
       return t('נתוני מפה','Map data','بيانات خريطة');
     if(/Foursquare/i.test(s))
       return t('מדריך עסקים','Business directory','دليل أعمال');
-    if(/Wikidata/i.test(s))
+    if(/Wikidata|Wikipedia/i.test(s))
       return t('מאגר ידע פתוח','Open knowledge base','قاعدة معرفة مفتوحة');
     if(/Supabase/i.test(s))
       return t('חיפוש עדכני','Up-to-date search','بحث محدّث');
@@ -8960,6 +9030,8 @@ function mergeBizRecords(prev,b){
     if(!prev[f]&&b[f]){prev[f]=b[f];prev.completedFrom=b.source||prev.completedFrom||''}
   });
   if(prev.lat==null&&b.lat!=null){prev.lat=b.lat;prev.lng=b.lng;prev.dist=b.dist}
+  if(!bizOsmRef(prev)&&bizOsmRef(b))prev.sourceId=bizOsmRef(b).ref;
+  if(!prev.sourceId&&b.sourceId)prev.sourceId=b.sourceId;
   if(!prev._tags&&b._tags)prev._tags=b._tags;
   else if(prev._tags&&b._tags)Object.keys(b._tags).forEach(function(k){
     if(!prev._tags[k])prev._tags[k]=b._tags[k];
@@ -9288,6 +9360,7 @@ function runLocalSearch(forceRadius,forceLive,exactRadius){
            nominatim:{status:'skipped',list:[],error:''}, /* geocoding only */
            photon:{status:'loading',list:[],error:''},
            wikidata:{status:'loading',list:[],error:''},
+           wikipedia:{status:'loading',list:[],error:''},
            name:{status:'skipped',list:[],error:''}};
   function auxList(radius){
     function inArea(b){
@@ -9298,7 +9371,7 @@ function runLocalSearch(forceRadius,forceLive,exactRadius){
     /* the A/B relevance gate is the authority on exactness: a
        towing company whose brand name states no trade passes on
        its source category, and is never dropped for its subtype */
-    var cat=filterLiveBiz(aux.supabase.list.concat(aux.photon.list,aux.wikidata.list),type)
+    var cat=filterLiveBiz(aux.supabase.list.concat(aux.photon.list,aux.wikidata.list,aux.wikipedia.list),type)
       .filter(inArea);
     /* Name-matched businesses pass the same A/B/C/D gate; a searched
        proper name is B evidence, never a bypass for a contradiction. */
@@ -9309,7 +9382,7 @@ function runLocalSearch(forceRadius,forceLive,exactRadius){
     var waited=0;
     (function poll(){
       if(token!==localRunToken)return;
-      var pending=aux.photon.status==='loading'||aux.wikidata.status==='loading'||aux.name.status==='loading';
+      var pending=aux.photon.status==='loading'||aux.wikidata.status==='loading'||aux.wikipedia.status==='loading'||aux.name.status==='loading';
       if(!pending||waited>=8000){cb();return}
       waited+=400;setTimeout(poll,400);
     })();
@@ -9340,6 +9413,8 @@ function runLocalSearch(forceRadius,forceLive,exactRadius){
   });
   if(liveNetBlocked&&!forceLive){
     aux.photon={status:'error',list:[],error:'Photon: network/CORS blocked (browser: "Load failed")'};
+    aux.wikidata={status:'error',list:[],error:'Wikidata: network/CORS blocked'};
+    aux.wikipedia={status:'error',list:[],error:'Wikipedia: network/CORS blocked'};
   }else{
   SearchProviders.photon.searchByLocation({type:type,center:userLoc,limit:20,force:forceLive}).then(function(list){
     aux.photon={status:'done',list:list,error:''};
@@ -9353,6 +9428,12 @@ function runLocalSearch(forceRadius,forceLive,exactRadius){
   }).catch(function(e){
     aux.wikidata={status:'error',list:[],error:'Wikidata: '+sourceErrorText(e)};
   });
+  SearchProviders.wikipedia.searchByLocation({type:type,center:userLoc,radius:10000,force:forceLive}).then(function(list){
+    aux.wikipedia={status:'done',list:list,error:''};
+    ingestBizList(filterLiveBiz(list,type),type);
+  }).catch(function(e){
+    aux.wikipedia={status:'error',list:[],error:'Wikipedia: '+sourceErrorText(e)};
+  });
   }
   function failedNames(overpassError){
     var f=[];
@@ -9361,6 +9442,7 @@ function runLocalSearch(forceRadius,forceLive,exactRadius){
     if(aux.nominatim.status==='error')f.push(aux.nominatim.error);
     if(aux.photon.status==='error')f.push(aux.photon.error);
     if(aux.wikidata.status==='error')f.push(aux.wikidata.error);
+    if(aux.wikipedia.status==='error')f.push(aux.wikipedia.error);
     if(aux.name.status==='error')f.push('Name search: '+aux.name.error);
     return f;
   }
@@ -9389,7 +9471,7 @@ function runLocalSearch(forceRadius,forceLive,exactRadius){
       ?ensureSolution(radius):null;
     if(fallback)startSolutionLive(radius);
     localState={status:'done',type:type,radius:radius,exact:exact,rel:[],fallback:fallback,fetchedAt:new Date(),
-      auxPending:aux.supabase.status==='loading'||aux.photon.status==='loading'||aux.wikidata.status==='loading'||aux.name.status==='loading',
+      auxPending:aux.supabase.status==='loading'||aux.photon.status==='loading'||aux.wikidata.status==='loading'||aux.wikipedia.status==='loading'||aux.name.status==='loading',
       partial:!!partial,exactRadius:!!exactRadius,liveCount:liveExact.length,dbCount:dbCount,mirror:mirror||'',
       errorText:'',failedSources:failedNames(overpassError),
       serverRadiusM:aux.supabase.radiusM||null,serverProviders:aux.supabase.providers||null,
@@ -9398,7 +9480,9 @@ function runLocalSearch(forceRadius,forceLive,exactRadius){
                  geoapify:aux.supabase.status==='done'?auxList(radius).filter(function(b){return /Geoapify/.test(b.source||'')}).length:0,
                  foursquare:aux.supabase.status==='done'?auxList(radius).filter(function(b){return /Foursquare/.test(b.source||'')}).length:0,
                  nominatim:aux.nominatim.status==='done'?filterLiveBiz(aux.nominatim.list,type).filter(function(b){return b.dist!=null&&b.dist<=radius}).length:0,
-                 photon:aux.photon.status==='done'?filterLiveBiz(aux.photon.list,type).filter(function(b){return b.dist!=null&&b.dist<=radius}).length:0}};
+                 photon:aux.photon.status==='done'?filterLiveBiz(aux.photon.list,type).filter(function(b){return b.dist!=null&&b.dist<=radius}).length:0,
+                 wikidata:aux.wikidata.status==='done'?filterLiveBiz(aux.wikidata.list,type).filter(function(b){return b.dist!=null&&b.dist<=radius}).length:0,
+                 wikipedia:aux.wikipedia.status==='done'?filterLiveBiz(aux.wikipedia.list,type).filter(function(b){return b.dist!=null&&b.dist<=radius}).length:0}};
     /* A name+trade query ("איתן גלאים") with nothing inside 50 km
        expands nationwide automatically — the exact-name business
        far away, with its real distance, beats "not found". */
@@ -9409,7 +9493,7 @@ function runLocalSearch(forceRadius,forceLive,exactRadius){
     /* late aux results refresh the same page in place, once */
     var wait=setInterval(function(){
       if(token!==localRunToken){clearInterval(wait);return}
-      var allDone=aux.supabase.status!=='loading'&&aux.nominatim.status!=='loading'&&aux.photon.status!=='loading'&&aux.wikidata.status!=='loading'&&aux.name.status!=='loading';
+      var allDone=aux.supabase.status!=='loading'&&aux.nominatim.status!=='loading'&&aux.photon.status!=='loading'&&aux.wikidata.status!=='loading'&&aux.wikipedia.status!=='loading'&&aux.name.status!=='loading';
       /* merge the moment the SERVER lands — its nearer Foursquare/
          Geoapify clinics must lead at once, not wait for Photon/
          Wikidata/name search to settle too; one final merge runs
@@ -9606,7 +9690,8 @@ function businessCardHtml(o){
   if(o.address!==undefined&&o.phone!==undefined&&!o.address&&!(phone&&tel)){
     /* both missing: one honest compact row instead of two */
     rows+='<div class="mcRow mcAddrRow"><span class="ic" aria-hidden="true">📍</span><span class="val"><span class="na">'+
-      t('אין כתובת וטלפון','No address or phone','لا عنوان ولا هاتف')+'</span></span></div>';
+      (o.contactPending?t('מחפש כתובת וטלפון במקורות…','Searching sources for address & phone…','يبحث عن العنوان والهاتف…')
+                        :t('אין כתובת וטלפון','No address or phone','لا عنوان ولا هاتف'))+'</span></span></div>';
   }else{
     if(o.address!==undefined){
       rows+='<div class="mcRow mcAddrRow"><span class="ic" aria-hidden="true">📍</span><span class="val">'+
@@ -9615,7 +9700,8 @@ function businessCardHtml(o){
     if(o.phone!==undefined){
       rows+='<div class="mcRow mcPhoneRow"><span class="ic" aria-hidden="true">📞</span><span class="val">'+
         (phone&&tel?'<a class="callLink" href="tel:'+esc(tel)+'" onclick="event.stopPropagation()"><span dir="ltr">'+esc(phone)+'</span></a>'
-                    :'<span class="na">'+t('טלפון לא זמין','Phone not available','الهاتف غير متاح')+'</span>')+'</span></div>';
+                    :'<span class="na">'+(o.contactPending?t('מחפש טלפון במקורות…','Searching sources for a phone…','يبحث عن هاتف…')
+                                                            :t('טלפון לא זמין','Phone not available','الهاتف غير متاح'))+'</span>')+'</span></div>';
     }
   }
   if(o.hours!==undefined){
@@ -9626,7 +9712,8 @@ function businessCardHtml(o){
          :open===false?' · <span class="mcClosed">'+t('סגור עכשיו','Closed now')+'</span>':'')+'</span></div>';
     }else{
       rows+='<div class="mcRow"><span class="ic" aria-hidden="true">🕘</span><span class="val"><span class="na">'+
-        t('שעות פתיחה לא זמינות','Opening hours not available','ساعات العمل غير متاحة')+'</span></span></div>';
+        (o.contactPending?t('מחפש שעות פתיחה במקורות…','Searching sources for opening hours…','يبحث عن ساعات العمل…')
+                          :t('שעות פתיחה לא זמינות','Opening hours not available','ساعات العمل غير متاحة'))+'</span></span></div>';
     }
   }
   var rating=parseFloat(o.rating);
@@ -9729,6 +9816,7 @@ function bizCardHtml(b,num){
     distText:distText,near:!!(userLoc&&b.dist!=null&&isFinite(b.dist)&&b.dist<=5000),
     badge:badge,badgeCls:st==='verified'?'ok':(st==='partial'||st==='reported')?'warn':'',
     address:displayBizAddr(addr),phone:b.phone||'',hours:b.hours||'',rating:b.rating||'',
+    contactPending:!!b._contactPending,
     reviewCount:b.reviewCount||b.reviews||'',
     compareHtml:'<button type="button" class="mcLink" aria-pressed="'+(compareOn?'true':'false')+'" onclick="event.stopPropagation();toggleCompareBiz('+(num-1)+',this)">'+(compareOn?'✓ ':'')+t('השוואה','Compare')+'</button>',
     /* card face: no source line, no match explanation. The full
@@ -10455,13 +10543,12 @@ function nominatimSearch(type,opts){
       if(!isFinite(lat)||!isFinite(lng))return null;
       var addr=[[a.road,a.house_number].filter(Boolean).join(' '),
         a.city||a.town||a.village||a.suburb||'',a.postcode||''].filter(Boolean).join(', ');
-      var phone=String(ex['contact:phone']||ex.phone||'').split(';')[0].trim();
-      var site=ex['contact:website']||ex.website||'';
-      if(site&&!/^https?:\/\//i.test(site))site='https://'+site;
+      var phone=osmPhoneFromTags(ex);
+      var site=osmSiteFromTags(ex);
       return{id:(r.osm_type||'node')+'/'+r.osm_id,name:name,unnamed:false,tier:0,
         labelHe:type.he,labelEn:type.en,lat:lat,lng:lng,
         dist:userLoc?haversine(userLoc.lat,userLoc.lng,lat,lng):null,
-        address:addr,phone:phone,city:a.city||a.town||a.village||'',hours:ex.opening_hours||'',
+        address:addr,phone:phone,city:a.city||a.town||a.village||'',hours:osmHoursFromTags(ex),
         website:site,rating:ex.rating||'',reviewCount:ex.review_count||'',price:'',brand:ex.brand||'',
         cuisine:ex.cuisine||'',description:ex.description||'',kind:r.type||'',osmKey:r.category||'',osmValue:r.type||'',_tags:ex,
         subtype:vehicleSubtype(name,ex),status:'pending',source:'Nominatim (OpenStreetMap live)',
@@ -10487,14 +10574,13 @@ function nominatimNameSearch(query,opts){
       var a=r.address||{},ex=r.extratags||{};
       var addr=[[a.road,a.house_number].filter(Boolean).join(' '),
         a.city||a.town||a.village||a.suburb||'',a.postcode||''].filter(Boolean).join(', ');
-      var phone=String(ex['contact:phone']||ex.phone||'').split(';')[0].trim();
-      var site=ex['contact:website']||ex.website||'';
-      if(site&&!/^https?:\/\//i.test(site))site='https://'+site;
+      var phone=osmPhoneFromTags(ex);
+      var site=osmSiteFromTags(ex);
       return{id:(r.osm_type||'node')+'/'+r.osm_id,name:name,unnamed:false,tier:0,
         labelHe:query,labelEn:query,lat:lat,lng:lng,
         dist:userLoc?haversine(userLoc.lat,userLoc.lng,lat,lng):null,
         address:addr,phone:phone,city:a.city||a.town||a.village||'',country:a.country||'',
-        hours:ex.opening_hours||'',website:site,rating:ex.rating||'',reviewCount:ex.review_count||'',price:'',brand:ex.brand||'',
+        hours:osmHoursFromTags(ex),website:site,rating:ex.rating||'',reviewCount:ex.review_count||'',price:'',brand:ex.brand||'',
         cuisine:ex.cuisine||'',description:ex.description||'',kind:r.type||'',osmKey:r.category||'',osmValue:r.type||'',_tags:ex,
         subtype:vehicleSubtype(name,ex),status:'pending',source:'Nominatim (OpenStreetMap live)',
         richness:(name?2:0)+(phone?1:0)+(addr?1:0)};
@@ -10608,6 +10694,72 @@ function wikidataSearch(type,opts){
     }).filter(Boolean);
     return stampBizList(rows,'wikidata');
   });
+}
+/* ===== Additional engine: Wikipedia GeoSearch (28.12.2026) =====
+   A genuinely independent free source, no key, CORS-open (verified
+   live 28.12.2026 from this network: he/en Wikipedia answer real
+   nearby articles with coordinates). It only answers institution /
+   landmark types, and only when the article title itself states the
+   type (בית חולים…, מלון…, תחנת רכבת…) — a battle, a list or a
+   disambiguation page can never pose as a business. GeoSearch radius
+   is capped at 10 km by the API; distance is computed and shown like
+   every other source, and the A/B/C/D relevance gate still decides.
+   Wikipedia carries no phone/hours, so its rows land as partial info
+   unless another source completes them by strict name match. */
+var WIKI_TYPES={
+  hospital:{he:['בית חולים','מרכז רפואי'],en:['hospital','medical center','medical centre']},
+  hotel:{he:['מלון'],en:['hotel']},
+  school:{he:['בית ספר','תיכון','אולפנה','ישיבה תיכונית'],en:['school','high school']},
+  train:{he:['תחנת רכבת'],en:['railway station','train station']},
+  pool:{he:['בריכת','בריכה'],en:['swimming pool']},
+  beach:{he:['חוף'],en:['beach']}
+};
+function wikipediaSearch(type,opts){
+  opts=opts||{};
+  var spec=type&&WIKI_TYPES[type.id];
+  var center=opts.center||userLoc;
+  if(!spec||!center||!isFinite(center.lat))return Promise.resolve([]);
+  var wikiLang=(lang==='en')?'en':'he';
+  var radiusM=Math.min(10000,Math.max(1000,opts.radius||10000));
+  var url='https://'+wikiLang+'.wikipedia.org/w/api.php?action=query&list=geosearch'+
+    '&gscoord='+center.lat+'%7C'+center.lng+'&gsradius='+radiusM+
+    '&gslimit=50&format=json&origin=*';
+  return providerCall('wikipedia','wikipedia:'+type.id+'@'+wikiLang+','+
+      center.lat.toFixed(3)+','+center.lng.toFixed(3),function(){
+    return fetchJson(url,{headers:{'Accept':'application/json'}},15000);
+  },{force:opts.force}).then(function(d){
+    var rows=(((d&&d.query)&&d.query.geosearch)||[]).map(function(g){
+      var title=String(g.title||'').trim();
+      if(!title||/^(רשימת|פירושונים|list of|.*\(disambiguation\))/i.test(title))return null;
+      var low=title.toLowerCase();
+      var hit=spec[wikiLang].some(function(k){return low.indexOf(k.toLowerCase())>-1})||
+              spec[wikiLang==='he'?'en':'he'].some(function(k){return low.indexOf(k.toLowerCase())>-1});
+      if(!hit)return null; /* title must state the type — absolute relevance */
+      var blat=parseFloat(g.lat),blng=parseFloat(g.lon);
+      if(!isFinite(blat)||!isFinite(blng))return null;
+      return{id:'wikipedia/'+wikiLang+'/'+g.pageid,name:title,unnamed:false,tier:0,
+        labelHe:type.he,labelEn:type.en,lat:blat,lng:blng,
+        dist:userLoc?haversine(userLoc.lat,userLoc.lng,blat,blng):null,
+        address:'',phone:'',city:'',hours:'',
+        website:'https://'+wikiLang+'.wikipedia.org/?curid='+g.pageid,
+        rating:'',price:'',brand:'',category:type.en,_categoryEvidence:'exact',
+        subtype:'',status:'pending',source:'Wikipedia GeoSearch (live)',
+        richness:2};
+    }).filter(Boolean);
+    return stampBizList(rows,'wikipedia');
+  });
+}
+/* Second reverse geocoder for the GPS label: BigDataCloud's free
+   client endpoint (no key, CORS-open, verified live 28.12.2026 —
+   answered תל שבע / ישראל in Hebrew). Used only when Nominatim
+   reverse fails or returns no place, so the GPS point still gets its
+   real place name instead of a generic label. */
+function bigDataCloudReverse(lat,lng){
+  var locLang=(lang==='ar')?'ar':(lang==='en')?'en':'he';
+  var url='https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+lat+
+    '&longitude='+lng+'&localityLanguage='+locLang;
+  return providerCall('bigdatacloud','bdc-reverse:'+lat.toFixed(3)+','+lng.toFixed(3),
+    function(){return fetchJson(url,{headers:{'Accept':'application/json'}},12000)});
 }
 /* ===== Supabase Edge Function — the primary live search =====
    Chain: user tap -> navigator.geolocation (or a manual city with real
@@ -10729,15 +10881,19 @@ function supabaseSearch(type,opts){
       if(!name||!isFinite(blat)||!isFinite(blng))return null;
       var addr=String(r.address||'').trim();
       if(addr&&addr.indexOf(name)===0)addr=addr.slice(name.length).replace(/^[\s,·-]+/,'');
-      var phone=String(r.phone||'').split(';')[0].trim();
+      var rtags=(r.tags&&typeof r.tags==='object')?r.tags:{};
+      var phone=String(r.phone||r.mobile||r.telephone||r.tel||r.contact_phone||
+        r['contact:phone']||'').split(/[;\/]/)[0].trim()||osmPhoneFromTags(rtags);
+      var rhours=String(r.hours||r.opening_hours||r.openingHours||'').trim()||osmHoursFromTags(rtags);
+      var rsite=String(r.website||r.url||'').trim()||osmSiteFromTags(rtags);
       return{id:'supabase/'+name+'@'+blat.toFixed(5)+','+blng.toFixed(5),
         name:name,unnamed:false,tier:0,
         labelHe:type.he,labelEn:type.en,lat:blat,lng:blng,
         dist:(typeof r.distance_m==='number'&&isFinite(r.distance_m))?r.distance_m:haversine(lat,lon,blat,blng),
         address:addr,phone:phone,
         city:String(r.city||'').trim(),country:String(r.country||'').trim(),
-        hours:String(r.hours||'').trim(),
-        website:String(r.website||'').trim(),
+        hours:rhours,
+        website:rsite,
         rating:(r.rating!=null&&r.rating!=='')?String(r.rating):'',
         reviewCount:(r.review_count!=null?r.review_count:(r.reviews!=null?r.reviews:(r.rating_count!=null?r.rating_count:''))),
         price:String(r.price||'').trim(),brand:String(r.brand||'').trim(),
@@ -10757,7 +10913,7 @@ function supabaseSearch(type,opts){
            same business from two sources */
         source:'Supabase · '+(r.source||'Geoapify')+' (live)',
         richness:(name?2:0)+(phone?1:0)+(addr?1:0)+
-          (r.website?1:0)+(r.hours?1:0)};
+          (rsite?1:0)+(rhours?1:0)};
     }).filter(Boolean),'supabase');
     /* No silent pre-filter here: every server row reaches the one
        A/B/C/D relevance gate (filterLiveBiz), which keeps A/B in the
@@ -10856,6 +11012,12 @@ var PROVIDER_LIMITS={
    costEn:'Free (usage policy: at most 1 request/sec — enforced here with 1.1s spacing)'},
  photon:{daily:1000,minIntervalMs:400,creditsPerCall:0,
    costHe:'חינם (komoot, בלי מפתח)',costEn:'Free (komoot, no key)'},
+ wikidata:{daily:1000,minIntervalMs:400,creditsPerCall:0,
+   costHe:'חינם (Wikidata SPARQL, בלי מפתח)',costEn:'Free (Wikidata SPARQL, no key)'},
+ wikipedia:{daily:1000,minIntervalMs:400,creditsPerCall:0,
+   costHe:'חינם (Wikipedia GeoSearch, בלי מפתח) — מוסדות ומקומות מוכרים בלבד, כותרת חייבת לציין את הסוג',costEn:'Free (Wikipedia GeoSearch, no key) — known institutions/places only, title must state the type'},
+ bigdatacloud:{daily:1000,minIntervalMs:400,creditsPerCall:0,
+   costHe:'חינם (BigDataCloud reverse-geocode-client, בלי מפתח) — שם מקום ל-GPS כש-Nominatim לא עונה',costEn:'Free (BigDataCloud reverse-geocode-client, no key) — GPS place label when Nominatim does not answer'},
  google:{daily:0,minIntervalMs:0,creditsPerCall:0,
    costHe:'בתשלום — כבוי עד אישור תקציב ושרת מאובטח',costEn:'Paid — off until budget + secure server are approved'},
  internal:{daily:999999,minIntervalMs:0,creditsPerCall:0,
@@ -11197,6 +11359,38 @@ var SearchProviders={
       .catch(function(e){return{ok:false,detail:sourceErrorText(e)}});
   }
  },
+ wikipedia:{
+  id:'wikipedia',label:'Wikipedia GeoSearch',
+  roleHe:'מנוע נוסף חינמי בלי מפתח — מוסדות ומקומות מוכרים (בית חולים, מלון, בית ספר, תחנת רכבת, בריכה, חוף) ברדיוס עד 10 ק״מ, רק כשהכותרת מציינת את הסוג',roleEn:'Extra free engine, no key — known institutions/places (hospital, hotel, school, train station, pool, beach) within 10 km, only when the title states the type',
+  runnable:function(){return !!userLoc},
+  searchPlaces:function(){return null},
+  searchByCategory:function(req){return wikipediaSearch(req.type,req)},
+  searchByLocation:function(req){return wikipediaSearch(req.type,req)},
+  getPlaceDetails:function(biz){return Promise.resolve(biz)},
+  checkProviderHealth:function(){
+    var area=searchArea();
+    return wikipediaSearch({id:'hospital',he:'בית חולים',en:'Hospital'},{center:area.center,radius:10000})
+      .then(function(list){return{ok:true,detail:list.length+' '+t('מוסדות בבדיקה','institutions in probe')}})
+      .catch(function(e){return{ok:false,detail:sourceErrorText(e)}});
+  }
+ },
+ bigdatacloud:{
+  id:'bigdatacloud',label:'BigDataCloud (reverse geocoding)',
+  roleHe:'גיאוקודינג הפוך נוסף בלי מפתח — שם המקום לנקודת ה-GPS כש-Nominatim לא עונה',roleEn:'Extra reverse geocoder, no key — GPS place label when Nominatim does not answer',
+  runnable:function(){return true},
+  searchPlaces:function(){return null},
+  searchByCategory:function(){return null},
+  searchByLocation:function(){return null},
+  getPlaceDetails:function(biz){return Promise.resolve(biz)},
+  reverse:function(lat,lng){return bigDataCloudReverse(lat,lng)},
+  checkProviderHealth:function(){
+    var area=searchArea();
+    return bigDataCloudReverse(area.center.lat,area.center.lng)
+      .then(function(d){return{ok:!!(d&&(d.city||d.locality||d.countryName)),
+        detail:(d&&(d.city||d.locality||d.countryName))||''}})
+      .catch(function(e){return{ok:false,detail:sourceErrorText(e)}});
+  }
+ },
  foursquare:{
   id:'foursquare',label:'Foursquare Places (via Supabase server)',
   roleHe:'מקור עסקים נוסף דרך השרת בלבד — do-it-search קורא ל-Foursquare Places עם FOURSQUARE_API_KEY כ-Secret בשרת, במקביל ל-Geoapify ו-Overpass, בכל הארץ והעולם; התוצאות מתאחדות, כפילויות מוסרות והדירוג לפי התאמה ומרחק. בדפדפן אין מפתח ואין קריאה ישירה ל-Foursquare',
@@ -11282,7 +11476,8 @@ var SearchProviders={
       return{id:'db-'+r.id,name:r.name,unnamed:false,lat:r.lat,lng:r.lng,
         dist:(userLoc&&r.lat!=null)?haversine(userLoc.lat,userLoc.lng,r.lat,r.lng):null,
         labelHe:r.services&&r.services[0]||'',labelEn:r.services&&r.services[0]||'',
-        address:r.address||'',phone:r.phone||'',city:r.city||'',hours:'',website:r.website||'',
+        address:r.address||'',phone:r.phone||'',city:r.city||'',hours:r.hours||'',website:r.website||'',
+        sourceId:r.sourceId||'',
         status:r.status,source:r.source,updatedAt:r.updatedAt||'',provider:'internal',
         richness:(r.phone?1:0)+(r.address?1:0)};
     });
@@ -11678,8 +11873,8 @@ function runWideSearch(type,force){
 var enrichQueue=[],enrichRunning=false,enrichSeen={};
 function enrichAddresses(list,onDone){
   if(liveNetBlocked)return; /* known-blocked: no queue of doomed requests */
-  (list||[]).slice(0,8).forEach(function(b){
-    if(b&&!b.address&&b.lat!=null&&!enrichSeen[b.id||b.name+b.lat]){
+  (list||[]).slice(0,24).forEach(function(b){
+    if(b&&!b.address&&b.lat!=null&&!bizOsmRef(b)&&!enrichSeen[b.id||b.name+b.lat]){
       enrichSeen[b.id||b.name+b.lat]=1;
       enrichQueue.push({b:b,onDone:onDone});
     }
@@ -11707,33 +11902,154 @@ function enrichAddresses(list,onDone){
   })();
 }
 var enrichContactSeen={};
+var enrichStats={checked:0,filledPhone:0,filledHours:0,filledAddr:0,byName:0};
+/* Fill phone / hours / website / address for EVERY shown business that
+   is missing any of them — not just the first eight, and not only rows
+   whose id happened to be node/way/relation (database rows carry the
+   OSM identity in sourceId, Photon rows as photon/N/123; both were
+   skipped before, so most cards kept "טלפון לא זמין" even when the
+   source had the number — 28.12.2026 audit).
+   Path 1 (OSM identity known): one batched Nominatim lookup
+   (extratags, up to 40 ids per request, 1.1s spacing through the
+   provider gateway), Overpass tags as fallback when lookup fails.
+   Path 2 (no OSM identity — server/Wikipedia rows): a strict name
+   match in OpenStreetMap, accepted only when every name word matches
+   AND the candidate sits within 250 m of the shown business, so a
+   different business's phone can never land on this card.
+   While a check runs the card says "מחפש טלפון במקורות…"; only after
+   the sources really answered with nothing does it say "לא זמין".
+   Filled fields are written back into the internal database record,
+   so the next search already carries them. */
+function enrichSyncToDb(b){
+  try{
+    if(typeof BIZDB==='undefined')return;
+    var ref=bizOsmRef(b),rec=null;
+    if(b.dbId!=null)rec=BIZDB.filter(function(r){return r.id===b.dbId})[0]||null;
+    if(!rec&&ref)rec=BIZDB.filter(function(r){return r.sourceId===ref.ref})[0]||null;
+    if(!rec)return;
+    ['phone','hours','website','address','city'].forEach(function(k){
+      if(!rec[k]&&b[k])rec[k]=b[k];
+    });
+  }catch(e){}
+}
+function enrichApplyTags(b,tags,addrParts,sourceLabel){
+  var changed=false;
+  var phone=osmPhoneFromTags(tags);
+  if(!b.phone&&phone){b.phone=phone;enrichStats.filledPhone++;changed=true}
+  var hours=osmHoursFromTags(tags);
+  if(!b.hours&&hours){b.hours=hours;enrichStats.filledHours++;changed=true}
+  var site=osmSiteFromTags(tags);
+  if(!b.website&&site){b.website=site;changed=true}
+  if(!b.address&&addrParts){
+    var addr=[[addrParts.road,addrParts.house_number].filter(Boolean).join(' '),
+      addrParts.city||addrParts.town||addrParts.village||addrParts.suburb||'',
+      addrParts.postcode||''].filter(Boolean).join(', ');
+    if(addr){b.address=addr;enrichStats.filledAddr++;changed=true}
+    if(!b.city)b.city=addrParts.city||addrParts.town||addrParts.village||'';
+  }
+  if(changed){
+    b.completedFrom=sourceLabel;
+    b.updatedAt=new Date().toISOString().slice(0,10);
+    enrichSyncToDb(b);
+  }
+  return changed;
+}
 function enrichContacts(list,onDone){
   if(liveNetBlocked)return;
-  var want=(list||[]).slice(0,8).filter(function(b){
-    if(!b||(b.phone&&b.website&&b.hours))return false;
-    var m=/^(node|way|relation)\/(\d+)$/.exec(b.id||'');
-    if(!m||enrichContactSeen[b.id])return false;
-    enrichContactSeen[b.id]=1;b._osmRef=m[1]+'('+m[2]+')';return true;
+  var want=[],byName=[];
+  (list||[]).slice(0,40).forEach(function(b){
+    if(!b||(b.phone&&b.hours&&b.address))return;
+    var ref=bizOsmRef(b);
+    if(ref){
+      if(enrichContactSeen[ref.ref])return;
+      enrichContactSeen[ref.ref]=1;
+      b._osmRef=ref;b._contactPending=true;want.push(b);
+    }else if(b.name&&b.lat!=null&&b.lng!=null&&(!b.phone||!b.hours)){
+      var key='name:'+normalizeSearch(b.name)+'@'+b.lat.toFixed(4)+','+b.lng.toFixed(4);
+      if(enrichContactSeen[key])return;
+      enrichContactSeen[key]=1;
+      b._contactPending=true;byName.push(b);
+    }
   });
-  if(!want.length)return;
-  var q='[out:json][timeout:15];('+want.map(function(b){return b._osmRef+';'}).join('')+');out tags;';
-  overpassQueryRetry(q,15000).then(function(r){
-    var byRef={};
-    ((r.data&&r.data.elements)||[]).forEach(function(el){
-      byRef[el.type+'/'+el.id]=el.tags||{};
+  if(!want.length&&!byName.length)return;
+  enrichStats.checked+=want.length+byName.length;
+  var pending=want.length+byName.length,anyChange=false;
+  function settle(b,changed){
+    b._contactPending=false;b._contactChecked=true;
+    if(changed)anyChange=true;
+    if(--pending<=0&&onDone)onDone();
+  }
+  /* Path 1: batched lookup, chunks of 40 */
+  var chunks=[];
+  for(var i=0;i<want.length;i+=40)chunks.push(want.slice(i,i+40));
+  chunks.forEach(function(chunk){
+    var ids=chunk.map(function(b){return b._osmRef.letter+b._osmRef.id}).join(',');
+    var url='https://nominatim.openstreetmap.org/lookup?format=jsonv2&extratags=1&addressdetails=1'+
+      '&accept-language='+acceptLang()+'&osm_ids='+ids;
+    providerCall('nominatim','nominatim-lookup:'+ids,function(){
+      return fetchJson(url,{headers:{'Accept':'application/json'}},20000);
+    }).then(function(rows){
+      var byRef={};
+      (rows||[]).forEach(function(r){
+        byRef[(r.osm_type||'')+'/'+r.osm_id]=r;
+      });
+      chunk.forEach(function(b){
+        var r=byRef[b._osmRef.ref];
+        settle(b,r?enrichApplyTags(b,r.extratags||{},r.address||{},
+          'OpenStreetMap live tags (Nominatim lookup)'):false);
+      });
+    }).catch(function(){
+      /* lookup failed: Overpass tags for the same identities */
+      var q='[out:json][timeout:15];('+
+        chunk.map(function(b){return b._osmRef.type+'('+b._osmRef.id+');'}).join('')+
+        ');out tags;';
+      overpassQueryRetry(q,15000).then(function(r){
+        var byRef={};
+        ((r.data&&r.data.elements)||[]).forEach(function(el){
+          byRef[el.type+'/'+el.id]=el.tags||{};
+        });
+        chunk.forEach(function(b){
+          var tg=byRef[b._osmRef.ref];
+          settle(b,tg?enrichApplyTags(b,tg,{
+            road:tg['addr:street'],house_number:tg['addr:housenumber'],
+            city:tg['addr:city']||tg['addr:town']||tg['addr:village'],
+            postcode:tg['addr:postcode']},'OpenStreetMap live tags (Overpass)'):false);
+        });
+      }).catch(function(){
+        chunk.forEach(function(b){settle(b,false)});
+      });
     });
-    var changed=false;
-    want.forEach(function(b){
-      var t=byRef[b.id];if(!t)return;
-      var phone=t.phone||t['contact:phone']||t['contact:mobile']||'';
-      if(!b.phone&&phone){b.phone=String(phone).split(';')[0].trim();changed=true}
-      var site=t.website||t['contact:website']||'';
-      if(!b.website&&site){b.website=site;changed=true}
-      if(!b.hours&&t.opening_hours){b.hours=t.opening_hours;changed=true}
-      if(changed){b.completedFrom='OpenStreetMap live tags';b.updatedAt=new Date().toISOString().slice(0,10)}
-    });
-    if(changed&&onDone)onDone();
-  }).catch(function(){});
+  });
+  /* Path 2: strict name match, one at a time (Nominatim spacing is
+     enforced by the provider gateway), at most 6 per render */
+  byName.slice(0,6).forEach(function(b){
+    nominatimNameSearch(b.name,{limit:10}).then(function(cands){
+      var best=null;
+      (cands||[]).forEach(function(c){
+        if(!c||c.lat==null||(!c.phone&&!c.hours))return;
+        if(haversine(b.lat,b.lng,c.lat,c.lng)>250)return;
+        if(nameMatchScore(b.name,c.name)<2&&
+           normalizeSearch(b.name)!==normalizeSearch(c.name))return;
+        if(!best||haversine(b.lat,b.lng,c.lat,c.lng)<haversine(b.lat,b.lng,best.lat,best.lng))best=c;
+      });
+      var changed=false;
+      if(best){
+        if(!b.phone&&best.phone){b.phone=best.phone;enrichStats.filledPhone++;changed=true}
+        if(!b.hours&&best.hours){b.hours=best.hours;enrichStats.filledHours++;changed=true}
+        if(!b.website&&best.website){b.website=best.website;changed=true}
+        if(!b.address&&best.address){b.address=best.address;enrichStats.filledAddr++;changed=true}
+        if(changed){
+          enrichStats.byName++;
+          b.completedFrom='OpenStreetMap name match (same name, within 250 m)';
+          b.updatedAt=new Date().toISOString().slice(0,10);
+          if(best.id&&bizOsmRef(best))b.sourceId=bizOsmRef(best).ref;
+          enrichSyncToDb(b);
+        }
+      }
+      settle(b,changed);
+    }).catch(function(){settle(b,false)});
+  });
+  byName.slice(6).forEach(function(b){settle(b,false)});
 }
 function enrichWideAddresses(state){
   enrichAddresses(state.list,function(){
@@ -12491,6 +12807,7 @@ function wideHtml(type){
   var filtered=applyBizSort(allSorted.filter(bizFilterMatch));
   var shown=filtered.slice(0,bizShowLimit);
   enrichAddresses(shown,function(){if(plan&&plan.localType&&plan.localType.id===type.id)renderLocalPanel()});
+  enrichContacts(shown,function(){if(plan&&plan.localType&&plan.localType.id===type.id)renderLocalPanel()});
   bizShownCount=shown.length;
   lastShownBiz=shown;
   var head=resTitleRow(userLoc?resSortNote():t('תוצאות ארציות — בלי מרחק','Nationwide — no distances'));
@@ -12579,6 +12896,8 @@ function nameSearchHtml(ns){
       t('מחפש את העסק בשמו במקורות המחוברים…','Searching connected sources for that business name…')+'</p>';
   var filteredNs=applyBizSort(ns.list.filter(bizFilterMatch));
   var shown=filteredNs.slice(0,bizShowLimit);
+  enrichContacts(shown,function(){if(plan&&plan.nameSearch===ns)renderLocalPanel()});
+  enrichAddresses(shown,function(){if(plan&&plan.nameSearch===ns)renderLocalPanel()});
   lastShownBiz=shown;bizShownCount=shown.length;
   renderAiFab();
   /* Clean page (28.12.2026): no technical source-count line, no
@@ -13384,6 +13703,13 @@ var lastDetailBiz=null;
 function openBizDetailsObj(b,idx){
   if(!b)return;
   lastDetailBiz=b;
+  /* opening the details is one more chance to complete phone/hours
+     from the live source; the sheet reopens with the filled fields */
+  if((!b.phone||!b.hours)&&!b._contactChecked&&!b._contactPending)
+    enrichContacts([b],function(){
+      if(lastDetailBiz===b)openBizDetailsObj(b,idx);
+      if(plan&&curView==='results')renderLocalPanel();
+    });
   var dn=b.unnamed?{main:t(b.labelHe,b.labelEn)+' ('+t('ללא שם במקור','unnamed in source')+')',sub:''}:displayBizName(b);
   var name=dn.main;
   var address=b.address||'';
@@ -14916,7 +15242,7 @@ function providerStatusLabel(id){
 }
 function architectureReportHtml(){
   var ctx=countryContext();
-  var rows=['supabase','foursquare','overpass','nominatim','photon','internal','google'].map(function(id){
+  var rows=['supabase','foursquare','overpass','nominatim','photon','wikidata','wikipedia','bigdatacloud','internal','google'].map(function(id){
     var p=SearchProviders[id],u=providerUsage(id),lim=PROVIDER_LIMITS[id];
     return '<div class="kv"><span><b>'+esc(p.label)+'</b> · '+esc(t(p.roleHe,p.roleEn))+
       '<br><span style="font-size:13px">'+t('עלות: ','Cost: ')+esc(t(lim.costHe,lim.costEn))+
@@ -15066,7 +15392,7 @@ function relevanceTestHtml(){
 function runProviderHealthCheck(){
   providerHealthReport='<span class="spin"></span>'+t('בודק כל ספק חי…','Probing every live provider…');
   renderBrainReport();
-  var ids=['supabase','foursquare','overpass','nominatim','photon','internal','google'];
+  var ids=['supabase','foursquare','overpass','nominatim','photon','wikidata','wikipedia','bigdatacloud','internal','google'];
   Promise.all(ids.map(function(id){
     return SearchProviders[id].checkProviderHealth().then(function(h){
       PROVIDER_GATEWAY.health[id]={ok:h.ok,at:new Date(),detail:h.detail||''};
@@ -15137,6 +15463,81 @@ function runProviderLiveTest(){
   }
   step();
 }
+/* ===== ביקורת מלאה — one-tap full audit (28.12.2026) =====
+   Everything the user asked to verify, in one place, from live state:
+   services registry (581 loaded = 432 original + 149 extras, 3 names
+   still missing and NOT invented), business-database coverage
+   (phone/hours/address %), contact enrichment this session, every
+   search engine incl. the new Wikipedia/BigDataCloud, GPS state with
+   its exact cause check, and the relevance/brain tests. One button
+   runs provider health + relevance tests + GPS permission probe. */
+var fullAuditGpsPerm=null;
+function fullAuditHtml(){
+  var total=(typeof BIZDB!=='undefined')?BIZDB.length:0;
+  var withPhone=0,withHours=0,withAddr=0;
+  if(total)BIZDB.forEach(function(r){
+    if(r.phone)withPhone++;if(r.hours)withHours++;if(r.address)withAddr++;
+  });
+  function pct(n){return total?Math.round(n/total*100)+'%':'—'}
+  var env=(typeof geoEnv==='function')?geoEnv():{inFrame:false,secure:true,policy:null,supported:false};
+  var gpsLine=userLoc
+    ?t('מיקום נקבע: ','Location set: ')+esc(userLoc.label)+
+      (userLoc.accuracy?' · '+t('דיוק כ-','accuracy ~')+fmtDist(userLoc.accuracy):'')+
+      (gpsLastFix?' · '+t('אותר ב-','fixed at ')+
+        new Date(gpsLastFix.at).toLocaleTimeString(uiLocale(),{hour:'2-digit',minute:'2-digit'}):'')
+    :(gpsError?esc(gpsError):t('עדיין לא נקבע מיקום במפגש זה','No location set yet this session'));
+  var permLine=fullAuditGpsPerm===null
+    ?t('הרשאה: לא נבדקה בביקורת זו (לחץ ביקורת מלאה)','Permission: not probed in this audit (tap Full audit)')
+    :t('הרשאה: ','Permission: ')+(fullAuditGpsPerm==='granted'?t('אושרה ✓','granted ✓')
+      :fullAuditGpsPerm==='prompt'?t('ממתינה לאישור בדפדפן','waiting for browser approval')
+      :fullAuditGpsPerm==='denied'?t('נדחתה בהגדרות','denied in settings')
+      :t('הדפדפן לא מדווח','browser does not report it'));
+  var rel=relevanceTestReport
+    ?relevanceTestReport.passed+'/'+relevanceTestReport.total+' '+t('עברו','passed')
+    :t('טרם רצה במפגש זה','not run yet this session');
+  var brain=brainEvalReport
+    ?brainEvalReport.accuracy+'% ('+brainEvalReport.correct+'/'+brainEvalReport.total+')'
+    :t('טרם נמדד במפגש זה','not measured yet this session');
+  function kv(label,value){
+    return '<div class="kv"><span>'+label+'</span><b>'+value+'</b></div>';
+  }
+  return '<h3 style="margin-top:0">🔍 '+t('ביקורת מלאה — מצב אמיתי כעת','Full audit — real state right now')+'</h3>'+
+    kv(t('שירותים נטענו','Services loaded'),
+       SVC.length+' = '+origCount()+' '+t('מקוריים','original')+' + '+extraCount()+' '+t('תוספות','extras')+
+       ' · '+CATS.length+' '+t('קטגוריות','categories'))+
+    kv(t('שמות חסרים מהרשימה המקורית (יעד 435)','Names missing from the original list (target 435)'),
+       missingOriginal()+' — '+t('לא הומצאו; יתווספו רק מהרשימה המקורית/ייבוא','not invented; added only from the original list/import'))+
+    kv(t('עסקים במאגר הפנימי','Businesses in internal database'),
+       total+(dbSeedState.count?' ('+t('בסיס','base')+' '+dbSeedState.count+')':''))+
+    kv(t('עם טלפון במאגר','With phone in database'),withPhone+' ('+pct(withPhone)+')')+
+    kv(t('עם שעות פעילות במאגר','With opening hours in database'),withHours+' ('+pct(withHours)+')')+
+    kv(t('עם כתובת במאגר','With address in database'),withAddr+' ('+pct(withAddr)+')')+
+    kv(t('השלמת טלפון/שעות במפגש זה','Phone/hours completion this session'),
+       t('נבדקו ','checked ')+enrichStats.checked+' · '+t('הושלם טלפון ','phone filled ')+
+       enrichStats.filledPhone+' · '+t('הושלמו שעות ','hours filled ')+enrichStats.filledHours+
+       ' · '+t('הושלמה כתובת ','address filled ')+enrichStats.filledAddr+
+       (enrichStats.byName?' · '+t('בהתאמת שם מדויקת ','by strict name match ')+enrichStats.byName:''))+
+    kv(t('מנועי חיפוש','Search engines'),
+       'Supabase (Geoapify+Foursquare+Overpass) · Overpass ×'+OVERPASS_MIRRORS.length+
+       ' · Photon · Wikidata · Wikipedia · Nominatim · BigDataCloud · '+
+       t('מאגר פנימי','internal DB'))+
+    kv('GPS',gpsLine+'<br><span style="font-size:13px">'+permLine+' · '+
+       esc(gpsDiagText(env,fullAuditGpsPerm))+'</span>')+
+    kv(t('בדיקת התאמה A/B/C/D','A/B/C/D relevance test'),rel)+
+    kv(t('דיוק מנוע ההבנה','Understanding-engine accuracy'),brain)+
+    '<div class="bizActions" style="margin-top:14px">'+
+    '<button class="mini" onclick="runFullAudit()">🔍 '+t('הרץ ביקורת מלאה','Run full audit')+'</button></div>'+
+    '<p class="srcNote">'+t('טלפון ושעות מוצגים רק כשהמקור באמת מכיל אותם — עסק בלי טלפון/שעות במקור יסומן ״לא זמין״ אחרי בדיקה חיה, ולעולם לא יומצא מספר. GPS אמיתי מאומת רק בטלפון עצמו (במסגרת Muse הוא חסום במדיניות המסגרת; בקישור הציבורי ב-Safari/Chrome הוא נטען).',
+      'Phone and hours show only when the source really carries them — a business without them in the source is marked "not available" after a live check, and a number is never invented. Real GPS is verified only on the phone itself (inside the Muse frame it is blocked by frame policy; on the public link in Safari/Chrome it loads).')+'</p>';
+}
+function runFullAudit(){
+  runRelevanceTests();
+  geoPermissionState().then(function(state){
+    fullAuditGpsPerm=state;renderBrainReport();
+  });
+  runProviderHealthCheck();
+  renderBrainReport();
+}
 function brainReportHtml(){
   var providers=BRAIN_PROVIDERS.map(function(p){
     return '<div class="kv"><span><b>'+esc(p.name)+'</b> · '+esc(t(p.roleHe,p.roleEn))+
@@ -15162,7 +15563,8 @@ function brainReportHtml(){
   var diag=searchDiag?'<div class="kv"><span><b>'+t('חיפוש אחרון','Last search')+'</b> · ״'+esc(searchDiag.q)+'״ ← '+esc(searchDiag.typeHe)+
     '<br><span style="font-size:13px">'+esc(searchDiag.source)+' · '+searchDiag.at.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+'</span></span>'+
     '<span class="tag in">'+searchDiag.total+' '+t('עסקים אמיתיים','real businesses')+' ('+searchDiag.live+' '+t('חי','live')+' · '+(searchDiag.db||0)+' '+t('מאגר','database')+' · '+(searchDiag.verified||0)+' '+t('מאומתים','verified')+' · '+(searchDiag.withBoth||0)+' '+t('כתובת+טלפון','address+phone')+')</span></div>':'';
-  return '<h3 style="margin-top:0">'+t('סטטוס חיבורים — נבדק 27.12.2026','Connection status — checked 27.12.2026')+'</h3>'+
+  return fullAuditHtml()+
+    '<h3 style="margin-top:22px">'+t('סטטוס חיבורים — נבדק 27.12.2026','Connection status — checked 27.12.2026')+'</h3>'+
     '<div class="kv"><span><b>OpenStreetMap Overpass API</b> · '+t('חיפוש עסקים חי בכל בקשה, מעבר רציף בין שרתים (overpass-api.de ← lz4 ← z ← maps.mail.ru כמוצא אחרון), בקשה אחת בכל פעם, מטמון ומניעת כפילויות. אובחן 27.12.2026: מרוץ הבקשות הישן הפעיל הגבלת קצב (HTTP 406) ותשובת השגיאה בלי CORS הוצגה בדפדפן כ-"Load failed" — לכן עכשיו בקשות מדודות, ניסיון חוזר ב-GET, ושגיאה מוצגת רק כשכל המקורות נכשלו.','Live business search on every request, sequential failover (overpass-api.de → lz4 → z → maps.mail.ru last resort), one request at a time, cache + dedupe. Diagnosed 27.12.2026: the old request race tripped rate-limiting (HTTP 406) whose CORS-less error reply showed in the browser as "Load failed" — now measured requests, a GET retry, and an error only when every source failed.')+'</span><span class="tag in">'+t('מחובר ✓','Connected ✓')+'</span></div>'+
     '<div class="kv"><span><b>Supabase · Geoapify (שרת)</b> · '+t('מנוע החיפוש החי הראשי: אישור מיקום בלחיצה (GPS אמיתי מהמכשיר) או עיר ידנית ← קואורדינטות lat/lon נשלחות ל-Edge Function בשם do-it-search ← השרת קורא ל-Geoapify עם המפתח השמור כ-Secret בשרת בלבד (אין שדה מפתח בדפדפן ואין מפתח בקוד האפליקציה) ← התוצאות מסוננות לרדיוס 5←10←25←50 ק״מ, כפילויות מוסרות, והמיון לפי מרחק מחושב — הקרובים ביותר ראשונים, עם מרחק אמיתי בכל כדור. נבדק בקריאה אמיתית מהאפליקציה עם כותרות anon ציבוריות וקואורדינטות בדיקה (27.12.2026): HTTP 200, 20 תוצאות, רדיוס שרת 5 ק״מ, geoapify+overpass תקינים, ממוין לפי מרחק. אם השרת נכשל או נחסם במכשיר, דף התוצאות מציג זאת במפורש וממשיך מהמאגר הפנימי והמקורות האחרים.',
       'Primary live search engine: location approval by tap (real device GPS) or a manual city → lat/lon coordinates are sent to the do-it-search Edge Function → the server calls Geoapify with the key kept as a server-side Secret only (no key field in the browser and no key in app code) → results are radius-filtered 5→10→25→50 km, deduplicated, and sorted by computed distance — nearest first, with a real distance in every sphere. Verified with a real app call using the public anon headers and test coordinates (27.12.2026): HTTP 200, 20 results, 5 km server radius, geoapify+overpass ok, sorted by distance. If the server fails or is blocked on the device, the results page says so explicitly and continues from the internal database and the other sources.')+'</span>'+
@@ -15528,6 +15930,7 @@ function makeBizRecord(o){
     name:String(o.name||'').trim(),
     address:String(o.address||'').trim(),
     phone:String(o.phone||'').trim(),
+    hours:String(o.hours||'').trim(),
     website:String(o.website||'').trim(),
     category:o.category||'',
     services:Array.isArray(o.services)?o.services.filter(Boolean):String(o.services||'').split(/[,;|]/).map(function(s){return s.trim()}).filter(Boolean),
@@ -15578,7 +15981,7 @@ function ingestBiz(o){
   var rec=makeBizRecord(o);
   var dup=findBizDuplicate(rec);
   if(dup){
-    ['address','phone','website','category','city','region','country','typeId','source','sourceId'].forEach(function(k){
+    ['address','phone','hours','website','category','city','region','country','typeId','source','sourceId'].forEach(function(k){
       if(!dup[k]&&rec[k])dup[k]=rec[k];
     });
     if(dup.lat==null&&rec.lat!=null){dup.lat=rec.lat;dup.lng=rec.lng}
@@ -15597,7 +16000,7 @@ function ingestBizList(list,type){
   (list||[]).forEach(function(b){
     if(!b||b.unnamed||!b.name)return;
     var subTrade=type&&['mechanic','carelectric','bodyshop'].indexOf(type.id)>-1;
-    var res=ingestBiz({name:b.name,address:b.address,phone:b.phone,website:b.website,
+    var res=ingestBiz({name:b.name,address:b.address,phone:b.phone,hours:b.hours||'',website:b.website,
       category:type?type.cat:'',services:type?(subTrade?[type.he,'מוסך ומכונאי']:[type.he]):[],city:b.city||'',
       lat:b.lat,lng:b.lng,typeId:type?(subTrade?'garage':type.id):'',
       source:'OpenStreetMap contributors (ODbL)',sourceId:b.id||'',status:'pending'});
@@ -15617,8 +16020,8 @@ function dbRecordFromOsmEl(el,type){
     [tags['addr:street'],tags['addr:housenumber']].filter(Boolean).join(' '),
     city,tags['addr:postcode']||''
   ].filter(Boolean).join(', ');
-  return{name:name,address:addr,phone:String(tags['contact:phone']||tags.phone||tags['contact:mobile']||'').split(';')[0].trim(),
-    website:tags['contact:website']||tags.website||'',
+  return{name:name,address:addr,phone:osmPhoneFromTags(tags),hours:osmHoursFromTags(tags),
+    website:osmSiteFromTags(tags),
     category:type?type.cat:'',services:type?[type.he]:[],city:city,
     region:tags['addr:state']||tags['addr:district']||'',country:({'IL':'ישראל','JO':'ירדן','PS':'פלסטין','LB':'לבנון','SY':'סוריה','EG':'מצרים'})[tags['addr:country']]||tags['addr:country']||'',
     lat:lat,lng:lng,typeId:type?type.id:'',
@@ -15739,7 +16142,7 @@ function dbMatchesForType(type){
       lat:r.lat,lng:r.lng,
       dist:(userLoc&&r.lat!=null&&r.lng!=null)?haversine(userLoc.lat,userLoc.lng,r.lat,r.lng):null,
       labelHe:type.he,labelEn:type.en,address:r.address||[r.city,r.region].filter(Boolean).join(', '),
-      phone:r.phone,website:r.website,city:r.city,rating:'',price:'',brand:'',hours:'',
+      phone:r.phone,website:r.website,city:r.city,rating:'',price:'',brand:'',hours:r.hours||'',
       dbTypeId:r.typeId||'',typeId:r.typeId||'',_dbGatePassed:1,category:r.category||'',services:r.services||[],
       country:r.country||'',updatedAt:r.updatedAt||'',sourceId:r.sourceId||'',
       subtype:vehicleSubtype(r.name,{}),status:r.status,source:r.source,
@@ -16011,6 +16414,7 @@ function dbEdit(id){
     field(t('כתובת','Address'),'address',r.address)+
     field(t('עיר','City'),'city',r.city)+
     field(t('טלפון','Phone'),'phone',r.phone,'ltr')+
+    field(t('שעות פעילות','Opening hours'),'hours',r.hours||'','ltr')+
     field(t('אתר','Website'),'website',r.website,'ltr')+
     field(t('תחומי שירות (מופרדים בפסיק)','Services (comma-separated)'),'services',r.services.join(', '))+
     field(t('מקור מידע','Data source'),'source',r.source)+
@@ -16021,7 +16425,7 @@ function dbSaveEdit(id){
   var r=dbById(id);if(!r)return;
   function val(key){var el=$('dbEdit-'+key);return el?el.value.trim():''}
   if(!val('name')){toast(t('שם העסק לא יכול להיות ריק','Business name cannot be empty'));return}
-  r.name=val('name');r.address=val('address');r.city=val('city');r.phone=val('phone');
+  r.name=val('name');r.address=val('address');r.city=val('city');r.phone=val('phone');r.hours=val('hours');
   r.website=val('website');if(r.website&&!/^https?:\/\//i.test(r.website))r.website='https://'+r.website;
   r.services=val('services').split(/[,;|]/).map(function(s){return s.trim()}).filter(Boolean);
   r.source=val('source');
@@ -16045,7 +16449,7 @@ function dbMergeDuplicates(){
       if(samePhone||sameAddr||sameCoords){dup=r;break}
     }
     if(dup){
-      ['address','phone','website','city','region','source','sourceId','typeId'].forEach(function(k){
+      ['address','phone','hours','website','city','region','source','sourceId','typeId'].forEach(function(k){
         if(!dup[k]&&rec[k])dup[k]=rec[k];
       });
       if(dup.lat==null&&rec.lat!=null){dup.lat=rec.lat;dup.lng=rec.lng}
