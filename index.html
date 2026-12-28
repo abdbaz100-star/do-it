@@ -659,6 +659,80 @@ body.splash-open #aiFab{display:none!important}
 .bnav button.on{color:#0a6b32;background:rgba(22,163,74,.13)}
 @media(prefers-color-scheme:dark){.bnav button.on{color:#4ade80}}
 #view-results .resultsTitle{font-size:clamp(24px,6vw,36px)}
+/* ===== RESULTS PAGE — navy design (user mockup, 28.12.2026) =====
+   Dark navy panel with large rounded corners, DO IT + green
+   LIVE SEARCH brand row, dark search card (מה מחפשים? + the query
+   with its emoji + businesses near your location), a
+   "תוצאות / ממוינות לפי מרחק" title row, and white rounded
+   business cards: light icon tile, bold name, type · distance,
+   light-green קרוב badge, blue פרטים / ניווט / התקשרו links and a
+   favorite star. Same real data, filters, sorting, floating
+   DO IT AI and actions — presentation only, nothing invented. */
+#view-results{background:linear-gradient(180deg,#0e1838 0%,#0a1128 100%);border-radius:30px;padding:20px 16px 26px;margin:14px 0 10px;color:#eef1ff;box-shadow:0 24px 60px rgba(10,17,40,.35)}
+@media(min-width:760px){#view-results{padding:26px 28px 32px}}
+#view-results .resultsHead{margin-top:0;display:block}
+.resBrand{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.resBrandName{font-size:30px;font-weight:900;letter-spacing:.6px;color:#fff;line-height:1}
+.liveTag{display:inline-flex;align-items:center;gap:7px;background:rgba(34,197,94,.16);color:#4ade80;border:1px solid rgba(74,222,128,.4);border-radius:999px;padding:6px 13px;font-size:12px;font-weight:900;letter-spacing:1.2px;direction:ltr}
+.liveTag i{width:8px;height:8px;border-radius:50%;background:#4ade80;animation:livePulse 1.6s ease-in-out infinite}
+@keyframes livePulse{0%,100%{opacity:1}50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.liveTag i{animation:none}}
+.resSearchCard{background:#18264e;border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:15px 18px;margin-top:16px}
+.resSearchKicker{color:#97a5d6;font-size:13.5px;font-weight:700}
+.resSearchQ{font-size:clamp(23px,6vw,29px);font-weight:900;color:#fff;line-height:1.25;margin:3px 0 5px;overflow-wrap:anywhere}
+.resSearchLoc{color:#c3cbec;font-size:14.5px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+#view-results .backBtn{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.28);color:#fff;margin-top:12px}
+#view-results .brainLine{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.13);color:#e6eaff}
+#view-results .brainLine b{color:#c4b5fd}
+#view-results .brainChip{background:rgba(255,255,255,.1);border-color:transparent;color:#fff}
+#view-results .brainFb button{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#fff}
+#view-results .resultsBar{background:#fff;border-color:transparent}
+#view-results .resultsBar input{color:#10142b}
+#view-results .suggestChip{background:rgba(255,255,255,.08);color:#86efac}
+.resTitleRow{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:20px 2px 2px}
+.resTitleRow h3{font-size:24px;font-weight:900;color:#fff;margin:0;line-height:1.2}
+.resSortNote{color:#97a5d6;font-size:13.5px;font-weight:700;text-align:end}
+#view-results .sub,#view-results .srcNote,#view-results .matchMeta{color:#aeb8dd}
+#view-results .localGroup{color:#fff;text-align:start}
+#view-results .note{background:rgba(255,255,255,.08);color:#e6eaff}
+#view-results .card{--muted:#5b6280;--line:#e3e7f2;--soft:#eef1fb;--card:#fff;--ink:#10142b;background:#fff;color:#10142b}
+#view-results .card .sub,#view-results .card .srcNote,#view-results .card .matchMeta{color:#5b6280}
+#view-results .card .bigOption{background:#fff;color:var(--violet)}
+#view-results .card .ghost{background:#fff;color:#10142b;border-color:#e3e7f2}
+#view-results .card .note{background:#eef1fb;color:#10142b}
+#view-results .card .bizActions a,#view-results .card .bizActions button{background:#fff;border-color:#e3e7f2;color:#10142b}
+#view-results .filterBar{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.13);box-shadow:none}
+#view-results .filterBar .vlabel{color:#97a5d6}
+#view-results .radiusChip{background:transparent;border-color:rgba(255,255,255,.28);color:#dbe2fb}
+#view-results .radiusChip.on{background:#16a34a;border-color:#16a34a;color:#fff}
+#view-results .radiusChip.done{border-color:#2dd4bf;color:#5eead4}
+#view-results .aiRecStrip{background:rgba(124,77,255,.16);border-color:rgba(167,139,250,.45);color:#eef1ff}
+#view-results .acRect{background:rgba(255,255,255,.06);color:#86efac}
+#view-results .acRect small{color:#97a5d6}
+@media(hover:hover){#view-results .acRect:hover{background:#16a34a;color:#fff}#view-results .acRect:hover small{color:rgba(255,255,255,.85)}}
+#view-results .bigOption{background:rgba(255,255,255,.06);color:#c4b5fd}
+#view-results .bizActions a,#view-results .bizActions button{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25);color:#fff}
+#view-results .bizActions a.primary{background:var(--violet);border-color:var(--violet)}
+#view-results .locrow input{background:#fff;color:#10142b}
+#view-results .ghost{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25);color:#fff}
+#view-results .empty{color:#aeb8dd;border-color:rgba(255,255,255,.3)}
+#view-results .srcFailNote{background:rgba(255,170,0,.14);color:#ffd98a}
+/* white business cards on the navy panel, in both color schemes */
+#view-results .modernCard{--muted:#5b6280;--line:#e3e7f2;--soft:#eef1fb;--card:#fff;--ink:#10142b;background:#fff;color:#10142b;border-color:transparent;border-radius:22px;padding:16px 18px;box-shadow:0 12px 28px rgba(0,0,0,.32)}
+#view-results .mcIcon{width:54px;height:54px;border-radius:15px;background:#e9eef8;border-color:#dde5f2;font-size:28px}
+#view-results .mcName{font-size:20px}
+#view-results .mcFav{width:38px;height:38px;font-size:19px;background:#fff}
+.mcTypeDist{color:#5b6280;font-weight:700;font-size:14px}
+.mcSide{flex:none;margin-inline-start:auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.nearBadge{background:#dcf5e3;color:#15803d;font-weight:800;font-size:13px;border-radius:999px;padding:4px 13px;line-height:1.35;white-space:nowrap}
+.mcLinks{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #edf0f7;padding-top:5px;margin-top:auto}
+.mcLink{color:#2563eb;font-weight:900;font-size:16px;background:none;border:0;text-decoration:none;padding:8px 2px;min-height:42px;display:inline-flex;align-items:center}
+.mcLink:active{opacity:.65}
+.mcLink.off{color:#9aa3bd;cursor:not-allowed}
+.mcLink:focus-visible{outline:3px solid rgba(37,99,235,.5);outline-offset:2px;border-radius:8px}
+#view-results .skelCard{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12)}
+#view-results .skelCard i{background:linear-gradient(90deg,rgba(255,255,255,.09) 25%,rgba(255,255,255,.2) 50%,rgba(255,255,255,.09) 75%);background-size:200% 100%}
+#view-results #localMap{border-color:rgba(255,255,255,.18)}
 </style>
 </head>
 <body class="splash-open">
@@ -4758,14 +4832,18 @@ function businessCardHtml(o){
   if(o.cta){
     actions='<div class="mcActions one"><button type="button" class="mcBtn call" onclick="event.stopPropagation();'+o.cta.onclick+'">'+esc(o.cta.label)+'</button></div>';
   }else if(o.biz){
+    /* navy-design card footer: clean blue text links — פרטים,
+       ניווט (direct to the place) and התקשרו. A missing phone or
+       navigation target is a muted honest label, never a fake link. */
     var callBtn=(phone&&tel)
-      ?'<a class="mcBtn call" href="tel:'+esc(tel)+'" onclick="event.stopPropagation()" aria-label="'+esc(t('חיוג ל','Call ')+o.name)+'">📞 '+t('התקשר','Call')+'</a>'
-      :'<button type="button" class="mcBtn off" disabled>📞 '+t('אין טלפון','No phone')+'</button>';
+      ?'<a class="mcLink" href="tel:'+esc(tel)+'" onclick="event.stopPropagation()" aria-label="'+esc(t('חיוג ל','Call ')+o.name)+'">'+t('התקשרו','Call')+'</a>'
+      :'<span class="mcLink off" aria-disabled="true">'+t('אין טלפון','No phone')+'</span>';
     var navBtn=o.navUrl
-      ?'<a class="mcBtn nav" href="'+esc(o.navUrl)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" aria-label="'+esc(t('ניווט אל ','Directions to ')+o.name)+'">🧭 '+t('ניווט','Navigate')+'</a>'
-      :'<button type="button" class="mcBtn off" disabled>🧭 '+t('אין ניווט','No directions')+'</button>';
-    actions='<div class="mcActions">'+callBtn+navBtn+
-      '<button type="button" class="mcBtn" onclick="event.stopPropagation();'+o.onclick+'">ℹ️ '+t('פרטים','Details')+'</button></div>';
+      ?'<a class="mcLink" href="'+esc(o.navUrl)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" aria-label="'+esc(t('ניווט אל ','Directions to ')+o.name)+'">🧭 '+t('ניווט','Navigate')+'</a>'
+      :'<span class="mcLink off" aria-disabled="true">'+t('אין ניווט','No directions')+'</span>';
+    actions='<div class="mcLinks">'+
+      '<button type="button" class="mcLink" onclick="event.stopPropagation();'+o.onclick+'">'+t('פרטים','Details')+'</button>'+
+      navBtn+callBtn+'</div>';
   }
   return '<article class="modernCard bizCard"'+
     (o.dataBiz!==undefined?' data-biz="'+o.dataBiz+'"':'')+
@@ -4778,12 +4856,13 @@ function businessCardHtml(o){
           ?'<button type="button" class="mcNameBtn" onclick="event.stopPropagation();'+o.onclick+'" aria-label="'+esc((o.tapLabel||t('פרטי העסק','Business details'))+': '+o.name)+'">'+esc(o.name)+'</button>'
           :esc(o.name))+'</h3>'+
         '<div class="mcMeta">'+
-          (o.typeLabel?'<span class="mcType">'+esc(o.typeLabel)+'</span>':'')+
-          (o.distText?'<span class="mcDist">📏 '+esc(o.distText)+'</span>':'')+
+          ((o.typeLabel||o.distText)?'<span class="mcTypeDist">'+esc([o.typeLabel,o.distText].filter(Boolean).join(' · '))+'</span>':'')+
           (o.badge?'<span class="mcBadge '+(o.badgeCls||'')+'">'+esc(o.badge)+'</span>':'')+
         '</div>'+
       '</div>'+
-      (o.favHtml||'')+
+      ((o.near||o.favHtml)?'<div class="mcSide">'+
+        (o.near?'<span class="nearBadge">'+t('קרוב','Near')+'</span>':'')+
+        (o.favHtml||'')+'</div>':'')+
     '</div>'+
     (rows?'<div class="mcRows">'+rows+'</div>':'')+
     (o.sub?'<div class="mcSrc">'+esc(o.sub)+'</div>':'')+
@@ -4820,7 +4899,8 @@ function bizCardHtml(b,num){
     biz:true,dataBiz:num-1,onclick:'openBizDetails('+(num-1)+')',
     name:name,icon:typeIcon(plan&&plan.localType),
     typeLabel:t(b.labelHe||(plan&&plan.localType?plan.localType.he:''),b.labelEn||(plan&&plan.localType?plan.localType.en:'')),
-    distText:distText,badge:badge,badgeCls:st==='verified'?'ok':(st==='partial'||st==='reported')?'warn':'',
+    distText:distText,near:!!(userLoc&&b.dist!=null&&isFinite(b.dist)&&b.dist<=5000),
+    badge:badge,badgeCls:st==='verified'?'ok':(st==='partial'||st==='reported')?'warn':'',
     address:addr,phone:b.phone||'',hours:b.hours||'',rating:b.rating||'',
     sourceLine:(b.source?t('מקור: ','Source: ')+b.source+' · ':'')+bizStatusLabel(b.status,b),
     navUrl:bizNavUrl(b),
@@ -6853,8 +6933,8 @@ function wideHtml(type){
   enrichAddresses(shown,function(){if(plan&&plan.localType&&plan.localType.id===type.id)renderLocalPanel()});
   bizShownCount=shown.length;
   lastShownBiz=shown;
-  var head='<h3 style="margin:10px 0 0;font-size:19px">'+(plan.familyId?FAMILIES[plan.familyId].icon+' ':plan.acMode?'❄️ ':'📍 ')+esc(t(type.he,type.en))+
-    (userLoc?'':' <span class="matchMeta">'+t('· תוצאות ארציות — בלי מיקום, לא לפי מרחק','· nationwide results — no location, not by distance')+'</span>')+'</h3>';
+  var head=resTitleRow(userLoc?resSortNote():t('תוצאות ארציות — בלי מרחק','Nationwide — no distances'))+
+    '<p class="sub" style="margin:2px 0 0">'+(plan.familyId?FAMILIES[plan.familyId].icon+' ':plan.acMode?'❄️ ':'📍 ')+esc(t(type.he,type.en))+'</p>';
   var body='';
   var errorHtml=(st.status==='done'&&st.error)
     ?liveBlockedNoteHtml('runWideSearch(plan.localType,true);renderLocalPanel()')
@@ -6921,7 +7001,8 @@ function runNameSearch(qOverride){
   });
 }
 function nameSearchHtml(ns){
-  var head='<h3 style="margin:10px 0 0;font-size:19px">🔎 '+t('חיפוש בשם: ','Name search: ')+'״'+esc(ns.q)+'״</h3>';
+  var head=resTitleRow(userLoc?resSortNote():t('חיפוש בשם','Name search'))+
+    '<p class="sub" style="margin:2px 0 0">🔎 '+t('חיפוש בשם: ','Name search: ')+'״'+esc(ns.q)+'״</p>';
   if(ns.status==='loading')
     return head+'<p style="font-weight:800;margin:8px 0"><span class="spin"></span>'+
       t('מחפש את העסק בשמו במקורות המחוברים…','Searching connected sources for that business name…')+'</p>';
@@ -7243,7 +7324,8 @@ function mountRouteMap(cr){
    as such — never dressed up as nearby. */
 function locationNeededHtml(type){
   var locating=!!(plan&&plan.gpsPending)||gpsBusy;
-  var head='<h3 style="margin:10px 0 0;font-size:19px">📍 '+esc(t(type.he,type.en))+'</h3>';
+  var head=resTitleRow(t('צריך מיקום','Location needed'))+
+    '<p class="sub" style="margin:2px 0 0">📍 '+esc(t(type.he,type.en))+'</p>';
   var body=locating
     ?'<p style="font-weight:800;margin:8px 0"><span class="spin"></span>'+
       t('מאתר את המיקום שלך כדי להציג קודם את ה'+type.he+' הקרובים ביותר, ממוינים לפי מרחק אמיתי מהקרוב לרחוק…',
@@ -7256,6 +7338,18 @@ function locationNeededHtml(type){
     '<button type="button" onclick="plan.nationwide=true;renderLocalPanel()">'+
     t('הצג תוצאות ארציות (בלי מרחק)','Show nationwide results (no distances)')+'</button></div>'+
     optionsHtml(type);
+}
+/* Navy-design title row over the results: תוצאות large on one side,
+   the real current sorting on the other (ממוינות לפי מרחק only when
+   a location is approved and distance sorting is really active). */
+function resTitleRow(note){
+  return '<div class="resTitleRow"><h3>'+t('תוצאות','Results')+'</h3>'+
+    '<span class="resSortNote">'+esc(note)+'</span></div>';
+}
+function resSortNote(){
+  if(bizSort==='rating')return t('ממוינות לפי דירוג','Sorted by rating');
+  return userLoc?t('ממוינות לפי מרחק','Sorted by distance')
+                :t('בלי מיקום — לא לפי מרחק','No location — not by distance');
 }
 function renderLocalPanel(){
   var card=$('localCard');if(!card)return;
@@ -7286,9 +7380,10 @@ function renderLocalPanel(){
   if(!plan||!plan.localType){card.style.display='none';card.innerHTML='';updateResultsRegistry();return}
   card.style.display='block';
   var type=plan.localType;
-  var head='<h3 style="margin:18px 0 0">📍 '+t('עסקים קרובים: ','Nearby: ')+esc(t(type.he,type.en))+'</h3>'+
-    '<p class="sub" style="margin:0">'+t('רלוונטיות מדויקת בלבד — בלי תוצאות מתחומים אחרים. ממוין מהקרוב ביותר לרחוק ביותר.',
-      'Exact relevance only — nothing from other domains. Sorted nearest to farthest.')+
+  var head=resTitleRow(resSortNote())+
+    '<p class="sub" style="margin:2px 0 0">📍 '+esc(t(type.he,type.en))+' · '+
+    t('רלוונטיות מדויקת בלבד — בלי תוצאות מתחומים אחרים.',
+      'Exact relevance only — nothing from other domains.')+
     (userLoc?' <b>'+esc(userLoc.label)+'</b>':'')+'</p>';
   if(!userLoc&&!plan.nationwide){
     /* No known location: never present a mixed nationwide list as
@@ -7975,13 +8070,20 @@ function renderResultsHead(preserveTyped){
     ?t('חזרה לחיפוש הקודם: ','Back to previous search: ')+prevSearch.q
     :t('חזרה לחיפוש','Back to search');
   var type=plan.localType;
-  var sub=plan.cityRoute
-    ?esc(t(plan.intent.title[0],plan.intent.title[1]))+' · '+t('מסלול נסיעה על כבישים אמיתיים מהמיקום הנוכחי','Real-road driving route from your current location')
+  /* navy-design search card: מה מחפשים? + the query large with its
+     type emoji (אוכל מהיר 🍔) + businesses near your location.
+     The location line states the real approved location, or asks
+     for one honestly — never a fake "near you". */
+  var qEmoji=plan.cityRoute?'🧭':plan.cityPrompt?'📍':type?typeIcon(type):'🔍';
+  var locLine=plan.cityRoute
+    ?'🏁 '+esc(t(plan.intent.title[0],plan.intent.title[1]))+' · '+t('מסלול נסיעה על כבישים אמיתיים מהמיקום הנוכחי','Real-road driving route from your current location')
     :plan.cityPrompt
     ?'📍 '+esc(t('המיקום נקבע: '+plan.cityPrompt.label,'Location set: '+(plan.cityPrompt.labelEn||plan.cityPrompt.label)))
+    :userLoc
+    ?'📍 '+t('עסקים בקרבת המיקום שלך','Businesses near your location')+' · '+esc(userLoc.label)
     :type
-    ?esc(t(type.he,type.en))+' · '+t('תוצאות מדויקות בלבד, מהקרוב לרחוק','Exact results only, nearest first')+(userLoc?' · 📍 '+esc(userLoc.label):'')
-    :esc(t(plan.intent.title[0],plan.intent.title[1]))+' · '+t('שירותים רלוונטיים בלבד מהמאגר','Relevant registry services only');
+    ?'📍 '+t('אשר מיקום כדי לראות עסקים בקרבתך, ממוינים לפי מרחק','Approve location to see businesses near you, sorted by distance')
+    :'📍 '+esc(t(plan.intent.title[0],plan.intent.title[1]))+' · '+t('שירותים רלוונטיים בלבד מהמאגר','Relevant registry services only');
   var brain=plan.brain||{};
   var brainChips=
     (brain.action&&brain.action.id!=='find'?'<span class="brainChip">🎯 '+t('פעולה: '+brain.action.he,'Action: '+brain.action.en)+'</span>':'')+
@@ -7996,9 +8098,13 @@ function renderResultsHead(preserveTyped){
     (brain.nearMe?'<span class="brainChip">📍 '+t('קרוב אליך — אשר מיקום למיון לפי מרחק','Near you — approve location to sort by distance')+'</span>':'')+
     (brain.openNow?'<span class="brainChip">🕘 '+t('פתוח עכשיו — פתוחים לפי שעות המקור ראשונים, וסינון ״פתוח עכשיו״ מתחת לתוצאות','Open now — businesses open per source hours first, with an “Open now” filter under the results')+'</span>':'');
   head.innerHTML=
-    '<button class="backBtn" onclick="goBackSearch()">'+(lang==='he'?'→ ':'← ')+esc(backLabel)+'</button>'+
-    '<h2 class="resultsTitle">'+esc(plan.q)+'</h2>'+
-    '<p class="sub" style="margin:0">'+sub+'</p>'+
+    '<div class="resBrand"><span class="resBrandName" dir="ltr">DO IT</span>'+
+      '<span class="liveTag"><i aria-hidden="true"></i>LIVE SEARCH</span></div>'+
+    '<div class="resSearchCard">'+
+      '<div class="resSearchKicker">'+t('מה מחפשים?','What are you looking for?')+'</div>'+
+      '<div class="resSearchQ">'+qEmoji+' '+esc(plan.q)+'</div>'+
+      '<div class="resSearchLoc">'+locLine+'</div>'+
+    '</div>'+
     '<div class="brainLine"><span>🧠 '+t('הבנתי: ','I understood: ')+'<b>'+esc(t(brain.labelHe||'',brain.labelEn||''))+'</b></span>'+brainChips+
       '<span class="brainFb"><button onclick="brainFeedback(true)">✓ '+t('הבנת נכון','That\'s right')+'</button>'+
       '<button onclick="brainFeedback(false)">✗ '+t('לא לזה התכוונתי','Not what I meant')+'</button></span></div>'+
@@ -8010,7 +8116,8 @@ function renderResultsHead(preserveTyped){
       '<button type="button" class="rbIcon" id="resultsVoiceBtn" onclick="voice(\'resultsAsk\',\'resultsVoiceBtn\')" aria-label="'+t('חיפוש קולי','Voice search')+'" title="'+t('חיפוש קולי','Voice search')+'">🎙</button>'+
       '<button type="button" class="rbIcon" onclick="useGps(this)" aria-label="'+t('השתמש במיקום שלי (GPS)','Use my location (GPS)')+'" title="'+t('השתמש במיקום שלי (GPS)','Use my location (GPS)')+'">📍</button>'+
       '<button type="submit" class="rbSearch">'+t('חיפוש','Search')+'</button>'+
-    '</form><div id="resultsSuggest" class="suggestRow" aria-live="polite"></div>';
+    '</form><div id="resultsSuggest" class="suggestRow" aria-live="polite"></div>'+
+    '<button class="backBtn" onclick="goBackSearch()">'+(lang==='he'?'→ ':'← ')+esc(backLabel)+'</button>';
   var input=$('resultsAsk');
   if(input)input.value=(preserveTyped!==false&&typed!==null&&typed.trim()&&typed.trim()!==plan.q)?typed:plan.q;
 }
