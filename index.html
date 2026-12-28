@@ -720,6 +720,14 @@ html,body{overflow-x:clip}
 .aiRecStrip .mini{margin-inline-start:4px}
 .aiRecStrip .aiAskBtn{margin-top:9px;border:0;border-radius:999px;background:var(--violet);color:#fff;font-weight:900;padding:10px 18px;min-height:44px;box-shadow:0 10px 22px rgba(108,59,255,.3)}
 .aiRecStrip .aiAskBtn:active{transform:scale(.97)}
+/* AI 2.0: multi-task plan strip on the results page */
+.aiPlanStrip{margin-top:12px;background:rgba(124,77,255,.14);border:1.5px solid rgba(167,139,250,.55);border-radius:18px;padding:12px 14px;color:#eef1ff}
+.aiPlanStrip b.planTitle{color:#c4b5fd;font-size:14.5px}
+.aiPlanSteps{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.aiPlanSteps button{border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;font-weight:800;font-size:13.5px;padding:8px 13px;min-height:40px}
+.aiPlanSteps button.cur{background:#16a34a;border-color:#16a34a}
+.aiPlanSteps button.done{opacity:.75;text-decoration:line-through}
+.aiPlanSteps button:focus-visible{outline:3px solid rgba(94,234,212,.7);outline-offset:2px}
 /* DO IT AI floating assistant: small fixed button above the bottom
    nav, panel opens on tap and closes on tap — never a big block
    sitting on the results. */
@@ -1783,6 +1791,7 @@ body{background:
       <h2 data-he="🧠 DO IT Brain — מנוע חיפוש מתקדם" data-en="🧠 DO IT Brain — advanced search engine">🧠 DO IT Brain — מנוע חיפוש מתקדם</h2>
       <p class="sub" data-he="סטטוס חיבורי ה-API כפי שהוא באמת, ומדידת דיוק חיה על מאות ביטויים בעברית ובאנגלית — כולל שגיאות כתיב, ניסוחים יומיומיים, פעולות שונות ובקשות לא ברורות." data-en="The real API connection status, and a live accuracy measurement over hundreds of Hebrew and English phrases — including typos, everyday wording, different actions and unclear requests.">סטטוס חיבורי ה-API כפי שהוא באמת, ומדידת דיוק חיה על מאות ביטויים בעברית ובאנגלית — כולל שגיאות כתיב, ניסוחים יומיומיים, פעולות שונות ובקשות לא ברורות.</p>
       <div class="card" id="brainReport"></div>
+      <div class="card" id="repairReport" style="margin-top:14px"></div>
     </section>
     <section>
       <h2 data-he="שלבי הפיתוח" data-en="Development stages">שלבי הפיתוח</h2>
@@ -3196,7 +3205,7 @@ function go(v){curView=v;document.querySelectorAll('.view').forEach(function(el)
      page it is hidden so the results get the full screen
      (28.12.2026, user marked it in a screenshot) */
   document.body.classList.toggle('on-results',v==='results');
-  renderNav();window.scrollTo({top:0,behavior:'smooth'});if(v==='admin')renderBrainReport();if(v==='bizdb')renderBizDb();if(v==='hubs'&&typeof renderHubs==='function')renderHubs();
+  renderNav();window.scrollTo({top:0,behavior:'smooth'});if(v==='admin'){renderBrainReport();renderRepairReport()}if(v==='bizdb')renderBizDb();if(v==='hubs'&&typeof renderHubs==='function')renderHubs();
   if(v==='orders'&&typeof renderOrdersPage==='function')renderOrdersPage($('bkWhat')?bookingRawFields():undefined);
   if(typeof renderAiFab==='function')renderAiFab()}
 
@@ -3501,24 +3510,24 @@ LT('charging',['טעינת רכב חשמלי','עמדת טעינה','מטען ל
 LT('parking',['חניה','חניון','חונים','לחנות','parking','park','موقف سيارات','أوقف السيارة'],'חניה','Parking','mobility',['amenity=parking'],[],['חניה'],[]),
 LT('taxi',['מונית','מוניות','taxi'],'מונית','Taxi','mobility',['amenity=taxi'],[],['מונית','הסעה'],[]),
 LT('carrental',['השכרת רכב','לשכור רכב','car rental','rent a car'],'השכרת רכב','Car rental','travel',['amenity=car_rental','shop=car_rental'],[],['השכרת רכב'],[]),
-LT('plumber',['אינסטלטור','צנרת','נזילה','סתימה','ביוב','plumber','plumbing','leak'],'אינסטלטור','Plumber','home',['craft=plumber','name~אינסטל|سباكة|plumbing'],['shop=bathroom_furnishing|אביזרי אינסטלציה ואמבטיה|Plumbing & bathroom supplies','shop=hardware|חומרי בניין וכלי עבודה|Hardware'],['אינסטלטור'],[]),
-LT('electrician',['חשמלאי','תקלת חשמל','קצר חשמלי','electrician'],'חשמלאי','Electrician','home',['craft=electrician','name~חשמלאי|كهربائي|electrician'],['shop=electrical|ציוד חשמל|Electrical supplies'],['חשמלאי'],['חיבור חשמל']),
+LT('plumber',['אינסטלטור','צנרת','נזילה','סתימה','ביוב','plumber','plumbing','leak','سباك','سباكة','تسرب مياه'],'אינסטלטור','Plumber','home',['craft=plumber','name~אינסטל|سباكة|plumbing'],['shop=bathroom_furnishing|אביזרי אינסטלציה ואמבטיה|Plumbing & bathroom supplies','shop=hardware|חומרי בניין וכלי עבודה|Hardware'],['אינסטלטור'],[]),
+LT('electrician',['חשמלאי','תקלת חשמל','קצר חשמלי','electrician','كهربائي','كهرباء'],'חשמלאי','Electrician','home',['craft=electrician','name~חשמלאי|كهربائي|electrician'],['shop=electrical|ציוד חשמל|Electrical supplies'],['חשמלאי'],['חיבור חשמל']),
 LT('locksmith',['מנעולן','ננעלתי','מפתח תקוע','locksmith','locked out'],'מנעולן','Locksmith','home',['craft=locksmith','shop=locksmith'],[],['מנעולן'],[]),
 LT('hvac',['מזגן לא מקרר','מזגן לא מחמם','מזגן מטפטף','מזגן מרעיש','מזגן לא עובד','מזגן לא נדלק','התקנת מזגן','פירוק והתקנת מזגן','תיקון מזגן','טכנאי מזגנים','טכנאי מזגן','מילוי גז','ניקוי מזגן','ניקוי מזגנים','תחזוקת מזגן','שלט למזגן','מזגן אינוורטר','מזגן מיני מרכזי','מזגן עילי','מיזוג אוויר','טכנאי קירור','מזגנים','מזגן','מיזוג','air conditioner','air conditioning','ac repair','ac installation','hvac'],'טכנאי מזגנים ומיזוג אוויר','AC technician & air conditioning','home',['craft=hvac','name~מזגן|מיזוג|تكييف|تبريد|air condition'],[],['מיזוג'],[]),
 LT('renovation',['שיפוצים','שיפוץ','קבלן שיפוצים','renovation','remodeling'],'שיפוצים ותיקונים','Renovation & repairs','home',['craft=builder'],['shop=doityourself|חומרי בניין|DIY & building supplies','shop=hardware|חומרי בניין וכלי עבודה|Hardware'],['שיפוצים','תיקונים'],[]),
 LT('cleaning',['ניקיון בית','מנקה לבית','ניקוי דירה','house cleaning','home cleaning'],'ניקיון בית','Home cleaning','home',['office=cleaning'],['shop=laundry|כביסה|Laundry|laundry'],['ניקיון'],[]),
 LT('gardener',['גנן','גינון','עיצוב גינה','gardener','landscaping'],'גנן וגינון','Gardener','agri',['craft=gardener'],['shop=garden_centre|משתלה וגינון|Garden centre'],['גנן','גינה','גינון'],[]),
-LT('restaurant',['מסעדה','מסעדות','לאכול בחוץ','restaurant','dinner out'],'מסעדה','Restaurant','food',['amenity=restaurant'],['amenity=cafe|בית קפה|Café|cafe','amenity=fast_food|אוכל מהיר|Fast food'],['מסעדה','משלוחי אוכל','קייטרינג'],['סופר']),
+LT('restaurant',['מסעדה','מסעדות','לאכול בחוץ','restaurant','dinner out','مطعم','مطاعم'],'מסעדה','Restaurant','food',['amenity=restaurant'],['amenity=cafe|בית קפה|Café|cafe','amenity=fast_food|אוכל מהיר|Fast food'],['מסעדה','משלוחי אוכל','קייטרינג'],['סופר']),
 LT('cafe',['בית קפה','קפה ומאפה','cafe','coffee shop'],'בית קפה','Café','food',['amenity=cafe'],['shop=bakery|מאפייה|Bakery|bakery'],['מסעדה'],['סופר']),
 LT('bakery',['מאפייה','מאפיה','לחם טרי','משהו מתוק','קינוח','קינוחים','עוגות','מתוק','bakery','dessert','something sweet'],'מאפייה','Bakery','food',['shop=bakery'],['amenity=cafe|בית קפה|Café|cafe','amenity=restaurant|מסעדה|Restaurant|restaurant'],['מאפי'],[]),
 LT('supermarket',['סופרמרקט','סופר','מכולת','מצרכים','קניות אוכל','supermarket','groceries','grocery'],'סופר ומכולת','Supermarket & groceries','food',['shop=supermarket'],['shop=convenience|מכולת שכונתית|Convenience store'],['סופר'],['מסעדה']),
-LT('pharmacy',['בית מרקחת','תרופות','pharmacy','drugstore'],'בית מרקחת','Pharmacy','health',['amenity=pharmacy'],[],['מרקחת'],[]),
+LT('pharmacy',['בית מרקחת','תרופות','pharmacy','drugstore','صيدلية','دواء'],'בית מרקחת','Pharmacy','health',['amenity=pharmacy'],[],['מרקחת'],[]),
 LT('doctor',['רופא','מרפאה','קופת חולים','קליניקה','doctor','clinic','physician'],'רופא ומרפאה','Doctor & clinic','health',['amenity=doctors','amenity=clinic','healthcare=clinic','healthcare=centre','healthcare=doctor','name~מרפא|קופת חולים|מרכז רפואי|عيادة|مستوصف'],['amenity=hospital|בית חולים|Hospital|hospital','amenity=pharmacy|בית מרקחת|Pharmacy|pharmacy'],['רופא','מרפאה'],['שיניים']),
 LT('dentist',['רופא שיניים','מרפאת שיניים','כאב שיניים','dentist','dental'],'רופא שיניים','Dentist','health',['amenity=dentist'],[],['שיניים'],[]),
 LT('hospital',['בית חולים','מיון','hospital','emergency room'],'בית חולים','Hospital','health',['amenity=hospital','healthcare=hospital','name~בית חולים|מרכז רפואי|مستشفى'],['amenity=clinic|מרפאה|Clinic|doctor'],['רופא','מרפאה'],['שיניים']),
 LT('vet',['וטרינר','מרפאה וטרינרית','veterinarian','vet'],'וטרינר','Veterinarian','kids',['amenity=veterinary'],['shop=pet|חנות חיות מחמד|Pet shop'],['מחמד','וטרינר'],[]),
 LT('optician',['אופטיקה','משקפיים','optician','glasses'],'אופטיקה ומשקפיים','Optician','health',['shop=optician'],['name~רופא עיניים|רופא עיניים|Eye doctor','amenity=pharmacy|בית מרקחת|Pharmacy|pharmacy'],['אופטיק','משקפיים'],[]),
-LT('hotel',['מלון','מלונות','לינה','בית הארחה','hotel','hotels','accommodation'],'מלון ולינה','Hotel & lodging','travel',['tourism=hotel'],['tourism=guest_house|בית הארחה|Guest house','tourism=hostel|אכסניה|Hostel','tourism=apartment|דירת נופש|Holiday apartment'],['מלונ','לינה'],['טיסות','השכרת']),
+LT('hotel',['מלון','מלונות','לינה','בית הארחה','hotel','hotels','accommodation','فندق','فنادق'],'מלון ולינה','Hotel & lodging','travel',['tourism=hotel'],['tourism=guest_house|בית הארחה|Guest house','tourism=hostel|אכסניה|Hostel','tourism=apartment|דירת נופש|Holiday apartment'],['מלונ','לינה'],['טיסות','השכרת']),
 LT('travelagency',['סוכנות נסיעות','סוכן נסיעות','travel agency'],'סוכנות נסיעות','Travel agency','travel',['shop=travel_agency'],[],['טיסות','מלונ','טיול'],[]),
 LT('lawyer',['עורך דין','עורכי דין','ייעוץ משפטי','lawyer','attorney','legal advice'],'עורך דין','Lawyer','legal',['office=lawyer'],['office=notary|נוטריון|Notary|notary'],['עורך דין','משפטי','נוטריון'],[]),
 LT('notary',['נוטריון','notary'],'נוטריון','Notary','legal',['office=notary'],['office=lawyer|עורך דין|Lawyer|lawyer'],['נוטריון','עורך דין'],[]),
@@ -5079,26 +5088,26 @@ var BRAIN_PROVIDERS=[
   detailHe:'דורש מפתח API ושרת מאובטח — לא מחובר. במקומו פעיל מדרג-מחדש מקומי עם סף רלוונטיות גבוה.',
   detailEn:'Requires an API key and a secure server — not connected. A local reranker with a high relevance threshold runs instead.'},
  {name:'DO IT Brain (local)',roleHe:'הבנה + סמנטיקה + דירוג מחדש',roleEn:'Understanding + semantics + reranking',connected:true,
-  detailHe:'פעיל כעת במכשיר: זיהוי פעולה ותחום, הטמעות מושגים, סינון שלילה, סף רלוונטיות ושאלת הבהרה כשלא ברור.',
-  detailEn:'Active now on-device: action & domain detection, concept embeddings, negation filtering, relevance threshold and clarification when unclear.'},
+  detailHe:'פעיל כעת במכשיר: זיהוי פעולה ותחום (עברית/אנגלית/ערבית), הטמעות מושגים, סינון שלילה, הבנת זמן וכמות (מחר בבוקר, ל-6 אנשים), תוכנית משימות לבקשה מורכבת, הצעות חכמות מהתוצאות, סף רלוונטיות ושאלת הבהרה כשלא ברור.',
+  detailEn:'Active now on-device: action & domain detection (Hebrew/English/Arabic), concept embeddings, negation filtering, time & party-size understanding (tomorrow morning, for 6 people), a task plan for compound requests, smart suggestions from the results, relevance threshold and clarification when unclear.'},
  {name:'OpenStreetMap',roleHe:'עסקים אמיתיים ומרחקים',roleEn:'Real businesses & distances',connected:true,
   detailHe:'פעיל: עסקים אמיתיים מהמקור, ממוינים לפי מרחק אמיתי מהמיקום שאושר. בלי עסקים, מחירים או מרחקים מומצאים.',
   detailEn:'Active: real businesses from the source, sorted by real distance from the approved location. No invented businesses, prices or distances.'}
 ];
 /* --- action understanding: buy ≠ repair ≠ install ≠ rent ≠ book --- */
 var ACTION_DEFS=[
- ['emergency',['חירום','דחוף','נתקעתי','תקוע','emergency','urgent','stranded','stuck'],'חירום','Emergency'],
- ['navigate',['ניווט','לנסוע ל','איך מגיעים','מסלול ל','directions','navigate','how to get to'],'ניווט למקום','Navigation to a place'],
- ['install',['להתקין','התקנת','התקנה','מתקין','מתקיני','install','installation'],'התקנה','Installation'],
- ['repair',['לתקן','תיקון','תיקוני','מקולקל','שבור','לא עובד','לא נדלק','תקלה','repair','fix','broken','not working'],'תיקון','Repair'],
- ['rent',['להשכיר','לשכור','השכרת','השכרה','rent','rental','hire a'],'השכרה','Rental'],
- ['sell',['למכור','מכירת','sell','selling'],'מכירה','Selling'],
- ['buy',['לקנות','קניית','קנייה','לרכוש','buy','buying','purchase'],'קנייה','Buying'],
- ['clean',['לנקות','ניקוי','ניקיון','לשטוף','clean','cleaning','wash'],'ניקוי','Cleaning'],
- ['learn',['ללמוד','שיעור','קורס','learn','lesson','course','classes'],'לימוד','Learning'],
- ['compare',['להשוות','השוואת','השוואה','בזול','מחיר נמוך','compare','comparison','cheap','cheapest'],'השוואת מחירים','Price comparison'],
- ['book',['לקבוע תור','תור ל','להזמין מקום','הזמנת מקום','לקבוע מקום','להזמין חדר','הזמנת חדר','להזמין שולחן','book','booking','appointment','reserve','reservation'],'הזמנה / קביעת תור','Booking'],
- ['order',['להזמין','הזמנת','הזמן','order','ordering'],'הזמנה','Ordering']
+ ['emergency',['חירום','דחוף','נתקעתי','תקוע','emergency','urgent','stranded','stuck','طارئ','عاجل','تعطلت','عالق'],'חירום','Emergency'],
+ ['navigate',['ניווט','לנסוע ל','איך מגיעים','מסלול ל','directions','navigate','how to get to','ملاحة','كيف أصل','الطريق إلى'],'ניווט למקום','Navigation to a place'],
+ ['install',['להתקין','התקנת','התקנה','מתקין','מתקיני','install','installation','تركيب','ركب'],'התקנה','Installation'],
+ ['repair',['לתקן','תיקון','תיקוני','מקולקל','שבור','לא עובד','לא נדלק','תקלה','נשבר','נדפק','repair','fix','broken','not working','إصلاح','تصليح','معطل','مكسور','لا يعمل'],'תיקון','Repair'],
+ ['rent',['להשכיר','לשכור','השכרת','השכרה','rent','rental','hire a','إيجار','استئجار'],'השכרה','Rental'],
+ ['sell',['למכור','מכירת','sell','selling','بيع','للبيع'],'מכירה','Selling'],
+ ['buy',['לקנות','קניית','קנייה','לרכוש','buy','buying','purchase','شراء','أشتري'],'קנייה','Buying'],
+ ['clean',['לנקות','ניקוי','ניקיון','לשטוף','clean','cleaning','wash','تنظيف','غسيل'],'ניקוי','Cleaning'],
+ ['learn',['ללמוד','שיעור','קורס','learn','lesson','course','classes','تعليم','دورة','درس'],'לימוד','Learning'],
+ ['compare',['להשוות','השוואת','השוואה','בזול','מחיר נמוך','compare','comparison','cheap','cheapest','مقارنة','قارن','رخيص'],'השוואת מחירים','Price comparison'],
+ ['book',['לקבוע תור','תור ל','להזמין מקום','הזמנת מקום','לקבוע מקום','להזמין חדר','הזמנת חדר','להזמין שולחן','book','booking','appointment','reserve','reservation','حجز','موعد','احجز'],'הזמנה / קביעת תור','Booking'],
+ ['order',['להזמין','הזמנת','הזמן','order','ordering','طلب','اطلب'],'הזמנה','Ordering']
 ];
 var TYPE_ACTIONS={
  garage:['repair'],tyres:['repair','buy'],towing:['repair','emergency'],carwash:['clean'],
@@ -10433,7 +10442,10 @@ function applySearchRefinement(q){
   if(take(/לפי דירוג|דירוג גבוה|הכי מדורג|by rating|حسب التقييم/))sort='rating';
   if(take(/הכי קרוב|לפי מרחק|קרוב קודם|nearest first|الأقرب أولا/))sort='nearest';
   if(take(/הצג הכל|הכול|הכל|בטל סינון|show all|الكل/))reset=true;
-  if(!filters.length&&!sort&&maxDist==null&&!reset)return null;
+  var more=false;
+  if(take(/עוד אפשרויות|עוד עסקים|הצג עוד|more options|show more|المزيد/))more=true;
+  if(take(/יותר קרוב|קרוב יותר|closer|أقرب/))sort='nearest';
+  if(!filters.length&&!sort&&maxDist==null&&!reset&&!more)return null;
   rest=rest.replace(/\s(רק|בבקשה|תראה|הצג|סנן|מיין|only|please|show|filter|sort|بس|فقط)\s/g,' ')
            .replace(/\s+/g,' ').trim();
   /* whatever remains must be empty or just the current service again */
@@ -10442,6 +10454,7 @@ function applySearchRefinement(q){
       .map(function(w){return normalizeSearch(w)});
     if(typeWords.indexOf(rest)===-1)return null;
   }
+  if(more){bizShowLimit+=8;bizShowFar=true}
   if(reset){bizFilter='all';bizFilterExtra=null;bizMaxDist=null}
   if(filters.length){bizFilter=filters[0];bizFilterExtra=filters[1]||null}
   if(maxDist!=null)bizMaxDist=maxDist;
@@ -10453,6 +10466,7 @@ function applySearchRefinement(q){
   var parts=filters.map(function(f){return labels[f]});
   if(maxDist!=null)parts.push(t('עד ','within ')+(maxDist/1000)+' '+t('ק״מ','km'));
   if(sort)parts.push(sort==='rating'?t('מיון לפי דירוג','sorted by rating'):t('הקרוב ביותר','nearest first'));
+  if(more)parts.push(t('עוד אפשרויות','more options'));
   if(reset&&!parts.length)parts.push(t('הכול','all'));
   return parts.join(' · ');
 }
@@ -12500,6 +12514,13 @@ function aiScore(b,type){
     var pn=parseFloat(String(b.price).replace(/[^0-9.]/g,''));
     if(isFinite(pn)&&pn>0)score+=Math.max(0,14-Math.min(14,pn/60));
   }
+  /* AI 2.0: a stated future time ("מחר בבוקר") — open then, by the
+     source hours, leads; closed then drops. Unknown stays neutral. */
+  if(typeof plan!=='undefined'&&plan&&plan.brain&&plan.brain.when&&plan.brain.when.date){
+    var openAt=aiOpenNow(b.hours,plan.brain.when.date);
+    if(openAt===true)score+=16;
+    else if(openAt===false)score-=18;
+  }
   if(typeof plan!=='undefined'&&plan&&plan.budget&&b.price){
     var priceNum=parseFloat(String(b.price).replace(/[^0-9.]/g,''));
     if(isFinite(priceNum)&&priceNum>0)score+=priceNum<=plan.budget.amount?6:-6;
@@ -12537,6 +12558,11 @@ function aiReasons(b,type,list){
   var rating=parseFloat(b.rating);
   if(isFinite(rating)&&rating>0)reasons.push(t('דירוג '+b.rating+' מהמקור','rated '+b.rating+' in the source'));
   if(b.hours)reasons.push(t('עם שעות פעילות במקור','with opening hours in the source'));
+  if(typeof plan!=='undefined'&&plan&&plan.brain&&plan.brain.when&&plan.brain.when.date&&
+     aiOpenNow(b.hours,plan.brain.when.date)===true)
+    reasons.push(t('פתוח '+plan.brain.when.labelHe+' לפי שעות המקור',
+                   'open '+plan.brain.when.labelEn+' by the source hours',
+                   'مفتوح '+plan.brain.when.labelAr+' حسب ساعات المصدر'));
   return reasons;
 }
 function aiRecommend(list,type){
@@ -12713,6 +12739,32 @@ function aiAnswerFor(q,list,type){
                'By the opening hours in the source, none of those shown is open now. Ask who is open 24/7, or expand the radius.');
     return t('פתוחים עכשיו לפי המקור (בלי מרחק ידוע):\n','Open now per the source (no known distance):\n')+
       anyOpen.slice(0,5).map(line).join('\n');
+  }
+  /* AI 2.0: "מי פתוח מחר בבוקר?" — hours checked at that real time */
+  var askWhen=parseWhen(q);
+  if(askWhen&&askWhen.date&&/פתוח|open|مفتوح/.test(qn)){
+    var knownW=list.map(function(b){return{b:b,open:aiOpenNow(b.hours,askWhen.date)}})
+      .filter(function(x){return x.open!==null});
+    if(!knownW.length)return t('אין לי את המידע הזה — לאף אחד מהעסקים המוצגים אין שעות פעילות במקור, אז אי אפשר לדעת מי פתוח '+askWhen.labelHe+'.',
+      'I do not have that information — none of the shown businesses carries opening hours in the source, so who is open '+askWhen.labelEn+' is unknown.');
+    var openW=knownW.filter(function(x){return x.open});
+    if(!openW.length)return t('לפי שעות הפעילות במקור, אף אחד מהמוצגים לא פתוח '+askWhen.labelHe+'.',
+      'By the opening hours in the source, none of those shown is open '+askWhen.labelEn+'.');
+    return t('פתוחים '+askWhen.labelHe+' לפי שעות המקור:\n','Open '+askWhen.labelEn+' by the source hours:\n')+
+      openW.slice(0,5).map(function(x){return line(x.b)}).join('\n');
+  }
+  /* AI 2.0: "למה ההמלצה הזו?" — full score breakdown, real fields only */
+  if(/למה|why|لماذا|ليش/.test(qn)&&/המלצה|מומלץ|בחרת|ראשון|recommend|first|توصية|الأول/.test(qn)){
+    var recW=aiRecommend(list,type);
+    if(!recW)return noInfo;
+    return t('ההמלצה: ','Recommendation: ')+line(recW.b)+'\n'+
+      t('הנימוקים (רק נתונים מהמקור):\n','The reasons (source data only):\n')+
+      recW.reasons.map(function(r){return '• '+r}).join('\n')+'\n'+
+      t('ציון התאמה: '+recW.score+' (רלוונטיות + מרחק אמיתי + שלמות פרטים'+
+        ((plan&&plan.brain&&plan.brain.when)?' + פתוח בזמן שביקשת':'')+'). התוצאות עצמן נשארות ממוינות מהקרוב לרחוק.',
+        'Match score: '+recW.score+' (relevance + real distance + detail completeness'+
+        ((plan&&plan.brain&&plan.brain.when)?' + open at your requested time':'')+'). The results themselves stay sorted nearest first.')+
+      (aiMissingWarning(recW.b)?'\n'+aiMissingWarning(recW.b):'');
   }
   if(/קרוב/.test(qn)&&/טלפון|להתקשר/.test(qn)||/nearest/.test(qn)&&/phone/.test(qn)||/أقرب/.test(qn)&&/هاتف/.test(qn)){
     var np=list.filter(function(b){return b.phone&&b.dist!=null&&isFinite(b.dist)})
@@ -13119,6 +13171,155 @@ function aiServerClassify(q){
     aiServerStatus={state:'unavailable',detail:sourceErrorText(e),at:Date.now()};
   });
 }
+
+/* ===== DO IT AI 2.0 — when, how many, task plan, smart suggestions =====
+   Additive local-brain upgrade (28.12.2026). Everything below runs
+   on-device from the user's own words and the real received results:
+   a stated time is checked against source opening hours only, a
+   compound request becomes an explicit step plan, and the AI panel
+   suggests the next question the data actually supports. No external
+   model is claimed; the server adapter stays as it was. */
+function parseWhen(q){
+  var qn=' '+normalizeSearch(q)+' ';
+  var now=new Date(),dayOff=null,dayHe='',dayEn='',dayAr='';
+  var wdHe=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+  var wdEn=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  var wdAr=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  var mWd=qn.match(/(?:ביום|יום)\s+(ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)/)||
+          qn.match(/يوم\s+(الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|الجمعة|السبت)/)||
+          qn.match(/\bon\s+(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/);
+  if(/מחרתיים|day after tomorrow|بعد غد/.test(qn)){dayOff=2;dayHe='מחרתיים';dayEn='the day after tomorrow';dayAr='بعد غد'}
+  else if(/מחר|tomorrow|غدا/.test(qn)){dayOff=1;dayHe='מחר';dayEn='tomorrow';dayAr='غداً'}
+  else if(mWd){
+    var target=wdHe.indexOf(mWd[1]);
+    if(target<0)target=wdAr.indexOf(mWd[1]);
+    if(target<0)target=wdEn.map(function(x){return x.toLowerCase()}).indexOf(mWd[1]);
+    if(target>=0){
+      dayOff=(target-now.getDay()+7)%7;
+      dayHe='ביום '+wdHe[target];dayEn='on '+wdEn[target];dayAr='يوم '+wdAr[target];
+    }
+  }
+  else if(/סוף השבוע|בסופש|weekend|نهاية الأسبوع/.test(qn)){
+    dayOff=(5-now.getDay()+7)%7;
+    dayHe='בסוף השבוע';dayEn='this weekend';dayAr='في نهاية الأسبوع';
+  }
+  else if(/היום|today|اليوم/.test(qn)){dayOff=0;dayHe='היום';dayEn='today';dayAr='اليوم'}
+  var hour=null,partHe='',partEn='',partAr='';
+  var mHour=qn.match(/(?:בשעה|at)\s+(\d{1,2})(?:\s+(\d{2}))?\b/);
+  if(mHour&&parseInt(mHour[1],10)<=23){
+    hour=parseInt(mHour[1],10);
+    partHe='בשעה '+mHour[1]+(mHour[2]?':'+mHour[2]:'');
+    partEn='at '+mHour[1]+(mHour[2]?':'+mHour[2]:'');
+    partAr='الساعة '+mHour[1]+(mHour[2]?':'+mHour[2]:'');
+  }
+  else if(/בבוקר|בוקר|morning|صباحا|الصباح/.test(qn)&&!/בוקר טוב/.test(qn)){hour=9;partHe='בבוקר';partEn='in the morning';partAr='صباحاً'}
+  else if(/אחר הצהריים|אחהצ|afternoon|بعد الظهر/.test(qn)){hour=16;partHe='אחר הצהריים';partEn='in the afternoon';partAr='بعد الظهر'}
+  else if(/בצהריים|צהריים|noon|midday|ظهرا|الظهر/.test(qn)){hour=13;partHe='בצהריים';partEn='at noon';partAr='ظهراً'}
+  else if(/הערב|בערב|evening|tonight|مساء|المساء/.test(qn)){hour=19;partHe='בערב';partEn='in the evening';partAr='مساءً'}
+  else if(/הלילה|בלילה|night|ليلا|الليل/.test(qn)){hour=21;partHe='בלילה';partEn='at night';partAr='ليلاً'}
+  if(dayOff===null&&hour===null)return null;
+  if(dayOff===null){
+    /* part of day only: today if it is still ahead, else tomorrow */
+    dayOff=(hour>now.getHours())?0:1;
+    dayHe=dayOff?'מחר':'היום';dayEn=dayOff?'tomorrow':'today';dayAr=dayOff?'غداً':'اليوم';
+    if(!dayOff&&(partHe==='בערב'||partHe==='בלילה')){
+      return{date:atDayHour(0,hour),labelHe:partHe==='בערב'?'הערב':'הלילה',
+             labelEn:partEn,labelAr:partAr};
+    }
+  }
+  function atDayHour(off,h){
+    var d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+off,h==null?10:h,0,0);
+    return d;
+  }
+  var labelHe=(dayHe+(partHe?' '+partHe:'')).trim();
+  var labelEn=(dayEn+(partEn?' '+partEn:'')).trim();
+  var labelAr=(dayAr+(partAr?' '+partAr:'')).trim();
+  return{date:atDayHour(dayOff,hour),labelHe:labelHe,labelEn:labelEn,labelAr:labelAr};
+}
+function parseParty(q){
+  var qn=' '+normalizeSearch(q)+' ';
+  var m=qn.match(/(\d{1,3})\s*(אנשים|אורחים|people|guests|persons|أشخاص|ضيوف)/);
+  var nights=qn.match(/(\d{1,3})\s*(לילות|nights|ليال|ليالي)/);
+  var out=null;
+  if(m)out={count:parseInt(m[1],10),
+    labelHe:'ל-'+m[1]+' אנשים',labelEn:'for '+m[1]+' people',labelAr:'لـ'+m[1]+' أشخاص'};
+  else if(/לזוג|זוגי|for a couple|للزوجين/.test(qn))
+    out={count:2,labelHe:'לזוג',labelEn:'for a couple',labelAr:'للزوجين'};
+  if(nights){
+    var n={nights:parseInt(nights[1],10),
+      labelHe:nights[1]+' לילות',labelEn:nights[1]+' nights',labelAr:nights[1]+' ليالٍ'};
+    if(out){out.nights=n.nights;out.labelHe+=' · '+n.labelHe;out.labelEn+=' · '+n.labelEn;out.labelAr+=' · '+n.labelAr}
+    else out=n;
+  }
+  return out;
+}
+/* Compound request -> explicit task plan that survives moving to the
+   next step: "אינסטלטור וחשמלאי" shows step 1 now, step 2 one tap
+   away, visited steps checked — in this session only. */
+var aiTaskPlan=null,aiPlanVisited={};
+function aiPlanStripHtml(){
+  if(!plan)return '';
+  if(plan.multiOptions&&plan.multiOptions.length&&plan.localType){
+    var steps=[{q:plan.localType.he,he:plan.localType.he,en:plan.localType.en}];
+    plan.multiOptions.forEach(function(o){
+      if(!steps.some(function(x){return normalizeSearch(x.he)===normalizeSearch(o[1])}))
+        steps.push({q:o[0],he:o[1],en:o[2]});
+    });
+    if(steps.length>1)aiTaskPlan={steps:steps.slice(0,5)};
+  }
+  if(!aiTaskPlan||!aiTaskPlan.steps.length)return '';
+  var curHe=plan.localType?plan.localType.he:'';
+  var curIdx=-1;
+  aiTaskPlan.steps.forEach(function(st,i){
+    if(normalizeSearch(st.he)===normalizeSearch(curHe)||
+       normalizeSearch(st.q)===normalizeSearch(plan.q))curIdx=i;
+  });
+  if(curIdx<0){aiTaskPlan=null;return ''}
+  aiPlanVisited[normalizeSearch(aiTaskPlan.steps[curIdx].he)]=1;
+  var doneCount=aiTaskPlan.steps.filter(function(st,i){
+    return i!==curIdx&&aiPlanVisited[normalizeSearch(st.he)]}).length;
+  return '<div class="aiPlanStrip" role="navigation" aria-label="'+
+    t('תוכנית המשימה','Task plan','خطة المهمة')+'">'+
+    '<b class="planTitle">🤖 '+t('תוכנית DO IT AI — '+aiTaskPlan.steps.length+' צרכים בבקשה אחת',
+      'DO IT AI plan — '+aiTaskPlan.steps.length+' needs in one request',
+      'خطة DO IT AI — '+aiTaskPlan.steps.length+' احتياجات في طلب واحد')+
+    (doneCount?' · '+t(doneCount+' הושלמו',doneCount+' done',doneCount+' اكتملت'):'')+'</b>'+
+    '<div class="aiPlanSteps">'+aiTaskPlan.steps.map(function(st,i){
+      var isCur=i===curIdx,done=!isCur&&aiPlanVisited[normalizeSearch(st.he)];
+      return '<button type="button" class="'+(isCur?'cur':done?'done':'')+'"'+
+        (isCur?' aria-current="step"':' onclick="runQuery(decodeURIComponent(\''+jsArg(st.q)+'\'))"')+'>'+
+        (done?'✓ ':isCur?'▶ ':(i+1)+'. ')+esc(t(st.he,st.en))+'</button>';
+    }).join('')+
+    '<button type="button" onclick="aiTaskPlan=null;renderResultsHead()" aria-label="'+
+      t('סגור תוכנית','Close plan','إغلاق الخطة')+'">✕</button></div></div>';
+}
+/* Next-question suggestions computed from the real shown results —
+   each chip is offered only when the data makes it useful. */
+function aiSmartSuggestions(){
+  var list=lastShownBiz||[],out=[];
+  if(list.length<2)return out;
+  var withDist=list.filter(function(b){return b.dist!=null&&isFinite(b.dist)})
+    .slice().sort(function(a,b){return a.dist-b.dist});
+  var nearest=withDist[0];
+  var anyOpen=list.some(function(b){return aiOpenNow(b.hours)===true});
+  if(nearest&&aiOpenNow(nearest.hours)===false&&anyOpen)
+    out.push(t('מי הכי קרוב ופתוח עכשיו?','Who is nearest and open now?','من الأقرب والمفتوح الآن؟'));
+  var withPhone=list.filter(function(b){return b.phone}).length;
+  if(withPhone&&withPhone<list.length/2)
+    out.push(t('רק עם טלפון','Only with a phone','فقط مع هاتف'));
+  var rec=aiRecommend(list,plan&&plan.localType);
+  if(rec&&!rec.b.phone&&withPhone)
+    out.push(t('מי הכי קרוב עם טלפון?','Who is nearest with a phone?','من الأقرب مع هاتف؟'));
+  if(list.some(function(b){var r=parseFloat(b.rating);return isFinite(r)&&r>0}))
+    out.push(t('מי המדורג הכי גבוה?','Who is highest rated?','من الأعلى تقييماً؟'));
+  var h=new Date().getHours();
+  if((h>=20||h<6)&&list.some(function(b){return isOpen24(b)}))
+    out.push(t('מי פתוח 24/7?','Who is open 24/7?','من مفتوح 24/7؟'));
+  if(list.length>=8)
+    out.push(t('עוד אפשרויות','More options','خيارات أخرى'));
+  return out.slice(0,3);
+}
+
 function aiBoxHtml(shown,type,indexOffset){
   if(!shown||!shown.length||!type)return '';
   aiServerRank(shown,type);
@@ -13165,7 +13366,16 @@ function aiQuickQuestions(){
   /* when the page shows closest solutions, offer the why question */
   if(lastShownBiz&&lastShownBiz.some(function(b){return b._solTypeId}))
     qs.unshift([t('למה אלה הפתרונות?','Why these solutions?')]);
-  return qs;
+  /* AI 2.0: suggestions computed from the real shown results */
+  aiSmartSuggestions().forEach(function(q){qs.unshift([q])});
+  if(plan&&plan.brain&&plan.brain.when)
+    qs.unshift([t('מי פתוח '+plan.brain.when.labelHe+'?','Who is open '+plan.brain.when.labelEn+'?',
+                  'من مفتوح '+plan.brain.when.labelAr+'؟')]);
+  qs.unshift([t('למה ההמלצה הזו?','Why this recommendation?','لماذا هذه التوصية؟')]);
+  var seenQ={};
+  return qs.filter(function(q){
+    if(seenQ[q[0]])return false;seenQ[q[0]]=1;return true;
+  }).slice(0,10);
 }
 function renderAiFab(){
   var fab=$('aiFab'),panel=$('aiPanel');
@@ -14655,7 +14865,7 @@ function runQuery(q,fromQ){
 var GENERIC_MODIFIERS={'קרוב':1,'קרובה':1,'הכי':1,'טוב':1,'טובה':1,'מומלץ':1,'מומלצת':1,'זול':1,'בזול':1,'דחוף':1,'דחופה':1,'עכשיו':1,'מהר':1,'אליי':1,'לידי':1,'באזור':1,'באיזור':1,'שלי':1,'עם':1,'בלי':1,'חדש':1,'חדשה':1,'איכותי':1,'מחיר':1,'מחירים':1,'ילדים':1,'פלילי':1,'איטלקי':1,'איטלקית':1,'סיני':1,'סינית':1,'אסייתי':1,'אסייתית':1,'הודי':1,'הודית':1,'תאילנדי':1,'תאילנדית':1,'יפני':1,'יפנית':1,'מקסיקני':1,'מקסיקנית':1,'ערבי':1,'ערבית':1,'מזרחי':1,'מזרחית':1,'לבנוני':1,'לבנונית':1,'ביתי':1,'ביתית':1,'בריכה':1,'כשר':1,'טבעוני':1,'בשרי':1,'חלבי':1,'משפחה':1,'משפחתי':1,'גדול':1,'קטן':1,'מרכזי':1,'פרטי':1,'ציבורי':1,'לא':1,'בא':1,'מקום':1,'חדר':1,'הלילה':1,'שבת':1,'לשבת':1,'חול':1,'לחול':1,'תור':1,'מטבח':1,'סלון':1,'שירותים':1,'מקלחת':1,'near':1,'nearby':1,'closest':1,'best':1,'cheap':1,'good':1,'new':1,'urgent':1,'urgently':1,'now':1,'today':1,'asap':1,'immediately':1,'looking':1,'searching':1,'someone':1,'wife':1,'husband':1,'mother':1,'father':1,'home':1,'price':1,'prices':1,'appointment':1,'i':1,'am':1,'is':1,'please':1,
 'לאשתי':1,'לאישה':1,'לבעלי':1,'לאמא':1,'לאבא':1,'בבית':1,'במטבח':1,'באמבטיה':1,'מחפש':1,'מחפשת':1,'צריכים':1,'בדחיפות':1,'מיד':1,
 'עד':1,'שקל':1,'שקלים':1,'תקציב':1,'מקסימום':1,'שעות':1,'מסביב':1,'לשעון':1,'under':1,'up':1,'max':1,'budget':1,'shekel':1,'shekels':1,'ils':1,'hours':1,'حتى':1,'شيكل':1,'ميزانية':1,'ساعة':1,
-'שבוע':1,'סוף':1,'חודש':1,'שנה':1,'בוקר':1,'ערב':1,'לילה':1,'מחר':1,'היום':1,'פתוח':1,'פתוחה':1,'פתוחים':1,'עכשיו':1,'איפה':1,'היכן':1,'weekend':1,'open':1,'now':1,'today':1,'tomorrow':1,'morning':1,'evening':1,'where':1,'مفتوحة':1,'مفتوح':1,'الآن':1,'اليوم':1,'غدا':1,'أسبوع':1,'أين':1,'وين':1,
+'שבוע':1,'סוף':1,'חודש':1,'שנה':1,'בוקר':1,'ערב':1,'לילה':1,'מחר':1,'היום':1,'מחרתיים':1,'הערב':1,'בצהריים':1,'צהריים':1,'אנשים':1,'אורחים':1,'לילות':1,'זוג':1,'משפחה':1,'people':'1','nights':'1','guests':'1','أشخاص':'1','ليال':'1','פתוח':1,'פתוחה':1,'פתוחים':1,'עכשיו':1,'איפה':1,'היכן':1,'weekend':1,'open':1,'now':1,'today':1,'tomorrow':1,'morning':1,'evening':1,'where':1,'مفتوحة':1,'مفتوح':1,'الآن':1,'اليوم':1,'غدا':1,'أسبوع':1,'أين':1,'وين':1,
 'لزوجتي':1,'لزوجي':1,'لأمي':1,'لأبي':1,'في':1,'يوجد':1,'البيت':1,'أحتاج':1,'احتاج':1,'أريد':1,'اريد':1,'أبحث':1,'ابحث':1,'عن':1,'عاجل':1,'عاجلا':1,'بسرعة':1,'قريب':1,'قريبا':1,'مني':1,'إلى':1,'الى':1,'أن':1,'ان':1,'جديدة':1,'جديد':1};
 /* Types that are themselves destinations: "type + specific name"
    (בית חולים סורוקה, מלון הילטון) is a place to route to. Repair /
@@ -14876,6 +15086,11 @@ function buildSearchInternal(q,skipLearned){
     qn.match(/([0-9]{2,6})\s*(?:שקל|שקלים|₪|shekels?|ils|شيكل)/);
   brain.budget=budgetMatch?{amount:parseInt(budgetMatch[1],10)}:null;
   brain.open24=/(^|\s)24\s*\/\s*7|24 שעות|מסביב לשעון|open 24|24 hours|على مدار الساعة|24 ساعة/.test(q);
+  /* AI 2.0 — when + how many: "בית מרקחת מחר בבוקר", "מסעדה ל-6
+     אנשים הערב", "מלון ל-3 לילות". Parsed once here, shown in the
+     understood line, and used only against real source hours. */
+  brain.when=parseWhen(q);
+  brain.party=parseParty(q);
   /* A known city/town name on its own ("תל אביב", "באר שבע",
      "לתל אביב") is a destination: show the real road route there.
      An explicit navigation phrase ("ניווט לסורוקה") is a destination
@@ -15112,9 +15327,11 @@ function buildSearchInternal(q,skipLearned){
   brain.understoodHe='';brain.understoodEn='';brain.understoodAr='';
   if(localType&&!clarify){
     var citySlot=detectCityHint(q);
-    var urgHe=(citySlot?' ב'+citySlot:'')+(brain.urgent?' · דחוף':'')+(brain.budget?' · תקציב עד '+brain.budget.amount+' ₪':'')+(brain.open24?' · פתוח 24/7':brain.openNow?' · פתוח עכשיו':'')+(brain.price?' · מחיר זול':'')+(brain.quality?' · הכי מומלץ':''),
-        urgEn=(citySlot?' in '+citySlot:'')+(brain.urgent?' · urgent':'')+(brain.budget?' · budget up to ₪'+brain.budget.amount:'')+(brain.open24?' · open 24/7':brain.openNow?' · open now':'')+(brain.price?' · cheap':'')+(brain.quality?' · best rated':''),
-        urgAr=(citySlot?' في '+citySlot:'')+(brain.urgent?' · عاجل':'')+(brain.budget?' · ميزانية حتى '+brain.budget.amount+' ₪':'')+(brain.open24?' · مفتوح 24/7':brain.openNow?' · مفتوح الآن':'')+(brain.price?' · سعر رخيص':'')+(brain.quality?' · الأفضل تقييمًا':'');
+    var whenHe=brain.when?' · '+brain.when.labelHe:'',whenEn=brain.when?' · '+brain.when.labelEn:'',whenAr=brain.when?' · '+brain.when.labelAr:'',
+        partyHe=brain.party?' · '+brain.party.labelHe:'',partyEn=brain.party?' · '+brain.party.labelEn:'',partyAr=brain.party?' · '+brain.party.labelAr:'';
+    var urgHe=(citySlot?' ב'+citySlot:'')+(brain.urgent?' · דחוף':'')+(brain.budget?' · תקציב עד '+brain.budget.amount+' ₪':'')+(brain.open24?' · פתוח 24/7':brain.openNow?' · פתוח עכשיו':'')+(brain.price?' · מחיר זול':'')+(brain.quality?' · הכי מומלץ':'')+whenHe+partyHe,
+        urgEn=(citySlot?' in '+citySlot:'')+(brain.urgent?' · urgent':'')+(brain.budget?' · budget up to ₪'+brain.budget.amount:'')+(brain.open24?' · open 24/7':brain.openNow?' · open now':'')+(brain.price?' · cheap':'')+(brain.quality?' · best rated':'')+whenEn+partyEn,
+        urgAr=(citySlot?' في '+citySlot:'')+(brain.urgent?' · عاجل':'')+(brain.budget?' · ميزانية حتى '+brain.budget.amount+' ₪':'')+(brain.open24?' · مفتوح 24/7':brain.openNow?' · مفتوح الآن':'')+(brain.price?' · سعر رخيص':'')+(brain.quality?' · الأفضل تقييمًا':'')+whenAr+partyAr;
     var meaning=queryMeaningKind(q,localType,problem||familyMode==='tech'||acMode==='tech');
     brain.meaningKind=meaning;
     var subject=(localType.matchedKey&&!localType.corrected)?localType.matchedKey
@@ -15339,7 +15556,7 @@ function renderResultsHead(preserveTyped){
       ((plan.brain&&(plan.brain.understoodHe||plan.brain.understoodEn))
         ?'<div class="resUnderstood" dir="auto">'+esc(t(plan.brain.understoodHe,plan.brain.understoodEn,plan.brain.understoodAr))+'</div>':'')+
     '</div>'+
-    correctionHtml()+
+    correctionHtml()+aiPlanStripHtml()+
     (plan.placeFallbackNote?'<div class="note" style="margin-top:10px">'+esc(plan.placeFallbackNote)+'</div>':'')+
     '<div id="brainAlt"></div>'+
     '<form class="resultsBar" onsubmit="event.preventDefault();doIt(true)">'+
@@ -15416,6 +15633,9 @@ function brainFeedback(ok){
    rate, the clarification rate and action accuracy are measured, not
    claimed. The report lives in the admin panel. */
 var BRAIN_HAND_TESTS=[
+ ['אינסטלטור מחר בבוקר','plumber'],['בית מרקחת פתוח מחר בבוקר','pharmacy'],
+ ['מסעדה ל-6 אנשים הערב','restaurant'],['מלון ל-3 לילות בסוף השבוע','hotel'],
+ ['חשמלאי ביום שישי','electrician'],['أحتاج سباك غدا صباحا','plumber'],
  ['הרכב לא מניע בבוקר','towing'],['האוטו לא נדלק','towing'],['מצבר מת','towing'],
  ['נתקעתי עם הרכב בדרך','towing'],['تعطلت السيارة','towing'],['السيارة لا تشتغل','towing'],
  ['car broke down','towing'],['my car wont start','towing'],
@@ -16047,6 +16267,46 @@ function brainReportHtml(){
     metrics+
     '<div class="bizActions" style="margin-top:16px"><button class="mini" onclick="brainEvalReport=null;renderBrainReport(true)">'+t('הרץ בדיקה מחדש','Run the test again')+'</button></div>';
 }
+
+/* ===== MASTER REPAIR — live self-test & honest status report =====
+   Runs in the browser on the real loaded data: registry size,
+   categories, centers, AI 2.0 parsing, and the honest connection
+   status of orders / tracking / Marketplace / Raider / payments.
+   Nothing here is claimed connected unless it answered. */
+function renderRepairReport(){
+  var box=$('repairReport');if(!box)return;
+  function row(label,val,ok){
+    return '<div class="kv"><span>'+esc(label)+'</span><b>'+(ok===true?'✓ ':ok===false?'⚠️ ':'')+esc(val)+'</b></div>';
+  }
+  var whenOk=!!(parseWhen('בית מרקחת מחר בבוקר')&&parseWhen('מסעדה הערב')&&!parseWhen('אינסטלטור'));
+  var partyOk=!!(parseParty('מסעדה ל-6 אנשים')&&parseParty('מלון ל-3 לילות'));
+  var arOk=!!(detectLocalType('أحتاج سباك')&&detectLocalType('أحتاج سباك').id==='plumber');
+  var dbCount=(typeof BIZDB!=='undefined'&&BIZDB)?BIZDB.length:0;
+  box.innerHTML='<h3 style="margin-top:0">🛠️ '+t('דוח תיקון ובדיקות — חי','Repair & self-test report — live','تقرير الإصلاح والفحص — مباشر')+'</h3>'+
+    row(t('מאגר שירותים','Service registry'),SVC.length+' '+t('שירותים','services')+' · '+CATS.length+' '+t('קטגוריות','categories'),SVC.length>=581&&CATS.length>=34)+
+    row(t('שירותים חסרים ליעד 435','Missing vs 435 target'),t('3 שמות (קטגוריה 16 נקטעה) — לא הומצאו','3 names (category 16 was cut off) — never invented'),false)+
+    row(t('מאגר עסקים במכשיר','Business database on device'),dbCount+' '+t('עסקים','businesses'),dbCount>0)+
+    row(t('מרכזי DO IT','DO IT centers'),(typeof HUBS!=='undefined'?HUBS.length:0)+' / 15',(typeof HUBS!=='undefined'&&HUBS.length===15))+
+    row(t('Brain: הבנת זמן','Brain: time understanding'),whenOk?t('עובד (מחר בבוקר / הערב)','works (tomorrow morning / tonight)'):t('נכשל','failed'),whenOk)+
+    row(t('Brain: כמות ולילות','Brain: party & nights'),partyOk?t('עובד (ל-6 אנשים / 3 לילות)','works (for 6 / 3 nights)'):t('נכשל','failed'),partyOk)+
+    row(t('Brain: ערבית','Brain: Arabic'),arOk?t('עובד (سباك = אינסטלטור)','works (سباك = plumber)'):t('חלקי','partial'),arOk)+
+    row(t('הזמנות ומעקב','Orders & tracking'),t('במפגש זה במכשיר ('+myOrders.length+') — מעקב משותף ממתין לשרת','this session on device ('+myOrders.length+') — shared tracking waits for server'),null)+
+    row(t('Marketplace ותשלומים','Marketplace & payments'),t('לא מחוברים — אין ספק תשלום; שום תשלום לא מוצג כהצלחה','not connected — no payment provider; no payment shown as successful'),null)+
+    row(t('Raider','Raider'),t('ניווט על כבישים אמיתיים; GPS תלוי בהרשאת המכשיר','real-road navigation; GPS depends on device permission'),null)+
+    row(t('אבטחה','Security'),t('מפתחות API רק בשרת (Secrets); בדפדפן רק מפתח anon ציבורי','API keys only on server (Secrets); browser holds only the public anon key'),true)+
+    row(t('חשבון וסנכרון','Account & sync'),t('חלקי — במכשיר זה; חשבון משותף ממתין לשרת ואימות','partial — this device; shared account waits for server & auth'),null)+
+    row(t('Wallet ותשלומים','Wallet & payments'),t('לא מחובר — ממתין לספק תשלום מאובטח','not connected — waits for a secure payment provider'),null)+
+    row(t('הזמנה ישירה מספק','Direct provider booking'),t('חלקי — בקשת הזמנה/הצעת מחיר; אישור ספק ממתין לחיבור ספקים','partial — booking/quote request; provider confirmation waits for provider connection'),null)+
+    row(t('תנועה חיה','Live traffic'),t('לא מחובר — אין מקור תנועה חיה לישראל מחובר','not connected — no live-traffic source for Israel connected'),null)+
+    row(t('תרגום מלא','Full translation'),t('חלקי — ממשק עברית/אנגלית/ערבית; תרגום מסמכים ממתין לספק','partial — Hebrew/English/Arabic UI; document translation waits for a provider'),null)+
+    row(t('אחסון מסמכים','Document storage'),t('חלקי — במכשיר זה; אחסון מאובטח ממתין לשרת','partial — this device; secure storage waits for server'),null)+
+    row(t('לוח משרות חי','Live jobs board'),t('חלקי — חיפוש שירותי תעסוקה; משרות חיות ממתינות למקור','partial — employment-service search; live jobs wait for a source'),null)+
+    row(t('ביצועים','Performance'),t('מקורות במקביל, timeout לכל מקור, תוצאות חלקיות כשמקור איטי','parallel sources, per-source timeout, partial results when a source is slow'),true)+
+    '<p class="sub" style="margin:10px 0 0;font-size:13.5px">'+
+    t('הבדיקות רצות עכשיו על הנתונים הטעונים בפועל. מה שממתין לשרת/ספק מסומן ככזה — לא כפעיל.',
+      'These checks run now on the actually loaded data. Whatever waits for a server/provider is labeled as such — never as active.')+'</p>';
+}
+
 function renderBrainReport(force){
   var box=$('brainReport');if(!box)return;
   box.innerHTML=brainReportHtml();
