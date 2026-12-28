@@ -8021,6 +8021,8 @@ function runLocalSearch(forceRadius,forceLive){
       serverRadiusM:aux.supabase.radiusM||null,serverProviders:aux.supabase.providers||null,
       supabaseError:aux.supabase.status==='error'?aux.supabase.error:'',
       auxCounts:{supabase:aux.supabase.status==='done'?auxList(radius).filter(function(b){return /Supabase/.test(b.source||'')}).length:0,
+                 geoapify:aux.supabase.status==='done'?auxList(radius).filter(function(b){return /Geoapify/.test(b.source||'')}).length:0,
+                 foursquare:aux.supabase.status==='done'?auxList(radius).filter(function(b){return /Foursquare/.test(b.source||'')}).length:0,
                  nominatim:aux.nominatim.status==='done'?filterLiveBiz(aux.nominatim.list,type).filter(function(b){return b.dist!=null&&b.dist<=radius}).length:0,
                  photon:aux.photon.status==='done'?filterLiveBiz(aux.photon.list,type).filter(function(b){return b.dist!=null&&b.dist<=radius}).length:0}};
     /* A name+trade query ("איתן גלאים") with nothing inside 50 km
@@ -9176,12 +9178,17 @@ function wikidataSearch(type,opts){
 }
 /* ===== Supabase Edge Function — the primary live search =====
    Chain: user tap -> navigator.geolocation (or a manual city with real
-   coordinates) -> POST {query, lat, lon} to the deployed Edge Function
-   do-it-search -> the server calls Geoapify with the GEOAPIFY_API_KEY
-   Secret (the key lives only on the server; there is no key field and
-   no key anywhere in this app) -> results are radius-filtered
-   (5 -> 10 -> 25 -> 50 km), deduplicated and sorted by real computed
-   distance, nearest first. Coordinates are sent ONLY when the user
+   coordinates) -> POST {query, lat, lon, type, lang} to the deployed
+   Edge Function do-it-search -> the server calls Geoapify with the
+   GEOAPIFY_API_KEY Secret, Foursquare Places with the
+   FOURSQUARE_API_KEY Secret and Overpass, in parallel (both keys live
+   only on the server; there is no key field and no key anywhere in
+   this app) -> the three sources are merged, deduplicated and
+   radius-filtered (5 -> 10 -> 25 -> 50 km) on the server, then
+   re-checked here for exact relevance and sorted by real computed
+   distance, nearest first — anywhere in Israel and the world, since
+   the search is always around the real approved/manual coordinates.
+   Coordinates are sent ONLY when the user
    approved GPS or picked a manual location — userLoc is the single
    source, opts.center is never trusted, and no default/fixed
    coordinates are ever substituted. Without a location this provider
@@ -9267,16 +9274,27 @@ function supabaseSearch(type,opts){
         name:name,unnamed:false,tier:0,
         labelHe:type.he,labelEn:type.en,lat:blat,lng:blng,
         dist:(typeof r.distance_m==='number'&&isFinite(r.distance_m))?r.distance_m:haversine(lat,lon,blat,blng),
-        address:addr,phone:phone,city:'',country:'',hours:'',
-        website:'',rating:'',price:'',brand:'',
+        address:addr,phone:phone,
+        city:String(r.city||'').trim(),country:String(r.country||'').trim(),
+        hours:String(r.hours||'').trim(),
+        website:String(r.website||'').trim(),
+        rating:(r.rating!=null&&r.rating!=='')?String(r.rating):'',
+        price:'',brand:'',
         subtype:vehicleSubtype(name,{}),status:'pending',
+        /* per-result source from the server: Geoapify / Foursquare /
+           Overpass, or a merged label when deduplication united the
+           same business from two sources */
         source:'Supabase · '+(r.source||'Geoapify')+' (live)',
-        richness:(name?2:0)+(phone?1:0)+(addr?1:0)};
+        richness:(name?2:0)+(phone?1:0)+(addr?1:0)+
+          (r.website?1:0)+(r.hours?1:0)};
     }).filter(Boolean),'supabase');
-    /* Exact-relevance gate for the server's Geoapify geocode rows:
-       text geocoding can return a theatre for "restaurant" — a row
-       whose own name does not state the searched trade is dropped.
-       Overpass rows are category-exact on the server and pass as-is. */
+    /* Exact-relevance gate for the server's text-search rows
+       (Geoapify geocoding and Foursquare Places): text search can
+       return a theatre for "restaurant" — a row whose own name does
+       not state the searched trade is dropped. Overpass rows are
+       category-exact on the server and pass as-is. A merged row
+       (deduplicated across sources, e.g. "Foursquare+Overpass")
+       already matched a category-exact source and passes. */
     if(type.id&&!opts.name){
       var EVIDENCE={
         fastfood:/פיצה|pizza|המבורגר|בורגר|burger|פלאפל|falafel|שווארמה|shawarma|מקדונלד|mcdonald|kfc|קריספי|crispy|fried chicken|סנדביץ|sandwich|חומוס|hummus|שיפוד|kebab|גריל|grill|hot ?dog|מזון מהיר|אוכל מהיר|fast ?food/i,
@@ -9289,7 +9307,7 @@ function supabaseSearch(type,opts){
         tyres:/צמיג|פנצ|بناشر|إطارات|tyre|tire/i,
         towing:/גרר|גרירה|towing|חילוץ|ونش|سحب سيارات|rescue/i,
         dentist:/שיניים|dentist|dental/i,
-        doctor:/רופא|מרפאה|מרפאת|clinic|doctor|medical|קופת חולים|קליניקה|כללית|מכבי|לאומית|מאוחדת|בריאות|מרכז רפואי|عيادة|مستوصف|health/i,
+        doctor:/רופא|מרפאה|מרפאת|clinic|doctor|medical|קופת חולים|קליניקה|כללית|מכבי|לאומית|מאוחדת|בריאות|מרכז רפואי|عيادة|مستوصف|health|אסותא|מדיקל|בית חולים|הדסה|שערי צדק|איכילוב|שיבא|סורוקה|רמב|וולפסון|בלינסון|שניידר|לניאדו|ברזילי|קפלן|פוריה|hospital/i,
         pharmacy:/מרקחת|pharmacy|drugstore|סופר פארם|super.?pharm/i,
         supermarket:/סופר|supermarket|מכולת|market|מרקט/i,
         clothes:/בגדים|בגדי|לבוש|הלבשה|clothes|clothing|אופנה|fashion|בוטיק|boutique|ملابس|أزياء|ازياء|ألبسة|البسة/i,
@@ -9325,7 +9343,8 @@ function supabaseSearch(type,opts){
         .concat(type.keys||[]).join(' ').toLowerCase()
         .split(/[^a-z\u0590-\u05FF\u0600-\u06FF]+/).filter(function(w){return w.length>=3});
       list=list.filter(function(b){
-        if(!/Geoapify/i.test(b.source||''))return true;
+        if(!/Geoapify|Foursquare/i.test(b.source||''))return true;
+        if(/Overpass/i.test(b.source||''))return true;
         if(ev)return ev.test(b.name);
         /* whole word / word start only — a trade word buried inside
            a longer name word (מעיל in ישמעילוב) is not evidence */
@@ -9389,9 +9408,11 @@ function retrySupabaseSearch(){
    without budget approval) returns null and is reported as
    "not run", never as an empty success.
 
-   Order: the Supabase Edge Function (server-side Geoapify) is the
-   primary live engine — it receives the real approved/manual
-   coordinates on every business search. OpenStreetMap is the
+   Order: the Supabase Edge Function (server-side Geoapify +
+   Foursquare Places + Overpass in parallel, merged and
+   deduplicated on the server) is the primary live engine — it
+   receives the real approved/manual coordinates on every business
+   search, anywhere in the world. OpenStreetMap is the
    free complementary layer: Overpass (category queries, mirror
    failover) and Photon (name/category index). Nominatim's primary
    role is geocoding (city/address -> coordinates, reverse,
@@ -9408,8 +9429,11 @@ function retrySupabaseSearch(){
    speculatively: health probes and expansions run only on demand. */
 var PROVIDER_LIMITS={
  supabase:{daily:600,minIntervalMs:400,creditsPerCall:0,
-   costHe:'השרת (Supabase Edge Function) מחזיק את מפתח Geoapify כ-Secret בצד השרת — בדפדפן אין שדה מפתח ואין מפתח בקוד',
-   costEn:'The server (Supabase Edge Function) holds the Geoapify key as a server-side Secret — no key field and no key in browser code'},
+   costHe:'השרת (Supabase Edge Function) מחזיק את מפתחות Geoapify ו-Foursquare כ-Secrets בצד השרת — בדפדפן אין שדה מפתח ואין מפתח בקוד',
+   costEn:'The server (Supabase Edge Function) holds the Geoapify and Foursquare keys as server-side Secrets — no key field and no key in browser code'},
+ foursquare:{daily:600,minIntervalMs:400,creditsPerCall:0,
+   costHe:'חינם במכסת Foursquare Places — נקרא רק מהשרת (do-it-search) עם FOURSQUARE_API_KEY כ-Secret; הדפדפן לא רואה מפתח ולא קורא ל-Foursquare ישירות',
+   costEn:'Free within the Foursquare Places quota — called only from the server (do-it-search) with FOURSQUARE_API_KEY as a Secret; the browser never sees a key and never calls Foursquare directly'},
  overpass:{daily:600,minIntervalMs:600,creditsPerCall:0,
    costHe:'חינם (OpenStreetMap ODbL, שרתים ציבוריים עם הגבלת קצב — לכן מטמון, מרווחים ומגבלה עצמית של 600/יום למפגש)',
    costEn:'Free (OpenStreetMap ODbL, public servers are rate-limited — hence cache, spacing and a 600/day session self-limit)'},
@@ -9565,6 +9589,12 @@ function areaBboxString(area){
   var b=area.bbox;
   return '('+b[0]+','+b[1]+','+b[2]+','+b[3]+')';
 }
+/* Rows the server sourced from Foursquare (including merged rows
+   deduplication united with another source) — what Foursquare
+   actually added to a search, for the provider report. */
+function onlyFoursquareRows(list){
+  return (list||[]).filter(function(b){return /Foursquare/i.test(b.source||'')});
+}
 /* ===== The adapter registry ===== */
 function overpassListFrom(data,type){
   return filterLiveBiz((data.elements||[])
@@ -9572,9 +9602,9 @@ function overpassListFrom(data,type){
 }
 var SearchProviders={
  supabase:{
-  id:'supabase',label:'Supabase · Geoapify (server)',
-  roleHe:'מקור חי ראשי — מקבל lat/lon אמיתיים מה-GPS או מהמיקום הידני בכל חיפוש עסקים; מפתח Geoapify נשמר כ-Secret בשרת בלבד',
-  roleEn:'Primary live source — receives real lat/lon from GPS or the manual location on every business search; the Geoapify key is a server-side Secret only',
+  id:'supabase',label:'Supabase · Geoapify + Foursquare + Overpass (server)',
+  roleHe:'מקור חי ראשי — מקבל lat/lon אמיתיים מה-GPS או מהמיקום הידני בכל חיפוש עסקים, בכל הארץ והעולם; השרת מריץ Geoapify, Foursquare Places ו-Overpass במקביל, מאחד כפילויות ומדרג לפי התאמה ומרחק; המפתחות נשמרים כ-Secrets בשרת בלבד',
+  roleEn:'Primary live source — receives real lat/lon from GPS or the manual location on every business search, nationwide and worldwide; the server runs Geoapify, Foursquare Places and Overpass in parallel, deduplicates and ranks by relevance and distance; the keys are server-side Secrets only',
   runnable:function(){return !!userLoc},
   searchPlaces:function(req){return supabaseSearch(req.type||{id:'',he:req.query,en:req.query},{name:req.query,force:req.force})},
   searchByCategory:function(req){return supabaseSearch(req.type,{force:req.force})},
@@ -9741,15 +9771,61 @@ var SearchProviders={
   }
  },
  foursquare:{
-  id:'foursquare',label:'Foursquare Places (server adapter, pending key)',
-  roleHe:'מוכן לחיבור בשרת Supabase הקיים — ממתין להרשמה חינמית ומפתח שיישמר כ-Secret בשרת בלבד; לא מחובר כרגע ולא מוצג כפעיל',
-  roleEn:'Prepared for the existing Supabase server — waiting for a free registration and a key stored only as a server Secret; not connected and never presented as active',
-  runnable:function(){return false},
-  searchPlaces:function(){return null},
-  searchByCategory:function(){return null},
-  searchByLocation:function(){return null},
+  id:'foursquare',label:'Foursquare Places (via Supabase server)',
+  roleHe:'מקור עסקים נוסף דרך השרת בלבד — do-it-search קורא ל-Foursquare Places עם FOURSQUARE_API_KEY כ-Secret בשרת, במקביל ל-Geoapify ו-Overpass, בכל הארץ והעולם; התוצאות מתאחדות, כפילויות מוסרות והדירוג לפי התאמה ומרחק. בדפדפן אין מפתח ואין קריאה ישירה ל-Foursquare',
+  roleEn:'Extra business source through the server only — do-it-search calls Foursquare Places with FOURSQUARE_API_KEY as a server Secret, in parallel with Geoapify and Overpass, nationwide and worldwide; results merge, duplicates are removed and ranking is by relevance and distance. No key in the browser and no direct Foursquare call',
+  /* Runs server-side inside the one do-it-search call, so it needs
+     the same approved/manual location as the supabase provider. */
+  runnable:function(){return !!userLoc},
+  /* Delegates to the shared server search (same cache key, so no
+     second server call) and keeps only the Foursquare-sourced rows,
+     so this provider reports exactly what Foursquare added. */
+  searchPlaces:function(req){
+    var p=supabaseSearch(req.type||{id:'',he:req.query,en:req.query},{name:req.query,force:req.force});
+    return p?p.then(onlyFoursquareRows):null;
+  },
+  searchByCategory:function(req){
+    var p=supabaseSearch(req.type,{force:req.force});
+    return p?p.then(onlyFoursquareRows):null;
+  },
+  searchByLocation:function(req){
+    var p=supabaseSearch(req.type,{force:req.force});
+    return p?p.then(onlyFoursquareRows):null;
+  },
   getPlaceDetails:function(biz){return Promise.resolve(biz)},
-  checkProviderHealth:function(){return Promise.resolve({ok:false,detail:t('ממתין למפתח שרת (הרשמה חינמית) — לא מחובר','waiting for a server key (free registration) — not connected')})}
+  checkProviderHealth:function(){
+    /* Same on-demand server probe as the supabase provider (shared
+       cache — one server call answers both). Reports the real
+       foursquare status the server returns; if the deployed server
+       does not report Foursquare yet, that is stated plainly
+       instead of claiming a connection. */
+    var body={query:'restaurant'};
+    if(userLoc){body.lat=userLoc.lat;body.lon=userLoc.lng}
+    return providerCall('supabase','supabase-health:'+(userLoc?userLoc.lat.toFixed(3)+','+userLoc.lng.toFixed(3):'no-location'),
+      function(){return supabasePost(body,45000)},{ttl:5*60*1000})
+      .then(function(d){
+        var prov=d&&d.providers,fsq=null;
+        if(prov&&!Array.isArray(prov)&&prov.foursquare!=null)fsq=prov.foursquare;
+        if(Array.isArray(prov))prov.forEach(function(x){
+          if(x&&(x.name==='foursquare'||x.provider==='foursquare'))
+            fsq=x.status||(x.ok?'ok':'failed');
+        });
+        if(fsq==null)return{ok:false,detail:t(
+          'השרת עדיין לא מדווח על Foursquare — צריך לפרוס את עדכון השרת (do-it-search) עם FOURSQUARE_API_KEY',
+          'the server does not report Foursquare yet — deploy the do-it-search server update with FOURSQUARE_API_KEY',
+          'الخادم لا يبلّغ عن Foursquare بعد — يجب نشر تحديث الخادم مع FOURSQUARE_API_KEY')};
+        var ok=/^ok/i.test(String(fsq));
+        var added=((d&&d.results)||[]).filter(function(r){
+          return /Foursquare/i.test(r.source||'')}).length;
+        return{ok:ok,detail:ok
+          ?t('מחובר דרך השרת ✓ · הוסיף '+added+' תוצאות בבדיקה',
+             'connected via the server ✓ · added '+added+' results in the probe',
+             'متصل عبر الخادم ✓ · أضاف '+added+' نتيجة في الفحص')
+          :t('השרת מדווח כשל Foursquare: ','server reports a Foursquare failure: ',
+             'الخادم يبلّغ عن فشل Foursquare: ')+String(fsq)};
+      })
+      .catch(function(e){return{ok:false,detail:sourceErrorText(e)}});
+  }
  },
  google:{
   id:'google',label:'Google Places (optional)',
@@ -12994,9 +13070,17 @@ var providerHealthReport=null,providerLiveTestReport=null,providerTestRunning=fa
 function providerStatusLabel(id){
   var h=PROVIDER_GATEWAY.health[id],u=providerUsage(id);
   if(id==='supabase'&&!h&&!u.lastOkAt&&!u.lastError)
-    return userLoc?t('מחובר ונבדק ✓ — שולח את המיקום המאושר בכל חיפוש','Connected and verified ✓ — sends the approved location on every search')
-                  :t('מחובר ונבדק ✓ — ממתין לאישור מיקום או בחירת עיר','Connected and verified ✓ — awaiting location approval or a city');
+    return userLoc?t('מחובר ונבדק ✓ (Geoapify+Overpass) — שולח את המיקום המאושר בכל חיפוש; Foursquare מאומת בבדיקת הבריאות',
+                     'Connected and verified ✓ (Geoapify+Overpass) — sends the approved location on every search; Foursquare is verified in the health check',
+                     'متصل ومفحوص ✓ (Geoapify+Overpass) — يرسل الموقع المعتمد في كل بحث؛ Foursquare يُفحص في فحص الصحة')
+                  :t('מחובר ונבדק ✓ (Geoapify+Overpass) — ממתין לאישור מיקום או בחירת עיר; Foursquare מאומת בבדיקת הבריאות',
+                     'Connected and verified ✓ (Geoapify+Overpass) — awaiting location approval or a city; Foursquare is verified in the health check',
+                     'متصل ومفحوص ✓ (Geoapify+Overpass) — بانتظار اعتماد الموقع أو اختيار مدينة؛ Foursquare يُفحص في فحص الصحة');
   if(id==='google')return t('כבוי — ממתין לאישור תקציב','Off — awaiting budget approval');
+  if(id==='foursquare'&&!h&&!u.lastOkAt&&!u.lastError)
+    return t('דרך שרת Supabase — המפתח כ-Secret בשרת בלבד; מצב חי בבדיקת הבריאות',
+             'Via the Supabase server — key as a server Secret only; live status in the health check',
+             'عبر خادم Supabase — المفتاح سرّي في الخادم فقط؛ الحالة الحية في فحص الصحة');
   if(h)return h.ok?t('עובד ✓','Working ✓'):t('נכשל בבדיקה האחרונה: ','Failed last check: ')+h.detail;
   if(u.lastOkAt)return t('עבד במפגש זה ✓','Worked this session ✓');
   if(u.lastError)return t('שגיאה אחרונה: ','Last error: ')+u.lastError;
@@ -13004,7 +13088,7 @@ function providerStatusLabel(id){
 }
 function architectureReportHtml(){
   var ctx=countryContext();
-  var rows=['supabase','overpass','nominatim','photon','internal','google'].map(function(id){
+  var rows=['supabase','foursquare','overpass','nominatim','photon','internal','google'].map(function(id){
     var p=SearchProviders[id],u=providerUsage(id),lim=PROVIDER_LIMITS[id];
     return '<div class="kv"><span><b>'+esc(p.label)+'</b> · '+esc(t(p.roleHe,p.roleEn))+
       '<br><span style="font-size:13px">'+t('עלות: ','Cost: ')+esc(t(lim.costHe,lim.costEn))+
@@ -13022,8 +13106,8 @@ function architectureReportHtml(){
     '<div class="note" style="margin-top:12px">'+providerHealthReport+'</div>':'';
   return '<h3 style="margin:22px 0 0">'+t('ארכיטקטורת מנוע החיפוש — שכבת ספקים אחידה','Search engine architecture — unified provider layer')+'</h3>'+
     '<p class="sub" style="margin:4px 0 10px">'+
-    t('DO IT AI מבין כוונה, שפה, קטגוריה ומיקום ← אישור מיקום בלחיצה (GPS אמיתי) או עיר ידנית ← קואורדינטות lat/lon ל-Supabase Edge Function (do-it-search) ← Geoapify מהשרת (המפתח כ-Secret בשרת בלבד) + OpenStreetMap משלים (Overpass, Photon; Nominatim לגיאוקודינג בלבד) + מאגר פנימי ← סינון רדיוס 5←10←25←50 ק״מ, הסרת כפילויות ומיון לפי מרחק, הקרובים ראשונים ← כרטיסי עסק עם מרחק אמיתי. כל ספק מאחורי אותו ממשק: searchPlaces / searchByCategory / searchByLocation / getPlaceDetails / checkProviderHealth. מטמון 10 דקות, מניעת בקשות כפולות ומרווחי קצב; ספק שנופל לא מפיל את החיפוש, וכשל שרת מוצג במפורש. אזור נוכחי: ',
-      'DO IT AI understands intent, language, category and location → location approval by tap (real GPS) or a manual city → lat/lon coordinates to the Supabase Edge Function (do-it-search) → Geoapify from the server (key as a server-side Secret only) + complementary OpenStreetMap (Overpass, Photon; Nominatim for geocoding only) + internal database → radius filter 5→10→25→50 km, deduplication and distance sorting, nearest first → business cards with real distance. Every provider behind one interface: searchPlaces / searchByCategory / searchByLocation / getPlaceDetails / checkProviderHealth. 10-minute cache, duplicate prevention and rate spacing; one provider down never kills the search, and a server failure is shown explicitly. Current area: ')+
+    t('DO IT AI מבין כוונה, שפה, קטגוריה ומיקום ← אישור מיקום בלחיצה (GPS אמיתי) או עיר ידנית ← קואורדינטות lat/lon ל-Supabase Edge Function (do-it-search) ← Geoapify ו-Foursquare Places מהשרת במקביל ל-Overpass (המפתחות כ-Secrets בשרת בלבד) + OpenStreetMap משלים (Photon; Nominatim לגיאוקודינג בלבד) + מאגר פנימי ← איחוד מקורות, סינון רדיוס 5←10←25←50 ק״מ, הסרת כפילויות ודירוג לפי התאמה ומרחק, הקרובים ראשונים — בכל הארץ והעולם ← כרטיסי עסק עם מרחק אמיתי. כל ספק מאחורי אותו ממשק: searchPlaces / searchByCategory / searchByLocation / getPlaceDetails / checkProviderHealth. מטמון 10 דקות, מניעת בקשות כפולות ומרווחי קצב; ספק שנופל לא מפיל את החיפוש, וכשל שרת מוצג במפורש. אזור נוכחי: ',
+      'DO IT AI understands intent, language, category and location → location approval by tap (real GPS) or a manual city → lat/lon coordinates to the Supabase Edge Function (do-it-search) → Geoapify and Foursquare Places from the server in parallel with Overpass (keys as server-side Secrets only) + complementary OpenStreetMap (Photon; Nominatim for geocoding only) + internal database → source merging, radius filter 5→10→25→50 km, deduplication and relevance-and-distance ranking, nearest first — nationwide and worldwide → business cards with real distance. Every provider behind one interface: searchPlaces / searchByCategory / searchByLocation / getPlaceDetails / checkProviderHealth. 10-minute cache, duplicate prevention and rate spacing; one provider down never kills the search, and a server failure is shown explicitly. Current area: ')+
     esc(t(ctx.he,ctx.en))+' · '+esc(ctx.currency)+' · '+esc(ctx.language)+'</p>'+
     rows+
     '<div class="kv"><span><b>🤖 DO IT AI</b> · '+
@@ -13049,7 +13133,7 @@ function architectureReportHtml(){
 function runProviderHealthCheck(){
   providerHealthReport='<span class="spin"></span>'+t('בודק כל ספק חי…','Probing every live provider…');
   renderBrainReport();
-  var ids=['supabase','overpass','nominatim','photon','internal','google'];
+  var ids=['supabase','foursquare','overpass','nominatim','photon','internal','google'];
   Promise.all(ids.map(function(id){
     return SearchProviders[id].checkProviderHealth().then(function(h){
       PROVIDER_GATEWAY.health[id]={ok:h.ok,at:new Date(),detail:h.detail||''};
