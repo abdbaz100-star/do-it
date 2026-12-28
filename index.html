@@ -2035,7 +2035,25 @@ var DISH_DEFS={
  hummus:{nameRe:/חומוס|hummus|حمص/i,cuisineRe:/hummus/i},
  knafeh:{nameRe:/כנאפה|כנפה|קנאפה|knafeh|kunafa|كنافة/i,cuisineRe:/knafeh|kunafa/i},
  icecream:{nameRe:/גלידה|גלידרי|ice cream|icecream|gelato|بوظة|آيس كريم|ايس كريم/i,cuisineRe:/ice_cream|gelato/i},
- grill:{nameRe:/שיפוד|קבב|על האש|גריל|grill|kebab|مشاوي/i,cuisineRe:/kebab|grill|barbecue/i}
+ grill:{nameRe:/שיפוד|קבב|על האש|גריל|grill|kebab|مشاوي/i,cuisineRe:/kebab|grill|barbecue/i},
+ /* Cuisines are their own domain too (28.12.2026, from the user's
+    screenshot: "אוכל לסיני" opened the generic "איזה אוכל?"
+    clarification instead of understanding Chinese food). A stated
+    cuisine is never ambiguous: each cuisine below is matched by
+    the business's own name or its OSM cuisine tag
+    (cuisine=chinese/asian, italian, indian, thai, japanese,
+    mexican, arab/lebanese, home-style), and every other cuisine
+    is filtered out. Sushi stays its own separate domain — a sushi
+    place is not shown as Chinese, and a Chinese place is not
+    shown as sushi. */
+ chinese:{nameRe:/סיני|סינית|אסייתי|אסייתית|נודלס|ווק|chinese|asian|noodle|wok|صيني|آسيوي|نودلز/i,cuisineRe:/chinese|asian|noodle|wok/i},
+ italian:{nameRe:/איטלקי|איטלקית|פסטה|italian|pasta|trattoria|ristorante|إيطالي/i,cuisineRe:/italian|pasta/i},
+ indian:{nameRe:/הודי|הודית|טנדורי|indian|tandoori|curry house|هندي/i,cuisineRe:/indian|curry/i},
+ thai:{nameRe:/תאילנדי|תאילנדית|פאד תאי|thai|pad thai|تايلندي/i,cuisineRe:/thai/i},
+ japanese:{nameRe:/יפני|יפנית|ראמן|japanese|ramen|izakaya|ياباني/i,cuisineRe:/japanese|ramen/i},
+ mexican:{nameRe:/מקסיקני|מקסיקנית|טאקו|בוריטו|mexican|taco|burrito|مكسيكي/i,cuisineRe:/mexican|taco|burrito/i},
+ middleeastern:{nameRe:/ערבי|ערבית|מזרחי|מזרחית|לבנוני|לבנונית|arabic|lebanese|middle eastern|oriental|عربي|شرقي|لبناني/i,cuisineRe:/arab|lebanese|middle_eastern|oriental|syrian|palestinian/i},
+ homestyle:{nameRe:/ביתי|ביתית|בישול ביתי|מטבח של|home.?style|homemade|home cooking|بيتي/i,cuisineRe:/home|homemade/i}
 };
 function dishRel(target,he,en){
   if(target==='restaurant')return{k:'amenity',v:'restaurant',he:he,en:en,target:target};
@@ -2059,7 +2077,14 @@ function bizServesDish(b,type){
   var d=type&&DISH_DEFS[type.id];
   if(!d)return true;
   if(b.cuisine&&d.cuisineRe.test(b.cuisine))return true;
-  return d.nameRe.test(b.name||'');
+  if(!d.nameRe.test(b.name||''))return false;
+  /* A name-only match still has to be a food business when the
+     source states its kind: a bank or a market whose name merely
+     contains a cuisine word ("מזרחי", "סיני") is not a restaurant
+     of that cuisine. Unknown kind (internal database, server rows)
+     passes on the name evidence alone, as before. */
+  if(b.kind&&!/^(restaurant|fast_food|cafe|food_court|bar|pub|ice_cream|bakery|deli|food|biergarten)$/.test(b.kind))return false;
+  return true;
 }
 LOCAL_TYPES.push(
 dishType('shawarma',['שווארמה','שוארמה','שאוורמה','לאפה שווארמה','shawarma','شاورما'],'שווארמה','Shawarma',
@@ -2089,7 +2114,37 @@ dishType('icecream',['גלידה','גלידריה','ice cream','icecream','gelat
   [{k:'amenity',v:'ice_cream',he:'גלידה',en:'Ice cream'},{k:'shop',v:'ice_cream',he:'גלידה',en:'Ice cream'}]),
 dishType('grill',['שיפודים','על האש','קבב','גריל','grill','kebab','مشاوي'],'שיפודים ועל האש','Grill & kebab',
   [dishRel('shawarma','שווארמה','Shawarma'),dishRel('restaurant','מסעדה','Restaurant')],
-  ['שיפודים','מסעדה','משלוחי אוכל'],['פיצה','pizza','סושי','sushi','גלידה','סופר'])
+  ['שיפודים','מסעדה','משלוחי אוכל'],['פיצה','pizza','סושי','sushi','גלידה','סופר']),
+/* Cuisines: "אוכל סיני" / "אוכל לסיני" / "מסעדה סינית" / bare "סיני"
+   in a food context all mean Chinese/Asian restaurants only — no
+   clarifying question. The same pattern for every cuisine below.
+   Bare adjectives are keys only where the word itself is a food
+   request in everyday speech (סיני, איטלקי, הודי…); ערבי/מזרחי/ביתי
+   need the food word next to them (אוכל ערבי, אוכל ביתי). */
+dishType('chinese',['אוכל סיני','מסעדה סינית','מסעדות סיניות','מטבח סיני','אוכל אסייתי','מסעדה אסייתית','מטבח אסייתי','סינית','סיני','אסייתית','אסייתי','נודלס','ווק','chinese food','chinese restaurant','asian food','asian restaurant','noodles','wok','chinese','asian','مطعم صيني','أكل صيني','صيني','آسيوي','نودلز'],'אוכל סיני','Chinese food',
+  [dishRel('sushi','סושי','Sushi'),dishRel('restaurant','מסעדה','Restaurant')],
+  ['סיני','סינית','אסייתי','אסייתית','נודלס','ווק','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','פלאפל','המבורגר','גלידה','סופר','סושי','sushi']),
+dishType('italian',['אוכל איטלקי','מסעדה איטלקית','מטבח איטלקי','איטלקית','איטלקי','פסטה','italian food','italian restaurant','pasta','italian','مطعم إيطالي','إيطالي'],'אוכל איטלקי','Italian food',
+  [dishRel('pizza','פיצה','Pizza'),dishRel('restaurant','מסעדה','Restaurant')],
+  ['איטלקי','איטלקית','פסטה','מסעדה','משלוחי אוכל'],['שווארמה','פלאפל','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('indian',['אוכל הודי','מסעדה הודית','מטבח הודי','הודית','הודי','indian food','indian restaurant','indian','مطعم هندي','هندي'],'אוכל הודי','Indian food',
+  [dishRel('middleeastern','אוכל ערבי ומזרחי','Arabic & Middle Eastern'),dishRel('restaurant','מסעדה','Restaurant')],
+  ['הודי','הודית','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('thai',['אוכל תאילנדי','מסעדה תאילנדית','מטבח תאילנדי','תאילנדית','תאילנדי','פאד תאי','thai food','thai restaurant','pad thai','thai','مطعم تايلندي','تايلندي'],'אוכל תאילנדי','Thai food',
+  [dishRel('chinese','אוכל סיני','Chinese food'),dishRel('restaurant','מסעדה','Restaurant')],
+  ['תאילנדי','תאילנדית','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','המבורגר','גלידה','סופר']),
+dishType('japanese',['אוכל יפני','מסעדה יפנית','מטבח יפני','יפנית','יפני','ראמן','japanese food','japanese restaurant','ramen','japanese','مطعم ياباني','ياباني'],'אוכל יפני','Japanese food',
+  [dishRel('sushi','סושי','Sushi'),dishRel('chinese','אוכל סיני','Chinese food')],
+  ['יפני','יפנית','ראמן','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','פלאפל','המבורגר','גלידה','סופר']),
+dishType('mexican',['אוכל מקסיקני','מסעדה מקסיקנית','מטבח מקסיקני','מקסיקנית','מקסיקני','טאקו','בוריטו','mexican food','mexican restaurant','taco','burrito','mexican','مطعم مكسيكي','مكسيكي'],'אוכל מקסיקני','Mexican food',
+  [dishRel('fastfood','אוכל מהיר','Fast food'),dishRel('restaurant','מסעדה','Restaurant')],
+  ['מקסיקני','מקסיקנית','טאקו','בוריטו','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','גלידה','סופר']),
+dishType('middleeastern',['אוכל ערבי','מסעדה ערבית','מטבח ערבי','אוכל מזרחי','מסעדה מזרחית','מטבח מזרחי','אוכל לבנוני','מסעדה לבנונית','arabic food','arabic restaurant','middle eastern food','middle eastern restaurant','lebanese food','lebanese restaurant','مطعم عربي','أكل عربي','مطعم شرقي','مطعم لبناني'],'אוכל ערבי ומזרחי','Arabic & Middle Eastern food',
+  [dishRel('shawarma','שווארמה','Shawarma'),dishRel('grill','שיפודים ועל האש','Grill & kebab')],
+  ['ערבי','ערבית','מזרחי','מזרחית','לבנוני','לבנונית','מסעדה','משלוחי אוכל'],['פיצה','pizza','סושי','sushi','המבורגר','מקדונלד','גלידה','סופר']),
+dishType('homestyle',['אוכל ביתי','מסעדה ביתית','מטבח ביתי','בישול ביתי','home-style food','home cooking','homemade food','أكل بيتي','مطبخ بيتي'],'אוכל ביתי','Home-style food',
+  [dishRel('middleeastern','אוכל ערבי ומזרחי','Arabic & Middle Eastern'),dishRel('restaurant','מסעדה','Restaurant')],
+  ['ביתי','ביתית','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','מקדונלד','גלידה','סופר'])
 );
 var KEY_ADDITIONS={
 garage:['הרכב שלי','my car','טיפול תקופתי','בדיקת רכב לפני קנייה','car service','auto shop'],
@@ -2816,6 +2871,8 @@ var TYPE_ACTIONS={
  fastfood:['order'],cardealer:['buy','sell','compare'],electronics:['buy','compare'],petshop:['buy','order'],
  shawarma:['order'],falafel:['order'],pizza:['order'],sushi:['order'],burger:['order'],
  hummus:['order'],knafeh:['order'],icecream:['order'],grill:['order'],
+ chinese:['order','book'],italian:['order','book'],indian:['order','book'],thai:['order','book'],
+ japanese:['order','book'],mexican:['order','book'],middleeastern:['order','book'],homestyle:['order','book'],
  mechanic:['repair'],carelectric:['repair'],bodyshop:['repair'],
  fridge:['buy','repair','install','compare'],washer:['buy','repair','install','compare'],
  dryer:['buy','repair','install','compare'],dishwasher:['buy','repair','install','compare'],
@@ -2924,6 +2981,8 @@ var TYPE_CONCEPTS={
  mover:{moving:1,housing:.3},post:{mail:1},fastfood:{food:.9},cardealer:{vehicle:.8,shopping:.4,money:.2},
  shawarma:{food:.95},falafel:{food:.95},pizza:{food:.95},sushi:{food:.95},burger:{food:.95},
  hummus:{food:.95},knafeh:{food:.85,bakery:.4},icecream:{food:.85,bakery:.3},grill:{food:.95},
+ chinese:{food:.95},italian:{food:.95},indian:{food:.95},thai:{food:.95},
+ japanese:{food:.95},mexican:{food:.95},middleeastern:{food:.95},homestyle:{food:.95},
  electronics:{tech:.7,shopping:.7,phone:.3,computing:.3,cooling:.2,appliance:.6},petshop:{pets:.8,shopping:.5},
  fridge:{appliance:1,shopping:.6,cooling:.35},washer:{appliance:1,shopping:.6,laundry:.4},
  dryer:{appliance:1,shopping:.6,laundry:.4},dishwasher:{appliance:1,shopping:.6},
@@ -3675,29 +3734,49 @@ function navPrepare(route){
     totalM:route.distanceM||cum[cum.length-1]||0,durationS:route.durationS||0};
 }
 /* Snap a GPS fix to the route geometry: travelled metres along the
-   route, distance off the route, and the route bearing there. */
-function navSnap(prep,lat,lng){
+   route, distance off the route, and the route bearing there.
+   With a continuity hint (the previous travelled metres) the snap
+   prefers the stretch of route around where the driver already is,
+   so at an interchange it never jumps to the parallel carriageway
+   or the return ramp that happens to pass nearer the GPS point;
+   only when that stretch is truly far (>65 m) does it search the
+   whole route again (real detour / reroute recovery). */
+function navSnap(prep,lat,lng,hintTravelled){
   var coords=prep.coords;
   if(coords.length<2)return{travelled:0,off:Infinity,bearing:0,seg:0};
   var cosLat=Math.cos(lat*Math.PI/180);
-  var px=lng*cosLat,py=lat,best=null;
-  for(var i=0;i<coords.length-1;i++){
-    var ax=coords[i][0]*cosLat,ay=coords[i][1],bx=coords[i+1][0]*cosLat,by=coords[i+1][1];
-    var dx=bx-ax,dy=by-ay,len2=dx*dx+dy*dy;
-    var f=len2?((px-ax)*dx+(py-ay)*dy)/len2:0;
-    f=Math.max(0,Math.min(1,f));
-    var qx=ax+f*dx,qy=ay+f*dy;
-    var ddx=(px-qx),ddy=(py-qy);
-    var d2=ddx*ddx+ddy*ddy;
-    if(!best||d2<best.d2)best={d2:d2,seg:i,frac:f};
+  var px=lng*cosLat,py=lat;
+  function scan(i0,i1){
+    var best=null;
+    for(var i=i0;i<i1;i++){
+      var ax=coords[i][0]*cosLat,ay=coords[i][1],bx=coords[i+1][0]*cosLat,by=coords[i+1][1];
+      var dx=bx-ax,dy=by-ay,len2=dx*dx+dy*dy;
+      var f=len2?((px-ax)*dx+(py-ay)*dy)/len2:0;
+      f=Math.max(0,Math.min(1,f));
+      var qx=ax+f*dx,qy=ay+f*dy;
+      var ddx=(px-qx),ddy=(py-qy);
+      var d2=ddx*ddx+ddy*ddy;
+      if(!best||d2<best.d2)best={d2:d2,seg:i,frac:f};
+    }
+    return best;
   }
-  var segLen=prep.cum[best.seg+1]-prep.cum[best.seg];
-  var travelled=prep.cum[best.seg]+best.frac*segLen;
-  var snapLat=coords[best.seg][1]+best.frac*(coords[best.seg+1][1]-coords[best.seg][1]);
-  var snapLng=coords[best.seg][0]+best.frac*(coords[best.seg+1][0]-coords[best.seg][0]);
-  return{travelled:travelled,off:haversine(lat,lng,snapLat,snapLng),
-    bearing:navBearing(coords[best.seg][1],coords[best.seg][0],coords[best.seg+1][1],coords[best.seg+1][0]),
-    seg:best.seg,snapLat:snapLat,snapLng:snapLng};
+  function finish(best){
+    var segLen=prep.cum[best.seg+1]-prep.cum[best.seg];
+    var travelled=prep.cum[best.seg]+best.frac*segLen;
+    var snapLat=coords[best.seg][1]+best.frac*(coords[best.seg+1][1]-coords[best.seg][1]);
+    var snapLng=coords[best.seg][0]+best.frac*(coords[best.seg+1][0]-coords[best.seg][0]);
+    return{travelled:travelled,off:haversine(lat,lng,snapLat,snapLng),
+      bearing:navBearing(coords[best.seg][1],coords[best.seg][0],coords[best.seg+1][1],coords[best.seg+1][0]),
+      seg:best.seg,snapLat:snapLat,snapLng:snapLng};
+  }
+  if(hintTravelled!=null&&isFinite(hintTravelled)){
+    var lo=hintTravelled-90,hi=hintTravelled+520,i0=0,i1=coords.length-1;
+    while(i0<coords.length-2&&prep.cum[i0+1]<lo)i0++;
+    while(i1>i0+1&&prep.cum[i1-1]>hi)i1--;
+    var near=finish(scan(i0,i1));
+    if(near.off<=65)return near;
+  }
+  return finish(scan(0,coords.length-1));
 }
 /* Progress from travelled metres: current step, next maneuver and
    its distance, remaining distance/duration (step durations, so
@@ -3960,7 +4039,7 @@ function startNavigation(dest,existingRoute,opts){
     baseCenter:null,baseZoom:16.5,viewMode:'follow',animId:0,returnTimer:0,
     gesturing:false,scale:1,lastMountAt:0,mounting:false,mountSeq:0,announced:{},lastInstrText:'',
     offRouteSince:0,lastRerouteAt:0,rerouting:false,wakeLock:null,rotAccum:0,lastRot:0,
-    headingSmooth:null,bearingAnchor:null};
+    headingSmooth:null,bearingAnchor:null,lastTravelled:null,overlayTravelled:null,overlayNextIdx:null};
   var scr=$('navScreen');scr.hidden=false;
   document.body.style.overflow='hidden';
   navInitGestures();
@@ -4196,7 +4275,8 @@ function navOnFix(pos){
 }
 function navUpdate(pos,isFirst){
   var myNav=nav;if(!myNav||!myNav.prep||!pos)return;
-  var snap=navSnap(myNav.prep,pos.lat,pos.lng);
+  var snap=navSnap(myNav.prep,pos.lat,pos.lng,myNav.lastTravelled);
+  if(snap.off<=120)myNav.lastTravelled=snap.travelled;
   var prog=navProgress(myNav.prep,snap.travelled);
   var nextStep=myNav.prep.steps[prog.nextIdx];
   var curStep=myNav.prep.steps[prog.stepIdx];
@@ -4257,6 +4337,7 @@ function navUpdate(pos,isFirst){
       fetchRoadRoute(from,myNav.dest).then(function(route){
         if(nav!==myNav)return;
         myNav.rerouting=false;myNav.route=route;myNav.prep=navPrepare(route);myNav.announced={};
+        myNav.lastTravelled=null;myNav.overlayTravelled=null;myNav.overlayNextIdx=null;
         if(myNav.cr)myNav.cr.route=route;
         navRenderSummary(route);
         navBanner(navVoiceNote());
@@ -4269,6 +4350,16 @@ function navUpdate(pos,isFirst){
       });
     }
   }else if(snap.off<=65)myNav.offRouteSince=0;
+  /* keep the route overlay honest while driving: when the next
+     maneuver changes (passed the junction) or the travelled split
+     has advanced, remount in the background so the pale/bold split,
+     chevrons and turn marker move with the driver. Follow mode
+     only — never fight a pinch/drag or the whole-route overview. */
+  if(myNav.viewMode==='follow'&&!myNav.mounting&&!myNav.gesturing&&!myNav.animId&&
+     Date.now()-myNav.lastMountAt>4000&&
+     (prog.nextIdx!==myNav.overlayNextIdx||
+      Math.abs(snap.travelled-(myNav.overlayTravelled||0))>220))
+    navMountMap(false,navFollowView(),300);
   navFollowCamera();
   navPositionVehicle();
 }
@@ -4628,6 +4719,125 @@ function navInitGestures(){
     e.preventDefault();
   });
 }
+/* ===== Waze-clear route line (28.12.2026, interchange screenshot:
+   the thin green line split confusingly at the junction) =====
+   One strong color with a dark casing, thick above every road;
+   white direction chevrons along the remaining route (denser
+   before the next turn); a clear disc + turn arrow on the next
+   junction/exit; the travelled part pale, the remaining part
+   bold. The geometry is the full OSRM overview — it follows the
+   exact ramp, never simplified, never straightened across
+   parallel carriageways. Chevrons and the turn arrow are drawn
+   as line geometry, so they need no icon font or sprite. */
+function routePointAt(coords,cum,distM){
+  var total=cum[cum.length-1]||0;
+  var d=Math.max(0,Math.min(total,distM));
+  var i=0;
+  while(i<coords.length-2&&cum[i+1]<d)i++;
+  var segLen=Math.max(0.001,cum[i+1]-cum[i]);
+  var f=Math.max(0,Math.min(1,(d-cum[i])/segLen));
+  var lat=coords[i][1]+f*(coords[i+1][1]-coords[i][1]);
+  var lng=coords[i][0]+f*(coords[i+1][0]-coords[i][0]);
+  return{lat:lat,lng:lng,seg:i,
+    bearing:navBearing(coords[i][1],coords[i][0],coords[i+1][1],coords[i+1][0])};
+}
+function routeSliceCoords(coords,cum,fromM,toM){
+  var total=cum[cum.length-1]||0;
+  var a=Math.max(0,Math.min(total,fromM)),b=Math.max(a,Math.min(total,toM));
+  var pa=routePointAt(coords,cum,a),pb=routePointAt(coords,cum,b);
+  var out=[[pa.lng,pa.lat]];
+  for(var i=pa.seg+1;i<=pb.seg;i++)out.push(coords[i]);
+  out.push([pb.lng,pb.lat]);
+  return out;
+}
+function chevronFeature(pt,sizeM,kind){
+  var tip=navDestPoint(pt.lat,pt.lng,pt.bearing,sizeM*0.62);
+  var wl=navDestPoint(pt.lat,pt.lng,pt.bearing-148,sizeM);
+  var wr=navDestPoint(pt.lat,pt.lng,pt.bearing+148,sizeM);
+  return{type:'Feature',properties:{k:kind||'chevron'},
+    geometry:{type:'LineString',coordinates:[[wl.lng,wl.lat],[tip.lng,tip.lat],[wr.lng,wr.lat]]}};
+}
+function navRouteFeatures(myNav,zoom){
+  var prep=myNav.prep,coords=prep.coords,cum=prep.cum;
+  var total=cum[cum.length-1]||prep.totalM||0;
+  var snap=navSnap(prep,myNav.pos.lat,myNav.pos.lng,myNav.lastTravelled);
+  var travelled=Math.max(0,Math.min(total,snap.travelled));
+  var prog=navProgress(prep,travelled);
+  myNav.overlayTravelled=travelled;
+  myNav.overlayNextIdx=prog.nextIdx;
+  var mpp=78271.52*Math.cos(myNav.pos.lat*Math.PI/180)/Math.pow(2,zoom);
+  var chevSize=Math.max(7,Math.min(55,11*mpp));
+  var features=[];
+  function lineFeature(kind,lineCoords){
+    if(lineCoords.length<2)return;
+    features.push({type:'Feature',properties:{k:kind},
+      geometry:{type:'LineString',coordinates:lineCoords}});
+  }
+  /* travelled part pale, remaining part bold — split exactly at
+     the snapped position on the route geometry */
+  if(travelled>18)lineFeature('past',routeSliceCoords(coords,cum,0,travelled));
+  lineFeature('next',routeSliceCoords(coords,cum,travelled,total));
+  /* direction chevrons along the remaining route, plus a denser
+     set right before the next turn/exit */
+  var spacing=Math.max(130,95*mpp);
+  var ahead=Math.min(total,travelled+4200);
+  var seen={};
+  function addChevron(distM,sizeM){
+    var key=Math.round(distM/18);
+    if(seen[key]||distM<travelled+28||distM>total-12)return;
+    seen[key]=1;
+    features.push(chevronFeature(routePointAt(coords,cum,distM),sizeM));
+  }
+  for(var d=travelled+spacing;d<ahead;d+=spacing)addChevron(d,chevSize);
+  var manDist=(prog.stepIdx<prep.stepCum.length)?prep.stepCum[prog.stepIdx]:total;
+  [150,95,55].forEach(function(back){addChevron(manDist-back,chevSize*1.3)});
+  /* next maneuver: white disc with dark outline on the junction,
+     and a turn arrow that follows the route geometry through the
+     turn (in along the approach, out along the exit ramp) */
+  var nextStep=prep.steps[prog.nextIdx];
+  if(nextStep&&nextStep.type!=='arrive'&&manDist<total-5){
+    var manPt=nextStep.location||routePointAt(coords,cum,manDist);
+    features.push({type:'Feature',properties:{k:'maneuver'},
+      geometry:{type:'Point',coordinates:[manPt.lng,manPt.lat]}});
+    var arrowLen=Math.max(24,Math.min(95,27*mpp));
+    var shaft=routeSliceCoords(coords,cum,manDist-arrowLen,manDist+arrowLen);
+    lineFeature('turn',shaft);
+    var outPt=routePointAt(coords,cum,Math.min(total,manDist+arrowLen));
+    var headSize=Math.max(11,Math.min(60,15*mpp));
+    var hl=navDestPoint(outPt.lat,outPt.lng,outPt.bearing-152,headSize);
+    var hr=navDestPoint(outPt.lat,outPt.lng,outPt.bearing+152,headSize);
+    features.push({type:'Feature',properties:{k:'turn'},
+      geometry:{type:'LineString',coordinates:[[hl.lng,hl.lat],[outPt.lng,outPt.lat],[hr.lng,hr.lat]]}});
+  }
+  return features;
+}
+function navRouteLayers(){
+  function w(stops){return['interpolate',['linear'],['zoom']].concat(stops)}
+  function layer(id,kind,color,width,opacity){
+    return{id:id,type:'line',source:'raider-nav-route',
+      filter:['==',['get','k'],kind],
+      layout:{'line-cap':'round','line-join':'round'},
+      paint:{'line-color':color,'line-width':width,'line-opacity':opacity}};
+  }
+  return[
+    /* travelled: pale, no dark casing — clearly behind you */
+    layer('raider-nav-past-casing','past','#eef2f6',w([10,6,14,10,16,13,18,16]),0.85),
+    layer('raider-nav-past','past','#a9bccd',w([10,3.5,14,6.5,16,8.5,18,11]),0.9),
+    /* remaining: one strong color, dark casing, thick above roads */
+    layer('raider-nav-casing','next','#062a63',w([10,8,14,13,16,16.5,18,20]),1),
+    layer('raider-nav-line','next','#0b6bff',w([10,4.5,14,8.5,16,11,18,14]),1),
+    /* direction chevrons on the remaining route */
+    layer('raider-nav-chevrons','chevron','#ffffff',w([12,2,14,3,16,3.8,18,4.6]),0.95),
+    /* next junction/exit disc + turn arrow through the turn */
+    {id:'raider-nav-maneuver-disc',type:'circle',source:'raider-nav-route',
+     filter:['==',['get','k'],'maneuver'],
+     paint:{'circle-radius':w([12,8,14,11,16,14,18,17]),
+       'circle-color':'#ffffff','circle-opacity':0.96,
+       'circle-stroke-color':'#062a63','circle-stroke-width':3}},
+    layer('raider-nav-turn-casing','turn','#ffffff',w([12,6,14,8.5,16,10.5,18,13]),0.95),
+    layer('raider-nav-turn','turn','#0b6bff',w([12,3.2,14,4.8,16,6,18,7.5]),1)
+  ];
+}
 /* Mount (or re-center) the live map at a view: route line on real
    roads, destination flag, and a small calibration dot at the
    vehicle position. Double-buffered: the new map loads behind the
@@ -4671,15 +4881,8 @@ function navMountMap(force,view,swapMs){
               {label:navDestName(myNav.dest),lat:myNav.dest.lat,lng:myNav.dest.lng}],
       baseStyle:dark?'dark':'light',
       overlays:[{id:'raider-nav-route',
-        data:{type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:myNav.route.geometry}]},
-        layers:[
-          {id:'raider-nav-casing',type:'line',source:'raider-nav-route',
-           layout:{'line-cap':'round','line-join':'round'},
-           paint:{'line-color':'#ffffff','line-width':10,'line-opacity':0.9}},
-          {id:'raider-nav-line',type:'line',source:'raider-nav-route',
-           layout:{'line-cap':'round','line-join':'round'},
-           paint:{'line-color':'#16a34a','line-width':6,'line-opacity':0.95}}
-        ]}],
+        data:{type:'FeatureCollection',features:navRouteFeatures(myNav,zoom)},
+        layers:navRouteLayers()}],
       marker:function(place,index){
         return index===0?'<div class="navCalDot"></div>'
           :'<div class="pin"><span>🏁</span></div>';
@@ -5743,7 +5946,7 @@ function firstPhone(phone){
    actions. A missing phone or address is stated plainly and never
    shown as verified; there is no verified badge without real
    verification (status==='verified'). */
-var TYPE_ICONS={garage:'🔧',mechanic:'🔧',carelectric:'⚡',bodyshop:'🚗',tyres:'🛞',towing:'🪝',carwash:'🧽',fuel:'⛽',charging:'🔌',parking:'🅿️',taxi:'🚕',carrental:'🚙',cardealer:'🚗',plumber:'🔩',electrician:'💡',locksmith:'🔑',hvac:'❄️',renovation:'🏗️',cleaning:'🧹',gardener:'🌿',restaurant:'🍽️',cafe:'☕',bakery:'🥐',fastfood:'🍔',shawarma:'🌯',falafel:'🧆',pizza:'🍕',sushi:'🍣',burger:'🍔',hummus:'🥙',knafeh:'🍮',icecream:'🍦',grill:'🍖',supermarket:'🛒',pharmacy:'💊',doctor:'🩺',dentist:'🦷',hospital:'🏥',vet:'🐾',optician:'👓',hotel:'🏨',travelagency:'✈️',lawyer:'⚖️',notary:'📜',insurance:'🛡️',bank:'🏦',realestate:'🏠',hairdresser:'💈',beauty:'💅',laundry:'👕',gym:'🏋️',school:'🎓',kindergarten:'🧸',photographer:'📷',mobile:'📱',computer:'💻',electronics:'🔌',clothes:'👗',shoes:'👟',florist:'💐',hardware:'🛠️',furniture:'🛋️',mover:'🚚',post:'📮',petshop:'🐶',firealarm:'🚨'};
+var TYPE_ICONS={garage:'🔧',mechanic:'🔧',carelectric:'⚡',bodyshop:'🚗',tyres:'🛞',towing:'🪝',carwash:'🧽',fuel:'⛽',charging:'🔌',parking:'🅿️',taxi:'🚕',carrental:'🚙',cardealer:'🚗',plumber:'🔩',electrician:'💡',locksmith:'🔑',hvac:'❄️',renovation:'🏗️',cleaning:'🧹',gardener:'🌿',restaurant:'🍽️',cafe:'☕',bakery:'🥐',fastfood:'🍔',shawarma:'🌯',falafel:'🧆',pizza:'🍕',sushi:'🍣',burger:'🍔',hummus:'🥙',knafeh:'🍮',icecream:'🍦',grill:'🍖',chinese:'🥡',italian:'🍝',indian:'🍛',thai:'🍜',japanese:'🍱',mexican:'🌮',middleeastern:'🥘',homestyle:'🍲',supermarket:'🛒',pharmacy:'💊',doctor:'🩺',dentist:'🦷',hospital:'🏥',vet:'🐾',optician:'👓',hotel:'🏨',travelagency:'✈️',lawyer:'⚖️',notary:'📜',insurance:'🛡️',bank:'🏦',realestate:'🏠',hairdresser:'💈',beauty:'💅',laundry:'👕',gym:'🏋️',school:'🎓',kindergarten:'🧸',photographer:'📷',mobile:'📱',computer:'💻',electronics:'🔌',clothes:'👗',shoes:'👟',florist:'💐',hardware:'🛠️',furniture:'🛋️',mover:'🚚',post:'📮',petshop:'🐶',firealarm:'🚨'};
 function typeIcon(type){
   if(type&&TYPE_ICONS[type.id])return TYPE_ICONS[type.id];
   var c=type&&CATS.filter(function(x){return x.id===type.cat})[0];
@@ -6489,6 +6692,9 @@ var NOMINATIM_PHRASES={garage:'car repair',mechanic:'car repair',carelectric:'ca
   fastfood:'fast food',cardealer:'car dealer',electronics:'electronics store',petshop:'pet shop',
   shawarma:'shawarma',falafel:'falafel',pizza:'pizza',sushi:'sushi',burger:'burger',
   hummus:'hummus',knafeh:'knafeh',icecream:'ice cream',grill:'kebab',
+  chinese:'chinese restaurant',italian:'italian restaurant',indian:'indian restaurant',
+  thai:'thai restaurant',japanese:'japanese restaurant',mexican:'mexican restaurant',
+  middleeastern:'arabic restaurant',homestyle:'home style restaurant',
   'fridge-shops':'electronics store','fridge-tech':'refrigerator repair','fridge-install':'moving company',
   'washer-shops':'electronics store','washer-tech':'washing machine repair','washer-install':'moving company',
   'dryer-shops':'electronics store','dryer-tech':'appliance repair','dryer-install':'moving company',
@@ -6812,7 +7018,15 @@ function supabaseSearch(type,opts){
         vet:/וטרינר|veterinary|vet/i,
         laundry:/כביסה|מכבסה|laundry|dry clean/i,
         locksmith:/מנעולן|locksmith|מפתח/i,
-        firealarm:/גלאי|גלאים|גילוי אש|כיבוי אש|אזעק|אבטחה|fire|alarm|smoke detector|security/i
+        firealarm:/גלאי|גלאים|גילוי אש|כיבוי אש|אזעק|אבטחה|fire|alarm|smoke detector|security/i,
+        chinese:/סיני|סינית|אסייתי|אסייתית|נודלס|ווק|chinese|asian|noodle|wok|صيني|آسيوي/i,
+        italian:/איטלקי|איטלקית|פסטה|italian|pasta|trattoria|ristorante/i,
+        indian:/הודי|הודית|טנדורי|indian|tandoori/i,
+        thai:/תאילנדי|תאילנדית|פאד תאי|thai/i,
+        japanese:/יפני|יפנית|ראמן|japanese|ramen|izakaya/i,
+        mexican:/מקסיקני|מקסיקנית|טאקו|בוריטו|mexican|taco|burrito/i,
+        middleeastern:/ערבי|ערבית|מזרחי|מזרחית|לבנוני|לבנונית|arabic|lebanese|middle eastern|oriental/i,
+        homestyle:/ביתי|ביתית|בישול ביתי|מטבח של|home.?style|homemade/i
       };
       var ev=EVIDENCE[type.id];
       var words=[type.he,type.en,NOMINATIM_PHRASES[type.id]||'']
@@ -7675,7 +7889,7 @@ function sourceCountsHtml(st){
     t('. עסק לא מסומן מאומת בלי אימות ממקור.','. No business is marked verified without source verification.')+'</p>';
 }
 function subtypeNoteHtml(type){
-  if(DISH_DEFS[type.id])return '<p class="matchMeta" style="margin:8px 0 0">'+t('מוצגים רק עסקים שהשם או המטבח שלהם מציין '+type.he+' — עסקי אוכל אחרים שלא מגישים את המנה מסוננים החוצה, גם אם הם קרובים.','Only businesses whose name or cuisine states '+type.en+' are shown — other food businesses that do not serve the dish are filtered out, however near.')+'</p>';
+  if(DISH_DEFS[type.id])return '<p class="matchMeta" style="margin:8px 0 0">'+t('מוצגים רק עסקים שהשם או המטבח שלהם מציין '+type.he+' — עסקי אוכל אחרים מסוננים החוצה, גם אם הם קרובים.','Only businesses whose name or cuisine states '+type.en+' are shown — other food businesses are filtered out, however near.')+'</p>';
   if(type.id==='mechanic')return '<p class="matchMeta" style="margin:8px 0 0">'+t('המקור לא תמיד מבדיל בין מוסך למכונאי רכב — מוצגים עסקי תיקון רכב כללי, בלי פנצ׳ריות, חשמלאי רכב ופחחות.','The source does not always distinguish a garage from a car mechanic — general car-repair businesses are shown, without tyre shops, auto electricians or body shops.')+'</p>';
   if(type.id==='carelectric')return '<p class="matchMeta" style="margin:8px 0 0">'+t('מוצגים רק עסקים שהמקור מזהה כחשמל רכב או מצברים — לא כל מוסך.','Only businesses the source identifies as auto electrical or batteries — not every garage.')+'</p>';
   if(type.id==='bodyshop')return '<p class="matchMeta" style="margin:8px 0 0">'+t('מוצגים רק עסקים שהמקור מזהה כפחחות רכב.','Only businesses the source identifies as body shops.')+'</p>';
@@ -8553,14 +8767,32 @@ function mountRouteMap(cr){
               {label:destDisplayName(cr.dest),lat:cr.dest.lat,lng:cr.dest.lng}],
       baseStyle:dark?'dark':'light',
       overlays:[{id:'doit-route',
-        data:{type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:cr.route.geometry}]},
+        data:{type:'FeatureCollection',features:(function(){
+          /* same Waze-clear line as live navigation: strong color,
+             dark casing, white direction chevrons along the route */
+          var coords=cr.route.geometry.coordinates||[],cum=[0];
+          for(var i=1;i<coords.length;i++)
+            cum.push(cum[i-1]+haversine(coords[i-1][1],coords[i-1][0],coords[i][1],coords[i][0]));
+          var total=cum[cum.length-1]||0;
+          var feats=[{type:'Feature',properties:{k:'next'},geometry:cr.route.geometry}];
+          var spacing=Math.max(250,total/26),size=Math.max(18,total/220);
+          for(var d=spacing;d<total-40;d+=spacing)
+            feats.push(chevronFeature(routePointAt(coords,cum,d),size));
+          return feats;
+        })()},
         layers:[
           {id:'doit-route-casing',type:'line',source:'doit-route',
+           filter:['==',['get','k'],'next'],
            layout:{'line-cap':'round','line-join':'round'},
-           paint:{'line-color':'#ffffff','line-width':9,'line-opacity':0.9}},
+           paint:{'line-color':'#062a63','line-width':['interpolate',['linear'],['zoom'],10,8,14,13,16,16.5,18,20],'line-opacity':1}},
           {id:'doit-route-line',type:'line',source:'doit-route',
+           filter:['==',['get','k'],'next'],
            layout:{'line-cap':'round','line-join':'round'},
-           paint:{'line-color':'#16a34a','line-width':5.5,'line-opacity':0.95}}
+           paint:{'line-color':'#0b6bff','line-width':['interpolate',['linear'],['zoom'],10,4.5,14,8.5,16,11,18,14],'line-opacity':1}},
+          {id:'doit-route-chevrons',type:'line',source:'doit-route',
+           filter:['==',['get','k'],'chevron'],
+           layout:{'line-cap':'round','line-join':'round'},
+           paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],12,2,14,3,16,3.8,18,4.6],'line-opacity':0.95}}
         ]}],
       marker:function(place,index){
         return '<div class="pin'+(index===0?' pin--me':'')+'"><span>'+(index===0?'📍':'🏁')+'</span></div>';
@@ -9020,7 +9252,7 @@ function runQuery(q,fromQ){
 /* Words in the query that the matched service key, the named city
    and generic modifiers do not explain. Leftovers usually mean a
    specific named place ("בית חולים סורוקה"), not a service type. */
-var GENERIC_MODIFIERS={'קרוב':1,'קרובה':1,'הכי':1,'טוב':1,'טובה':1,'מומלץ':1,'מומלצת':1,'זול':1,'בזול':1,'דחוף':1,'דחופה':1,'עכשיו':1,'מהר':1,'אליי':1,'לידי':1,'באזור':1,'באיזור':1,'שלי':1,'עם':1,'בלי':1,'חדש':1,'חדשה':1,'איכותי':1,'מחיר':1,'מחירים':1,'ילדים':1,'פלילי':1,'איטלקי':1,'איטלקית':1,'סיני':1,'יפני':1,'בריכה':1,'כשר':1,'טבעוני':1,'בשרי':1,'חלבי':1,'משפחה':1,'משפחתי':1,'גדול':1,'קטן':1,'מרכזי':1,'פרטי':1,'ציבורי':1,'לא':1,'בא':1,'מקום':1,'חדר':1,'הלילה':1,'שבת':1,'לשבת':1,'חול':1,'לחול':1,'תור':1,'מטבח':1,'סלון':1,'שירותים':1,'מקלחת':1,'near':1,'nearby':1,'closest':1,'best':1,'cheap':1,'good':1,'new':1,'urgent':1,'price':1,'prices':1,'appointment':1,'i':1,'am':1,'is':1,'please':1};
+var GENERIC_MODIFIERS={'קרוב':1,'קרובה':1,'הכי':1,'טוב':1,'טובה':1,'מומלץ':1,'מומלצת':1,'זול':1,'בזול':1,'דחוף':1,'דחופה':1,'עכשיו':1,'מהר':1,'אליי':1,'לידי':1,'באזור':1,'באיזור':1,'שלי':1,'עם':1,'בלי':1,'חדש':1,'חדשה':1,'איכותי':1,'מחיר':1,'מחירים':1,'ילדים':1,'פלילי':1,'איטלקי':1,'איטלקית':1,'סיני':1,'סינית':1,'אסייתי':1,'אסייתית':1,'הודי':1,'הודית':1,'תאילנדי':1,'תאילנדית':1,'יפני':1,'יפנית':1,'מקסיקני':1,'מקסיקנית':1,'ערבי':1,'ערבית':1,'מזרחי':1,'מזרחית':1,'לבנוני':1,'לבנונית':1,'ביתי':1,'ביתית':1,'בריכה':1,'כשר':1,'טבעוני':1,'בשרי':1,'חלבי':1,'משפחה':1,'משפחתי':1,'גדול':1,'קטן':1,'מרכזי':1,'פרטי':1,'ציבורי':1,'לא':1,'בא':1,'מקום':1,'חדר':1,'הלילה':1,'שבת':1,'לשבת':1,'חול':1,'לחול':1,'תור':1,'מטבח':1,'סלון':1,'שירותים':1,'מקלחת':1,'near':1,'nearby':1,'closest':1,'best':1,'cheap':1,'good':1,'new':1,'urgent':1,'price':1,'prices':1,'appointment':1,'i':1,'am':1,'is':1,'please':1};
 /* Types that are themselves destinations: "type + specific name"
    (בית חולים סורוקה, מלון הילטון) is a place to route to. Repair /
    problem types (מוסך, אינסטלטור, גרר) never convert this way —
@@ -9157,9 +9389,15 @@ function buildSearchInternal(q,skipLearned){
   if(familyMode)localType=familyModeType(familyId,familyMode);
   if(problem&&localType&&(localType.id===problem[4]||localType.id.indexOf('hvac')===0)&&!acMode){localType.he=problem[2];localType.en=problem[3]}
   /* Close call between domains after reranking: ask one short focused
-     question with the top candidates — never guess-fill the screen. */
+     question with the top candidates — never guess-fill the screen.
+     But a stated dish or cuisine is never ambiguous: when the exact
+     word the user typed names the dish/cuisine ("אוכל לסיני",
+     "מסעדה סינית", "אוכל איטלקי"), go straight to that domain —
+     the clarifying question is only for when it is truly unclear
+     ("אוכל" on its own), never when the cuisine or dish was said. */
+  var dishStated=!!(localType&&DISH_DEFS[localType.id]&&localType.matchedKey&&!localType.corrected);
   var clarify=null;
-  if(!L&&analysis.ambiguous&&analysis.candidates.length>=2){
+  if(!L&&analysis.ambiguous&&!dishStated&&analysis.candidates.length>=2){
     var rule=null;
     for(var ri=0;ri<CLARIFY_RULES.length;ri++){
       if(hasPhrase(qn,CLARIFY_RULES[ri].keys)){rule=CLARIFY_RULES[ri];break}
@@ -9506,6 +9744,18 @@ var BRAIN_HAND_TESTS=[
  ['שווארמה','shawarma'],['פלאפל','falafel'],['פיצה','pizza'],['סושי','sushi'],
  ['המבורגר','burger'],['חומוס','hummus'],['כנאפה','knafeh'],['גלידה','icecream'],
  ['אוכל מהיר','fastfood'],['שווארמה בבאר שבע','shawarma'],
+ /* stated cuisine = that cuisine only, never the generic
+    "איזה אוכל?" clarification (28.12.2026 screenshot) */
+ ['אוכל סיני','chinese'],['אוכל לסיני','chinese'],['מסעדה סינית','chinese'],
+ ['סיני','chinese'],['אוכל אסייתי','chinese'],['נודלס','chinese'],['ווק','chinese'],
+ ['אוכל איטלקי','italian'],['מסעדה איטלקית','italian'],['פסטה','italian'],
+ ['אוכל הודי','indian'],['מסעדה הודית','indian'],
+ ['אוכל תאילנדי','thai'],['מסעדה תאילנדית','thai'],
+ ['אוכל יפני','japanese'],['מסעדה יפנית','japanese'],['ראמן','japanese'],
+ ['אוכל מקסיקני','mexican'],['מסעדה מקסיקנית','mexican'],
+ ['אוכל ערבי','middleeastern'],['אוכל מזרחי','middleeastern'],['מסעדה מזרחית','middleeastern'],
+ ['אוכל ביתי','homestyle'],['מסעדה ביתית','homestyle'],
+ ['chinese food','chinese'],['italian restaurant','italian'],
  ['לקבוע מקום במסעדה','restaurant','book'],['בית קפה','cafe'],['בא לי קפה','cafe'],
  ['מאפייה','bakery'],['סופר','supermarket'],['מצרכים לשבת','supermarket'],['מסעדהה','restaurant'],
  ['רופא','doctor'],['רופא שיניים','dentist'],['השן כואבת','dentist'],['חולה עם חום גבוה','doctor'],
@@ -10217,7 +10467,10 @@ var DB_POOLS={tree:['gardener','hardware'],carpenter:['furniture','hardware'],pa
  shawarma:['fastfood','restaurant'],falafel:['fastfood','restaurant'],pizza:['fastfood','restaurant'],
  sushi:['fastfood','restaurant'],burger:['fastfood','restaurant'],hummus:['fastfood','restaurant'],
  grill:['fastfood','restaurant'],knafeh:['bakery','cafe','fastfood','restaurant'],
- icecream:['cafe','bakery','fastfood','restaurant']};
+ icecream:['cafe','bakery','fastfood','restaurant'],
+ chinese:['restaurant','fastfood'],italian:['restaurant','fastfood'],indian:['restaurant','fastfood'],
+ thai:['restaurant','fastfood'],japanese:['restaurant','fastfood'],mexican:['restaurant','fastfood'],
+ middleeastern:['restaurant','fastfood'],homestyle:['restaurant','fastfood']};
 DB_TYPE_WORDS.roadsweep=['ניקיון','מטאטא','cleaning','sweeper'];
 DB_TYPE_WORDS.cleaningrental=['ציוד ניקיון','השכרת ציוד','מטאטא'];
 function dbMatchesForType(type){
