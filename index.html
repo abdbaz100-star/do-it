@@ -425,6 +425,8 @@ a.acRect{display:flex;flex-direction:column;align-items:center;justify-content:c
 .brainFb button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 13px;font-weight:800;font-size:13px;min-height:38px}
 .brainFb button:focus-visible,.suggestChip:focus-visible{outline:3px solid rgba(22,163,74,.5);outline-offset:2px}
 .suggestRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.correctionNote{margin-top:10px;padding:10px 14px;border-radius:14px;background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:700}
+.correctionAlts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;font-weight:600}
 .suggestRow:empty{display:none}
 .suggestChip{border:1.5px solid #16a34a;background:var(--card);color:#0a6b32;border-radius:999px;padding:9px 16px;font-weight:800;font-size:14.5px;min-height:42px}
 @media(prefers-color-scheme:dark){.suggestChip{color:#4ade80}}
@@ -1711,6 +1713,126 @@ function fuzzyEqUncached(a,b){
   }
   return editDist(a,b)<=(Math.max(la,lb)>=9?2:1);
 }
+/* ===== Hebrew name typo tolerance (places & businesses) =====
+   A place/business name typed with a spelling mistake must still find
+   the real place: a missing/extra/swapped letter (בלופילד =
+   בלומפילד), final letters (מזגנ = מזגן), ה/א, ו/י and doubled
+   letters are cheap edits; other substitutions cost full price.
+   Short words stay strict so a typo fix cannot drag in a wrong name.
+   Diagnosed 28.12.2026: Photon DID return בלומפילד for בלופילד,
+   but the old prefix-only match (common prefix בלו = 3 letters)
+   threw it away and the user got "לא נמצאו עסקים". */
+var _nameDistCache={};
+var _foldCache={},_foldCacheN=0;
+function hebrewFoldWord(w){
+  w=String(w||'');
+  if(_foldCache[w]!==undefined)return _foldCache[w];
+  var out=foldFinals(w)
+    .replace(/[\u0591-\u05C7]/g,'') /* Hebrew niqqud */
+    .replace(/[\u064B-\u0652\u0640]/g,'') /* Arabic harakat/tatweel */
+    .replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[أإآ]/g,'ا');
+  if(++_foldCacheN>8000){_foldCache={};_foldCacheN=0}
+  _foldCache[w]=out;
+  return out;
+}
+var CONFUSABLE_GROUPS=['האע','וי','טת','כח','סש','ةه','يىئ','اأإآ','ؤو','ثتس','ذدز','ضظ','قك'];
+function subCost(a,b){
+  if(a===b)return 0;
+  for(var i=0;i<CONFUSABLE_GROUPS.length;i++){
+    var g=CONFUSABLE_GROUPS[i];
+    if(g.indexOf(a)>-1&&g.indexOf(b)>-1)return 0.4;
+  }
+  return 1;
+}
+function indelCost(ch,isDouble){
+  if(isDouble)return 0.4; /* doubled letter typed once/twice */
+  if('ויהאاويe'.indexOf(ch)>-1)return 0.4; /* mater lectionis / silent e dropped/added */
+  return 1;
+}
+function nameEditDist(a,b){
+  a=hebrewFoldWord(a);b=hebrewFoldWord(b);
+  if(a===b)return 0;
+  var la=a.length,lb=b.length;
+  if(!la||!lb||Math.abs(la-lb)>3)return 99;
+  var d=[],i,j;
+  for(i=0;i<=la;i++){d[i]=[0];
+    if(i>0)d[i][0]=d[i-1][0]+indelCost(a.charAt(i-1),i>1&&a.charAt(i-1)===a.charAt(i-2));}
+  for(j=1;j<=lb;j++)d[0][j]=d[0][j-1]+indelCost(b.charAt(j-1),j>1&&b.charAt(j-1)===b.charAt(j-2));
+  for(i=1;i<=la;i++)for(j=1;j<=lb;j++){
+    var best=Math.min(
+      d[i-1][j]+indelCost(a.charAt(i-1),i>1&&a.charAt(i-1)===a.charAt(i-2)),
+      d[i][j-1]+indelCost(b.charAt(j-1),j>1&&b.charAt(j-1)===b.charAt(j-2)),
+      d[i-1][j-1]+subCost(a.charAt(i-1),b.charAt(j-1)));
+    if(i>1&&j>1&&a.charAt(i-1)===b.charAt(j-2)&&a.charAt(i-2)===b.charAt(j-1))
+      best=Math.min(best,d[i-2][j-2]+0.7); /* swapped letters */
+    d[i][j]=best;
+  }
+  return d[la][lb];
+}
+function nameDistLimit(a,b){
+  var m=Math.max(hebrewFoldWord(a).length,hebrewFoldWord(b).length);
+  return m<=3?0.5:m<=5?1:m<=8?1.6:2.2;
+}
+function nameWordDist(a,b){
+  var ka=hebrewFoldWord(a),kb=hebrewFoldWord(b);
+  if(ka===kb)return 0;
+  if(Math.abs(ka.length-kb.length)>3)return 99;
+  var key=ka+'|'+kb;
+  if(_nameDistCache[key]===undefined)_nameDistCache[key]=nameEditDist(ka,kb);
+  return _nameDistCache[key];
+}
+function fuzzyNameWordEq(a,b){
+  return nameWordDist(a,b)<=nameDistLimit(a,b);
+}
+function nameWordVariants(w){
+  var out=[w];
+  if(w.length>4&&'הבלמושכ'.indexOf(w.charAt(0))>-1)out.push(w.slice(1));
+  return out;
+}
+/* Best typo distance between one typed word and the words of a real
+   name, or null when no word is close enough. Exact/prefix matches
+   score 0/0.6; a one-letter typo in a long name scores ~1. */
+var _nameWordsCache={},_nameWordsCacheN=0;
+function nameWordsBestDist(tok,words,keepWordPrefix){
+  var cacheKey=tok+'|'+words.join(' ')+(keepWordPrefix?'|k':'');
+  if(_nameWordsCache[cacheKey]!==undefined)return _nameWordsCache[cacheKey];
+  var best=null;
+  nameWordVariants(tok).forEach(function(tv){
+    var tf=hebrewFoldWord(tv);
+    if(!tf)return;
+    words.forEach(function(w){
+      (keepWordPrefix?[w]:nameWordVariants(w)).forEach(function(wv){
+        var wf=hebrewFoldWord(wv);
+        if(!wf)return;
+        if(tf===wf){best=0;return}
+        var prefix=0;
+        while(prefix<Math.min(tf.length,wf.length)&&tf.charAt(prefix)===wf.charAt(prefix))prefix++;
+        if(prefix>=4&&prefix>=Math.min(tf.length,wf.length)-1&&Math.abs(tf.length-wf.length)<=2){
+          if(best==null||best>0.6)best=0.6;
+          return;
+        }
+        if(Math.abs(tf.length-wf.length)>2)return;
+        var dist=nameWordDist(tf,wf);
+        if(dist>nameDistLimit(tf,wf))return;
+        /* very short words only match exactly or with a confusable
+           letter (רכב is not רכבת, חם is not חממה) */
+        if(Math.min(tf.length,wf.length)<=3&&dist>0.5)return;
+        /* a stripped prefix letter (במוסח, המסעדה) must land almost
+           exactly — התקנה stripped to תקנה is not תקרה */
+        if((tv!==tok||wv!==w)&&dist>0.6)return;
+        /* a different first letter at full price is usually a
+           different word (קניון is not חניון), unless the first two
+           letters were swapped or the letters are confusable */
+        if(tf.charAt(0)!==wf.charAt(0)&&subCost(tf.charAt(0),wf.charAt(0))>=1&&
+           dist>0.6&&!(tf.charAt(0)===wf.charAt(1)&&tf.charAt(1)===wf.charAt(0)))return;
+        if(best==null||dist<best)best=dist;
+      });
+    });
+  });
+  if(++_nameWordsCacheN>12000){_nameWordsCache={};_nameWordsCacheN=0}
+  _nameWordsCache[cacheKey]=best;
+  return best;
+}
 /* Hebrew prefix letters (למוסך / במוסך / המוסך) and English plurals
    (hotels / garages) must match the same service as the bare word. */
 function tokenVariants(tok){
@@ -2273,6 +2395,38 @@ Object.keys(SYNONYM_KEYS).forEach(function(id){
     if(lt.keys.indexOf(k)===-1)lt.keys.push(k);
   });
 });
+/* Transliteration, slang and abbreviations people actually type —
+   added to the same types, nothing removed: דוקטור/دكتور = רופא,
+   פלאפון = טלפון, לפטופ = מחשב, גראז׳ = מוסך, סניקרס = נעליים. */
+var TRANSLIT_KEYS={
+ doctor:['דוקטור','دكتور','doktor'],
+ dentist:['דנטיסט','دنتست'],
+ garage:['גראז','كراج'],
+ mobile:['פלאפון','تلفون','pelephone'],
+ computer:['לפטופ','מחשב נייד','laptop','لاب توب'],
+ shoes:['סניקרס','sneakers','سنكرز'],
+ hvac:['איירקון','aircon','ايركونديشن'],
+ supermarket:['סופר מרקט','سوبرماركت'],
+ pharmacy:['בית מרקחת','فارمسي'],
+ shawarma:['שווארמה','شاورما','shawarma'],
+ restaurant:['מסעדה','ريستورانت'],
+ hotel:['אכסניה','هوتل'],
+ bank:['בנקומט','بانك'],
+ taxi:['טקסי','تاكسي'],
+ post:['דואר ישראל','بريد'],
+ electrician:['חשמלאי','كهربائي'],
+ plumber:['אינסטלטור','سباك'],
+ locksmith:['מנעולן','قفال'],
+ hairdresser:['מספרה','حلاق'],
+ bakery:['מאפייה','مخبز'],
+ cafe:['בית קפה','كافيه']
+};
+Object.keys(TRANSLIT_KEYS).forEach(function(id){
+  var lt=LOCAL_TYPES.filter(function(x){return x.id===id})[0];
+  if(lt)TRANSLIT_KEYS[id].forEach(function(k){
+    if(lt.keys.indexOf(k)===-1)lt.keys.push(k);
+  });
+});
 /* City named in the request ("מוסך בבאר שבע") is a location instruction,
    not part of the service name: extract it, geocode it through
    Nominatim, and sort by real distance from there. */
@@ -2303,6 +2457,50 @@ function stripNavPrefix(q){
   }
   return null; /* no navigation prefix */
 }
+/* A city typed with a spelling mistake (חיפא, באר שבא, תל אביבב)
+   still routes to the real city — only when one city is clearly the
+   closest, never a guess between two. */
+function fuzzyCityMatch(q){
+  if(typeof OFFLINE_CITIES==='undefined')return null;
+  var qn=normalizeSearch(q),qtoks=qn.split(' ').filter(Boolean);
+  if(!qtoks.length||qtoks.length>3)return null;
+  var best=null,bestDist=99,secondDist=99;
+  OFFLINE_CITIES.forEach(function(c){
+    [c[0],c[1],c[2]].forEach(function(alias){
+      var atoks=normalizeSearch(alias).split(' ').filter(Boolean);
+      var total=null;
+      if(atoks.length===qtoks.length){
+        total=0;
+        for(var i=0;i<qtoks.length;i++){
+          if(foldFinals(qtoks[i])===foldFinals(atoks[i]))continue;
+          if(Math.min(qtoks[i].length,atoks[i].length)<3){total=null;break}
+          var d=nameWordDist(qtoks[i],atoks[i]);
+          var lim=Math.max(qtoks[i].length,atoks[i].length)<=4?0.9:nameDistLimit(qtoks[i],atoks[i]);
+          if(d>lim){total=null;break}
+          total+=d;
+        }
+      }else{
+        /* joined/split words: תלאביב = תל אביב, באר שבע typed as one */
+        var qJoin=qtoks.join(''),aJoin=atoks.join('');
+        var jd=nameWordDist(qJoin,aJoin);
+        if(jd<=nameDistLimit(qJoin,aJoin))total=jd+0.4;
+      }
+      if(total==null)return;
+      if(total<bestDist){secondDist=bestDist;bestDist=total;best=c}
+      else if(total<secondDist&&c!==best)secondDist=total;
+    });
+  });
+  if(!best)return null;
+  var limit=qn.replace(/ /g,'').length>=9?1.6:1;
+  if(bestDist>limit||secondDist<=bestDist+0.3)return null;
+  /* an exact service word is not a misspelled city (גנן is a
+     gardener, not ג'נין; חוף is a beach) */
+  if(typeof detectLocalType==='function'){
+    var lt=detectLocalType(qn);
+    if(lt&&!lt.corrected&&normalizeSearch(lt.matchedKey||'')===qn)return null;
+  }
+  return{city:best,dist:bestDist};
+}
 function exactCityDestination(q){
   var qn=normalizeSearch(q);
   if(!qn||typeof OFFLINE_CITIES==='undefined')return null;
@@ -2320,6 +2518,12 @@ function exactCityDestination(q){
           return{label:c[0],labelEn:c[2],lat:c[3],lng:c[4],kind:'city',source:'internal-city-list'};
       }
     }
+  }
+  for(var ti2=0;ti2<tries.length;ti2++){
+    var cand2=CITY_ALIASES[tries[ti2]]?normalizeSearch(CITY_ALIASES[tries[ti2]]):tries[ti2];
+    var fm=fuzzyCityMatch(cand2);
+    if(fm)return{label:fm.city[0],labelEn:fm.city[2],lat:fm.city[3],lng:fm.city[4],
+      kind:'city',source:'internal-city-list',correctedFrom:q,correctedName:fm.city[0]};
   }
   return null;
 }
@@ -2366,22 +2570,74 @@ function keysByType(){
   });
   return _keysByType;
 }
-function fuzzyKeyMatch(entry,toks){
-  /* every key word must appear exactly or with one small typo */
-  var dist=0,anyFuzzy=false;
+/* Typo distance between a known key phrase and the typed words, or
+   null. Every key word must appear exactly or with a small Hebrew/
+   Arabic/English spelling mistake (missing/extra/swapped letter,
+   final letters, ה/א/ע, כ/ח, ט/ת, ס/ש, ו/י, doubled letters), with
+   an optional prefix letter (במוסח = מוסך). Joined or split words
+   count too: ביתמרקחת / אינסטל טור. corrected=false means the key
+   was typed exactly as-is. */
+function firstLetterCompat(typed,word){
+  var a=hebrewFoldWord(typed),b=hebrewFoldWord(word);
+  if(!a||!b)return false;
+  if(a.charAt(0)===b.charAt(0))return true;
+  if(subCost(a.charAt(0),b.charAt(0))<1)return true;
+  return a.charAt(0)===b.charAt(1)&&a.charAt(1)===b.charAt(0);
+}
+var _fuzzyKeyCache={},_fuzzyKeyCacheN=0;
+function fuzzyKeyInfo(entry,toks){
+  var cacheKey=entry.kn+'|'+toks.join(' ');
+  if(_fuzzyKeyCache[cacheKey]!==undefined)return _fuzzyKeyCache[cacheKey];
+  var out=fuzzyKeyInfoUncached(entry,toks);
+  if(++_fuzzyKeyCacheN>12000){_fuzzyKeyCache={};_fuzzyKeyCacheN=0}
+  _fuzzyKeyCache[cacheKey]=out;
+  return out;
+}
+function fuzzyKeyInfoUncached(entry,toks){
+  var dist=0,corrected=false;
   for(var i=0;i<entry.words.length;i++){
-    var w=entry.words[i],exact=false,fuzzy=false;
+    var w=entry.words[i],best=null;
     for(var j=0;j<toks.length;j++){
-      if(foldFinals(toks[j])===foldFinals(w)){exact=true;break}
-      var prefix=0;
-      while(prefix<Math.min(toks[j].length,w.length)&&toks[j].charAt(prefix)===w.charAt(prefix))prefix++;
-      if(toks[j].charAt(0)===w.charAt(0)&&(entry.words.length===1||w.length>=5||prefix>=3)&&fuzzyEq(toks[j],w))fuzzy=true;
+      /* cheap prefilter: a typo match keeps the first letter, a
+         confusable letter, or a swap — everything else is another
+         word, and skipping it keeps the scan fast */
+      if(Math.abs(toks[j].length-w.length)>2)continue;
+      if(!nameWordVariants(toks[j]).some(function(v){return firstLetterCompat(v,w)}))continue;
+      var d=nameWordsBestDist(toks[j],[w],true);
+      /* a short key word (עור, ים) only matches exactly or with a
+         confusable letter — עורח is not a skin doctor */
+      if(d!=null&&w.length<=3&&d>0.5)d=null;
+      if(d!=null&&(best==null||d<best))best=d;
+      if(best===0)break;
     }
-    if(exact)continue;
-    if(fuzzy){anyFuzzy=true;dist++;continue}
-    return -1;
+    if(best==null){
+      /* joined/split words: compare the key phrase with every
+         contiguous run of typed words glued together */
+      var kJoin=entry.words.join('');
+      for(var a=0;a<toks.length;a++){
+        var run='';
+        for(var b=a;b<toks.length;b++){
+          run+=toks[b];
+          /* joined/split words only: a single typed word against a
+             single-word key was already decided by the word loop */
+          if(entry.words.length===1&&b===a)continue;
+          if(Math.abs(run.length-kJoin.length)>2)continue;
+          if(!firstLetterCompat(run,kJoin))continue;
+          var jd=nameWordDist(run,kJoin);
+          if(jd<=Math.min(1.6,nameDistLimit(run,kJoin)))
+            return{dist:jd+0.4,corrected:true};
+        }
+      }
+      return null;
+    }
+    if(best>0){corrected=true;dist+=best}
   }
-  return anyFuzzy?entry.kn.length-dist*3:-1;
+  return{dist:dist,corrected:corrected};
+}
+function fuzzyKeyMatch(entry,toks){
+  var info=fuzzyKeyInfo(entry,toks);
+  if(!info||!info.corrected)return -1;
+  return entry.kn.length-info.dist*3;
 }
 /* A key inside a longer unrelated word is not a match: ים inside
    דגים/לימודים/שירותים is not a beach, תיק inside תיקון is not a bag.
@@ -2422,7 +2678,9 @@ function detectLocalType(q){
     });
   });
   var toks=searchTokens(q),cand=null,candKey='',candScore=-1;
-  if(toks.length)LOCAL_TYPES.forEach(function(lt){
+  /* an exact key covering the whole query cannot be beaten by a
+     typo match — skip the fuzzy scan entirely */
+  if(toks.length&&bestLen<raw.length)LOCAL_TYPES.forEach(function(lt){
     index[lt.id].forEach(function(e){
       if(!e.words.length)return;
       var score=fuzzyKeyMatch(e,toks);
@@ -2437,7 +2695,11 @@ function detectLocalType(q){
   if(!best)return null;
   var copy={};Object.keys(best).forEach(function(p){copy[p]=best[p]});
   copy.matchedKey=bestKey;
-  copy.corrected=(' '+raw+' ').indexOf(normalizeSearch(bestKey))===-1;
+  var keyN=normalizeSearch(bestKey);
+  copy.corrected=!(raw===keyN||(' '+raw+' ').indexOf(' '+keyN+' ')>-1||
+    ['ב','ל','מ','ה','ו','ש','כ'].some(function(pfx){
+      return raw===pfx+keyN||(' '+raw+' ').indexOf(' '+pfx+keyN+' ')>-1;
+    }));
   return copy;
 }
 /* Every distinct domain named in the request ("מלון ומסעדה"), with
@@ -3356,6 +3618,26 @@ function navBearing(lat1,lng1,lat2,lng2){
   var x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl);
   return (Math.atan2(y,x)*180/Math.PI+360)%360;
 }
+/* Heading convention (28.12.2026, driver report: driving south,
+   arrow showed north): heading/bearing are degrees CLOCKWISE from
+   true north — 0=north, 90=east, 180=south, 270=west. The map is
+   north-up and never rotates, and the vehicle arrow SVG points up
+   (north), so CSS rotate(heading) is exact: southbound = rotate
+   (180deg) = arrow down, eastbound = arrow right. No sign flip,
+   no RTL mirror. The ground truth for direction of travel is the
+   bearing between real GPS positions; coords.heading from the
+   device is only a fallback before enough movement is measured,
+   because a device-reported heading can be mirrored/inverted. */
+function navSetHeading(myNav,raw){
+  if(raw==null||!isFinite(raw))return;
+  var target=((raw%360)+360)%360;
+  myNav.heading=target;
+  if(myNav.headingSmooth==null){myNav.headingSmooth=target;return}
+  var delta=((target-myNav.headingSmooth+540)%360)-180;
+  /* smooth small jitter, but a real turn/reversal catches up fast */
+  var alpha=Math.abs(delta)>70?0.85:Math.abs(delta)>25?0.55:0.35;
+  myNav.headingSmooth=((myNav.headingSmooth+delta*alpha)%360+360)%360;
+}
 function navDestPoint(lat,lng,bearingDeg,distM){
   var R=6371000,d=distM/R,b=bearingDeg*Math.PI/180,p1=lat*Math.PI/180,l1=lng*Math.PI/180;
   var p2=Math.asin(Math.sin(p1)*Math.cos(d)+Math.cos(p1)*Math.sin(d)*Math.cos(b));
@@ -3620,14 +3902,20 @@ function navPlaceReady(cr){
   var biz=$('navBizBtn');
   if(biz)biz.textContent='🔎 '+t('חפש עסקים ב','Search businesses in ')+navDisplayName();
   $('navDestLine').textContent='🏁 '+navDisplayName();
+  if(cr.correctedName){
+    var foundMsg='✓ '+t('מצאתי: ','Found: ')+cr.correctedName;
+    navBanner(foundMsg);toast(foundMsg);
+  }
   if(nav.pos){navMaybeComputeRoute();return}
   navSetComputingHeader();
 }
 function navPlaceChoices(cr){
   if(!nav||!nav.direct||nav.cr!==cr||!cr.choices)return;
   navBanner('');
-  navStateHtml('<h3>'+t('כמה מקומות בשם הזה','Several places share this name')+'</h3><p>'+
-    t('בחר יעד והניווט החי יתחיל מיד:','Pick a destination and live navigation starts immediately:')+'</p>'+
+  navStateHtml('<h3>'+(cr.correctedName
+      ?'✓ '+t('מצאתי: ','Found: ')+esc(cr.correctedName)
+      :t('כמה מקומות בשם הזה','Several places share this name'))+'</h3><p>'+
+    t('כמה מקומות בשם הזה — בחר יעד והניווט החי יתחיל מיד:','Several places share this name — pick a destination and live navigation starts immediately:')+'</p>'+
     '<div class="destList">'+cr.choices.map(function(c,i){
       return '<button type="button" class="destBtn" onclick="pickDestination('+i+')">📍 '+esc(destDisplayName(c))+
         (c.dist!=null?' · '+fmtDist(c.dist)+' '+t('בקו אווירי','straight-line'):'')+
@@ -3657,7 +3945,8 @@ function startNavigation(dest,existingRoute,opts){
     mapHandle:null,mapLayer:'A',mapCenter:null,mapZoom:16.5,zoomManual:null,
     baseCenter:null,baseZoom:16.5,viewMode:'follow',animId:0,returnTimer:0,
     gesturing:false,scale:1,lastMountAt:0,mounting:false,announced:{},lastInstrText:'',
-    offRouteSince:0,lastRerouteAt:0,rerouting:false,wakeLock:null,rotAccum:0,lastRot:0};
+    offRouteSince:0,lastRerouteAt:0,rerouting:false,wakeLock:null,rotAccum:0,lastRot:0,
+    headingSmooth:null,bearingAnchor:null};
   var scr=$('navScreen');scr.hidden=false;
   document.body.style.overflow='hidden';
   navInitGestures();
@@ -3676,6 +3965,10 @@ function startNavigation(dest,existingRoute,opts){
   biz.textContent='🔎 '+t('חפש עסקים ב','Search businesses in ')+navDisplayName();
   $('navDestLine').textContent='🏁 '+navDisplayName();
   navBanner('');
+  if(dest&&opts.cr&&opts.cr.correctedName){
+    var foundMsg2='✓ '+t('מצאתי: ','Found: ')+opts.cr.correctedName;
+    navBanner(foundMsg2);toast(foundMsg2);
+  }
   navStateHtml('<h3><span class="spin"></span>'+t('מחשב מסלול ל','Computing route to ')+esc(navDisplayName())+'…</h3><p>'+
     t('מאתר את המיקום שלך — אשר את בקשת הרשאת המיקום. הניווט יתחיל מיד כשה-GPS יתקבל, בלי לחיצה נוספת.',
       'Locating you — approve the location permission prompt. Navigation starts as soon as GPS is received, with no extra tap.')+'</p>'+
@@ -3744,7 +4037,8 @@ function navOnFirstFix(pos){
   myNav.pos={lat:lat,lng:lng,accuracy:pos.coords.accuracy||null,at:pos.timestamp||Date.now()};
   myNav.manualOrigin=false;myNav.originLabel='';
   if(pos.coords.heading!=null&&isFinite(pos.coords.heading)&&(pos.coords.speed||0)>1)
-    myNav.heading=pos.coords.heading;
+    navSetHeading(myNav,pos.coords.heading);
+  myNav.bearingAnchor={lat:lat,lng:lng};
   if(pos.coords.speed!=null&&isFinite(pos.coords.speed))myNav.speedKmh=pos.coords.speed*3.6;
   /* keep the app-wide location in sync with the real fix */
   userLoc={lat:lat,lng:lng,label:t('המיקום שלי (GPS)','My location (GPS)'),source:'gps',
@@ -3814,7 +4108,7 @@ function navBegin(route){
   /* face along the route from the first frame, even before the
      device reports a heading */
   if(myNav.heading==null)
-    myNav.heading=navSnap(myNav.prep,myNav.pos.lat,myNav.pos.lng).bearing;
+    navSetHeading(myNav,navSnap(myNav.prep,myNav.pos.lat,myNav.pos.lng).bearing);
   /* Opening view: the whole route on screen first; after 3 seconds
      the camera glides back to the vehicle at navigation zoom. A
      short route that already fits at follow zoom starts in follow. */
@@ -3870,10 +4164,17 @@ function navOnFix(pos){
   var prev=myNav.pos;
   myNav.pos={lat:lat,lng:lng,accuracy:pos.coords.accuracy||null,at:pos.timestamp||Date.now()};
   if(pos.coords.speed!=null&&isFinite(pos.coords.speed))myNav.speedKmh=pos.coords.speed*3.6;
-  if(pos.coords.heading!=null&&isFinite(pos.coords.heading)&&(pos.coords.speed||0)>1)
-    myNav.heading=pos.coords.heading;
-  else if(prev&&haversine(prev.lat,prev.lng,lat,lng)>12)
-    myNav.heading=navBearing(prev.lat,prev.lng,lat,lng);
+  /* Direction of travel from real movement first: bearing from an
+     anchor fix ~15 m back to here. coords.heading is only used
+     before enough movement exists to measure a bearing. */
+  var anchor=myNav.bearingAnchor||prev;
+  if(anchor&&haversine(anchor.lat,anchor.lng,lat,lng)>15){
+    navSetHeading(myNav,navBearing(anchor.lat,anchor.lng,lat,lng));
+    myNav.bearingAnchor={lat:lat,lng:lng};
+  }else if(myNav.heading==null&&pos.coords.heading!=null&&
+           isFinite(pos.coords.heading)&&(pos.coords.speed||0)>1){
+    navSetHeading(myNav,pos.coords.heading);
+  }
   userLoc={lat:lat,lng:lng,label:(userLoc&&userLoc.label)||t('המיקום שלי (GPS)','My location (GPS)'),
     source:'gps',accuracy:pos.coords.accuracy||null,at:myNav.pos.at};
   if(myNav.bannerGps){myNav.bannerGps=false;navBanner(navVoiceNote())}
@@ -3885,7 +4186,7 @@ function navUpdate(pos,isFirst){
   var prog=navProgress(myNav.prep,snap.travelled);
   var nextStep=myNav.prep.steps[prog.nextIdx];
   var curStep=myNav.prep.steps[prog.stepIdx];
-  if(myNav.heading==null)myNav.heading=snap.bearing;
+  if(myNav.heading==null)navSetHeading(myNav,snap.bearing);
   /* arrival */
   var distDest=haversine(pos.lat,pos.lng,myNav.dest.lat,myNav.dest.lng);
   if(!myNav.arrived&&(prog.remainM<45||distDest<50)){
@@ -3977,8 +4278,10 @@ function navPositionVehicle(){
   if(!wrap||!veh)return;
   var pt=navProject(myNav.pos.lat,myNav.pos.lng);
   if(!pt)return;
-  /* smooth heading rotation without 359°→0° spin */
-  var target=myNav.heading==null?0:myNav.heading;
+  /* rotate(heading) on a north-up map: 0 up, 90 right, 180 down,
+     270 left. Smoothed heading, no 359°→0° spin. */
+  var target=myNav.headingSmooth!=null?myNav.headingSmooth
+    :(myNav.heading==null?0:myNav.heading);
   var delta=((target-myNav.lastRot+540)%360)-180;
   myNav.rotAccum+=delta;myNav.lastRot=target;
   /* no CSS transition while the camera itself is moving — the arrow
@@ -4018,7 +4321,8 @@ function navFollowView(){
   var mpp=(78271.51696*Math.cos(myNav.pos.lat*Math.PI/180))/Math.pow(2,zoom);
   var aheadM=Math.max(60,(wrap?wrap.clientHeight:600)*0.30*mpp);
   return{center:navDestPoint(myNav.pos.lat,myNav.pos.lng,
-    myNav.heading==null?0:myNav.heading,aheadM),zoom:zoom};
+    myNav.headingSmooth!=null?myNav.headingSmooth
+      :(myNav.heading==null?0:myNav.heading),aheadM),zoom:zoom};
 }
 function navRouteFitView(){
   var myNav=nav,wrap=$('navMapWrap');
@@ -4784,6 +5088,9 @@ function offlineCityLookup(q){
       return{lat:midLat,lng:pts[Math.floor(pts.length/2)].lng,label:pts[0].city};
     }
   }
+  /* spelling mistake in a known city name: one clear closest city */
+  var fm=fuzzyCityMatch(qn);
+  if(fm)return{lat:fm.city[3],lng:fm.city[4],label:fm.city[0],corrected:true};
   return null;
 }
 function offlineCitySuggestions(q){
@@ -6725,9 +7032,22 @@ var SearchProviders={
       ?'('+area.ctx.bbox[0]+','+area.ctx.bbox[1]+','+area.ctx.bbox[2]+','+area.ctx.bbox[3]+')'
       :areaBboxString(area);
     function escRe(s){return String(s||'').replace(/["\\]/g,'').replace(/[.*+?^${}()|[\]]/g,'\\$&')}
+    /* typo pattern for a long name word: confusable letters share a
+       class (ה/א, ו/י, final forms) and one extra/missing letter is
+       allowed between letters — בלופילד also matches בלומפילד in
+       Overpass. The client-side name gate re-checks every hit. */
+    function fuzzyNamePattern(tok){
+      var cls={'ה':'[הא]','א':'[אעה]','ע':'[עא]','ו':'[וי]','י':'[יו]','ט':'[טת]','ת':'[תט]',
+        'כ':'[כךח]','ך':'[ךכח]','ח':'[חכך]','ס':'[סש]','ש':'[שס]','ם':'[םמ]','מ':'[מם]',
+        'ן':'[ןנ]','נ':'[נן]','ף':'[ףפ]','פ':'[פף]','ץ':'[ץצ]','צ':'[צץ]'};
+      return tok.split('').map(function(ch){return cls[ch]||escRe(ch)}).join('.?');
+    }
     var parts=[String(req.query||'').trim()].concat(nameQueryTokens(req.query))
       .filter(function(x,i,a){return x&&a.indexOf(x)===i});
-    var safe=parts.map(escRe).join('|').slice(0,120);
+    var safe=parts.map(escRe)
+      .concat(nameQueryTokens(req.query).filter(function(tok){return tok.length>=5})
+        .slice(0,2).map(fuzzyNamePattern))
+      .join('|').slice(0,260);
     var q='[out:json][timeout:25];nwr["name"~"'+safe+'",i]'+bbox+';out center '+(req.limit||30)+';';
     return providerCall('overpass','overpass-name:'+safe+'@'+bbox,function(){
       return overpassQueryRetry(q,35000);
@@ -6845,6 +7165,12 @@ var SearchProviders={
   searchPlaces:function(req){
     var list=(typeof BIZDB!=='undefined'?BIZDB:[]).filter(function(r){
       return r.name&&nameDirectMatch(req.query||'',r.name);
+    }).sort(function(a,b){
+      var nd=nameMatchDist(req.query||'',a.name)-nameMatchDist(req.query||'',b.name);
+      if(nd)return nd;
+      var da=(userLoc&&a.lat!=null)?haversine(userLoc.lat,userLoc.lng,a.lat,a.lng):Infinity;
+      var db=(userLoc&&b.lat!=null)?haversine(userLoc.lat,userLoc.lng,b.lat,b.lng):Infinity;
+      return da-db;
     }).slice(0,req.limit||30).map(function(r){
       return{id:'db-'+r.id,name:r.name,unnamed:false,lat:r.lat,lng:r.lng,
         dist:(userLoc&&r.lat!=null)?haversine(userLoc.lat,userLoc.lng,r.lat,r.lng):null,
@@ -6886,7 +7212,25 @@ function tokenInName(tok,name){
   var nn=foldFinals(normalizeSearch(name||'')),tf=foldFinals(tok);
   if(!tf||!nn)return false;
   if(nn.indexOf(tf)>-1)return true;
-  return wordExplained(tok,nn.split(' ').filter(Boolean));
+  /* spelling mistake in the business name (בלופילד -> בלומפילד):
+     the closest real name passes instead of "לא נמצא" */
+  return nameWordsBestDist(tok,nn.split(' ').filter(Boolean))!=null;
+}
+/* Total typo distance between the typed name and a real business
+   name (0 = exact). Relevance sorting uses it before distance, so
+   the most similar real name is shown first. */
+function nameMatchDist(query,name){
+  var toks=nameQueryTokens(query);
+  if(!toks.length)return 99;
+  var nn=foldFinals(normalizeSearch(name||''));
+  var words=nn.split(' ').filter(Boolean);
+  var total=0,hit=0;
+  toks.forEach(function(tok){
+    if(nn.indexOf(foldFinals(tok))>-1){hit++;return}
+    var d=nameWordsBestDist(tok,words);
+    if(d!=null){hit++;total+=d}
+  });
+  return hit?total+(toks.length-hit)*3:99;
 }
 /* 3 = full phrase in the name, 2 = every word, 1 = part of the
    words, 0 = no shared word. Higher sorts first; real distance
@@ -6965,12 +7309,15 @@ function runNameSearchAll(query,opts){
     var matched=all.filter(function(b){
       if(!b||!b.name||b.unnamed)return false;
       b._nameScore=nameMatchScore(query,b.name);
+      b._nameDist=nameMatchDist(query,b.name);
       return b._nameScore>=1;
     });
     var merged=mergeWide(matched,[],null);
     merged.sort(function(a,b){
       var sa=a._nameScore||0,sb=b._nameScore||0;
       if(sa!==sb)return sb-sa;
+      var nd=(a._nameDist!=null?a._nameDist:99)-(b._nameDist!=null?b._nameDist:99);
+      if(nd)return nd;
       var da=(a.dist!=null&&isFinite(a.dist))?a.dist:Infinity;
       var db=(b.dist!=null&&isFinite(b.dist))?b.dist:Infinity;
       return da-db;
@@ -7752,8 +8099,14 @@ function nameSearchHtml(ns){
      coordinates paragraph — a short message, change-search,
      external maps, and the short manual-location field below.
      Source counts stay in the admin/status area. */
+  var foundNote='';
+  if(shown.length&&nameMatchDist(ns.q,shown[0].name)>0&&
+     normalizeSearch(shown[0].name).indexOf(normalizeSearch(ns.q))===-1)
+    foundNote='<div class="correctionNote" role="status">✓ '+
+      t('מצאתי: ','Found: ')+'<b>'+esc(shown[0].name)+'</b> · '+
+      t('הצגת תוצאות עבור: ','Showing results for: ')+'<b>'+esc(shown[0].name)+'</b></div>';
   var body=shown.length
-    ?verifyChipsHtml(ns.list)+
+    ?foundNote+verifyChipsHtml(ns.list)+
      '<div class="bizGrid">'+shown.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'+
      moreBizHtml(filteredNs.length,shown.length)
     :'<div class="note" style="margin-top:12px"><b>'+t('לא נמצא עסק בשם ״'+esc(ns.q)+'״','No business named "'+esc(ns.q)+'" was found')+'</b><br>'+
@@ -7779,29 +8132,81 @@ function externalDirectionsUrl(dest){
     (userLoc?'&origin='+userLoc.lat+','+userLoc.lng:'')+
     '&destination='+dest.lat+','+dest.lng+'&travelmode=driving';
 }
-function placeOverlap(query,name,display){
+/* Generic place-type words ("אצטדיון בלופילד") describe the kind of
+   place, not its name: the distinctive word decides the match. */
+var GENERIC_PLACE_WORDS={'אצטדיון':1,'קניון':1,'תחנת':1,'תחנה':1,'בית':1,'חולים':1,
+  'שדה':1,'תעופה':1,'נמל':1,'אוניברסיטת':1,'אוניברסיטה':1,'מוזיאון':1,'פארק':1,
+  'גן':1,'חוף':1,'מלון':1,'מרכז':1,'רחוב':1,'שדרות':1,'כיכר':1,'גשר':1,'הר':1,
+  'אגם':1,'stadium':1,'mall':1,'station':1,'hospital':1,'airport':1,'university':1,
+  'museum':1,'park':1,'hotel':1,'street':1,'the':1};
+/* Typo-tolerant place match: fraction of distinctive typed words
+   found in the real place name + their total typo distance
+   (בלופילד -> בלומפילד: frac 1, dist 1). */
+function placeMatch(query,name,display){
   var toks=searchTokens(query);
-  if(!toks.length)return 0;
+  var distinctive=toks.filter(function(w){
+    return !GENERIC_PLACE_WORDS[w]&&!GENERIC_PLACE_WORDS[foldFinals(w)];
+  });
+  if(distinctive.length)toks=distinctive;
+  if(!toks.length)return{frac:0,dist:99};
   var hayWords=normalizeSearch((name||'')+' '+(display||'')).split(' ').filter(Boolean);
-  var hit=toks.filter(function(tok){return wordExplained(tok,hayWords)}).length;
-  return hit/toks.length;
+  var hit=0,dist=0;
+  toks.forEach(function(tok){
+    var d=nameWordsBestDist(tok,hayWords);
+    if(d!=null){hit++;dist+=d}
+  });
+  return{frac:hit/toks.length,dist:hit?dist:99};
 }
-function normalizePlaceRows(rows,query,source){
+function placeOverlap(query,name,display){return placeMatch(query,name,display).frac}
+/* A landmark (stadium/hospital/mall/station) outranks a street or a
+   car park that happens to share the name. */
+function placeKindRank(r){
+  var k=String(r.kindKey||'')+' '+String(r.kind||'');
+  if(/parking/.test(k))return 3;
+  if(/stadium|arena|hospital|mall|station|airport|university|college|museum|theatre|theater|zoo|aquarium|castle|monument|attraction|beach|harbour|port|ferry_terminal/.test(k)||/(^| )park( |$)/.test(k))return 0;
+  if(/highway|residential|street|road|junction|bus_stop|stop_position|path|footway/.test(k))return 4;
+  if(/house|building|address|apartments/.test(k))return 2;
+  return 1;
+}
+function mergePlaceRows(rows){
   var seen={},out=[];
   rows.forEach(function(r){
+    if(!r||!isFinite(r.lat)||!isFinite(r.lng))return;
+    var k1=r.lat.toFixed(3)+','+r.lng.toFixed(3);
+    var k2=normalizeSearch(r.label)+'@'+r.lat.toFixed(2)+','+r.lng.toFixed(2);
+    if(seen[k1]||seen[k2])return;
+    seen[k1]=1;seen[k2]=1;
+    if(r._kindRank==null)r._kindRank=placeKindRank(r);
+    if(r.dist==null)r.dist=userLoc?haversine(userLoc.lat,userLoc.lng,r.lat,r.lng):null;
+    out.push(r);
+  });
+  /* relevance first: exact name before typo match, landmark before
+     street/parking, then real distance */
+  out.sort(function(a,b){
+    var md=(a._matchDist!=null?a._matchDist:99)-(b._matchDist!=null?b._matchDist:99);
+    if(md)return md;
+    if(a._kindRank!==b._kindRank)return a._kindRank-b._kindRank;
+    /* a short exact name (אצטדיון בלומפילד) beats a long name that
+       only contains the word (מוזיאון המדע ע״ש ברנרד בלומפילד) */
+    var lw=normalizeSearch(a.label).split(' ').length-normalizeSearch(b.label).split(' ').length;
+    if(lw)return lw;
+    if(a.dist!=null&&b.dist!=null&&a.dist!==b.dist)return a.dist-b.dist;
+    return (b.importance||0)-(a.importance||0);
+  });
+  return out.slice(0,6);
+}
+function normalizePlaceRows(rows,query,source){
+  var out=[];
+  rows.forEach(function(r){
     if(!isFinite(r.lat)||!isFinite(r.lng))return;
-    if(placeOverlap(query,r.label,r.display)<0.6)return;
-    var k=r.lat.toFixed(3)+','+r.lng.toFixed(3);
-    if(seen[k])return;seen[k]=1;
+    var m=placeMatch(query,r.label,r.display);
+    if(m.frac<0.6)return;
+    r._matchDist=m.dist;
     r.source=source;
     r.dist=userLoc?haversine(userLoc.lat,userLoc.lng,r.lat,r.lng):null;
     out.push(r);
   });
-  out.sort(function(a,b){
-    if(a.dist!=null&&b.dist!=null)return a.dist-b.dist;
-    return (b.importance||0)-(a.importance||0);
-  });
-  return out.slice(0,6);
+  return mergePlaceRows(out);
 }
 function geocodePlaceNominatim(query){
   var url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&addressdetails=1&accept-language='+(lang==='he'?'he':'en')+
@@ -7811,7 +8216,8 @@ function geocodePlaceNominatim(query){
     return normalizePlaceRows((rows||[]).map(function(r){
       return{label:r.name||String(r.display_name||'').split(',')[0].trim(),
         labelEn:r.name||'',lat:parseFloat(r.lat),lng:parseFloat(r.lon),
-        display:r.display_name||'',importance:r.importance||0,kind:'place'};
+        display:r.display_name||'',importance:r.importance||0,
+        kind:r.type||'place',kindKey:r.class||''};
     }),query,'Nominatim (OpenStreetMap)');
   });
 }
@@ -7826,7 +8232,7 @@ function geocodePlacePhoton(query){
       var p=f.properties;
       return{label:p.name,labelEn:p.name,lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],
         display:[p.name,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(', '),
-        importance:0,kind:'place'};
+        importance:0,kind:p.osm_value||'place',kindKey:p.osm_key||''};
     }),query,'Photon (OpenStreetMap)');
   });
 }
@@ -7836,13 +8242,36 @@ function updateDestHead(cr){
   plan.brain.labelHe='יעד: '+cr.dest.label+' — מסלול נסיעה';
   plan.brain.labelEn='Destination: '+(cr.dest.labelEn||cr.dest.label)+' — driving route';
 }
+/* Both live geocoders in parallel, merged: one source returning a
+   street must not hide the stadium the other source knows. */
+function geocodeBothPlaces(query){
+  var jobs=[geocodePlaceNominatim(query),geocodePlacePhoton(query)];
+  return Promise.all(jobs.map(function(pr){
+    return pr.then(function(list){return{ok:true,list:list}},
+                   function(){return{ok:false,list:[]}});
+  })).then(function(parts){
+    return{list:mergePlaceRows(parts[0].list.concat(parts[1].list)),
+      bothFailed:!parts[0].ok&&!parts[1].ok};
+  });
+}
 function resolvePlaceDestination(cr){
   if(cr.searchStarted)return;
   cr.searchStarted=true;
   var myPlan=plan;
   function finish(list){
     if(plan!==myPlan||plan.cityRoute!==cr)return;
-    if(list.length===1){cr.dest=list[0];cr.status='ready';updateDestHead(cr)}
+    /* one clear close match -> direct navigation; several real
+       options -> a pick list, nearest/relevant first. A landmark
+       whose only rivals are a street/car park sharing its name is
+       one clear match (אצטדיון בלומפילד vs רחוב/חניון בלומפילד). */
+    var clearOne=list.length===1||
+      (list.length>1&&list[0]._kindRank<=1&&
+       list.slice(1).every(function(r){return r._kindRank>=3}));
+    if(clearOne){
+      cr.dest=list[0];cr.status='ready';updateDestHead(cr);
+      if(!cr.correctedName&&placeMatch(cr.query,cr.dest.label).dist>0)
+        cr.correctedName=cr.dest.label;
+    }
     else if(list.length>1){cr.choices=list;cr.status='choose'}
     else if(cr.fallbackType){navCloseForFallback(cr);fallbackToService(cr);return}
     else{
@@ -7877,20 +8306,29 @@ function resolvePlaceDestination(cr){
       finish(normalizePlaceRows((list||[]).map(function(b){
         return{label:b.name,labelEn:b.name,lat:b.lat,lng:b.lng,
           display:[b.name,b.address,b.city].filter(Boolean).join(', '),
-          importance:0,kind:'place'};
+          importance:0,kind:b.kind||'place',kindKey:''};
       }),cr.query,'Supabase · Geoapify (שרת)'));
     },fail);
   }
-  geocodePlaceNominatim(cr.query).then(function(list){
-    if(list.length){finish(list);return}
-    return geocodePlacePhoton(cr.query).then(function(list2){
-      if(list2.length)finish(list2);else supabaseFallback();
-    },supabaseFallback);
-  },function(){
-    geocodePlacePhoton(cr.query).then(function(list2){
-      if(list2.length)finish(list2);else supabaseFallback();
-    },supabaseFallback);
-  });
+  geocodeBothPlaces(cr.query).then(function(res){
+    if(plan!==myPlan||plan.cityRoute!==cr)return;
+    var list=res.list;
+    if(!list.length){supabaseFallback();return}
+    /* A typo match reveals the real spelling (בלופילד -> בלומפילד):
+       search the corrected name once more so the landmark itself
+       (the stadium), not only a street/car park sharing the name,
+       is in the list — then navigate or offer the pick. */
+    var top=list[0];
+    var corrected=(top._matchDist>0&&
+      normalizeSearch(top.label)!==normalizeSearch(cr.query))?top.label:null;
+    if(!corrected){finish(list);return}
+    cr.correctedName=corrected;
+    geocodeBothPlaces(corrected).then(function(res2){
+      if(plan!==myPlan||plan.cityRoute!==cr)return;
+      var merged=mergePlaceRows(list.concat(res2.list));
+      finish(merged.length?merged:list);
+    },function(){finish(list)});
+  },function(){supabaseFallback()});
 }
 function fallbackToService(cr){
   var type=cr.fallbackType;
@@ -7907,6 +8345,7 @@ function pickDestination(i){
   if(!plan||!plan.cityRoute||!plan.cityRoute.choices)return;
   var dest=plan.cityRoute.choices[i];if(!dest)return;
   plan.cityRoute.dest=dest;plan.cityRoute.choices=null;plan.cityRoute.status='ready';
+  if(plan.cityRoute.correctedName)plan.cityRoute.correctedName=dest.label;
   updateDestHead(plan.cityRoute);
   plan.cityRoute.route=null;plan.cityRoute.routeSig='';
   renderResultsHead();renderLocalPanel();
@@ -7972,6 +8411,8 @@ function destinationHtml(cr){
   }
   if(cr.status==='choose'&&cr.choices){
     return '<div class="card routeCard">'+head+
+      (cr.correctedName?'<p class="sub" style="margin:0"><b>✓ '+t('מצאתי: ','Found: ')+esc(cr.correctedName)+'</b> · '+
+        t('הצגת תוצאות עבור: ','Showing results for: ')+esc(cr.correctedName)+'</p>':'')+
       '<p class="sub" style="margin:0">'+t('נמצאו כמה מקומות בשם הזה'+(userLoc?' — הקרובים אליך ראשונים':'')+'. בחר יעד והניווט החי יתחיל מיד:',
         'Several places share this name'+(userLoc?' — nearest first':'')+'. Pick a destination and live navigation starts immediately:')+'</p>'+
       '<div class="destList">'+cr.choices.map(function(c,i){
@@ -8001,6 +8442,8 @@ function destinationHtml(cr){
      guidance all live in the live navigation screen, which a place
      search opens directly. This card only reopens it. */
   return '<div class="card routeCard"><h3>🧭 '+t('ניווט חי ל','Live navigation to ')+esc(destDisplayName(dest))+'</h3>'+
+    (cr.correctedName?'<p class="sub" style="margin:0"><b>✓ '+t('מצאתי: ','Found: ')+esc(cr.correctedName)+'</b> · '+
+      t('הצגת תוצאות עבור: ','Showing results for: ')+esc(cr.correctedName)+'</p>':'')+
     '<p class="sub" style="margin:0">'+
     t('מפה מלאה, קו מסלול על כבישים אמיתיים, הוראה הבאה, זמן ומרחק שנותרו, וסיכום המסלול בתחתית מסך הניווט.',
       'Full map, a route line on real roads, the next instruction, remaining time and distance, and the route summary at the bottom of the navigation screen.')+'</p>'+
@@ -8549,6 +8992,7 @@ function destinationPlan(q,brain,dest,placeQuery,fallbackType){
     localType:null,acMode:null,familyId:null,familyMode:null,
     brain:brain,multiOptions:null,clarify:null,cityHint:'',
     cityRoute:{dest:dest||null,query:placeQuery||q,status:dest?'ready':'searching',
+      correctedName:(dest&&dest.correctedName)||null,
       fallbackType:fallbackType||null,route:null,routeSig:'',choices:null,gpsState:'idle'}};
 }
 function buildSearch(q){return buildSearchInternal(q,false)}
@@ -8601,7 +9045,11 @@ function buildSearchInternal(q,skipLearned){
     /* reranker wins a clear tie-break: same exact word in two
        domains ("פיזיותרפיה" under both doctor and physio) goes to
        the domain the semantic score actually prefers */
-    var rerankOverride=!!(localType&&localType.id!==topId&&localCand&&
+    var correctedPhrase=!!(localType&&localType.corrected&&localType.matchedKey&&
+      analysis.top.exactKey&&
+      foldFinals(normalizeSearch(localType.matchedKey))
+        .indexOf(foldFinals(normalizeSearch(analysis.top.exactKey)))>-1);
+    var rerankOverride=!!(localType&&localType.id!==topId&&localCand&&!correctedPhrase&&
       analysis.top.exactLen>=localCand.exactLen&&analysis.top.score>localCand.score+0.02);
     if(!localType||negatedHit||actionOverride||contextOverride||rerankOverride){
       var src=analysis.top.type;
@@ -8625,6 +9073,7 @@ function buildSearchInternal(q,skipLearned){
   if(L&&L.kind==='family'&&familyMode&&L.familyId===familyId){familyMode=L.mode;brain.learned=true}
   var problem=problemLabel(qn);
   if(localType&&localType.corrected)brain.corrected=localType.matchedKey||'';
+  var correction=computeCorrection(q,localType);
   if(localType)intent=acMode?acIntent(q,acMode):familyMode?familyIntent(q,familyId,familyMode):localIntent(localType);
   if(acMode)localType=acModeType(acMode);
   if(familyMode)localType=familyModeType(familyId,familyMode);
@@ -8723,7 +9172,7 @@ function buildSearchInternal(q,skipLearned){
   if(cityHint)brain.cityHint=cityHint;
   if(/קרוב אליי|לידי|באזור שלי|near me|nearby/.test(qn))brain.nearMe=true;
   return{q:q,intent:intent,search:search,localType:localType,acMode:acMode,openNow:!!brain.openNow,
-    familyId:familyId,familyMode:familyMode,
+    familyId:familyId,familyMode:familyMode,correction:clarify?null:correction,
     brain:brain,multiOptions:multiOptions,clarify:clarify,cityHint:cityHint};
 }
 function pushSearchHistory(){
@@ -8791,6 +9240,63 @@ function renderResults(preserveTyped){
   renderResultsHead(preserveTyped);
   renderLocalPanel();
 }
+/* ===== Spelling correction, shown honestly =====
+   When the typed word was understood through a typo fix, the
+   results page says so: "הצגת תוצאות עבור: אינסטלטור". When another
+   domain is almost as close, it is offered as a one-tap suggestion
+   above the results instead of silently guessing. */
+function computeCorrection(q,localType){
+  if(!localType||!localType.corrected||!localType.matchedKey)return null;
+  var to=localType.matchedKey;
+  if(localType.he&&localType.he.indexOf(' ')===-1&&
+     nameMatchDist(q,localType.he)<=nameMatchDist(q,to)+0.5)to=localType.he;
+  if(normalizeSearch(to)===normalizeSearch(q))return null;
+  var toks=searchTokens(q);
+  var chosenDist=nameMatchDist(q,to);
+  var alts=[];
+  LOCAL_TYPES.forEach(function(lt){
+    if(lt.id===localType.id)return;
+    var best=null;
+    keysByType()[lt.id].forEach(function(e){
+      var info=fuzzyKeyInfo(e,toks);
+      if(info&&info.corrected&&(!best||info.dist<best.dist))
+        best={key:e.key,dist:info.dist};
+    });
+    if(best&&best.dist<=1.6&&best.dist<=chosenDist+0.3&&
+       (toks.length<=1||best.key.split(' ').length>=toks.length))
+      alts.push({key:best.key,dist:best.dist});
+  });
+  alts.sort(function(a,b){return a.dist-b.dist||b.key.length-a.key.length});
+  var seen={},uniq=[];
+  alts.forEach(function(a){
+    var k=normalizeSearch(a.key);
+    if(!seen[k]&&k!==normalizeSearch(to)){seen[k]=1;uniq.push(a)}
+  });
+  return{to:to,alternatives:uniq.slice(0,3)};
+}
+function correctionHtml(){
+  if(!plan)return '';
+  var c=plan.correction;
+  if(!c&&plan.cityRoute&&plan.cityRoute.correctedName)
+    c={to:plan.cityRoute.correctedName,found:true,alternatives:[]};
+  if(!c||!c.to||normalizeSearch(c.to)===normalizeSearch(plan.q))return '';
+  var html='<div class="correctionNote" role="status">'+
+    (c.found?'✓ '+t('מצאתי: ','Found: ')+'<b>'+esc(c.to)+'</b> · ':'')+
+    t('הצגת תוצאות עבור: ','Showing results for: ')+'<b>'+esc(c.to)+'</b>';
+  if(c.alternatives&&c.alternatives.length){
+    html+='<div class="correctionAlts"><span>'+t('אולי התכוונת גם:','Did you also mean:')+'</span>'+
+      c.alternatives.map(function(a){
+        return '<button type="button" class="fchip" onclick="runCorrectedSearch(decodeURIComponent(\''+
+          encodeURIComponent(a.key).replace(/'/g,'%27')+'\'))">'+esc(a.key)+'</button>';
+      }).join('')+'</div>';
+  }
+  return html+'</div>';
+}
+function runCorrectedSearch(q){
+  var input=$('resultsAsk')||$('ask');
+  if(input)input.value=q;
+  doIt(!!$('resultsAsk'));
+}
 function renderResultsHead(preserveTyped){
   var head=$('resultsHead');if(!head||!plan)return;
   var prev=$('resultsAsk');
@@ -8829,6 +9335,7 @@ function renderResultsHead(preserveTyped){
       '<div class="resSearchQ">'+qEmoji+' '+esc(plan.q)+'</div>'+
       '<div class="resSearchLoc">'+locLine+'</div>'+
     '</div>'+
+    correctionHtml()+
     (plan.placeFallbackNote?'<div class="note" style="margin-top:10px">'+esc(plan.placeFallbackNote)+'</div>':'')+
     '<div id="brainAlt"></div>'+
     '<form class="resultsBar" onsubmit="event.preventDefault();doIt(true)">'+
@@ -8968,6 +9475,14 @@ var BRAIN_HAND_TESTS=[
  ['הילד צריך נעליים לבית ספר','shoes'],['יש נזילה מהתקרה','roofer'],
  ['הרכב לא מניע בבוקר','towing'],['אני רוצה לאכול משהו מתוק','bakery'],
  ['צריך מישהו שיתקן את הדלת','doors'],['הרכב עושה רעש בבלמים','garage']
+,
+ /* spelling-correction battery (28.12.2026) */
+ ['בלופילד','place-route'],['אינסטלתור','plumber'],['שורמה','shawarma'],
+ ['מוסק','garage'],['מסעדהה','restaurant'],['תל אביבב','city-route'],
+ ['מקררר','fridge-shops'],['נעלימ','shoes'],['רופא שינים','dentist'],
+ ['ביתמרקחת','pharmacy'],['אינסטל טור','plumber'],['תלאביב','city-route'],
+ ['ירושלימ','city-route'],['חיפא','city-route'],['סורוקא','place-route'],
+ ['קניון עזריאלי','place-route']
 ];
 function brainTestCases(){
   var cases=BRAIN_HAND_TESTS.slice(),seen={};
