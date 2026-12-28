@@ -8072,6 +8072,7 @@ function runLocalSearch(forceRadius,forceLive){
     if(aux.photon.status==='error')f.push(aux.photon.error);
     return f;
   }
+  var lateServerMerged=false;
   function finish(radius,liveExact,mirror,overpassError,partial,auxMerged){
     if(overpassError&&/network\/CORS/.test(overpassError)&&
        aux.photon.status==='error')liveNetBlocked=true;
@@ -8107,13 +8108,20 @@ function runLocalSearch(forceRadius,forceLive){
     /* late aux results refresh the same page in place, once */
     var wait=setInterval(function(){
       if(token!==localRunToken){clearInterval(wait);return}
-      if(aux.supabase.status!=='loading'&&aux.nominatim.status!=='loading'&&aux.photon.status!=='loading'&&aux.wikidata.status!=='loading'&&aux.name.status!=='loading'){
+      var allDone=aux.supabase.status!=='loading'&&aux.nominatim.status!=='loading'&&aux.photon.status!=='loading'&&aux.wikidata.status!=='loading'&&aux.name.status!=='loading';
+      /* merge the moment the SERVER lands — its nearer Foursquare/
+         Geoapify clinics must lead at once, not wait for Photon/
+         Wikidata/name search to settle too; one final merge runs
+         when every aux source is done */
+      var serverDone=aux.supabase.status!=='loading';
+      if(allDone||(serverDone&&!lateServerMerged)){
+        if(serverDone)lateServerMerged=true;
         clearInterval(wait);
         if(localState&&localState.status==='done'&&localState.type===type)
-          finish(radius,mergeWide(liveExact,auxList(radius),type),mirror,overpassError,partial,true);
+          finish(radius,mergeWide(liveExact,auxList(radius),type),mirror,overpassError,partial,allDone);
       }
     },600);
-    setTimeout(function(){clearInterval(wait)},60000); /* the server search can take ~20s+queue; nearer late results must still merge and lead */
+    setTimeout(function(){clearInterval(wait)},150000); /* the server search can take 21-90s; nearer late results must still merge and lead */
   }
   function step(i,prev){
     if(token!==localRunToken)return;
@@ -8136,12 +8144,12 @@ function runLocalSearch(forceRadius,forceLive){
       var ivB=setInterval(function(){
         waitedB+=500;
         if(token!==localRunToken){clearInterval(ivB);return}
-        if(aux.supabase.status==='loading'&&waitedB<22000)return; /* matches the 20s client cap on the server call */
+        if(aux.supabase.status==='loading'&&waitedB<(i===0?22000:4000))return; /* first radius waits a little for the server; later radii proceed and the late merge (150s window) still puts nearer server results first */
         clearInterval(ivB);
         var liveHere=auxList(radius);
         var withDbB=mergeDbIntoExact(liveHere.slice(),type,radius);
         if(withDbB.length>=3||i===radii.length-1){
-          if(withDbB.length)finish(radius,liveHere,'','Overpass: network/CORS blocked (browser: "Load failed")',true,true);
+          if(withDbB.length)finish(radius,liveHere,'','Overpass: network/CORS blocked (browser: "Load failed")',true,false); /* auxMerged=false: a slow server reply must still merge in late and lead */
           else{
             startSolutionLive(radius);
             localState={status:'error',type:type,radius:radius,exact:[],rel:[],fallback:solState,fetchedAt:null,partial:false,
@@ -9283,9 +9291,30 @@ function supabaseCityHint(){
   return label.split(',')[0].trim();
 }
 function supabaseQueryFor(type,nameQuery){
-  var base=nameQuery||NOMINATIM_PHRASES[type.id]||type.en||type.he||'';
+  /* The server's tuned path is a Hebrew trade+city query
+     ("רופא דימונה" -> Foursquare clinics in Dimona). The old mixed
+     query ("doctor דימונה") made Foursquare match the city word
+     inside unrelated names ("איקאה באר שבע" for "doctor תל שבע")
+     and could hang the server past the client cap, so the real
+     clinics never reached the page (28.12.2026). Coordinates are
+     always sent too; the city word only sharpens text search, and
+     is appended only in the same script as the trade word. */
   var city=supabaseCityHint();
-  if(city&&base.toLowerCase().indexOf(city.toLowerCase())===-1)base=base+' '+city;
+  if(nameQuery){
+    var nb=nameQuery;
+    if(city&&nb.toLowerCase().indexOf(city.toLowerCase())===-1)nb=nb+' '+city;
+    return nb;
+  }
+  var base;
+  if(lang==='he'){
+    base=((type.keys||[]).filter(function(k){return /[\u0590-\u05FF]/.test(k)})[0])||type.he||'';
+  }else{
+    base=NOMINATIM_PHRASES[type.id]||type.en||type.he||'';
+  }
+  if(city&&base.toLowerCase().indexOf(city.toLowerCase())===-1){
+    var baseHe=/[\u0590-\u05FF]/.test(base),cityHe=/[\u0590-\u05FF]/.test(city);
+    if(baseHe===cityHe)base=base+' '+city;
+  }
   return base;
 }
 function supabasePost(body,timeoutMs){
@@ -9328,12 +9357,18 @@ function supabaseSearch(type,opts){
   if(!query)return null;
   var cacheKey='supabase:'+normalizeSearch(query)+'@'+lat.toFixed(4)+','+lon.toFixed(4);
   return providerCall('supabase',cacheKey,function(){
-    /* Measured live 28.12.2026: the server answered HTTP 200 after
-       ~67s (its own Overpass mirrors failing). The client must not
-       wait that long: 20s cap, and meanwhile the internal database
-       answers immediately and direct Overpass/Photon complete in
-       the background — the screen is never blocked on the server. */
-    return supabasePost({query:query,lat:lat,lon:lon,type:type.id||'',lang:lang},20000);
+    /* Measured live 28.12.2026: the server answers after 21-36s
+       and sometimes far longer (its own Overpass mirrors failing
+       with 429/aborts while Geoapify+Foursquare already hold the
+       answer — e.g. Foursquare קופת חולים ד׳ 587m and מכבי 669m
+       in Dimona arrived at ~21-36s). The old 20s cap aborted the
+       call before those real results reached the page, so a
+       doctor search in Dimona showed only far database rows.
+       The screen is never blocked meanwhile: the internal
+       database and direct Overpass/Photon render first, and the
+       late-merge in runLocalSearch puts nearer server results
+       first when they land. 90s cap. */
+    return supabasePost({query:query,lat:lat,lon:lon,type:type.id||'',lang:lang},90000);
   },{force:opts.force}).then(function(d){
     var list=stampBizList(((d&&d.results)||[]).map(function(r){
       var name=String(r.name||'').trim();
@@ -9379,8 +9414,9 @@ function supabaseSearch(type,opts){
         tyres:/צמיג|פנצ|بناشر|إطارات|tyre|tire/i,
         towing:/גרר|גרירה|towing|חילוץ|ونش|سحب سيارات|rescue/i,
         dentist:/שיניים|dentist|dental/i,
-        doctor:/רופא|מרפאה|מרפאת|clinic|doctor|medical|קופת חולים|קליניקה|כללית|מכבי|לאומית|מאוחדת|בריאות|מרכז רפואי|عيادة|مستوصف|health|אסותא|מדיקל|בית חולים|הדסה|שערי צדק|איכילוב|שיבא|סורוקה|רמב|וולפסון|בלינסון|שניידר|לניאדו|ברזילי|קפלן|פוריה|hospital/i,
-        pharmacy:/מרקחת|pharmacy|drugstore|סופר פארם|super.?pharm/i,
+        doctor:/רופא|מרפא|clinic|doctor|medical|קופת חולים|קליניקה|כללית|מכבי|לאומית|מאוחדת|בריאות|מרכז רפואי|מכון רפואי|אורתופד|קרדיולוג|גינקולוג|פנימי|ילדים|عيادة|مستوصف|health|אסותא|מדיקל|בית חולים|הדסה|שערי צדק|איכילוב|שיבא|סורוקה|רמב|וולפסון|בלינסון|שניידר|לניאדו|ברזילי|קפלן|פוריה|hospital|maccabi|clalit|meuhedet|leumit|gynecolog|pediatric|orthoped|cardiolog|assuta|soroka/i,
+        hospital:/בית חולים|מרכז רפואי|hospital|medical cent|אסותא|הדסה|שערי צדק|איכילוב|שיבא|סורוקה|רמב|וולפסון|בלינסון|שניידר|לניאדו|ברזילי|קפלן|פוריה|assuta|soroka|مستشفى/i,
+        pharmacy:/מרקחת|pharmacy|drugstore|סופר פארם|super.?pharm|be pharm|ניו פארם/i,
         supermarket:/סופר|supermarket|מכולת|market|מרקט/i,
         clothes:/בגדים|בגדי|לבוש|הלבשה|clothes|clothing|אופנה|fashion|בוטיק|boutique|ملابس|أزياء|ازياء|ألبسة|البسة/i,
         shoes:/נעליים|נעלי|shoes|footwear/i,
@@ -9546,15 +9582,28 @@ function providerCall(id,cacheKey,fn,opts){
     return Promise.reject(cerr);
   }
   var prev=PROVIDER_GATEWAY.chain[id]||Promise.resolve();
+  /* The server search can legitimately take 21-90s; serializing
+     every supabase call behind the previous one meant a retry or
+     a new search waited for the old call to time out before it
+     even started. For supabase the chain gates only the START
+     (rate spacing), calls then run in parallel. Other providers
+     keep full serialization (their rate limits demand it). */
+  var startResolve=null;
+  var startGate=(id==='supabase')?new Promise(function(res){startResolve=res}):null;
   var p=prev.then(function(){
     var wait=Math.max(0,(PROVIDER_GATEWAY.lastAt[id]||0)+lim.minIntervalMs-Date.now());
     return wait?new Promise(function(res){setTimeout(res,wait)}):null;
   }).then(function(){
     PROVIDER_GATEWAY.lastAt[id]=Date.now();
     usage.calls++;usage.credits+=opts.credits!=null?opts.credits:lim.creditsPerCall;
+    if(startResolve)startResolve();
     return fn();
   }).then(function(data){
-    PROVIDER_GATEWAY.cache[cacheKey]={at:Date.now(),data:data};
+    /* an empty answer (every upstream source failed that minute)
+       is not cached — the next search must ask again, not replay
+       emptiness for 10 minutes */
+    if(!(Array.isArray(data)&&!data.length))
+      PROVIDER_GATEWAY.cache[cacheKey]={at:Date.now(),data:data};
     PROVIDER_GATEWAY.failStreak[id]=0;
     usage.lastOkAt=new Date();
     PROVIDER_GATEWAY.health[id]={ok:true,at:new Date(),detail:''};
@@ -9566,7 +9615,7 @@ function providerCall(id,cacheKey,fn,opts){
     PROVIDER_GATEWAY.health[id]={ok:false,at:new Date(),detail:sourceErrorText(e)};
     throw e;
   });
-  PROVIDER_GATEWAY.chain[id]=p.then(function(){},function(){});
+  PROVIDER_GATEWAY.chain[id]=startGate||p.then(function(){},function(){});
   PROVIDER_GATEWAY.inflight[cacheKey]=p;
   p.then(function(){delete PROVIDER_GATEWAY.inflight[cacheKey]},
          function(){delete PROVIDER_GATEWAY.inflight[cacheKey]});
@@ -9689,7 +9738,7 @@ var SearchProviders={
     var body={query:'restaurant'};
     if(userLoc){body.lat=userLoc.lat;body.lon=userLoc.lng}
     return providerCall('supabase','supabase-health:'+(userLoc?userLoc.lat.toFixed(3)+','+userLoc.lng.toFixed(3):'no-location'),
-      function(){return supabasePost(body,45000)},{ttl:5*60*1000})
+      function(){return supabasePost(body,90000)},{ttl:5*60*1000})
       .then(function(d){return{ok:true,detail:(d.count!=null?d.count:((d.results||[]).length))+' '+t('תוצאות בבדיקה','results in probe')+
         (d.radius_m?' · '+t('רדיוס ','radius ')+(d.radius_m/1000)+' '+t('ק״מ','km'):'')+
         (d.providers?' · '+fmtServerProviders(d.providers):'')+
