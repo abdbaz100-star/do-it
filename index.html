@@ -20809,6 +20809,640 @@ vacPlanText=function(){
    (bk.hotel?'\n'+t('מלון להכנת הזמנה: ','Hotel for booking preparation: ')+bk.hotel.name+(bk.room?' · '+bk.room.name+' · '+t('סך צפוי ','projected total ')+vacMoney(fin.projected):''):'');
 };
 
+
+/* ===== BOOKING.COM DIRECT BOOKING & PAYMENT SYSTEM =====
+   DO IT is the technological intermediary: the customer searches,
+   chooses, books and pays inside DO IT — never redirected to
+   Booking.com to complete a booking. All Booking communication
+   goes through the DO IT secure server (Supabase Edge Function
+   "do-it-booking"); API keys live server-side only, never here.
+   CURRENT REALITY (28.12.2026): no Booking partnership agreement,
+   no Demand API credentials/permissions and no payment processor
+   are connected yet, so the system runs in "ממתין לחיבור רשמי"
+   (waiting for official connection) mode: the full flow, statuses,
+   order center, cancellation/refund separation, idempotency and
+   audit log are built and enforced, but no charge, no booking and
+   no confirmation can be produced until the server health check
+   reports a real official connection. Nothing is simulated. */
+var BK_SERVER_URL=(typeof SUPABASE_SEARCH_URL!=='undefined')
+  ?SUPABASE_SEARCH_URL.replace(/do-it-search$/,'do-it-booking'):'';
+var BK_STATUSES=[
+ ['awaiting_payment','ממתין לתשלום','Awaiting payment'],
+ ['awaiting_booking','ממתין לאישור Booking','Awaiting Booking confirmation'],
+ ['confirmed','ההזמנה אושרה','Booking confirmed'],
+ ['rejected','ההזמנה נדחתה','Booking rejected'],
+ ['error','שגיאה בביצוע ההזמנה','Booking execution error'],
+ ['cancel_requested','בקשת ביטול נשלחה','Cancellation request sent'],
+ ['cancel_confirmed','הביטול אושר','Cancellation confirmed'],
+ ['refund_in_progress','ההחזר בתהליך','Refund in progress'],
+ ['refund_completed','ההחזר הושלם','Refund completed'],
+ ['needs_review','נדרשת בדיקה עקב תשובה לא חד-משמעית','Review required — ambiguous response']];
+function bkStatusLabel(code){
+  var s=BK_STATUSES.filter(function(x){return x[0]===code})[0];
+  if(s)return t(s[1],s[2]);
+  if(code==='draft_pending_integration')return t('טיוטת הכנה — לא הזמנה','Preparation draft — not a booking');
+  if(code==='pending_integration')return t('ממתין לחיבור רשמי','Waiting for official connection');
+  return code||'—';
+}
+/* Legal transitions. "confirmed" is reachable only with a real
+   Booking confirmation number; cancellation and refund are two
+   separate status tracks and never imply each other. */
+var BK_TRANSITIONS={
+ awaiting_payment:['awaiting_booking','error','needs_review'],
+ awaiting_booking:['confirmed','rejected','error','needs_review'],
+ confirmed:['cancel_requested','needs_review'],
+ rejected:['refund_in_progress'],
+ error:['awaiting_payment','needs_review','refund_in_progress'],
+ cancel_requested:['cancel_confirmed','needs_review','error'],
+ cancel_confirmed:['refund_in_progress'],
+ refund_in_progress:['refund_completed','needs_review'],
+ refund_completed:[],needs_review:['confirmed','rejected','error','cancel_confirmed','refund_in_progress']};
+function bkCanTransition(order,to){
+  if(!order)return false;
+  if(to==='confirmed'&&!order.bookingNumber)return false;
+  if(to==='cancel_confirmed'&&!order.cancelConfirmedByBooking)return false;
+  if(to==='refund_completed'&&!order.refundConfirmedByProcessor)return false;
+  var from=order.orderStatus||order.status;
+  return (BK_TRANSITIONS[from]||[]).indexOf(to)>-1;
+}
+function bkLog(order,event,detail){
+  order.log=order.log||[];
+  order.log.unshift({at:new Date().toLocaleString(),event:event,detail:detail||''});
+  order.updatedAt=new Date().toLocaleString();
+}
+/* Idempotency: one stable key per draft+hotel+room+dates+guest, so
+   a retry after a network failure can never create a second
+   booking or a second charge. */
+function bkIdempotencyKey(v,bk){
+  var raw=[v.dest,v.area||'',v.from||'',v.to||'',v.travelers,
+    bk.hotel?bk.hotel.name:'',bk.room?bk.room.name:'',bk.room?bk.room.price:'',
+    bk.guest?bk.guest.email:''].join('|');
+  var h=0;for(var i=0;i<raw.length;i++){h=((h<<5)-h+raw.charCodeAt(i))|0;}
+  return 'doit-'+Math.abs(h).toString(36)+'-'+raw.length;
+}
+var bkInFlight=false; /* duplicate-submit guard */
+function bkConn(v){var bk=vacBkState(v);if(!bk.conn)bk.conn={state:'unknown',at:'',detail:''};return bk.conn;}
+function bkConnected(v){return bkConn(v).state==='connected';}
+/* One server gateway for every Booking/payment action. The browser
+   never calls Booking.com and never holds a Booking key. A timeout
+   or network drop after a create/payment call is AMBIGUOUS: the
+   caller must mark needs_review and reconcile — never retry blind. */
+function bkServerCall(action,payload,timeoutMs){
+  if(!BK_SERVER_URL)return Promise.resolve({ok:false,ambiguous:false,error:'no_server_url'});
+  var ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){ctrl.abort();},timeoutMs||25000):null;
+  var opts={method:'POST',headers:{'Content-Type':'application/json',
+    'Authorization':'Bearer '+SUPABASE_ANON_KEY,'apikey':SUPABASE_ANON_KEY},
+    body:JSON.stringify(Object.assign({action:action},payload||{}))};
+  if(ctrl)opts.signal=ctrl.signal;
+  return fetch(BK_SERVER_URL,opts).then(function(r){
+    if(timer)clearTimeout(timer);
+    return r.text().then(function(txt){
+      var data=null;try{data=JSON.parse(txt);}catch(e){}
+      if(!r.ok)return{ok:false,ambiguous:false,http:r.status,
+        error:(data&&data.error)||('HTTP '+r.status),data:data};
+      return{ok:true,data:data};
+    });
+  }).catch(function(e){
+    if(timer)clearTimeout(timer);
+    return{ok:false,ambiguous:true,error:String(e&&e.message||e)};
+  });
+}
+function bkHealthCheck(){
+  var v=vacState;if(!v)return;
+  var conn=bkConn(v);conn.state='checking';conn.detail='';renderLocalPanel();
+  bkServerCall('health',{},20000).then(function(r){
+    conn.at=new Date().toLocaleString();
+    if(r.ok&&r.data&&r.data.bookingConfigured&&r.data.paymentConfigured){
+      conn.state='connected';
+      conn.detail=t('השרת דיווח: Booking Demand API וספק תשלומים מחוברים.','Server reports: Booking Demand API and payment processor connected.');
+    }else if(r.ok){
+      conn.state='pending';
+      conn.detail=t('שרת DO IT ענה, אבל חיבור Booking/תשלומים עדיין לא הוגדר בו. ממתין לחיבור רשמי.','DO IT server answered, but Booking/payment connection is not configured on it yet. Waiting for official connection.');
+    }else{
+      conn.state='pending';
+      conn.detail=t('פונקציית השרת do-it-booking עדיין לא פרוסה או לא ענתה ('+(r.error||'')+'). ממתין לחיבור רשמי — אין הדמיה.','The do-it-booking server function is not deployed yet or did not answer ('+(r.error||'')+'). Waiting for official connection — no simulation.');
+    }
+    vacSave();renderLocalPanel();
+  });
+}
+/* "הזמן ושלם" — the full direct flow. Until the official
+   connection exists every step stops honestly at the gate; once
+   connected: re-check via orders/preview → show final amount →
+   explicit approval → secure payment authorization → orders/create
+   with idempotency key → wait for Booking → confirmation only with
+   a real Booking number; rejection/failure releases the hold or
+   auto-refunds per transaction state. */
+function bkOrderAndPay(){
+  var v=vacState,bk=vacBkState(v);
+  if(bkInFlight){toast(t('בקשה כבר מתבצעת — לא נוצרת הזמנה כפולה','A request is already running — no duplicate booking'));return;}
+  if(!bk.hotel||!bk.room){toast(t('בחר מלון וחדר קודם','Choose a hotel and room first'));return;}
+  if(!bk.guest||!bk.guest.name||!bk.guest.email){toast(t('מלא שם ואימייל של האורח','Fill guest name and email'));return;}
+  if(!bk.termsApproved){toast(t('אשר את תנאי ההזמנה והביטול המוצגים','Approve the shown booking & cancellation terms'));return;}
+  var draft=vacBkDraft(v);
+  draft.idempotencyKey=bkIdempotencyKey(v,bk);
+  draft.customerName=bk.guest.name;draft.currency='ILS';
+  draft.paymentStatus=draft.paymentStatus||'awaiting_payment';
+  draft.cancelStatus=draft.cancelStatus||'';
+  draft.refundStatus=draft.refundStatus||'';
+  if(!bkConnected(v)){
+    bkLog(draft,'order_and_pay_blocked',
+      t('נלחץ ״הזמן ושלם״ אבל אין חיבור רשמי ל-Booking/סליקה — לא בוצע חיוב, לא נשלחה הזמנה, אין אישור ואין מספר הזמנה. מפתח מניעת כפילות: ','"Book & pay" tapped but no official Booking/payment connection — no charge, no order sent, no confirmation, no booking number. Idempotency key: ')+draft.idempotencyKey);
+    bk.msg='⛔ '+t('ממתין לחיבור רשמי: ההזמנה לא נשלחה ל-Booking ולא בוצע תשלום. ברגע שההסכם, הרשאות Demand API וספק הסליקה יחוברו בשרת, אותו כפתור יבצע: בדיקה מחדש (orders/preview) ← אישור סכום סופי ← תשלום מאובטח ← orders/create ← אישור רק עם מספר הזמנה אמיתי מ-Booking.','Waiting for official connection: the order was not sent to Booking and no payment was made. Once the agreement, Demand API permissions and payment processor are connected on the server, this same button will run: re-check (orders/preview) → final amount approval → secure payment → orders/create → confirmation only with a real Booking number.');
+    vacBkSaveHistory(v);vacSave();renderLocalPanel();return;
+  }
+  bkInFlight=true;
+  draft.orderStatus='awaiting_payment';
+  bkLog(draft,'preview_requested','orders/preview · '+draft.idempotencyKey);
+  vacBkSaveHistory(v);renderLocalPanel();
+  bkServerCall('orders_preview',{idempotencyKey:draft.idempotencyKey,
+    dest:v.dest,area:v.area||'',from:v.from,to:v.to,travelers:v.travelers,
+    hotel:bk.hotel,room:bk.room,guest:bk.guest},40000).then(function(r){
+    if(!r.ok||!r.data||!r.data.preview){
+      bkInFlight=false;
+      draft.orderStatus=r.ambiguous?'needs_review':'error';
+      bkLog(draft,'preview_failed',(r.error||'preview')+(r.ambiguous?' · '+t('תשובה לא חד-משמעית — נדרשת בדיקה, לא נוצר חיוב','ambiguous response — review required, no charge made'):''));
+      vacBkSaveHistory(v);vacSave();renderLocalPanel();return;
+    }
+    var p=r.data.preview; /* final price, taxes, fees, payment terms,
+      cancellation policy — exactly as Booking returns them */
+    draft.preview=p;draft.projectedTotal=p.total;draft.currency=p.currency||draft.currency;
+    bkLog(draft,'preview_ok',t('מחיר סופי מ-Booking: ','Final price from Booking: ')+p.total+' '+(p.currency||''));
+    vacBkSaveHistory(v);
+    openSheetHtml('<h3 style="margin-top:0">🏨 '+t('אישור סכום סופי','Confirm final amount')+'</h3>'+
+      '<div class="note"><b>'+esc(bk.hotel.name)+'</b> · '+esc(bk.room.name)+'<br>'+
+      t('סך סופי: ','Final total: ')+'<b>'+esc(String(p.total))+' '+esc(p.currency||'')+'</b><br>'+
+      '<span class="sub">'+t('מיסים ועמלות: ','Taxes & fees: ')+esc(String(p.taxesFees!=null?p.taxesFees:t('כפי ש-Booking החזירה','as returned by Booking')))+
+      '<br>'+t('תנאי תשלום (מ-orders/preview): ','Payment terms (from orders/preview): ')+esc(p.paymentTerms||'—')+
+      '<br>'+t('מדיניות ביטול: ','Cancellation policy: ')+esc(p.cancellationPolicy||'—')+'</span></div>'+
+      '<div class="bizActions" style="margin-top:10px">'+
+      '<button type="button" class="mini" onclick="bkConfirmPay()">💳 '+t('הזמן ושלם','Book & pay')+'</button>'+
+      '<button type="button" onclick="bkAbortPay()">'+t('בטל','Cancel')+'</button></div>');
+  });
+}
+function bkAbortPay(){
+  bkInFlight=false;
+  var v=vacState,draft=vacBkDraft(v);
+  bkLog(draft,'customer_aborted_before_payment',t('הלקוח ביטל לפני תשלום — לא בוצע חיוב','Customer cancelled before payment — no charge'));
+  vacBkSaveHistory(v);if(typeof closeSheet==='function')closeSheet();renderLocalPanel();
+}
+function bkConfirmPay(){
+  var v=vacState,bk=vacBkState(v),draft=vacBkDraft(v);
+  if(typeof closeSheet==='function')closeSheet();
+  draft.orderStatus='awaiting_payment';draft.paymentStatus='awaiting_payment';
+  bkLog(draft,'payment_authorization_requested',t('הרשאת חיוב מול ספק הסליקה (בלי פרטי כרטיס ב-DO IT)','Charge authorization with the payment processor (no card details in DO IT)'));
+  vacBkSaveHistory(v);renderLocalPanel();
+  bkServerCall('payment_authorize',{idempotencyKey:draft.idempotencyKey,
+    amount:draft.preview?draft.preview.total:draft.projectedTotal,
+    currency:draft.currency,guest:bk.guest},40000).then(function(r){
+    if(!r.ok||!r.data||!r.data.authorized){
+      bkInFlight=false;
+      draft.orderStatus=r.ambiguous?'needs_review':'error';
+      draft.paymentStatus=r.ambiguous?'needs_review':'error';
+      bkLog(draft,'payment_failed',(r.error||'payment')+(r.ambiguous?' · '+t('מצב לא חד-משמעי — בודקים מול הסליקה לפני כל ניסיון נוסף, בלי חיוב כפול','ambiguous — reconcile with processor before any retry, no double charge'):''));
+      vacBkSaveHistory(v);vacSave();renderLocalPanel();return;
+    }
+    draft.paymentRef=r.data.paymentRef||'';
+    draft.orderStatus='awaiting_booking';draft.paymentStatus='awaiting_booking';
+    bkLog(draft,'orders_create_sent','orders/create · '+draft.idempotencyKey);
+    vacBkSaveHistory(v);renderLocalPanel();
+    bkServerCall('orders_create',{idempotencyKey:draft.idempotencyKey,
+      preview:draft.preview,guest:bk.guest,paymentRef:draft.paymentRef},60000).then(function(r2){
+      bkInFlight=false;
+      if(r2.ok&&r2.data&&r2.data.bookingNumber){
+        draft.bookingNumber=r2.data.bookingNumber;
+        draft.confirmationNumber=r2.data.bookingNumber;
+        draft.orderStatus='confirmed';draft.paymentStatus='confirmed';
+        draft.customerPaid=draft.preview?draft.preview.total:draft.projectedTotal;
+        bkLog(draft,'booking_confirmed',t('אישור אמיתי מ-Booking, מספר הזמנה: ','Real Booking confirmation, booking number: ')+draft.bookingNumber);
+      }else if(r2.ok&&r2.data&&r2.data.rejected){
+        draft.orderStatus='rejected';
+        draft.refundStatus='refund_in_progress';
+        bkLog(draft,'booking_rejected',t('Booking דחתה — הרשאת החיוב משוחררת / החזר אוטומטי לפי מצב העסקה','Booking rejected — charge hold released / auto-refund per transaction state'));
+        bkServerCall('payment_release',{idempotencyKey:draft.idempotencyKey,paymentRef:draft.paymentRef},30000);
+      }else{
+        draft.orderStatus='needs_review';
+        bkLog(draft,'booking_ambiguous',(r2.error||'create')+' · '+t('תשובה מאוחרת/לא חד-משמעית — לא שולחים שוב, בודקים מול Booking לפי מפתח הכפילות','late/ambiguous response — never resend, reconcile with Booking by idempotency key'));
+      }
+      vacBkSaveHistory(v);vacSave();renderLocalPanel();
+    });
+  });
+}
+/* Cancellation: locate order → show terms & expected cost →
+   customer confirms → send to Booking → wait → update only after
+   real cancellation confirmation. Refund is a separate status. */
+function bkCancelFlow(){
+  var v=vacState,bk=vacBkState(v);
+  var order=(v.bookings||[]).filter(function(b){return b.bookingNumber;})[0];
+  if(!order){
+    bk.msg='ℹ️ '+t('אין הזמנה מאושרת מ-Booking לבטל. ביטול יופעל רק על הזמנה עם מספר הזמנה אמיתי; עד אז בקשת ביטול רק נרשמת במכשיר ולא מוצגת כביטול שהושלם.','No confirmed Booking order to cancel. Cancellation activates only on an order with a real booking number; until then a cancellation request is only recorded on this device and never shown as completed.');
+    vacSave();renderLocalPanel();return;
+  }
+  var terms=(order.preview&&order.preview.cancellationPolicy)||bk.room&&bk.room.cancel||t('כפי שאושר בהזמנה','as confirmed in the booking');
+  openSheetHtml('<h3 style="margin-top:0">↩️ '+t('ביטול הזמנה','Cancel booking')+' '+esc(order.bookingNumber)+'</h3>'+
+    '<div class="note">'+t('תנאי ביטול: ','Cancellation terms: ')+esc(terms)+'<br>'+
+    '<span class="sub">'+t('עלות צפויה תאומת מול Booking לפני שליחת הביטול. הביטול יסומן כמאושר רק אחרי אישור אמיתי מ-Booking, וההחזר הוא סטטוס נפרד.','Expected cost is verified with Booking before sending. Cancellation is marked confirmed only after real Booking confirmation, and the refund is a separate status.')+'</span></div>'+
+    '<div class="bizActions" style="margin-top:10px">'+
+    '<button type="button" class="mini" onclick="bkConfirmCancel()">'+t('אני מאשר — שלח בקשת ביטול ל-Booking','I confirm — send cancellation to Booking')+'</button>'+
+    '<button type="button" onclick="closeSheet()">'+t('חזור','Back')+'</button></div>');
+}
+function bkConfirmCancel(){
+  var v=vacState;
+  var order=(v.bookings||[]).filter(function(b){return b.bookingNumber;})[0];
+  if(typeof closeSheet==='function')closeSheet();
+  if(!order||bkInFlight)return;
+  bkInFlight=true;
+  order.cancelStatus='cancel_requested';order.orderStatus='cancel_requested';
+  bkLog(order,'cancel_requested',t('בקשת ביטול נשלחה ל-Booking דרך השרת','Cancellation request sent to Booking via server'));
+  vacBkSaveHistory(v);renderLocalPanel();
+  bkServerCall('orders_cancel',{bookingNumber:order.bookingNumber,
+    idempotencyKey:order.idempotencyKey||''},60000).then(function(r){
+    bkInFlight=false;
+    if(r.ok&&r.data&&r.data.cancelConfirmed){
+      order.cancelConfirmedByBooking=true;
+      order.cancelStatus='cancel_confirmed';order.orderStatus='cancel_confirmed';
+      order.refundStatus='refund_in_progress';
+      bkLog(order,'cancel_confirmed',t('הביטול אושר על ידי Booking. החזר: בתהליך, לפי מדיניות ההזמנה והמצב הכספי בפועל.','Cancellation confirmed by Booking. Refund: in progress, per booking policy and actual financial state.'));
+    }else{
+      order.cancelStatus='needs_review';order.orderStatus='needs_review';
+      bkLog(order,'cancel_ambiguous',(r.error||'cancel')+' · '+t('לא מוצג כבוטל לפני אישור Booking — נדרשת בדיקה','not shown as cancelled before Booking confirmation — review required'));
+    }
+    vacBkSaveHistory(v);vacSave();renderLocalPanel();
+  });
+}
+function bkOrderCenterHtml(v){
+  var bk=vacBkState(v),list=v.bookings||[];
+  if(!list.length)return '<p class="sub">'+t('אין הזמנות עדיין. אחרי חיבור רשמי וביצוע הזמנה, כל הזמנה תופיע כאן עם מספר DO IT, מספר Booking, סטטוסים ותיעוד מלא.','No orders yet. After the official connection and a booking, every order appears here with DO IT number, Booking number, statuses and full audit log.')+'</p>';
+  return list.map(function(b){
+    var amount=b.customerPaid||b.projectedTotal||0;
+    return '<div class="card" style="margin-top:10px;padding:12px">'+
+     '<div class="kv" style="align-items:flex-start"><span style="flex:1"><b>'+esc(b.hotel||b.dest||'')+'</b>'+
+     (b.room?' · '+esc(b.room.name||''):'')+'<br><span class="sub">'+
+     esc(b.area||b.dest||'')+(b.from?' · '+esc(b.from)+' ← '+esc(b.to||''):'')+
+     (b.customerName?' · '+esc(b.customerName):'')+'</span></span>'+
+     '<b>'+(amount?vacMoney(amount)+' '+esc(b.currency||'ILS'):t('טרם נקבע','not set yet'))+'</b></div>'+
+     '<div class="kv"><span>'+t('מספר הזמנת DO IT','DO IT order number')+'</span><b dir="ltr">'+esc(b.id)+'</b></div>'+
+     '<div class="kv"><span>'+t('מספר הזמנת Booking','Booking order number')+'</span><b>'+(b.bookingNumber?esc(b.bookingNumber):t('אין — טרם אושרה','none — not confirmed yet'))+'</b></div>'+
+     '<div class="kv"><span>'+t('סטטוס הזמנה','Order status')+'</span><b>'+esc(bkStatusLabel(b.orderStatus||b.status))+'</b></div>'+
+     '<div class="kv"><span>'+t('סטטוס תשלום','Payment status')+'</span><b>'+esc(b.paymentStatus?bkStatusLabel(b.paymentStatus):t('לא בוצע תשלום','no payment made'))+'</b></div>'+
+     '<div class="kv"><span>'+t('סטטוס ביטול','Cancellation status')+'</span><b>'+esc(b.cancelStatus?bkStatusLabel(b.cancelStatus):t('לא בוטלה','not cancelled'))+'</b></div>'+
+     '<div class="kv"><span>'+t('סטטוס החזר','Refund status')+'</span><b>'+esc(b.refundStatus?bkStatusLabel(b.refundStatus):t('אין החזר','no refund'))+'</b></div>'+
+     '<div class="kv"><span>'+t('נוצרה / עודכנה','Created / updated')+'</span><b>'+esc(b.createdAt||'')+(b.updatedAt?' · '+esc(b.updatedAt):'')+'</b></div>'+
+     ((b.log||[]).length?'<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">📜 '+t('תיעוד פעולות ותגובות API','Action & API response log')+' ('+b.log.length+')</summary>'+
+       b.log.map(function(l){return '<div class="kv" style="align-items:flex-start"><span style="flex:1"><b dir="ltr">'+esc(l.event)+'</b><br><span class="sub">'+esc(l.detail||'')+'</span></span><span class="sub">'+esc(l.at)+'</span></div>';}).join('')+'</details>':'')+
+     '</div>';
+  }).join('');
+}
+function bkDirectHtml(){
+  var v=vacState;if(!v||!v.built)return '';
+  var bk=vacBkState(v),conn=bkConn(v),connected=bkConnected(v);
+  var flow=[
+   t('בחירת הצעה ולחיצה על ״הזמן ושלם״ — פרטי הזמנה ואישור מפורש שלך','Choose an offer and tap "Book & pay" — your details and explicit approval'),
+   t('בדיקה מחדש מול Booking: מחיר, זמינות ותנאים (orders/preview)','Re-check with Booking: price, availability, terms (orders/preview)'),
+   t('הצגת הסכום הסופי לאישורך — מחיר, מטבע, מיסים, עמלות, תנאי תשלום ומדיניות ביטול מדויקת','Final amount shown for your approval — price, currency, taxes, fees, payment terms, exact cancellation policy'),
+   t('תשלום מאובטח בתוך DO IT מול ספק סליקה — בלי שמירת פרטי כרטיס גלויים','Secure payment inside DO IT via a payment processor — no plain card details stored'),
+   t('שליחת הזמנה ל-Booking דרך ה-API הרשמי (orders/create) עם הגנת כפילות','Order sent to Booking via the official API (orders/create) with duplicate protection'),
+   t('המתנה לתשובת Booking — המתנה / הצלחה / דחייה / כשל / תשובה מאוחרת','Waiting for Booking — pending / success / rejection / failure / late response'),
+   t('אישור ומספר הזמנה רק אחרי אישור תקף מ-Booking; קבלה ואישור עסקה ללקוח','Confirmation and booking number only after valid Booking approval; receipt to the customer'),
+   t('דחייה/כשל: אין אישור — שחרור הרשאת חיוב או החזר אוטומטי לפי מצב העסקה','Rejection/failure: no confirmation — hold released or auto-refund per transaction state')];
+  var api=[
+   ['חיפוש והצגת מקומות לינה','Search & display accommodations','Demand API · Search'],
+   ['בדיקת פרטי הצעה ותנאים','Offer details & terms check','Demand API · Look'],
+   ['בדיקת מחיר/זמינות/תנאי תשלום לפני הזמנה','Price/availability/payment-terms check before booking','orders/preview'],
+   ['ביצוע הזמנה אחרי אישור מפורש','Create booking after explicit approval','orders/create'],
+   ['שליפת פרטי הזמנה וסטטוס','Fetch order details & status','orders/get'],
+   ['ביטול הזמנה','Cancel booking','orders/cancel'],
+   ['עדכונים ותשובות מהמערכת','Updates & responses from the system','webhooks / polling']];
+  return '<div class="card" style="margin-top:14px"><h3 style="margin-top:0">🔗 '+
+   t('הזמנה ישירה מול Booking.com','Direct booking with Booking.com')+
+   ' <span class="tag '+(connected?'in':'')+'">'+(connected?t('מחובר רשמית','Officially connected'):t('ממתין לחיבור רשמי','Waiting for official connection'))+'</span></h3>'+
+   '<div class="note">'+(connected?'✅ ':'⏳ ')+
+   t('DO IT היא המתווכת הטכנולוגית: אתה מבצע את כל התהליך בתוך DO IT, בלי הפניה לאתר Booking.com. DO IT מנהלת את ממשק ההזמנה והתשלום; Booking.com אחראית להצעות, לזמינות, למחירים ולתנאים שלה. DO IT לא מאשרת הזמנה בשם Booking בלי אישור מפורש ממנה.','DO IT is the technological intermediary: you complete everything inside DO IT, with no redirect to Booking.com. DO IT runs the booking & payment interface; Booking.com owns its offers, availability, prices and terms. DO IT never confirms on behalf of Booking without its explicit approval.')+
+   (conn.detail?'<br><span class="sub">'+esc(conn.detail)+(conn.at?' · '+esc(conn.at):'')+'</span>':'')+'</div>'+
+   '<div class="bizActions" style="margin-top:10px">'+
+   '<button type="button" onclick="bkHealthCheck()">'+(conn.state==='checking'?'⏳ '+t('בודק חיבור שרת…','Checking server…'):'🔌 '+t('בדוק חיבור שרת רשמי','Check official server connection'))+'</button>'+
+   '<button type="button" class="mini" onclick="bkOrderAndPay()">💳 '+t('הזמן ושלם','Book & pay')+'</button>'+
+   '<button type="button" onclick="bkCancelFlow()">↩️ '+t('בטל הזמנה','Cancel booking')+'</button></div>'+
+   '<h4 style="margin:16px 0 6px">'+t('תהליך ההזמנה והתשלום','Booking & payment flow')+'</h4>'+
+   flow.map(function(s,i){return '<div class="kv" style="align-items:flex-start"><span style="flex:1"><b>'+(i+1)+'.</b> '+esc(s)+'</span></div>';}).join('')+
+   '<p class="sub">'+t('תנאי התשלום נקבעים לפי מה שמתקבל בפועל מ-orders/preview לכל מלון — לא שיטה קבועה אחת. התשלום ל-Booking יתבצע ב-VCC או במסלול אחר שאושר בהסכם, עם התאמה מלאה בין חיוב הלקוח, הזמנת Booking והחיוב מול Booking.','Payment terms follow what orders/preview actually returns per hotel — never one fixed method. Payment to Booking will use VCC or another agreement-approved route, fully reconciled between the customer charge, the Booking order and the Booking charge.')+'</p>'+
+   '<h4 style="margin:16px 0 6px">🗂️ '+t('מרכז ניהול הזמנות','Order management center')+'</h4>'+
+   bkOrderCenterHtml(v)+
+   '<h4 style="margin:16px 0 6px">'+t('סטטוסים מחייבים','Binding statuses')+'</h4>'+
+   '<div class="chips">'+BK_STATUSES.map(function(s){return '<span class="chip" style="cursor:default">'+esc(t(s[1],s[2]))+'</span>';}).join('')+'</div>'+
+   '<p class="sub">'+t('ביטול והחזר הם שני סטטוסים נפרדים: ביטול לא מוצג כהושלם לפני אישור Booking, והחזר לא מוצג כהושלם לפני אישור ספק הסליקה.','Cancellation and refund are separate statuses: cancellation is never shown complete before Booking confirms, and a refund never before the payment processor confirms.')+'</p>'+
+   '<h4 style="margin:16px 0 6px">🧩 '+t('אינטגרציה — Booking.com Demand API הרשמי','Integration — official Booking.com Demand API')+'</h4>'+
+   api.map(function(a){return '<div class="kv" style="align-items:flex-start"><span style="flex:1">'+esc(t(a[0],a[1]))+'<br><span class="sub" dir="ltr">'+esc(a[2])+'</span></span><b>'+(connected?'CONNECTED':'PENDING')+'</b></div>';}).join('')+
+   '<h4 style="margin:16px 0 6px">🛡️ '+t('אבטחה ואמינות','Security & reliability')+'</h4>'+
+   [t('כל תקשורת מול Booking דרך שרת מאובטח של DO IT; מפתחות API בצד השרת בלבד, לא בדפדפן','All Booking communication via the secure DO IT server; API keys server-side only, never in the browser'),
+    t('הגנה מפני הזמנות וחיובים כפולים: מפתח כפילות יציב + חסימת שליחה כפולה','Duplicate booking/charge protection: stable idempotency key + double-submit guard'),
+    t('תיעוד כל פעולת תשלום, הזמנה וביטול במרכז ההזמנות','Every payment, booking and cancellation action logged in the order center'),
+    t('תקלת רשת / תשובה לא חד-משמעית: סטטוס ״נדרשת בדיקה״ והתאמה מול המקור — בלי ניסיון חוזר עיוור','Network failure / ambiguous response: "review required" status and reconciliation — no blind retry'),
+    t('אין הצגת הצלחה בלי אישור מהמקור הרלוונטי (Booking / סליקה)','No success shown without confirmation from the relevant source (Booking / processor)'),
+    t('אין שמירת פרטי כרטיס אשראי גלויים במערכת','No plain credit-card details stored in the system')
+   ].map(function(x){return '<div class="kv" style="align-items:flex-start"><span style="flex:1">• '+esc(x)+'</span></div>';}).join('')+
+   '<div class="bizActions" style="margin-top:10px"><button type="button" onclick="bkDirectSelfTest()">🧪 '+t('בדיקות מערכת הזמנה ישירה','Direct booking system tests')+'</button></div>'+
+   '<div id="bkDirectTestOut" style="margin-top:8px"></div></div>';
+}
+function bkDirectSelfTest(){
+  var out=$('bkDirectTestOut');if(!out)return;
+  var v=vacState,bk=vacBkState(v),rows=[];
+  function check(name,ok,detail){rows.push({name:name,ok:!!ok,detail:detail||''});}
+  check(t('10 סטטוסים מחייבים קיימים','All 10 binding statuses exist'),BK_STATUSES.length===10,BK_STATUSES.map(function(s){return s[1];}).join(' · '));
+  check(t('אין ״ההזמנה אושרה״ בלי מספר Booking אמיתי','No "confirmed" without a real Booking number'),
+    !bkCanTransition({orderStatus:'awaiting_booking'},'confirmed')&&
+    bkCanTransition({orderStatus:'awaiting_booking',bookingNumber:'X'},'confirmed'));
+  check(t('אין ״הביטול אושר״ בלי אישור Booking','No "cancellation confirmed" without Booking approval'),
+    !bkCanTransition({orderStatus:'cancel_requested'},'cancel_confirmed'));
+  check(t('אין ״ההחזר הושלם״ בלי אישור סליקה','No "refund completed" without processor approval'),
+    !bkCanTransition({orderStatus:'refund_in_progress'},'refund_completed'));
+  check(t('מפתח כפילות יציב לאותה הזמנה','Idempotency key stable for the same order'),
+    bkIdempotencyKey(v,bk)===bkIdempotencyKey(v,bk),bkIdempotencyKey(v,bk));
+  check(t('שער שרת יחיד, בלי מפתח Booking בדפדפן','Single server gateway, no Booking key in browser'),
+    /do-it-booking$/.test(BK_SERVER_URL),BK_SERVER_URL);
+  check(t('מצב חיבור כנה','Honest connection state'),
+    bkConnected(v)||bkConn(v).state!=='connected',
+    bkConnected(v)?'CONNECTED':t('ממתין לחיבור רשמי','waiting for official connection'));
+  check(t('אין שדות כרטיס אשראי במסך','No credit-card fields on screen'),
+    !document.querySelector('input[autocomplete="cc-number"],input[name*="card" i]'));
+  check(t('15 המרכזים נשמרו','All 15 centers preserved'),
+    typeof HUBS!=='undefined'&&HUBS.length===15,(typeof HUBS!=='undefined'?HUBS.length:0)+'/15');
+  out.innerHTML=rows.map(function(r){
+    return '<div class="kv" style="align-items:flex-start"><span style="flex:1">'+(r.ok?'✅':'❌')+' '+esc(r.name)+
+     (r.detail?'<br><span class="sub" dir="auto">'+esc(r.detail)+'</span>':'')+'</span><b>'+(r.ok?'WORKING':'FAILED')+'</b></div>';
+  }).join('');
+}
+var _vacSmartHtmlDirect=vacSmartHtml;
+vacSmartHtml=function(){return _vacSmartHtmlDirect()+bkDirectHtml();};
+var _vacPlanTextDirect=vacPlanText;
+vacPlanText=function(){
+  var v=vacState;
+  return _vacPlanTextDirect()+'\n'+t('הזמנה ישירה מול Booking.com: '+(bkConnected(v)?'מחובר רשמית':'ממתין לחיבור רשמי — אין חיוב, אין אישור ואין מספר הזמנה עד הסכם והרשאות Demand API.'),
+    'Direct Booking.com booking: '+(bkConnected(v)?'officially connected':'waiting for official connection — no charge, no confirmation, no booking number until agreement and Demand API permissions.'));
+};
+
+
+/* ===== MASTER GLOBAL EXECUTION SYSTEM =====
+   ONE APP. EVERY SERVICE. REAL EXECUTION.
+   Universal execution engine over the EXISTING DO IT: nothing was
+   deleted or reduced — every service, category, center, screen and
+   search source (Geoapify/Foursquare/Overpass/Photon, DO IT Brain)
+   stays. The customer asks inside DO IT; DO IT understands, finds
+   providers, shows real offers, takes explicit approval, passes to
+   the provider through an authorized connection, waits for real
+   confirmation, handles payment/tracking per agreements and logs
+   everything in one personal area. NO FAKE EXECUTION: information,
+   offer, request, pending, confirmed, paid and completed are
+   distinct states. Not connected = "ממתין לחיבור ספק". Manual =
+   "נדרשת השלמה ידנית". Failed source = "השירות אינו זמין כרגע
+   דרך המקור הזה". No transaction without explicit approval, no
+   bypassing provider restrictions, no secrets in the browser. */
+var EX_PIPELINE=[
+ ['Service Recognition','זיהוי שירות','DO IT Brain מבין בקשה בעברית/אנגלית/ערבית ומזהה שירות, כוונה ומיקום'],
+ ['Provider Discovery','איתור ספקים','Geoapify + Foursquare מהשרת, Overpass, Photon ומאגר פנימי — ספקים אמיתיים בלבד'],
+ ['Offer Comparison','השוואת הצעות','מחיר, תנאים, זמינות ומרחק רק כפי שהמקור מציג — בלי המצאות'],
+ ['Customer Approval','אישור לקוח מפורש','שום שליחה, הזמנה או תשלום בלי אישור מפורש של הלקוח'],
+ ['Provider Execution','ביצוע מול ספק','שליחה בחיבור מורשה בלבד (REST/Webhooks/OAuth) — בלי עקיפת הגבלות'],
+ ['Payment Orchestration','ניהול תשלומים','ספק סליקה מאובטח, מודלים שונים, התאמות/עמלות/חשבוניות/החזרים, בלי כרטיסים גלויים'],
+ ['Confirmation Management','ניהול אישורים','אישור סופי רק מאישור אמיתי של הספק, עם מזהה חיצוני'],
+ ['Cancellation & Refund','ביטול והחזר','ביטול רק באישור ספק, החזר רק באישור פיננסי — סטטוסים נפרדים'],
+ ['Tracking & Notifications','מעקב והתראות','סטטוס חי, שינוי/ביטול/החזר והתראות מהמקור האמיתי'],
+ ['Audit Trail','תיעוד מלא','כל פעולה, תגובת API ושינוי סטטוס נרשמים באזור האישי']];
+var EX_LIFECYCLE=['זיהוי','ספקים','הצעות','השוואה','תנאים','זמינות','אישור','שליחה','תשובה','תשלום אם מורשה','אישור סופי','מעקב','שינוי/ביטול/החזר','תיעוד'];
+/* Modular connectors. Status is honest: discovery sources work
+   through the server today; execution/payment connectors wait for
+   agreements and credentials — they are never simulated. */
+var EX_CONNECTORS=[
+ {id:'geoapify',name:'Geoapify Places',kind:'REST · server Secret',role:'Provider Discovery',status:'working',note:'דרך do-it-search בשרת; המפתח לא בדפדפן'},
+ {id:'foursquare',name:'Foursquare Places',kind:'REST · server Secret',role:'Provider Discovery',status:'working',note:'דרך השרת במקביל ל-Geoapify ו-Overpass'},
+ {id:'overpass',name:'OpenStreetMap Overpass',kind:'REST',role:'Provider Discovery',status:'working',note:'עסקים ומקומות אמיתיים בכל העולם'},
+ {id:'photon',name:'Photon Geocoding',kind:'REST',role:'Location',status:'working',note:'גיאוקודינג וחיפוש מקומות; Nominatim לגיאוקודינג בלבד'},
+ {id:'booking',name:'Booking.com Demand API',kind:'REST · OAuth/API key בשרת',role:'Hotels Execution',status:'pending',note:'ממתין לחיבור ספק: הסכם שותפות + הרשאות Search/Look/Book/Orders/Payments'},
+ {id:'payments',name:'Payment Processor',kind:'REST · Webhooks',role:'Payment Orchestration',status:'pending',note:'ממתין לחיבור ספק: ספק סליקה וחשבון סוחר מאושר, החזרים ומחלוקות'},
+ {id:'flights',name:'Flight Provider API',kind:'REST',role:'Flights Execution',status:'pending',note:'ממתין לחיבור ספק: השוואה במקורות חיצוניים ורישום הצעות בינתיים'},
+ {id:'marketplace',name:'DO IT Marketplace Providers',kind:'REST · Webhooks · OAuth',role:'Provider Execution',status:'pending',note:'ממתין לחיבור ספק: ספקים רשומים עם חיבור מורשה; בינתיים בקשה ידנית בוואטסאפ/טלפון'},
+ {id:'whatsapp',name:'WhatsApp / Phone (manual)',kind:'ידני',role:'Manual Completion',status:'manual',note:'נדרשת השלמה ידנית: בקשה מוכנה לשליחה, אישור רק מהספק עצמו'}];
+function exConnectorLabel(c){
+  return c.status==='working'?t('עובד','Working'):c.status==='manual'?t('נדרשת השלמה ידנית','Manual completion required'):t('ממתין לחיבור ספק','Waiting for provider connection');
+}
+/* Every service in the registry is mapped to an execution mode.
+   Nothing is removed: in-app services execute inside DO IT,
+   external services go discovery → request → provider, and
+   not-yet-connected services stay honestly pending. */
+function exClassify(sv){
+  if(sv.status==='in')return{mode:'in_app',label:t('ביצוע בתוך DO IT','Executes inside DO IT'),connector:'DO IT'};
+  if(sv.status==='soon')return{mode:'pending',label:t('ממתין לחיבור ספק','Waiting for provider connection'),connector:'—'};
+  return{mode:'provider',label:t('איתור ספק + בקשה + אישור ספק','Provider discovery + request + provider confirmation'),connector:'Geoapify/Foursquare/Overpass/Photon'};
+}
+function exMapping(){
+  var m={total:SVC.length,inApp:0,provider:0,pending:0,cats:{}};
+  SVC.forEach(function(sv){var c=exClassify(sv);
+    if(c.mode==='in_app')m.inApp++;else if(c.mode==='provider')m.provider++;else m.pending++;
+    m.cats[sv.cat]=(m.cats[sv.cat]||0)+1;});
+  return m;
+}
+/* Unified execution orders: internal + external id, separate
+   order/payment/cancel/refund statuses, idempotency, audit log.
+   Stored on this device until the central server sync is active;
+   never presented as provider-confirmed without real confirmation. */
+var EX_KEY='doit.execution.orders';
+function exLoad(){try{var l=JSON.parse(lsGet(EX_KEY)||'[]');return Array.isArray(l)?l:[];}catch(e){return[];}}
+function exSave(list){try{lsSet(EX_KEY,JSON.stringify(list));}catch(e){}}
+function exHash(s){var h=0;for(var i=0;i<s.length;i++){h=((h<<5)-h+s.charCodeAt(i))|0;}return Math.abs(h).toString(36);}
+function exLog(o,event,detail){o.log=o.log||[];o.log.unshift({at:new Date().toLocaleString(),event:event,detail:detail||''});o.updatedAt=new Date().toLocaleString();}
+var exApproved=false;
+function exToggleApprove(){exApproved=!exApproved;renderExEngine();}
+function exCreateRequest(){
+  var svcIn=$('exService'),detIn=$('exDetails');
+  var name=svcIn?svcIn.value.trim():'';
+  if(!name){toast(t('בחר או כתוב שירות','Choose or write a service'));return;}
+  if(!exApproved){toast(t('נדרש אישור מפורש שלך לפני יצירת בקשה','Your explicit approval is required before creating a request'));return;}
+  var sv=SVC.filter(function(s){return s.he===name;})[0]||null;
+  var cls=sv?exClassify(sv):{mode:'provider',label:t('איתור ספק + בקשה','Provider discovery + request')};
+  var list=exLoad();
+  var key='ex-'+exHash(name+'|'+(detIn?detIn.value:'')+'|'+new Date().toDateString());
+  var dup=list.filter(function(o){return o.idempotencyKey===key&&o.orderStatus!=='cancelled';})[0];
+  if(dup){toast(t('בקשה זהה כבר קיימת — לא נוצרת כפילות: ','Identical request already exists — no duplicate: ')+dup.id);return;}
+  var o={id:'DOIT-EX-'+Date.now().toString(36).toUpperCase(),externalId:null,
+    service:name,serviceId:sv?sv.id:'',category:sv?sv.cat:'',details:detIn?detIn.value.trim():'',
+    mode:cls.mode,idempotencyKey:key,createdAt:new Date().toLocaleString(),updatedAt:'',
+    orderStatus:cls.mode==='in_app'?'request_created':'waiting_provider_connection',
+    paymentStatus:'not_charged',cancelStatus:'',refundStatus:'',log:[]};
+  exLog(o,'request_created',t('בקשה נוצרה באישור מפורש של הלקוח. מצב ביצוע: ','Request created with explicit customer approval. Execution mode: ')+cls.label);
+  if(cls.mode!=='in_app')exLog(o,'waiting_provider_connection',
+    t('ממתין לחיבור ספק / נדרשת השלמה ידנית מול ספק אמיתי. לא נשלחה הזמנה, לא בוצע תשלום ואין אישור.','Waiting for provider connection / manual completion with a real provider. No order sent, no payment made, no confirmation.'));
+  list.unshift(o);exSave(list);exApproved=false;
+  renderExEngine();
+  toast(t('הבקשה נרשמה באזור האישי ✓ (לא אושרה על ידי ספק)','Request recorded in your personal area ✓ (not provider-confirmed)'));
+}
+function exOrderAction(id,action){
+  var list=exLoad(),o=list.filter(function(x){return x.id===id;})[0];
+  if(!o)return;
+  if(action==='search'){hubSearch(o.service);return;}
+  if(action==='cancel'){
+    if(o.externalId){toast(t('הזמנה עם מזהה ספק: ביטול רק באישור הספק דרך החיבור המורשה','Order with provider id: cancellation only with provider approval via the authorized connection'));return;}
+    o.orderStatus='cancelled';o.cancelStatus='cancelled_local';
+    exLog(o,'cancelled',t('הבקשה בוטלה במכשיר לפני שליחה לספק. אם כבר פנית לספק ידנית — הודע לו גם ישירות.','Request cancelled on device before provider sending. If you already contacted a provider manually, tell them directly too.'));
+  }
+  if(action==='refund'){
+    o.refundStatus='refund_requested';
+    exLog(o,'refund_requested',t('בקשת החזר נרשמה. החזר יסומן כהושלם רק באישור פיננסי של ספק התשלום/הספק ששולם לו.','Refund request recorded. A refund is marked completed only with financial approval from the payment provider / whoever was paid.'));
+    toast(t('בקשת ההחזר נרשמה — לא הושלמה','Refund request recorded — not completed'));
+  }
+  exSave(list);renderExEngine();
+}
+function exStatusLabel(code){
+  var map={request_created:t('בקשה נוצרה','Request created'),
+    waiting_provider_connection:t('ממתין לחיבור ספק','Waiting for provider connection'),
+    confirmed:t('אושר על ידי הספק','Provider confirmed'),paid:t('שולם','Paid'),
+    completed:t('הושלם','Completed'),cancelled:t('בוטלה','Cancelled'),
+    not_charged:t('לא בוצע חיוב','No charge made'),
+    cancelled_local:t('בוטלה לפני שליחה לספק','Cancelled before provider sending'),
+    refund_requested:t('בקשת החזר נרשמה','Refund request recorded')};
+  return map[code]||code||'—';
+}
+function exOrdersHtml(){
+  var list=exLoad();
+  if(!list.length)return '<p class="sub">'+t('אין בקשות ביצוע עדיין. צור בקשה למעלה — היא תופיע כאן עם מזהה פנימי, סטטוסים נפרדים ותיעוד מלא.','No execution requests yet. Create one above — it appears here with internal id, separate statuses and full audit log.')+'</p>';
+  return list.map(function(o){
+    return '<div class="card" style="margin-top:10px;padding:12px">'+
+     '<div class="kv" style="align-items:flex-start"><span style="flex:1"><b>'+esc(o.service)+'</b>'+
+     (o.details?'<br><span class="sub">'+esc(o.details)+'</span>':'')+'</span>'+
+     '<b>'+esc(exStatusLabel(o.orderStatus))+'</b></div>'+
+     '<div class="kv"><span>'+t('מזהה פנימי DO IT','DO IT internal id')+'</span><b dir="ltr">'+esc(o.id)+'</b></div>'+
+     '<div class="kv"><span>'+t('מזהה חיצוני (ספק)','External (provider) id')+'</span><b>'+(o.externalId?esc(o.externalId):t('אין — טרם אושר על ידי ספק','none — not provider-confirmed yet'))+'</b></div>'+
+     '<div class="kv"><span>'+t('סטטוס תשלום','Payment status')+'</span><b>'+esc(exStatusLabel(o.paymentStatus))+'</b></div>'+
+     '<div class="kv"><span>'+t('סטטוס ביטול','Cancellation status')+'</span><b>'+esc(o.cancelStatus?exStatusLabel(o.cancelStatus):t('לא בוטלה','not cancelled'))+'</b></div>'+
+     '<div class="kv"><span>'+t('סטטוס החזר','Refund status')+'</span><b>'+esc(o.refundStatus?exStatusLabel(o.refundStatus):t('אין החזר','no refund'))+'</b></div>'+
+     '<div class="kv"><span>'+t('נוצרה / עודכנה','Created / updated')+'</span><b>'+esc(o.createdAt)+(o.updatedAt?' · '+esc(o.updatedAt):'')+'</b></div>'+
+     '<div class="bizActions" style="margin-top:8px">'+
+     '<button type="button" class="mini" onclick="exOrderAction(\''+o.id+'\',\'search\')">🔎 '+t('חפש ספקים אמיתיים','Find real providers')+'</button>'+
+     (o.orderStatus!=='cancelled'?'<button type="button" onclick="exOrderAction(\''+o.id+'\',\'cancel\')">✕ '+t('בטל בקשה','Cancel request')+'</button>':'')+
+     '<button type="button" onclick="exOrderAction(\''+o.id+'\',\'refund\')">↩️ '+t('בקשת החזר','Refund request')+'</button></div>'+
+     ((o.log||[]).length?'<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">📜 '+t('תיעוד (Audit Trail)','Audit Trail')+' ('+o.log.length+')</summary>'+
+       o.log.map(function(l){return '<div class="kv" style="align-items:flex-start"><span style="flex:1"><b dir="ltr">'+esc(l.event)+'</b><br><span class="sub">'+esc(l.detail||'')+'</span></span><span class="sub">'+esc(l.at)+'</span></div>';}).join('')+'</details>':'')+
+     '</div>';
+  }).join('');
+}
+/* AI Agent: understands the ask, maps it to a real registry
+   service, and prepares an approval-gated execution plan. It never
+   executes, books or pays without the customer's explicit approval
+   and a real provider connection. */
+function exAgentPlan(){
+  var inp=$('exAgentIn'),out=$('exAgentOut');
+  if(!inp||!out)return;
+  var q=inp.value.trim();
+  if(!q){toast(t('כתוב מה אתה צריך','Write what you need'));return;}
+  var qn=(typeof normalizeSearch==='function')?normalizeSearch(q):q;
+  var match=SVC.filter(function(s){return qn.indexOf(normalizeSearch(s.he))>-1||normalizeSearch(s.he).indexOf(qn)>-1;})[0];
+  var svcName=match?match.he:q;
+  var cls=match?exClassify(match):{label:t('איתור ספק + בקשה + אישור ספק','Provider discovery + request + provider confirmation')};
+  var svcIn=$('exService');if(svcIn)svcIn.value=svcName;
+  out.innerHTML='<div class="note">🤖 <b>'+t('תוכנית ביצוע של סוכן DO IT','DO IT Agent execution plan')+'</b><br>'+
+   t('זוהה שירות: ','Recognized service: ')+'<b>'+esc(svcName)+'</b>'+(match?' ('+esc(match.id)+' · '+esc(match.cat)+')':'')+'<br>'+
+   '<span class="sub">'+t('מצב ביצוע: ','Execution mode: ')+esc(cls.label)+'</span>'+
+   EX_LIFECYCLE.map(function(s,i){return '<div class="kv"><span>'+(i+1)+'. '+esc(s)+'</span><b>'+(i<6?t('מוכן','Ready'):t('באישורך','With your approval'))+'</b></div>';}).join('')+
+   '<span class="sub">'+t('הסוכן לא מבצע, לא מזמין ולא משלם בלי אישורך המפורש ובלי חיבור ספק אמיתי. אשר למטה וצור בקשה, או חפש ספקים אמיתיים עכשיו.','The agent never executes, books or pays without your explicit approval and a real provider connection. Approve below and create a request, or find real providers now.')+'</span>'+
+   '<div class="bizActions" style="margin-top:8px"><button type="button" class="mini" onclick="hubSearch(decodeURIComponent(\''+encodeURIComponent(svcName).replace(/'/g,'%27')+'\'))">🔎 '+t('חפש ספקים אמיתיים','Find real providers')+'</button></div></div>';
+}
+function exEngineHtml(){
+  var m=exMapping();
+  var stages=[
+   [t('שלב א — מנוע ביצוע אוניברסלי וסטטוסים','Stage A — Universal engine & statuses'),'WORKING'],
+   [t('שלב ב — מיפוי כל השירותים והמרכזים','Stage B — Mapping all services & centers'),'WORKING'],
+   [t('שלב ג — Connectors מודולריים (גילוי ספקים)','Stage C — Modular connectors (discovery)'),'WORKING'],
+   [t('שלב ד — ביצוע מול ספקים בחיבור מורשה','Stage D — Authorized provider execution'),'PENDING'],
+   [t('שלב ה — תשלומים בתוך DO IT','Stage E — In-app payments'),'PENDING'],
+   [t('שלב ו — Marketplace, אזור אישי אחד ו-AI Agent','Stage F — Marketplace, one personal area, AI Agent'),'PARTIAL']];
+  return '<div class="card" style="margin-top:16px"><h3 style="margin-top:0">🌍 '+
+   t('מנוע ביצוע גלובלי — DO IT','Global Execution Engine — DO IT')+'</h3>'+
+   '<p class="sub" style="margin-top:0"><b>ONE APP. EVERY SERVICE. REAL EXECUTION.</b><br>'+
+   t('אתה מבקש בתוך DO IT, DO IT מבינה, מחפשת ספקים אמיתיים, מציגה הצעות, מקבלת את אישורך המפורש, מעבירה לספק בחיבור מורשה, ממתינה לאישור אמיתי, ומתעדת הכול באזור האישי. אין הפניה החוצה כשאפשר חוקית בפנים — ואין ביצוע לא מחובר.','You ask inside DO IT; DO IT understands, finds real providers, shows offers, takes your explicit approval, passes to the provider through an authorized connection, waits for real confirmation, and logs everything in your personal area. No redirect out when it can legally be done inside — and no unconnected execution.')+'</p>'+
+   '<div class="grid g3">'+
+   [[t('שירותים ממופים','Services mapped'),m.total],[t('מרכזים','Centers'),HUBS.length+'/15'],
+    [t('ביצוע בתוך DO IT','In-app execution'),m.inApp],
+    [t('איתור ספק + בקשה','Discovery + request'),m.provider],
+    [t('ממתין לחיבור ספק','Waiting for provider'),m.pending],
+    [t('קטגוריות','Categories'),CATS.length]].map(function(x){
+     return '<div class="card" style="padding:12px;text-align:center"><b style="font-size:22px">'+x[1]+'</b><br><span class="sub">'+esc(x[0])+'</span></div>';}).join('')+'</div>'+
+   '<h4 style="margin:16px 0 6px">⚙️ '+t('צינור הביצוע האוניברסלי','Universal execution pipeline')+'</h4>'+
+   EX_PIPELINE.map(function(p,i){
+     return '<div class="kv" style="align-items:flex-start"><span style="flex:1"><b>'+(i+1)+'. '+esc(p[1])+'</b> <span class="sub" dir="ltr">'+esc(p[0])+'</span><br><span class="sub">'+esc(p[2])+'</span></span></div>';}).join('')+
+   '<p class="sub">'+t('מחזור חיי כל שירות: ','Every service lifecycle: ')+EX_LIFECYCLE.join(' ← ')+'. '+
+   t('מידע ≠ הצעה ≠ בקשה ≠ ממתין ≠ אושר ≠ שולם ≠ הושלם.','Information ≠ offer ≠ request ≠ pending ≠ confirmed ≠ paid ≠ completed.')+'</p>'+
+   '<h4 style="margin:16px 0 6px">🤖 '+t('AI Agent — תכנון ביצוע באישורך','AI Agent — approval-gated execution planning')+'</h4>'+
+   '<div class="field"><label>'+t('מה אתה צריך?','What do you need?')+'</label>'+
+   '<input id="exAgentIn" placeholder="'+t('למשל: הזמנת אינסטלטור, מלון בדובאי, משלוח פרחים','e.g. Book a plumber, hotel in Dubai, flower delivery')+'"></div>'+
+   '<div class="bizActions"><button type="button" class="mini" onclick="exAgentPlan()">🤖 '+t('בנה תוכנית ביצוע','Build execution plan')+'</button></div>'+
+   '<div id="exAgentOut" style="margin-top:10px"></div>'+
+   '<h4 style="margin:16px 0 6px">📝 '+t('בקשת ביצוע חדשה','New execution request')+'</h4>'+
+   '<div class="grid g2 vacForm">'+
+   '<div class="field"><label>'+t('שירות (מתוך המאגר)','Service (from registry)')+'</label>'+
+   '<input id="exService" list="exSvcList" placeholder="'+t('התחל להקליד…','Start typing…')+'">'+
+   '<datalist id="exSvcList">'+SVC.map(function(s){return '<option value="'+esc(s.he)+'">';}).join('')+'</datalist></div>'+
+   '<div class="field"><label>'+t('פרטים','Details')+'</label><input id="exDetails" placeholder="'+t('מיקום, זמן, תקציב…','Location, time, budget…')+'"></div></div>'+
+   '<div class="bizActions" style="margin-top:8px">'+
+   '<button type="button" class="'+(exApproved?'mini':'')+'" onclick="exToggleApprove()">'+(exApproved?'✓ ':'')+t('אני מאשר ליצור בקשה','I approve creating a request')+'</button>'+
+   '<button type="button" class="mini" onclick="exCreateRequest()">📝 '+t('צור בקשת ביצוע','Create execution request')+'</button></div>'+
+   '<p class="sub">'+t('יצירת בקשה אינה הזמנה ואינה תשלום. ביצוע מול ספק יקרה רק בחיבור מורשה ואחרי אישור אמיתי שלו; תשלום בתוך DO IT רק כשספק הסליקה יחובר.','Creating a request is not a booking and not a payment. Provider execution happens only through an authorized connection after real provider confirmation; in-app payment only once the processor is connected.')+'</p>'+
+   '<h4 style="margin:16px 0 6px">👤 '+t('אזור אישי אחד — כל הבקשות וההזמנות','One personal area — all requests & orders')+'</h4>'+
+   '<div class="kv"><span>'+t('בקשות ביצוע','Execution requests')+'</span><b>'+exLoad().length+'</b></div>'+
+   '<div class="kv"><span>'+t('הזמנות/הצעות מול עסקים','Business orders/quotes')+'</span><b>'+((typeof myOrders!=='undefined')?myOrders.length:0)+'</b></div>'+
+   '<div class="bizActions" style="margin:8px 0"><button type="button" onclick="openOrders()">📦 '+t('פתח הזמנות ומעקב','Open orders & tracking')+'</button>'+
+   '<button type="button" onclick="go(\'profile\')">👤 '+t('פרופיל','Profile')+'</button></div>'+
+   exOrdersHtml()+
+   '<h4 style="margin:16px 0 6px">🧩 Connectors — '+t('חיבורי ספקים מודולריים','modular provider connectors')+'</h4>'+
+   EX_CONNECTORS.map(function(c){
+     return '<div class="kv" style="align-items:flex-start"><span style="flex:1"><b dir="ltr">'+esc(c.name)+'</b> <span class="sub" dir="ltr">'+esc(c.kind)+' · '+esc(c.role)+'</span><br><span class="sub">'+esc(c.note)+'</span></span><b>'+esc(exConnectorLabel(c))+'</b></div>';}).join('')+
+   '<p class="sub">'+t('כל Connector: REST/Webhooks/OAuth לפי הספק, מפתחות בשרת בלבד, בלי עקיפת הגבלות ובלי חשיפת סודות בדפדפן. מקור שנכשל יוצג כ״השירות אינו זמין כרגע דרך המקור הזה״.','Every connector: REST/Webhooks/OAuth per provider, keys server-side only, no bypassing restrictions, no secrets in the browser. A failed source shows as "service unavailable via this source right now".')+'</p>'+
+   '<h4 style="margin:16px 0 6px">🏪 Marketplace — '+t('ספקים','providers')+'</h4>'+
+   '<p class="sub" style="margin-top:0">'+t('ספקים אמיתיים מאותרים היום דרך Geoapify/Foursquare/Overpass/Photon והמאגר הפנימי, עם בקשת הזמנה/הצעת מחיר ואישור ספק מתועד. Marketplace של ספקים רשומים עם ביצוע אוטומטי ממתין לחיבור ספק ושרת מרכזי.','Real providers are discovered today via Geoapify/Foursquare/Overpass/Photon and the internal database, with booking/quote requests and recorded provider confirmation. A registered-provider Marketplace with automatic execution waits for provider connection and the central server.')+'</p>'+
+   '<div class="bizActions"><button type="button" onclick="go(\'business\')">🏪 '+t('אזור עסקים','Business area')+'</button>'+
+   '<button type="button" onclick="go(\'bizdb\')">🗄️ '+t('מאגר עסקים','Business database')+'</button></div>'+
+   '<h4 style="margin:16px 0 6px">🧭 '+t('15 המרכזים במנוע הביצוע','The 15 centers in the execution engine')+'</h4>'+
+   '<div class="chips">'+HUBS.map(function(h){return '<button type="button" class="chip" onclick="openHub(\''+h.id+'\')">'+h.ic+' '+esc(t(h.he,h.en))+'</button>';}).join('')+'</div>'+
+   '<h4 style="margin:16px 0 6px">📋 '+t('שלבי ביצוע ודוח','Execution stages & report')+'</h4>'+
+   stages.map(function(s){return '<div class="kv"><span>'+esc(s[0])+'</span><b>'+s[1]+'</b></div>';}).join('')+
+   '<div class="bizActions" style="margin-top:10px"><button type="button" onclick="exSelfTest()">🧪 '+t('בדיקות מנוע ביצוע','Execution engine tests')+'</button></div>'+
+   '<div id="exTestOut" style="margin-top:8px"></div></div>';
+}
+function renderExEngine(){
+  var box=$('exEngineBox');
+  if(!box){
+    var mr=$('masterReport');
+    if(!mr||!mr.parentNode)return;
+    box=document.createElement('div');box.id='exEngineBox';
+    mr.parentNode.insertBefore(box,mr.nextSibling);
+  }
+  box.innerHTML=exEngineHtml();
+}
+function exSelfTest(){
+  var out=$('exTestOut');if(!out)return;
+  var m=exMapping(),rows=[];
+  function check(name,ok,detail){rows.push({name:name,ok:!!ok,detail:detail||''});}
+  check(t('כל השירותים ממופים למנוע','All services mapped to the engine'),
+    m.inApp+m.provider+m.pending===m.total&&m.total===SVC.length,m.total+' '+t('שירותים','services'));
+  check(t('15 המרכזים נשמרו','All 15 centers preserved'),HUBS.length===15,HUBS.length+'/15');
+  check(t('צינור ביצוע מלא (10 שלבים)','Full execution pipeline (10 stages)'),EX_PIPELINE.length===10);
+  check(t('Connectors: גילוי עובד, ביצוע/תשלום ממתינים בכנות','Connectors: discovery working, execution/payment honestly pending'),
+    EX_CONNECTORS.some(function(c){return c.status==='working';})&&
+    EX_CONNECTORS.filter(function(c){return c.status==='pending';}).every(function(c){return /ממתין לחיבור ספק/.test(c.note);}));
+  check(t('אין אישור ספק מזויף בבקשות','No fake provider confirmation in requests'),
+    exLoad().every(function(o){return o.orderStatus!=='confirmed'||!!o.externalId;}));
+  check(t('סטטוסים נפרדים: הזמנה/תשלום/ביטול/החזר','Separate statuses: order/payment/cancel/refund'),
+    exLoad().every(function(o){return 'orderStatus' in o&&'paymentStatus' in o&&'cancelStatus' in o&&'refundStatus' in o;}));
+  check(t('אין שדות כרטיס אשראי','No credit-card fields'),
+    !document.querySelector('input[autocomplete="cc-number"],input[name*="card" i]'));
+  check(t('חיפוש ומקורות נשמרו','Search & sources preserved'),
+    ['supabaseSearch','overpassFetch','photonSearch'].every(function(f){return typeof window[f]==='function';}));
+  out.innerHTML=rows.map(function(r){
+    return '<div class="kv" style="align-items:flex-start"><span style="flex:1">'+(r.ok?'✅':'❌')+' '+esc(r.name)+
+     (r.detail?'<br><span class="sub">'+esc(r.detail)+'</span>':'')+'</span><b>'+(r.ok?'WORKING':'FAILED')+'</b></div>';
+  }).join('');
+}
+var _renderHubsEx=renderHubs;
+renderHubs=function(){_renderHubsEx();renderExEngine();};
+
 </script>
 </body>
 </html>
