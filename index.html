@@ -9449,16 +9449,16 @@ function businessCardHtml(o){
   if(o.address!==undefined&&o.phone!==undefined&&!o.address&&!(phone&&tel)){
     /* both missing: one honest compact row instead of two */
     rows+='<div class="mcRow mcAddrRow"><span class="ic" aria-hidden="true">📍</span><span class="val"><span class="na">'+
-      t('אין כתובת וטלפון במקור','No address/phone in source')+'</span></span></div>';
+      t('אין כתובת וטלפון','No address or phone','لا عنوان ولا هاتف')+'</span></span></div>';
   }else{
     if(o.address!==undefined){
       rows+='<div class="mcRow mcAddrRow"><span class="ic" aria-hidden="true">📍</span><span class="val">'+
-        (o.address?esc(o.address):'<span class="na">'+t('כתובת לא זמין במקור','Address not available in source')+'</span>')+'</span></div>';
+        (o.address?esc(o.address):'<span class="na">'+t('כתובת לא זמינה','Address not available','العنوان غير متاح')+'</span>')+'</span></div>';
     }
     if(o.phone!==undefined){
       rows+='<div class="mcRow mcPhoneRow"><span class="ic" aria-hidden="true">📞</span><span class="val">'+
         (phone&&tel?'<a class="callLink" href="tel:'+esc(tel)+'" onclick="event.stopPropagation()"><span dir="ltr">'+esc(phone)+'</span></a>'
-                    :'<span class="na">'+t('טלפון לא זמין במקור','Phone not available in source')+'</span>')+'</span></div>';
+                    :'<span class="na">'+t('טלפון לא זמין','Phone not available','الهاتف غير متاح')+'</span>')+'</span></div>';
     }
   }
   if(o.hours!==undefined){
@@ -9469,13 +9469,13 @@ function businessCardHtml(o){
          :open===false?' · <span class="mcClosed">'+t('סגור עכשיו','Closed now')+'</span>':'')+'</span></div>';
     }else{
       rows+='<div class="mcRow"><span class="ic" aria-hidden="true">🕘</span><span class="val"><span class="na">'+
-        t('שעות לא זמינות במקור','Hours unavailable in source')+'</span></span></div>';
+        t('שעות פתיחה לא זמינות','Opening hours not available','ساعات العمل غير متاحة')+'</span></span></div>';
     }
   }
   var rating=parseFloat(o.rating);
   if(isFinite(rating)&&rating>0){
     rows+='<div class="mcRow"><span class="ic" aria-hidden="true">⭐</span><span class="val">'+
-      t('דירוג מהמקור: ','Rating from source: ')+esc(String(o.rating))+
+      t('דירוג: ','Rating: ','التقييم: ')+esc(String(o.rating))+
       (o.reviewCount?' · '+esc(String(o.reviewCount))+' '+t('ביקורות','reviews'):'')+'</span></div>';
   }
   var actions='';
@@ -9520,11 +9520,12 @@ function businessCardHtml(o){
       '</div>'+
       (o.favHtml?'<div class="mcSide">'+o.favHtml+'</div>':'')+
     '</div>'+
-    (o.matchGrade?'<div class="mcMatch grade'+esc(o.matchGrade)+'"><b>'+esc(o.matchGrade)+'</b> '+esc(o.matchLabel||'')+
-      (o.matchEvidence?' · '+esc(o.matchEvidence):'')+'</div>':'')+
+    /* no match-grade explanation and no source line on the card face
+       (28.12.2026, user's screenshot: "לא צריך להופיע") — the card
+       shows only name, distance, address, phone and hours; match
+       grade and full source stay in the details sheet */
     (rows?'<div class="mcRows">'+rows+'</div>':'')+
     (o.sub?'<div class="mcSrc">'+esc(o.sub)+'</div>':'')+
-    (o.sourceLine?'<div class="mcSrc mcSrcShort">'+esc(o.sourceLine)+'</div>':'')+
     actions+
   '</article>';
 }
@@ -9560,15 +9561,9 @@ function bizCardHtml(b,num){
   var typeLabel=t(b.labelHe||(plan&&plan.localType?plan.localType.he:''),b.labelEn||(plan&&plan.localType?plan.localType.en:''));
   if(plan&&plan.localType&&typeLabel===t(plan.localType.he,plan.localType.en))typeLabel='';
   var relType=plan&&plan.localType?plan.localType:null;
+  /* relevance grade still drives filtering/sorting internally and
+     shows in the details sheet — never as a box on the card face */
   if(relType)annotateBizRelevance(b,relType);
-  var grade=b._relGrade||'';
-  var matchLabel=grade==='A'?t('התאמה מדויקת','Exact match')
-    :grade==='B'?t('התאמה חזקה','Strong match')
-    :grade==='C'?t('חלופה קשורה — לא התאמה מדויקת','Related alternative — not an exact match')
-    :grade==='D'?t('לא אומת','Unverified'):'';
-  var matchEvidence=grade?t(b._relEvidenceHe||'',b._relEvidenceEn||b._relEvidenceHe||''):'';
-  var shortSource=bizShortSource(b);
-  var sourceLine=shortSource?t('מקור: ','Source: ')+shortSource:'';
   var compareOn=!!compareSelection[bizFavKey(b)];
   return businessCardHtml({
     biz:true,dataBiz:num-1,onclick:'openBizDetails('+(num-1)+')',
@@ -9576,12 +9571,11 @@ function bizCardHtml(b,num){
     typeLabel:typeLabel,
     distText:distText,near:!!(userLoc&&b.dist!=null&&isFinite(b.dist)&&b.dist<=5000),
     badge:badge,badgeCls:st==='verified'?'ok':(st==='partial'||st==='reported')?'warn':'',
-    matchGrade:grade,matchLabel:matchLabel,matchEvidence:matchEvidence,
     address:displayBizAddr(addr),phone:b.phone||'',hours:b.hours||'',rating:b.rating||'',
-    reviewCount:b.reviewCount||b.reviews||'',sourceLine:sourceLine,
+    reviewCount:b.reviewCount||b.reviews||'',
     compareHtml:'<button type="button" class="mcLink" aria-pressed="'+(compareOn?'true':'false')+'" onclick="event.stopPropagation();toggleCompareBiz('+(num-1)+',this)">'+(compareOn?'✓ ':'')+t('השוואה','Compare')+'</button>',
-    /* card face: one short source name only. The full source list
-       and verification status stay in the details sheet. */
+    /* card face: no source line, no match explanation. The full
+       source list and verification status stay in the details sheet. */
     navUrl:bizNavUrl(b),
     favHtml:'<button type="button" class="mcFav" onclick="event.stopPropagation();toggleBizFav(decodeURIComponent(\''+jsArg(favKey)+'\'),this)" aria-label="'+t('שמירה למועדפים','Save to favorites')+'">'+(bizFavs[favKey]?'★':'☆')+'</button>'
   });
