@@ -15191,9 +15191,46 @@ function vacExtUrl(sec){
     (sec.id==='flights'&&vacState.travelers?' '+vacState.travelers+' נוסעים':'');
   return 'https://www.google.com/search?q='+encodeURIComponent(q);
 }
+/* Nights are always derived from the departure/return dates the
+   user types (28.12.2026): 30 Dec -> 6 Jan is 7 nights, never a
+   stale manual number. Live-synced on every date change. */
+function vacCalcNights(from,to){
+  if(!from||!to)return null;
+  var a=new Date(from+'T00:00:00'),b=new Date(to+'T00:00:00');
+  if(isNaN(a.getTime())||isNaN(b.getTime()))return null;
+  return Math.round((b-a)/86400000);
+}
+function vacSyncNights(){
+  var f=$('vacFrom'),r=$('vacTo'),n=$('vacNights'),h=$('vacNightsHint');
+  if(!f||!r||!n)return;
+  if(f.value)r.min=f.value;else r.removeAttribute('min');
+  if(typeof vacState!=='undefined'&&vacState){vacState.from=f.value||'';vacState.to=r.value||''}
+  var diff=vacCalcNights(f.value,r.value);
+  if(diff==null){
+    n.readOnly=false;
+    if(h){h.textContent=t('ייחשב אוטומטית לפי תאריך יציאה וחזרה','Calculated automatically from departure and return dates','يُحسب تلقائيًا من تاريخي المغادرة والعودة');h.style.color=''}
+    return;
+  }
+  n.readOnly=true;
+  if(diff>0){
+    n.value=diff;
+    if(typeof vacState!=='undefined'&&vacState)vacState.nights=diff;
+    if(h){h.textContent=t('מחושב אוטומטית מהתאריכים','Calculated automatically from the dates','محسوب تلقائيًا من التواريخ');h.style.color=''}
+  }else{
+    n.value='';
+    if(h){h.textContent=t('תאריך החזרה צריך להיות אחרי תאריך היציאה','Return date must be after departure date','يجب أن يكون تاريخ العودة بعد تاريخ المغادرة');h.style.color='#ff8a8a'}
+  }
+}
 function vacationHtml(){
   vacInitFromPlan();
   var v=vacState;
+  var calcN=vacCalcNights(v.from,v.to);
+  if(calcN!=null&&calcN>0)v.nights=calcN;
+  var nightsHint=(calcN!=null&&calcN<=0)
+    ?t('תאריך החזרה צריך להיות אחרי תאריך היציאה','Return date must be after departure date','يجب أن يكون تاريخ العودة بعد تاريخ المغادرة')
+    :(calcN!=null
+      ?t('מחושב אוטומטית מהתאריכים','Calculated automatically from the dates','محسوب تلقائيًا من التواريخ')
+      :t('ייחשב אוטומטית לפי תאריך יציאה וחזרה','Calculated automatically from departure and return dates','يُحسب تلقائيًا من تاريخي المغادرة والعودة'));
   var approvedCount=VAC_SECTIONS.filter(function(s){return v.approved[s.id]}).length;
   /* Clean form only (28.12.2026): no explanation paragraph — the
      "מה היעד?" question above plus the fields. The destination field
@@ -15208,9 +15245,9 @@ function vacationHtml(){
        [t('הרפתקאות','Adventure'),t('הרפתקאות','Adventure')],[t('קניות','Shopping'),t('קניות','Shopping')]]
       .map(function(o){return '<option value="'+esc(o[0])+'"'+(v.style===o[0]?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')+
     '</select></div>'+
-    '<div class="field"><label>'+t('תאריך יציאה','Departure date')+'</label><input id="vacFrom" type="date" value="'+esc(v.from)+'"></div>'+
-    '<div class="field"><label>'+t('תאריך חזרה','Return date')+'</label><input id="vacTo" type="date" value="'+esc(v.to)+'"></div>'+
-    '<div class="field"><label>'+t('לילות','Nights')+'</label><input id="vacNights" type="number" min="1" max="60" value="'+esc(v.nights)+'"></div>'+
+    '<div class="field"><label>'+t('תאריך יציאה','Departure date')+'</label><input id="vacFrom" type="date" value="'+esc(v.from)+'" oninput="vacSyncNights()" onchange="vacSyncNights()"></div>'+
+    '<div class="field"><label>'+t('תאריך חזרה','Return date')+'</label><input id="vacTo" type="date" value="'+esc(v.to)+'"'+(v.from?' min="'+esc(v.from)+'"':'')+' oninput="vacSyncNights()" onchange="vacSyncNights()"></div>'+
+    '<div class="field"><label>'+t('לילות','Nights')+'</label><input id="vacNights" type="number" min="1" max="60" value="'+esc((calcN!=null&&calcN<=0)?'':v.nights)+'"'+((v.from&&v.to)?' readonly':'')+'><small id="vacNightsHint" class="sub" style="display:block;margin-top:4px'+((calcN!=null&&calcN<=0)?';color:#ff8a8a':'')+'">'+esc(nightsHint)+'</small></div>'+
     '<div class="field"><label>'+t('נוסעים','Travelers')+'</label><input id="vacTravelers" type="number" min="1" max="20" value="'+esc(v.travelers)+'"></div>'+
     '<div class="field"><label>'+t('תקציב כולל (₪, לא חובה)','Total budget (₪, optional)')+'</label><input id="vacBudget" type="number" min="0" value="'+esc(v.budget)+'" placeholder="5000"></div>'+
     '</div>'+
@@ -15256,11 +15293,14 @@ function vacBuild(){
   v.dest=($('vacDest').value||'').trim();
   if(!v.dest){toast(t('כתוב מה היעד','Write the destination','اكتب الوجهة'));$('vacDest').focus();return}
   v.from=$('vacFrom').value||'';v.to=$('vacTo').value||'';
-  v.nights=Math.max(1,parseInt($('vacNights').value,10)||3);
-  if(v.from&&v.to){
-    var diff=Math.round((new Date(v.to)-new Date(v.from))/86400000);
-    if(diff>0)v.nights=diff;
+  var diff=vacCalcNights(v.from,v.to);
+  if(diff!=null&&diff<=0){
+    vacSyncNights();
+    toast(t('תאריך החזרה צריך להיות אחרי תאריך היציאה','Return date must be after departure date','يجب أن يكون تاريخ العودة بعد تاريخ المغادرة'));
+    $('vacTo').focus();return;
   }
+  v.nights=(diff!=null)?diff:Math.max(1,parseInt($('vacNights').value,10)||3);
+  $('vacNights').value=v.nights;
   v.travelers=Math.max(1,parseInt($('vacTravelers').value,10)||2);
   v.budget=parseInt($('vacBudget').value,10)||'';
   v.style=$('vacStyle').value||'';
