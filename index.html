@@ -124,70 +124,67 @@ html[dir=ltr] .tgl.on:after{transform:translateX(24px)}
 @media(min-width:700px){.modal{align-items:center}.sheet{border-radius:28px}}
 .sheet h3{margin:0 0 8px;font-size:24px}.sheet p{color:var(--muted);line-height:1.65}
 footer{margin:44px 0 10px;text-align:center;color:var(--muted);font-size:13.5px;line-height:1.7}
-/* opening screen — full green sphere */
+/* ===== DO IT PREMIUM home (opening screen, 28.12.2026) =====
+   The green sphere stays as a small brand mark; the screen itself is
+   the full PREMIUM home: logo, headline, big search with voice,
+   quick categories, user location, DO IT AI area, bottom nav. */
 body.splash-open{overflow:hidden}
-#splash{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 10px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));overflow-y:auto;background:radial-gradient(ellipse 90% 70% at 50% 42%,#ffffff 0%,#eef4ec 55%,#e2ebdf 100%);transition:opacity .45s ease,visibility .45s}
-#splash>*{flex:none}
-/* Brand + search live inside the sphere, sized in cqw so they always
-   scale with the ball itself, whatever the screen shape. */
-.sphereContent{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;padding-top:25%}
-.splashBrand{direction:ltr;text-align:center}
-.splashBrand h1{margin:0;font-size:clamp(58px,17vw,112px);font-size:20.5cqw;line-height:.95;font-weight:900;letter-spacing:1px;color:#fff;text-shadow:0 2px 0 rgba(4,80,38,.35),0 6px 18px rgba(2,44,20,.45),0 14px 34px rgba(2,44,20,.35)}
-.splashBar{margin-top:clamp(14px,4.5vw,26px);margin-top:4.5cqw;width:79%;display:flex;align-items:center;gap:7px;background:#fff;border:1px solid rgba(255,255,255,.65);border-radius:20px;padding:7px;box-shadow:0 18px 38px rgba(2,44,20,.38),0 3px 10px rgba(2,44,20,.25),inset 0 1px 0 #fff;transition:box-shadow .25s ease}
-.splashBar:focus-within{box-shadow:0 20px 42px rgba(2,44,20,.42),0 0 0 4px rgba(255,255,255,.45)}
-#splashAsk{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#10142b;font-size:clamp(18px,5vw,22px);font-weight:700;padding:13px 16px;text-align:center}
-#splashAsk::placeholder{color:#6d7494;font-weight:700;opacity:1}
-/* empty-field feedback lives inside the search line itself:
-   the placeholder asks again and the bar nudges — nothing else
-   is added inside the sphere. */
-.splashBar.nudge{animation:barNudge .45s ease}
-@keyframes barNudge{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}88%{transform:translateX(2px)}}
-@media(prefers-color-scheme:dark){#splash{background:radial-gradient(ellipse 90% 70% at 50% 42%,#16241a 0%,#0b100d 60%,#070b08 100%)}}
+#splash{position:fixed;inset:0;z-index:200;overflow-y:auto;color:#fff;
+ background:
+  radial-gradient(ellipse 70% 42% at 88% -6%,rgba(34,197,94,.34),rgba(34,197,94,0) 62%),
+  radial-gradient(ellipse 80% 50% at 6% 8%,rgba(45,212,191,.26),rgba(45,212,191,0) 60%),
+  radial-gradient(ellipse 90% 60% at 50% 112%,rgba(108,59,255,.30),rgba(108,59,255,0) 62%),
+  linear-gradient(165deg,#081638 0%,#0a2150 46%,#0b3b5e 100%);
+ transition:opacity .45s ease,visibility .45s}
 #splash.gone{opacity:0;visibility:hidden;pointer-events:none}
-.sphereWrap{display:flex;flex-direction:column;align-items:center;flex:none;animation:sphereFloat 5s ease-in-out infinite alternate}
-/* hold still while the user is typing in the search line */
-.sphereWrap:focus-within,.sphereWrap:focus-within .sphereShadow{animation-play-state:paused}
-@media(hover:hover){.sphereWrap:hover,.sphereWrap:hover .sphereShadow{animation-play-state:paused}}
-/* A perfectly round, full sphere: square box locked by aspect-ratio and
-   flex:none, so it can never squash into an oval on a short phone screen.
-   Volume comes from layered light: diffuse body, terminator shading on the
-   far side, fresnel rim, bounce light below and a glossy specular core. */
-#splashBtn{--lx:30%;--ly:22%;position:relative;isolation:isolate;container-type:inline-size;flex:none;flex-shrink:0;width:min(94vw,80svh,600px);aspect-ratio:1/1;height:auto;border-radius:50%;-webkit-tap-highlight-color:transparent;cursor:pointer;user-select:none;-webkit-user-select:none;
-background:
- radial-gradient(ellipse 52% 38% at var(--lx) var(--ly),rgba(255,255,255,.24),rgba(255,255,255,0) 64%),
- radial-gradient(circle at var(--lx) var(--ly),#86efac 0%,#4ade80 13%,#22c55e 32%,#159947 53%,#0a6b32 73%,#064e26 88%,#032d16 100%);
-box-shadow:
- 0 32px 42px -20px rgba(6,78,38,.46),
- 0 12px 22px -10px rgba(6,78,38,.30),
- inset -46px -30px 78px rgba(2,40,18,.55),
- inset 34px 30px 64px rgba(220,252,231,.20),
- inset 30px 0 52px rgba(187,247,208,.10),
- inset -34px 0 56px rgba(2,36,16,.42),
- inset 0 -26px 42px rgba(134,239,172,.34),
- inset 0 4px 9px rgba(255,255,255,.55);
-transition:box-shadow .3s ease,transform .18s ease}
-#splashBtn.pressed{transform:scale(.982)}
-#splashAsk{cursor:text;user-select:text;-webkit-user-select:text}
-.sphereLayer{position:absolute;inset:0;border-radius:50%;pointer-events:none}
-.sphereShade,.sphereRim{clip-path:circle(50% at 50% 50%)}
-/* curvature shading: darkens toward every edge so the sides curve away */
-.sphereShade{background:
- radial-gradient(circle at 50% 50%,rgba(0,0,0,0) 50%,rgba(3,40,18,.20) 74%,rgba(2,32,14,.48) 90%,rgba(1,22,10,.66) 100%),
- linear-gradient(128deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,0) 38%,rgba(2,36,16,0) 62%,rgba(2,36,16,.34) 100%)}
-/* rim + bounce light wrapping the lower and far edges */
-.sphereRim{background:
- radial-gradient(ellipse 74% 36% at 50% 114%,rgba(198,255,216,.34),rgba(198,255,216,0) 62%),
- radial-gradient(ellipse 40% 74% at 112% 62%,rgba(167,243,208,.34),rgba(167,243,208,0) 64%),
- radial-gradient(ellipse 34% 64% at -10% 34%,rgba(220,252,231,.14),rgba(220,252,231,0) 64%);
-box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset -16px -20px 34px rgba(190,255,210,.28),inset 12px 16px 30px rgba(255,255,255,.16)}
-/* broad glossy reflection */
-.sphereGloss{inset:auto;top:3.5%;left:9%;width:40%;height:25%;background:radial-gradient(ellipse at center,rgba(255,255,255,.96) 0%,rgba(255,255,255,.46) 42%,rgba(255,255,255,0) 72%);filter:blur(7px);transform:rotate(-18deg);opacity:.55}
-/* small bright specular core inside the gloss */
-.sphereSpark{inset:auto;top:9%;left:17%;width:16%;height:11%;background:radial-gradient(ellipse at center,rgba(255,255,255,1) 0%,rgba(255,255,255,.55) 45%,rgba(255,255,255,0) 75%);filter:blur(3px);transform:rotate(-18deg)}
-.sphereShadow{flex:none;width:64%;height:30px;margin-top:26px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(5,46,22,.5) 0%,rgba(5,46,22,.22) 48%,rgba(5,46,22,0) 72%);filter:blur(9px);animation:shadowBreathe 5s ease-in-out infinite alternate;will-change:transform,opacity}
-@keyframes sphereFloat{from{transform:translateY(4px)}to{transform:translateY(-7px)}}
-@keyframes shadowBreathe{from{transform:scale(1);opacity:.95}to{transform:scale(.76);opacity:.55}}
-@media(prefers-reduced-motion:reduce){#splash,#splashBtn{transition:none}.sphereWrap,.sphereShadow,.splashBar.nudge{animation:none}}
+.homePremium{max-width:600px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top,0px)) 18px calc(118px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.hpTop{display:flex;align-items:center;gap:12px}
+.hpBrand{display:flex;align-items:center;gap:11px;min-width:0}
+.hpSphere{flex:none;width:54px;height:54px;border-radius:50%;
+ background:radial-gradient(circle at 32% 26%,#bbf7d0 0%,#4ade80 30%,#16a34a 62%,#065f2e 100%);
+ box-shadow:0 14px 28px rgba(6,78,38,.5),inset -8px -10px 18px rgba(2,40,18,.45),inset 6px 8px 14px rgba(220,252,231,.35)}
+.hpLogo{font-size:34px;font-weight:900;letter-spacing:1px;line-height:1}
+.hpPremium{font-size:11px;font-weight:900;letter-spacing:3px;color:#5eead4;border:1px solid rgba(94,234,212,.55);border-radius:999px;padding:4px 10px 4px 13px;background:rgba(45,212,191,.12)}
+.hpLang{margin-inline-start:auto;flex:none;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:8px 16px;font-weight:900}
+.hpTitle{font-size:clamp(36px,9.5vw,54px);line-height:1.08;font-weight:900;margin:34px 0 10px;letter-spacing:-.5px}
+.hpTitle .hl{color:#5eead4}
+.hpSub{font-size:17.5px;line-height:1.55;color:#c3d4f2;margin:0 0 24px;font-weight:600}
+.hpSearch{display:flex;align-items:center;gap:8px;background:#fff;border-radius:24px;padding:8px;box-shadow:0 26px 54px rgba(4,14,40,.45)}
+.hpSearch:focus-within{box-shadow:0 26px 54px rgba(4,14,40,.45),0 0 0 4px rgba(94,234,212,.5)}
+#splashAsk{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#10142b;font-size:19px;font-weight:700;padding:14px 14px}
+#splashAsk::placeholder{color:#6d7494;font-weight:700;opacity:1}
+.hpSearch.nudge{animation:barNudge .45s ease}
+@keyframes barNudge{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}88%{transform:translateX(2px)}}
+.hpSearchBtn{flex:none;border:0;border-radius:18px;background:linear-gradient(120deg,#16a34a,#0ea5a4);color:#fff;font-weight:900;font-size:17px;padding:15px 24px;box-shadow:0 12px 26px rgba(22,163,74,.4)}
+/* voice search microphone — clear and prominent in every search bar */
+.micBtn{flex:none;width:54px;height:54px;border-radius:18px;border:0;display:grid;place-items:center;
+ background:linear-gradient(145deg,#0ea5a4,#0f766e);color:#fff;box-shadow:0 12px 26px rgba(14,165,164,.45);
+ -webkit-tap-highlight-color:transparent}
+.micBtn svg{width:26px;height:26px;fill:currentColor}
+.micBtn.listening{background:linear-gradient(145deg,#ff7a45,#e11d48);animation:micPulse 1s ease-in-out infinite}
+.resultsBar .micBtn{width:50px;height:50px;padding:0;border-radius:50%}
+.resultsBar .micBtn svg{width:24px;height:24px}
+.resultsBar .rbIcon:not(.micBtn){width:50px;height:50px;padding:0;border-radius:50%;background:#e8f6f3;font-size:20px;display:grid;place-items:center}
+@keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(225,29,72,.55)}50%{box-shadow:0 0 0 14px rgba(225,29,72,0)}}
+.hpLoc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:12px 14px}
+.hpLoc span{flex:1;min-width:160px;font-weight:800;font-size:15px;color:#e6efff}
+.hpLocBtn{flex:none;border:0;border-radius:13px;background:linear-gradient(120deg,#0ea5a4,#0f766e);color:#fff;font-weight:900;padding:11px 16px;box-shadow:0 10px 22px rgba(14,165,164,.35)}
+.hpLabel{margin:26px 0 12px;font-size:15px;font-weight:900;color:#93b8e8;letter-spacing:.4px}
+.hpCats{display:flex;flex-wrap:wrap;gap:9px}
+.hpCats button{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.09);color:#fff;border-radius:999px;padding:11px 17px;font-weight:800;font-size:15px;backdrop-filter:blur(6px)}
+.hpAi{margin-top:26px;background:linear-gradient(145deg,rgba(108,59,255,.32),rgba(14,165,164,.22));border:1px solid rgba(167,139,250,.45);border-radius:24px;padding:18px}
+.hpAiHead{font-size:19px;font-weight:900}
+.hpAi p{margin:8px 0 14px;color:#dbe7ff;line-height:1.55;font-weight:600}
+.hpAiChips{display:flex;flex-wrap:wrap;gap:8px}
+.hpAiChips button{border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:9px 15px;font-weight:800;font-size:14px}
+.hpNav{position:fixed;left:10px;right:10px;bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+ max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);
+ background:rgba(10,24,64,.82);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.2);
+ border-radius:26px;box-shadow:0 18px 44px rgba(4,14,40,.5);overflow:hidden}
+.hpNav button{border:0;background:transparent;color:#b9cdf2;font-weight:800;font-size:12px;padding:9px 2px 8px;margin:5px 3px;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:54px}
+.hpNav button .bi{font-size:21px;line-height:1}
+.hpNav button.on{color:#5eead4;background:rgba(45,212,191,.16)}
+@media(prefers-reduced-motion:reduce){#splash{transition:none}.hpSearch.nudge,.micBtn.listening{animation:none}}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px dashed var(--line)}
 .kv:last-child{border-bottom:0}.kv span{color:var(--muted)}
 .hiddenFile{display:none}.reportCard{margin-bottom:14px}.matchMeta{opacity:.78;font-size:12.5px;font-weight:700}
@@ -474,12 +471,16 @@ a.acRect{display:flex;flex-direction:column;align-items:center;justify-content:c
 #navMapWrap{position:relative;flex:1;min-height:0;background:var(--soft);overflow:hidden}
 .navMapLayer{position:absolute;inset:0}
 .navMapLayer.back{opacity:0;pointer-events:none}
-/* Follow-mode shield: the map is centered on the vehicle and the
-   vehicle arrow is projected from that known center/zoom, so free
-   panning would detach the arrow from the roads. The shield blocks
-   pan/zoom gestures; the bottom strip stays open so the map
-   attribution remains visible and tappable. */
-#navShield{position:absolute;inset:0 0 46px 0;z-index:3;touch-action:none}
+/* Gesture surface over the map (28.12.2026): pinch to zoom, drag to
+   pan, wheel on desktop. It sits above the map tiles but below the
+   vehicle arrow and the +/-/◎ buttons, so no UI layer blocks touch
+   on the map; the bottom strip stays open so the map attribution
+   remains visible and tappable. The vehicle arrow is projected
+   from the live camera center/zoom, so it stays on the roads while
+   the user pans and zooms. */
+#navShield{position:absolute;inset:0 0 46px 0;z-index:3;touch-action:none;cursor:grab}
+#navShield:active{cursor:grabbing}
+.navMapLayer{transform-origin:50% 50%}
 #navVehicle{position:absolute;left:0;top:0;z-index:4;width:54px;height:54px;margin:-27px 0 0 -27px;pointer-events:none;transition:transform .85s linear;will-change:transform;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
 @media(prefers-reduced-motion:reduce){#navVehicle{transition:none}}
 #navSide{position:absolute;z-index:6;inset-inline-end:12px;top:12px;display:flex;flex-direction:column;gap:10px}
@@ -965,22 +966,54 @@ body{padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom
 <body class="splash-open">
 
 <div id="splash">
-  <div class="sphereWrap">
-    <div id="splashBtn" onclick="sphereTap(event)" onpointerdown="spherePress(event)" onpointerup="sphereRelease()" onpointercancel="sphereRelease()" onpointerleave="sphereRelease()">
-      <span class="sphereLayer sphereShade" aria-hidden="true"></span><span class="sphereLayer sphereRim" aria-hidden="true"></span><span class="sphereLayer sphereGloss" aria-hidden="true"></span><span class="sphereLayer sphereSpark" aria-hidden="true"></span>
-      <!-- Inside the green sphere there is only DO IT and the search
-           line — no buttons, hints, suggestions or anything else.
-           Enter in the line, or a tap anywhere on the ball, runs the
-           search and opens its one results page. -->
-      <div class="sphereContent">
-        <div class="splashBrand"><h1>DO IT</h1></div>
-        <form class="splashBar" onsubmit="return splashSubmit(event)">
-          <input id="splashAsk" type="text" placeholder="מה אתה צריך?" aria-label="מה אתה צריך?" autocomplete="off" enterkeyhint="search" oninput="resetSplashPlaceholder()">
-        </form>
+  <!-- DO IT PREMIUM home: logo + green sphere brand mark, headline,
+       big central search with voice, quick categories, user
+       location, DO IT AI area and bottom navigation. -->
+  <div class="homePremium">
+    <div class="hpTop">
+      <div class="hpBrand"><span class="hpSphere" aria-hidden="true"></span><span class="hpLogo" dir="ltr">DO IT</span><span class="hpPremium" dir="ltr">PREMIUM</span></div>
+      <button type="button" class="hpLang" id="splashLangBtn" onclick="toggleLang()">EN</button>
+    </div>
+    <h1 class="hpTitle"><span data-he="מה אתה צריך" data-en="What do you need">מה אתה צריך</span> <span class="hl" data-he="היום?" data-en="today?">היום?</span></h1>
+    <p class="hpSub" data-he="כל השירותים, העסקים והפתרונות במקום אחד" data-en="All services, businesses and solutions in one place">כל השירותים, העסקים והפתרונות במקום אחד</p>
+    <form class="hpSearch" onsubmit="return splashSubmit(event)">
+      <input id="splashAsk" type="text" placeholder="מה אתה צריך?" aria-label="מה אתה צריך?" autocomplete="off" enterkeyhint="search" oninput="resetSplashPlaceholder()">
+      <button type="button" class="micBtn" id="splashVoiceBtn" onclick="voice('splashAsk','splashVoiceBtn',true)" aria-label="חיפוש קולי" title="חיפוש קולי"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15zm6-3.5a6 6 0 0 1-11.3 2.8H5.1A7.5 7.5 0 0 0 11 20.9V23h2v-2.1a7.5 7.5 0 0 0 5.9-6.6h-1.6A6 6 0 0 1 18 11.5z"/></svg></button>
+      <button type="submit" class="hpSearchBtn" data-he="חיפוש" data-en="Search">חיפוש</button>
+    </form>
+    <div class="hpLoc">
+      <span id="splashLoc">📍 המיקום לא נקבע עדיין</span>
+      <button type="button" class="hpLocBtn" onclick="useGps(this)" data-he="📍 השתמש במיקום שלי" data-en="📍 Use my location">📍 השתמש במיקום שלי</button>
+    </div>
+    <div class="hpLabel" data-he="גישה מהירה לקטגוריות" data-en="Quick access to categories">גישה מהירה לקטגוריות</div>
+    <div class="hpCats">
+      <button type="button" onclick="splashQuick(lang==='he'?'אוכל מהיר':'fast food')">🍔 <span data-he="אוכל מהיר" data-en="Fast food">אוכל מהיר</span></button>
+      <button type="button" onclick="splashQuick(lang==='he'?'מוסך':'garage')">🔧 <span data-he="מוסך" data-en="Garage">מוסך</span></button>
+      <button type="button" onclick="splashQuick(lang==='he'?'טכנאי מזגנים':'AC technician')">❄️ <span data-he="מזגנים" data-en="Air conditioning">מזגנים</span></button>
+      <button type="button" onclick="splashQuick(lang==='he'?'אינסטלטור':'plumber')">🔩 <span data-he="אינסטלטור" data-en="Plumber">אינסטלטור</span></button>
+      <button type="button" onclick="splashQuick(lang==='he'?'חשמלאי':'electrician')">💡 <span data-he="חשמלאי" data-en="Electrician">חשמלאי</span></button>
+      <button type="button" onclick="splashQuick(lang==='he'?'בית מרקחת':'pharmacy')">💊 <span data-he="בית מרקחת" data-en="Pharmacy">בית מרקחת</span></button>
+      <button type="button" onclick="splashQuick(lang==='he'?'מספרה':'hairdresser')">💈 <span data-he="מספרה" data-en="Hairdresser">מספרה</span></button>
+      <button type="button" onclick="splashGo('raider')">🚗 Raider</button>
+    </div>
+    <div class="hpAi">
+      <div class="hpAiHead">✦ DO IT AI</div>
+      <p data-he="העוזר האישי שלך: כתוב או דבר בשפה טבעית — אבין את הכוונה ואמצא רק תוצאות רלוונטיות בדיוק." data-en="Your personal assistant: type or speak naturally — I understand the intent and find only exactly relevant results.">העוזר האישי שלך: כתוב או דבר בשפה טבעית — אבין את הכוונה ואמצא רק תוצאות רלוונטיות בדיוק.</p>
+      <div class="hpAiChips">
+        <button type="button" onclick="splashQuick(lang==='he'?'המזגן לא מקרר':'my AC is not cooling')">❄️ <span data-he="המזגן לא מקרר" data-en="AC not cooling">המזגן לא מקרר</span></button>
+        <button type="button" onclick="splashQuick(lang==='he'?'אני רעב':'I am hungry')">🍽️ <span data-he="אני רעב" data-en="I am hungry">אני רעב</span></button>
+        <button type="button" onclick="splashQuick(lang==='he'?'הרכב לא מניע':'my car will not start')">🚗 <span data-he="הרכב לא מניע" data-en="Car will not start">הרכב לא מניע</span></button>
+        <button type="button" onclick="splashQuick(lang==='he'?'צריך אינסטלטור דחוף':'I need a plumber urgently')">🔩 <span data-he="אינסטלטור דחוף" data-en="Urgent plumber">אינסטלטור דחוף</span></button>
       </div>
     </div>
-    <div class="sphereShadow" aria-hidden="true"></div>
   </div>
+  <nav class="hpNav" aria-label="DO IT">
+    <button type="button" class="on" onclick="splashGo('home')"><span class="bi">🏠</span><span data-he="בית" data-en="Home">בית</span></button>
+    <button type="button" onclick="splashGo('services')"><span class="bi">🧩</span><span data-he="שירותים" data-en="Services">שירותים</span></button>
+    <button type="button" onclick="splashGo('raider')"><span class="bi">🚗</span>Raider</button>
+    <button type="button" onclick="splashGo('market')"><span class="bi">🛍</span><span data-he="קניות" data-en="Market">קניות</span></button>
+    <button type="button" onclick="splashGo('assistant')"><span class="bi">✦</span><span data-he="עוד" data-en="More">עוד</span></button>
+  </nav>
 </div>
 
 <header class="top"><div class="wrap topin">
@@ -1004,7 +1037,7 @@ body{padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom
     <div class="askbox">
       <div class="askrow">
         <textarea id="ask" rows="2" placeholder="מה אתה צריך? למשל: אוכל מהיר, מוסך, מזגן לא עובד…" aria-label="חיפוש שירות או עסק" oninput="updateSuggest('ask','askSuggest')"></textarea>
-        <button class="voicebtn" id="voiceBtn" onclick="voice()" aria-label="Voice input">🎙</button>
+        <button type="button" class="micBtn" id="voiceBtn" onclick="voice()" aria-label="חיפוש קולי" title="חיפוש קולי"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15zm6-3.5a6 6 0 0 1-11.3 2.8H5.1A7.5 7.5 0 0 0 11 20.9V23h2v-2.1a7.5 7.5 0 0 0 5.9-6.6h-1.6A6 6 0 0 1 18 11.5z"/></svg></button>
       </div>
       <div id="askSuggest" class="suggestRow" aria-live="polite"></div>
       <button class="doitbtn" onclick="doIt()" data-he="✦ DO IT FOR ME — בצע בשבילי" data-en="✦ DO IT FOR ME">✦ DO IT FOR ME — בצע בשבילי</button>
@@ -1418,9 +1451,9 @@ body{padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom
     <div id="navShield" aria-hidden="true"></div>
     <div id="navVehicle" aria-hidden="true"><svg viewBox="0 0 54 54" width="54" height="54"><circle cx="27" cy="27" r="24" fill="#16a34a" stroke="#fff" stroke-width="4"/><path d="M27 11 L39 38 L27 31 L15 38 Z" fill="#fff"/></svg></div>
     <div id="navSide">
-      <button type="button" onclick="navZoomStep(1)" aria-label="Zoom in">+</button>
-      <button type="button" onclick="navZoomStep(-1)" aria-label="Zoom out">−</button>
-      <button type="button" onclick="navRecenter()" aria-label="Center on me">◎</button>
+      <button type="button" onclick="navZoomStep(1)" aria-label="הגדל מפה" title="הגדל מפה">+</button>
+      <button type="button" onclick="navZoomStep(-1)" aria-label="הקטן מפה" title="הקטן מפה">−</button>
+      <button type="button" onclick="navRecenter()" aria-label="חזור למיקום שלי" title="חזור למיקום שלי">◎</button>
     </div>
     <div id="navState"></div>
   </div>
@@ -1598,6 +1631,11 @@ function toggleLang(){
   lang=lang==='he'?'en':'he';
   document.documentElement.lang=lang;document.documentElement.dir=lang==='he'?'rtl':'ltr';
   $('langBtn').textContent=lang==='he'?'EN':'עב';
+  var slb=$('splashLangBtn');if(slb)slb.textContent=lang==='he'?'EN':'עב';
+  var sa=$('splashAsk');
+  if(sa){sa.placeholder=t('מה אתה צריך?','What do you need?');sa.setAttribute('aria-label',t('מה אתה צריך?','What do you need?'))}
+  var svb=$('splashVoiceBtn');
+  if(svb){svb.setAttribute('aria-label',t('חיפוש קולי','Voice search'));svb.title=t('חיפוש קולי','Voice search')}
   document.querySelectorAll('[data-he]').forEach(function(el){el.textContent=el.getAttribute('data-'+lang)});
   $('ask').placeholder=t('מה אתה צריך? למשל: אוכל מהיר, מוסך, מזגן לא עובד…','What do you need? e.g. fast food, a garage, AC not working…');
   $('ask').setAttribute('aria-label',t('חיפוש שירות או עסק','Search for a service or business'));
@@ -1832,7 +1870,13 @@ LT('petshop',['אוכל לכלב','אוכל לחתול','חנות חיות','pet
    shop each get their own type, filters and option buttons. */
 LT('mechanic',['מכונאי רכב','מכונאי','car mechanic','auto mechanic','mechanic'],'מכונאי רכב','Car mechanic','vehicle',['shop=car_repair|מכונאי רכב ומוסך|Car mechanic & garage','amenity=car_repair|מכונאי רכב ומוסך|Car mechanic & garage'],['shop=car_repair|מוסכים|Garages|garage','name~חשמלאי|חשמלאי רכב|Auto electrician|carelectric','shop=tyres|פנצ׳ריה וצמיגים|Tyres|tyres'],['מוסך','מכונאי'],['טעינ','שטיפ','ביטוח','השכרת','דלק','חניה']),
 LT('carelectric',['חשמלאי רכב','חשמל רכב','auto electrician','car electrician','auto electrical'],'חשמלאי רכב','Auto electrician','vehicle',['shop=car_repair|חשמלאי רכב|Auto electrician','amenity=car_repair|חשמלאי רכב|Auto electrician','service:vehicle:electrical=yes|חשמלאי רכב|Auto electrician','service:vehicle:batteries=yes|מצברים וחשמל רכב|Batteries & auto electrical'],['shop=car_repair|מוסך ומכונאי|Garage & mechanic|garage','shop=tyres|פנצ׳ריה וצמיגים|Tyres|tyres'],['מוסך','מכונאי'],['טעינ','שטיפ','ביטוח','השכרת','דלק','חניה']),
-LT('bodyshop',['פחחות רכב','פחחות','פחח רכב','פחח','body shop','panel beating'],'פחחות רכב','Body shop','vehicle',['shop=car_repair|פחחות רכב|Body shop','amenity=car_repair|פחחות רכב|Body shop'],['shop=car_repair|מוסך ומכונאי|Garage & mechanic|garage'],['מוסך'],['טעינ','שטיפ','ביטוח','השכרת','דלק','חניה'])
+LT('bodyshop',['פחחות רכב','פחחות','פחח רכב','פחח','body shop','panel beating'],'פחחות רכב','Body shop','vehicle',['shop=car_repair|פחחות רכב|Body shop','amenity=car_repair|פחחות רכב|Body shop'],['shop=car_repair|מוסך ומכונאי|Garage & mechanic|garage'],['מוסך'],['טעינ','שטיפ','ביטוח','השכרת','דלק','חניה']),
+/* גלאים = smoke/fire detectors and alarm systems (28.12.2026, from
+   the user's "איתן גלאים" screenshot): its own domain — detector and
+   fire-detection/alarm companies, matched by their OSM security tags
+   or by the trade stated in their own name. A fire station
+   (amenity=fire_station) is NOT a detector company and stays out. */
+LT('firealarm',['מערכות גילוי אש','גילוי אש','גלאי עשן','גלאי אש','חברת גלאים','מערכות כיבוי אש','כיבוי אש','מערכות אזעקה','אזעקות','אזעקה','גלאים','גלאי','fire alarm','smoke detector','fire detection','alarm system','burglar alarm'],'מערכות גילוי אש ואזעקות','Fire detection & alarm systems','home',['name~גלאי|גלאים|גילוי אש|כיבוי אש|אזעק|מערכות אבטחה|fire alarm|smoke detector|alarm system','shop=security','office=security'],['craft=electrician|חשמלאי|Electrician|electrician','shop=hardware|חומרי בניין וכלי עבודה|Hardware|hardware'],['גלאים','אזעקה','כיבוי אש'],[])
 );
 /* ===== Specific dishes are their own domain =====
    Diagnosed 28.12.2026 from the phone screenshot: searching
@@ -3611,10 +3655,12 @@ function startNavigation(dest,existingRoute,opts){
     computing:false,manualOrigin:false,originLabel:'',
     pos:null,heading:null,speedKmh:null,watchId:null,arrived:false,
     mapHandle:null,mapLayer:'A',mapCenter:null,mapZoom:16.5,zoomManual:null,
-    scale:1,lastMountAt:0,mounting:false,announced:{},lastInstrText:'',
+    baseCenter:null,baseZoom:16.5,viewMode:'follow',animId:0,returnTimer:0,
+    gesturing:false,scale:1,lastMountAt:0,mounting:false,announced:{},lastInstrText:'',
     offRouteSince:0,lastRerouteAt:0,rerouting:false,wakeLock:null,rotAccum:0,lastRot:0};
   var scr=$('navScreen');scr.hidden=false;
   document.body.style.overflow='hidden';
+  navInitGestures();
   $('navStop').textContent='■ '+(nav.direct
     ?t('סיום · חזרה לחיפוש','End · back to search')
     :t('סיום ניווט','End navigation'));
@@ -3769,7 +3815,18 @@ function navBegin(route){
      device reports a heading */
   if(myNav.heading==null)
     myNav.heading=navSnap(myNav.prep,myNav.pos.lat,myNav.pos.lng).bearing;
-  navMountMap(true);
+  /* Opening view: the whole route on screen first; after 3 seconds
+     the camera glides back to the vehicle at navigation zoom. A
+     short route that already fits at follow zoom starts in follow. */
+  var fit=navRouteFitView(),follow=navFollowView();
+  if(fit&&fit.zoom<follow.zoom-0.5){
+    myNav.viewMode='overview';
+    navMountMap(true,fit);
+    navScheduleReturn(3000);
+  }else{
+    myNav.viewMode='follow';
+    navMountMap(true,follow);
+  }
   navUpdate(myNav.pos,true);
   /* live tracking only on a real GPS fix — a manual origin never
      pretends to move */
@@ -3924,27 +3981,139 @@ function navPositionVehicle(){
   var target=myNav.heading==null?0:myNav.heading;
   var delta=((target-myNav.lastRot+540)%360)-180;
   myNav.rotAccum+=delta;myNav.lastRot=target;
+  /* no CSS transition while the camera itself is moving — the arrow
+     must track the projection exactly during pinch/drag/glide */
+  veh.style.transition=(myNav.animId||myNav.gesturing)?'none':'';
   veh.style.transform='translate('+pt.x+'px,'+pt.y+'px) rotate('+myNav.rotAccum+'deg)';
   /* map follows: re-center before the vehicle leaves the screen */
   var w=wrap.clientWidth,h=wrap.clientHeight;
-  if(!myNav.mounting&&Date.now()-myNav.lastMountAt>3500&&
+  if(myNav.viewMode==='follow'&&!myNav.mounting&&!myNav.animId&&!myNav.gesturing&&
+     Date.now()-myNav.lastMountAt>3500&&
      (pt.x<w*0.10||pt.x>w*0.90||pt.y<h*0.14||pt.y>h*0.88))
     navMountMap(false);
 }
 function navZoomForSpeed(){
   var myNav=nav;
-  if(myNav.zoomManual!=null)return myNav.zoomManual;
   var v=myNav.speedKmh;
   if(v==null||v<25)return 17;
   if(v<60)return 16.5;
   if(v<95)return 16;
   return 15.5;
 }
-function navZoomStep(d){
+/* ===== Live navigation camera (28.12.2026) =====
+   The map component exposes no camera API, so DO IT drives the
+   camera itself: mapCenter/mapZoom are the DISPLAYED view (what the
+   vehicle arrow is projected from), baseCenter/baseZoom are the
+   view the rendered map was mounted at, and a CSS transform on the
+   map layer bridges the two during gestures and animations. The map
+   remounts (double-buffered, never blank) at the settled view.
+   - Opening: whole route fitted on screen, then after 3s a smooth
+     glide back to the vehicle at navigation zoom.
+   - Pinch / drag / wheel / +/- : free camera, instant feedback.
+   - 3s after the last touch: smooth glide back to the vehicle.
+   Turn instructions, ETA, voice and end-navigation are untouched. */
+function navFollowView(){
+  var myNav=nav,wrap=$('navMapWrap');
+  var zoom=navZoomForSpeed();
+  var mpp=(78271.51696*Math.cos(myNav.pos.lat*Math.PI/180))/Math.pow(2,zoom);
+  var aheadM=Math.max(60,(wrap?wrap.clientHeight:600)*0.30*mpp);
+  return{center:navDestPoint(myNav.pos.lat,myNav.pos.lng,
+    myNav.heading==null?0:myNav.heading,aheadM),zoom:zoom};
+}
+function navRouteFitView(){
+  var myNav=nav,wrap=$('navMapWrap');
+  if(!myNav||!myNav.route||!myNav.route.geometry||!wrap)return null;
+  var coords=myNav.route.geometry.coordinates||[];
+  var pts=coords.map(function(c){return navMercator(c[1],c[0])});
+  pts.push(navMercator(myNav.pos.lat,myNav.pos.lng));
+  pts.push(navMercator(myNav.dest.lat,myNav.dest.lng));
+  var minX=1,maxX=0,minY=1,maxY=0;
+  pts.forEach(function(p){
+    if(p.x<minX)minX=p.x;if(p.x>maxX)maxX=p.x;
+    if(p.y<minY)minY=p.y;if(p.y>maxY)maxY=p.y;
+  });
+  var pad=64,w=Math.max(120,wrap.clientWidth-pad*2),h=Math.max(120,wrap.clientHeight-pad*2);
+  var dx=Math.max(maxX-minX,1e-9),dy=Math.max(maxY-minY,1e-9);
+  var zoom=Math.min(Math.log2(w/(512*dx)),Math.log2(h/(512*dy)));
+  zoom=Math.max(5,Math.min(17,zoom));
+  var cx=(minX+maxX)/2,cy=(minY+maxY)/2;
+  return{center:{lat:Math.atan(Math.sinh(Math.PI*(1-2*cy)))*180/Math.PI,
+                 lng:cx*360-180},zoom:zoom};
+}
+function navApplyTransform(){
+  var myNav=nav;if(!myNav)return;
+  var el=$('navMap'+myNav.mapLayer);if(!el)return;
+  if(!myNav.baseCenter||!myNav.mapCenter){el.style.transform='';return}
+  var s=Math.pow(2,myNav.mapZoom-myNav.baseZoom);
+  var bc=navMercator(myNav.baseCenter.lat,myNav.baseCenter.lng);
+  var cc=navMercator(myNav.mapCenter.lat,myNav.mapCenter.lng);
+  var w0=512*Math.pow(2,myNav.baseZoom)*myNav.scale;
+  var tx=(bc.x-cc.x)*w0*s,ty=(bc.y-cc.y)*w0*s;
+  el.style.transform=(Math.abs(s-1)<0.001&&Math.abs(tx)<0.5&&Math.abs(ty)<0.5)
+    ?'':'translate('+tx.toFixed(1)+'px,'+ty.toFixed(1)+'px) scale('+s.toFixed(4)+')';
+}
+function navSetView(center,zoom){
+  var myNav=nav;if(!myNav)return;
+  myNav.mapCenter=center;
+  myNav.mapZoom=Math.max(5,Math.min(18.5,zoom));
+  navApplyTransform();
+  navPositionVehicle();
+}
+function navCancelAnim(){
+  var myNav=nav;if(!myNav)return;
+  if(myNav.animId)cancelAnimationFrame(myNav.animId);
+  myNav.animId=0;
+}
+function navAnimateView(toCenter,toZoom,durMs,done){
+  var myNav=nav;if(!myNav||!myNav.mapCenter)return;
+  navCancelAnim();
+  var fromC=navMercator(myNav.mapCenter.lat,myNav.mapCenter.lng);
+  var toC=navMercator(toCenter.lat,toCenter.lng);
+  var fromZ=myNav.mapZoom,t0=performance.now();
+  var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var dur=reduced?1:(durMs||1400);
+  function frame(now){
+    if(nav!==myNav)return;
+    var k=Math.min(1,(now-t0)/dur);
+    var e=k<0.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2; /* easeInOutCubic */
+    var cx=fromC.x+(toC.x-fromC.x)*e,cy=fromC.y+(toC.y-fromC.y)*e;
+    navSetView({lat:Math.atan(Math.sinh(Math.PI*(1-2*cy)))*180/Math.PI,
+                lng:cx*360-180},fromZ+(toZoom-fromZ)*e);
+    /* refresh tiles mid-glide once the CSS scale gets extreme */
+    if(k<1&&Math.abs(myNav.mapZoom-myNav.baseZoom)>1.6&&
+       Date.now()-myNav.lastMountAt>350)
+      navMountMap(true,{center:myNav.mapCenter,zoom:myNav.mapZoom},220);
+    if(k<1){myNav.animId=requestAnimationFrame(frame);return}
+    myNav.animId=0;
+    navMountMap(true,{center:toCenter,zoom:toZoom},280);
+    if(done)done();
+  }
+  myNav.animId=requestAnimationFrame(frame);
+}
+function navReturnToVehicle(){
   var myNav=nav;if(!myNav||!myNav.pos)return;
-  var z=Math.max(13,Math.min(18,(myNav.zoomManual!=null?myNav.zoomManual:myNav.mapZoom)+d*0.5));
-  myNav.zoomManual=z;
-  navMountMap(true);
+  if(myNav.returnTimer)clearTimeout(myNav.returnTimer);
+  myNav.returnTimer=0;
+  myNav.viewMode='returning';
+  var follow=navFollowView();
+  navAnimateView(follow.center,follow.zoom,1500,function(){
+    if(nav===myNav)myNav.viewMode='follow';
+  });
+}
+function navScheduleReturn(ms){
+  var myNav=nav;if(!myNav)return;
+  if(myNav.returnTimer)clearTimeout(myNav.returnTimer);
+  myNav.returnTimer=setTimeout(function(){
+    if(nav===myNav&&!myNav.gesturing)navReturnToVehicle();
+  },ms||3000);
+}
+function navZoomStep(d){
+  var myNav=nav;if(!myNav||!myNav.pos||!myNav.mapCenter)return;
+  navCancelAnim();
+  myNav.viewMode='free';
+  var z=Math.max(5,Math.min(18.5,myNav.mapZoom+d*0.7));
+  navAnimateView(myNav.mapCenter,z,380,null);
+  navScheduleReturn(3000);
 }
 function navRecenter(){
   var myNav=nav;if(!myNav)return;
@@ -3955,23 +4124,151 @@ function navRecenter(){
     navBegin(myNav.route);
     return;
   }
-  navMountMap(true);
+  navReturnToVehicle();
 }
-/* Mount (or re-center) the live map: route line on real roads,
-   destination flag, and a small calibration dot at the vehicle
-   position. Center is ahead of the vehicle along the heading so
-   more road ahead is visible. Double-buffered: the new map loads
-   behind the old one and swaps in, so the map never blanks while
-   driving. */
-function navMountMap(force){
+/* Pinch / drag / wheel gestures on the shield above the map.
+   Pointers are tracked by id; one pointer pans, two pinch-zoom
+   around their midpoint. Every gesture puts the camera in free
+   mode and re-arms the 3-second return to the vehicle. */
+var navGestureInit=false;
+function navInitGestures(){
+  if(navGestureInit)return;
+  var shield=$('navShield');if(!shield)return;
+  navGestureInit=true;
+  var pointers={},pinch=null,panLast=null;
+  function wrapRect(){return $('navMapWrap').getBoundingClientRect()}
+  function focalGeo(px,py){
+    var myNav=nav,wrap=$('navMapWrap');
+    var world=512*Math.pow(2,myNav.mapZoom)*myNav.scale;
+    var c=navMercator(myNav.mapCenter.lat,myNav.mapCenter.lng);
+    return{x:c.x+(px-wrap.clientWidth/2)/world,
+           y:c.y+(py-wrap.clientHeight/2)/world};
+  }
+  function viewFromFocal(geo,px,py,zoom){
+    var myNav=nav,wrap=$('navMapWrap');
+    var world=512*Math.pow(2,zoom)*myNav.scale;
+    var cx=geo.x-(px-wrap.clientWidth/2)/world;
+    var cy=geo.y-(py-wrap.clientHeight/2)/world;
+    return{center:{lat:Math.atan(Math.sinh(Math.PI*(1-2*cy)))*180/Math.PI,
+                   lng:cx*360-180},zoom:zoom};
+  }
+  function beginGesture(){
+    var myNav=nav;if(!myNav||!myNav.mapCenter)return false;
+    navCancelAnim();
+    if(myNav.returnTimer)clearTimeout(myNav.returnTimer);
+    myNav.returnTimer=0;
+    myNav.viewMode='free';
+    myNav.gesturing=true;
+    return true;
+  }
+  function endGesture(){
+    var myNav=nav;if(!myNav)return;
+    if(Object.keys(pointers).length)return;
+    myNav.gesturing=false;
+    pinch=null;panLast=null;
+    /* settle: remount crisp tiles at the chosen view, then glide
+       back to the vehicle after 3s without touch */
+    navMountMap(true,{center:myNav.mapCenter,zoom:myNav.mapZoom},280);
+    navScheduleReturn(3000);
+  }
+  shield.addEventListener('pointerdown',function(e){
+    if(!nav||!nav.mapCenter)return;
+    if(!beginGesture())return;
+    shield.setPointerCapture(e.pointerId);
+    pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+    var ids=Object.keys(pointers);
+    if(ids.length===2){
+      var a=pointers[ids[0]],b=pointers[ids[1]],r=wrapRect();
+      var mx=(a.x+b.x)/2-r.left,my=(a.y+b.y)/2-r.top;
+      pinch={dist:Math.max(10,Math.hypot(a.x-b.x,a.y-b.y)),
+             zoom:nav.mapZoom,geo:focalGeo(mx,my),mx:mx,my:my};
+      panLast=null;
+    }else if(ids.length===1){
+      panLast={x:e.clientX,y:e.clientY};
+    }
+    e.preventDefault();
+  });
+  shield.addEventListener('pointermove',function(e){
+    var myNav=nav;
+    if(!myNav||!pointers[e.pointerId])return;
+    pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+    var ids=Object.keys(pointers);
+    if(ids.length>=2&&pinch){
+      var a=pointers[ids[0]],b=pointers[ids[1]],r=wrapRect();
+      var mx=(a.x+b.x)/2-r.left,my=(a.y+b.y)/2-r.top;
+      var dist=Math.max(10,Math.hypot(a.x-b.x,a.y-b.y));
+      var zoom=Math.max(5,Math.min(18.5,pinch.zoom+Math.log2(dist/pinch.dist)));
+      var v=viewFromFocal(pinch.geo,mx,my,zoom);
+      navSetView(v.center,v.zoom);
+    }else if(ids.length===1&&panLast){
+      var dx=e.clientX-panLast.x,dy=e.clientY-panLast.y;
+      panLast={x:e.clientX,y:e.clientY};
+      var world=512*Math.pow(2,myNav.mapZoom)*myNav.scale;
+      var c=navMercator(myNav.mapCenter.lat,myNav.mapCenter.lng);
+      var cx=c.x-dx/world,cy=c.y-dy/world;
+      navSetView({lat:Math.atan(Math.sinh(Math.PI*(1-2*cy)))*180/Math.PI,
+                  lng:cx*360-180},myNav.mapZoom);
+    }
+    e.preventDefault();
+  });
+  function release(e){
+    if(pointers[e.pointerId])delete pointers[e.pointerId];
+    var ids=Object.keys(pointers);
+    if(ids.length===1){
+      /* pinch -> one finger left: continue as pan, no jump */
+      pinch=null;
+      panLast={x:pointers[ids[0]].x,y:pointers[ids[0]].y};
+    }
+    endGesture();
+  }
+  shield.addEventListener('pointerup',release);
+  shield.addEventListener('pointercancel',release);
+  shield.addEventListener('wheel',function(e){
+    var myNav=nav;if(!myNav||!myNav.mapCenter)return;
+    if(!beginGesture())return;
+    var r=wrapRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+    var geo=focalGeo(mx,my);
+    var zoom=Math.max(5,Math.min(18.5,myNav.mapZoom+(e.deltaY<0?0.35:-0.35)));
+    var v=viewFromFocal(geo,mx,my,zoom);
+    navSetView(v.center,v.zoom);
+    myNav.gesturing=false;
+    if(myNav.wheelTimer)clearTimeout(myNav.wheelTimer);
+    myNav.wheelTimer=setTimeout(function(){
+      if(nav===myNav)navMountMap(true,{center:myNav.mapCenter,zoom:myNav.mapZoom},280);
+    },250);
+    navScheduleReturn(3000);
+    e.preventDefault();
+  },{passive:false});
+  shield.addEventListener('dblclick',function(e){
+    var myNav=nav;if(!myNav||!myNav.mapCenter)return;
+    if(!beginGesture())return;
+    var r=wrapRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+    var geo=focalGeo(mx,my);
+    var zoom=Math.max(5,Math.min(18.5,myNav.mapZoom+1));
+    var v=viewFromFocal(geo,mx,my,zoom);
+    myNav.gesturing=false;
+    myNav.viewMode='free';
+    navAnimateView(v.center,v.zoom,380,null);
+    navScheduleReturn(3000);
+    e.preventDefault();
+  });
+}
+/* Mount (or re-center) the live map at a view: route line on real
+   roads, destination flag, and a small calibration dot at the
+   vehicle position. Double-buffered: the new map loads behind the
+   old one and swaps in, so the map never blanks while driving.
+   The displayed view updates immediately; the CSS transform bridges
+   the old rendered map to it until the swap. */
+function navMountMap(force,view,swapMs){
   var myNav=nav;if(!myNav||!myNav.pos||!myNav.route)return;
   if(myNav.mounting&&!force)return;
   var wrap=$('navMapWrap');if(!wrap)return;
+  if(!view)view=(myNav.viewMode==='follow'||!myNav.mapCenter)
+    ?navFollowView():{center:myNav.mapCenter,zoom:myNav.mapZoom};
+  var center=view.center,zoom=view.zoom;
   myNav.mounting=true;myNav.lastMountAt=Date.now();
-  var zoom=navZoomForSpeed();myNav.mapZoom=zoom;
-  var mpp=(78271.51696*Math.cos(myNav.pos.lat*Math.PI/180))/Math.pow(2,zoom);
-  var aheadM=Math.max(60,wrap.clientHeight*0.30*mpp);
-  var center=navDestPoint(myNav.pos.lat,myNav.pos.lng,myNav.heading==null?0:myNav.heading,aheadM);
+  myNav.mapCenter=center;myNav.mapZoom=zoom;
+  navApplyTransform();
   var nextLayer=myNav.mapLayer==='A'?'B':'A';
   var el=$('navMap'+nextLayer),oldEl=$('navMap'+myNav.mapLayer);
   var oldHandle=myNav.mapHandle;
@@ -3983,7 +4280,8 @@ function navMountMap(force){
         t('המפה לא זמינה בדפדפן זה — הוראות הפנייה, המרחק וזמן ההגעה למעלה ולמטה מלאים ומתעדכנים מה-GPS.',
           'The map is unavailable in this browser — turn instructions, distance and ETA above and below are complete and update from GPS.')+'</div>';
       el.classList.remove('back');oldEl.classList.add('back');
-      myNav.mapLayer=nextLayer;myNav.mapCenter=center;
+      myNav.mapLayer=nextLayer;myNav.baseCenter=center;myNav.baseZoom=zoom;
+      el.style.transform='';oldEl.style.transform='';
       navPositionVehicle();
     }
   }
@@ -4014,13 +4312,16 @@ function navMountMap(force){
   }catch(e){fail();return}
   if(!handle){fail();return}
   var firstMount=!oldHandle;
-  var swapDelay=firstMount?60:850;
+  var swapDelay=swapMs!=null?swapMs:(firstMount?60:850);
   setTimeout(function(){
     if(nav!==myNav){try{handle.destroy()}catch(e){}return}
     el.classList.remove('back');oldEl.classList.add('back');
-    myNav.mapLayer=nextLayer;myNav.mapHandle=handle;myNav.mapCenter=center;
+    myNav.mapLayer=nextLayer;myNav.mapHandle=handle;
+    myNav.baseCenter=center;myNav.baseZoom=zoom;
     myNav.mounting=false;
     if(oldHandle&&oldHandle.destroy){try{oldHandle.destroy()}catch(e){}oldEl.innerHTML=''}
+    oldEl.style.transform='';
+    navApplyTransform();
     navCalibrate(el,center,zoom);
     navPositionVehicle();
   },swapDelay);
@@ -4033,7 +4334,10 @@ function navCalibrate(el,center,zoom){
   var myNav=nav;if(!myNav||!myNav.pos)return;
   var tries=0;
   (function poll(){
-    if(nav!==myNav||myNav.mapCenter!==center)return;
+    if(nav!==myNav)return;
+    if(Math.abs(myNav.mapZoom-zoom)>0.01||!myNav.mapCenter||
+       Math.abs(myNav.mapCenter.lat-center.lat)>0.00001||
+       Math.abs(myNav.mapCenter.lng-center.lng)>0.00001)return;
     var markers=el.querySelectorAll('.maplibregl-marker');
     var wrap=$('navMapWrap');
     if(markers.length&&wrap){
@@ -4055,6 +4359,11 @@ function navCalibrate(el,center,zoom){
 }
 function stopNavigation(keepScreen){
   var myNav=nav;nav=null;
+  if(myNav){
+    if(myNav.animId)cancelAnimationFrame(myNav.animId);
+    if(myNav.returnTimer)clearTimeout(myNav.returnTimer);
+  }
+  ['navMapA','navMapB'].forEach(function(id){var el=$(id);if(el)el.style.transform=''});
   if(myNav){
     if(myNav.watchId!=null&&navigator.geolocation&&navigator.geolocation.clearWatch)
       try{navigator.geolocation.clearWatch(myNav.watchId)}catch(e){}
@@ -4126,6 +4435,10 @@ function gpsErrorHtml(){
     '<br><button type="button" class="gpsRetryBtn" onclick="useGps(this)">↻ '+t('נסה שוב','Try again')+'</button>';
 }
 function renderLocStatus(){
+  var sp=$('splashLoc');
+  if(sp)sp.textContent=userLoc
+    ?'📍 '+userLoc.label
+    :t('📍 המיקום לא נקבע עדיין','📍 Location not set yet');
   var el=$('locStatus');if(!el)return;
   if(userLoc){
     el.innerHTML='📍 '+esc(userLoc.label)+
@@ -4774,6 +5087,7 @@ function classifyBiz(el,type){
     address:addr,phone:phone,city:tags['addr:city']||tags['addr:town']||tags['addr:village']||'',hours:tags.opening_hours||'',
     website:site,rating:tags.rating||'',
     subtype:vehicleSubtype(name,tags),status:'pending',
+    kind:tags.amenity||tags.shop||tags.office||tags.craft||tags.tourism||tags.leisure||'',
     cuisine:tags.cuisine||((tags.amenity==='ice_cream'||tags.shop==='ice_cream')?'ice_cream':''),
     source:'OpenStreetMap (live)',
     price:tags.charge||tags.price||tags.fee||'',brand:tags.brand||'',
@@ -4830,14 +5144,32 @@ function runLocalSearch(forceRadius,forceLive){
      the same radius and sorted by real distance. */
   var aux={supabase:{status:'loading',list:[],error:''},
            nominatim:{status:'skipped',list:[],error:''}, /* geocoding only */
-           photon:{status:'loading',list:[],error:''}};
+           photon:{status:'loading',list:[],error:''},
+           name:{status:'skipped',list:[],error:''}};
   function auxList(radius){
-    return filterLiveBiz(aux.supabase.list.concat(aux.photon.list),type)
+    var cat=filterLiveBiz(aux.supabase.list.concat(aux.photon.list),type)
       .filter(function(b){
         if(type.id==='tyres'&&/Supabase/.test(b.source||'')&&b.subtype!=='tyres')return false;
         if(type.id==='towing'&&/Supabase/.test(b.source||'')&&b.subtype!=='towing')return false;
         return b.dist!=null&&b.dist<=radius;
       });
+    /* name-matched businesses inside the radius join as-is: a
+       matching name passes whatever its source category */
+    var named=(aux.name.list||[]).filter(function(b){
+      return b.dist!=null&&b.dist<=radius;
+    });
+    return cat.concat(named);
+  }
+  /* Name+trade query: search the business by name too (nationwide
+     sources, radius-filtered here; far exact names surface via the
+     automatic nationwide expansion when nothing is near). */
+  if(plan&&plan.q&&extraQueryWords(plan.q,type,plan.cityHint).length){
+    aux.name={status:'loading',list:[],error:''};
+    runNameSearchAll(plan.q,{force:forceLive}).then(function(res){
+      aux.name={status:'done',list:res.list,error:''};
+    }).catch(function(e){
+      aux.name={status:'error',list:[],error:sourceErrorText(e)};
+    });
   }
   /* Primary live source: the Supabase Edge Function, sent the real
      approved/manual coordinates on every search. It is tried even
@@ -4884,12 +5216,17 @@ function runLocalSearch(forceRadius,forceLive){
       auxCounts:{supabase:aux.supabase.status==='done'?auxList(radius).filter(function(b){return /Supabase/.test(b.source||'')}).length:0,
                  nominatim:aux.nominatim.status==='done'?filterLiveBiz(aux.nominatim.list,type).filter(function(b){return b.dist!=null&&b.dist<=radius}).length:0,
                  photon:aux.photon.status==='done'?filterLiveBiz(aux.photon.list,type).filter(function(b){return b.dist!=null&&b.dist<=radius}).length:0}};
+    /* A name+trade query ("איתן גלאים") with nothing inside 50 km
+       expands nationwide automatically — the exact-name business
+       far away, with its real distance, beats "not found". */
+    if(!exact.length&&radius>=50000&&plan&&!plan.nationwide&&
+       extraQueryWords(plan.q,type,plan.cityHint).length)plan.nationwide=true;
     renderLocalPanel();
     if(auxMerged)return;
     /* late aux results refresh the same page in place, once */
     var wait=setInterval(function(){
       if(token!==localRunToken){clearInterval(wait);return}
-      if(aux.supabase.status!=='loading'&&aux.nominatim.status!=='loading'&&aux.photon.status!=='loading'){
+      if(aux.supabase.status!=='loading'&&aux.nominatim.status!=='loading'&&aux.photon.status!=='loading'&&aux.name.status!=='loading'){
         clearInterval(wait);
         if(localState&&localState.status==='done'&&localState.type===type)
           finish(radius,mergeWide(liveExact,auxList(radius),type),mirror,overpassError,partial,true);
@@ -4962,7 +5299,7 @@ function runLocalSearch(forceRadius,forceLive){
           var iv=setInterval(function(){
             waited+=600;
             if(token!==localRunToken){clearInterval(iv);return}
-            if(aux.supabase.status!=='loading'&&aux.nominatim.status!=='loading'&&aux.photon.status!=='loading'||waited>20000){
+            if(aux.supabase.status!=='loading'&&aux.nominatim.status!=='loading'&&aux.photon.status!=='loading'&&aux.name.status!=='loading'||waited>20000){
               clearInterval(iv);
               var la=auxList(radius);
               var wd=mergeDbIntoExact(la.slice(),type,radius);
@@ -5021,7 +5358,7 @@ function firstPhone(phone){
    actions. A missing phone or address is stated plainly and never
    shown as verified; there is no verified badge without real
    verification (status==='verified'). */
-var TYPE_ICONS={garage:'🔧',mechanic:'🔧',carelectric:'⚡',bodyshop:'🚗',tyres:'🛞',towing:'🪝',carwash:'🧽',fuel:'⛽',charging:'🔌',parking:'🅿️',taxi:'🚕',carrental:'🚙',cardealer:'🚗',plumber:'🔩',electrician:'💡',locksmith:'🔑',hvac:'❄️',renovation:'🏗️',cleaning:'🧹',gardener:'🌿',restaurant:'🍽️',cafe:'☕',bakery:'🥐',fastfood:'🍔',shawarma:'🌯',falafel:'🧆',pizza:'🍕',sushi:'🍣',burger:'🍔',hummus:'🥙',knafeh:'🍮',icecream:'🍦',grill:'🍖',supermarket:'🛒',pharmacy:'💊',doctor:'🩺',dentist:'🦷',hospital:'🏥',vet:'🐾',optician:'👓',hotel:'🏨',travelagency:'✈️',lawyer:'⚖️',notary:'📜',insurance:'🛡️',bank:'🏦',realestate:'🏠',hairdresser:'💈',beauty:'💅',laundry:'👕',gym:'🏋️',school:'🎓',kindergarten:'🧸',photographer:'📷',mobile:'📱',computer:'💻',electronics:'🔌',clothes:'👗',shoes:'👟',florist:'💐',hardware:'🛠️',furniture:'🛋️',mover:'🚚',post:'📮',petshop:'🐶'};
+var TYPE_ICONS={garage:'🔧',mechanic:'🔧',carelectric:'⚡',bodyshop:'🚗',tyres:'🛞',towing:'🪝',carwash:'🧽',fuel:'⛽',charging:'🔌',parking:'🅿️',taxi:'🚕',carrental:'🚙',cardealer:'🚗',plumber:'🔩',electrician:'💡',locksmith:'🔑',hvac:'❄️',renovation:'🏗️',cleaning:'🧹',gardener:'🌿',restaurant:'🍽️',cafe:'☕',bakery:'🥐',fastfood:'🍔',shawarma:'🌯',falafel:'🧆',pizza:'🍕',sushi:'🍣',burger:'🍔',hummus:'🥙',knafeh:'🍮',icecream:'🍦',grill:'🍖',supermarket:'🛒',pharmacy:'💊',doctor:'🩺',dentist:'🦷',hospital:'🏥',vet:'🐾',optician:'👓',hotel:'🏨',travelagency:'✈️',lawyer:'⚖️',notary:'📜',insurance:'🛡️',bank:'🏦',realestate:'🏠',hairdresser:'💈',beauty:'💅',laundry:'👕',gym:'🏋️',school:'🎓',kindergarten:'🧸',photographer:'📷',mobile:'📱',computer:'💻',electronics:'🔌',clothes:'👗',shoes:'👟',florist:'💐',hardware:'🛠️',furniture:'🛋️',mover:'🚚',post:'📮',petshop:'🐶',firealarm:'🚨'};
 function typeIcon(type){
   if(type&&TYPE_ICONS[type.id])return TYPE_ICONS[type.id];
   var c=type&&CATS.filter(function(x){return x.id===type.cat})[0];
@@ -5589,6 +5926,10 @@ function applyBizSort(list){
   }else{
     var openFirst=!!(plan&&plan.openNow);
     out.sort(function(a,b){
+      /* a business whose name matches the searched name leads,
+         even from farther away; distance decides inside the band */
+      var sa=a._nameScore||0,sb=b._nameScore||0;
+      if(sa!==sb)return sb-sa;
       if(openFirst){
         var oa=aiOpenNow(a.hours)===true?0:1,ob=aiOpenNow(b.hours)===true?0:1;
         if(oa!==ob)return oa-ob;
@@ -5697,8 +6038,10 @@ function sortWide(list,type){
        farther business ahead of a nearer one. Completeness only
        orders results that have no distance at all. */
     /* Ranking: absolute relevance first (the domain gate already
-       removed everything unrelated), then real distance, then
-       contact completeness as the tiebreak. */
+       removed everything unrelated; a name-matching business leads
+       its band), then real distance, then contact completeness. */
+    var sa=a._nameScore||0,sb=b._nameScore||0;
+    if(sa!==sb)return sb-sa;
     if(a.dist!=null&&b.dist!=null)return (a.dist-b.dist)||(bizScore(b,type)-bizScore(a,type));
     if(a.dist!=null)return -1;
     if(b.dist!=null)return 1;
@@ -5721,6 +6064,7 @@ function mergeWide(live,db,type){
       ['phone','address','website','hours','city','rating','cuisine'].forEach(function(f){
         if(!prev[f]&&b[f]){prev[f]=b[f];prev.completedFrom=b.source||'';prev.updatedAt=new Date().toISOString().slice(0,10)}
       });
+      prev._nameScore=Math.max(prev._nameScore||0,b._nameScore||0);
       return;
     }
     seen[k]=b;if(ak)seen[ak]=b;if(pk)seen[pk]=b;out.push(b);
@@ -5788,7 +6132,8 @@ var NOMINATIM_PHRASES={garage:'car repair',mechanic:'car repair',carelectric:'ca
   'blender-shops':'electronics store','blender-tech':'appliance repair','blender-install':'appliance repair',
   'mixer-shops':'electronics store','mixer-tech':'appliance repair','mixer-install':'appliance repair',
   'robotvacuum-shops':'electronics store','robotvacuum-tech':'appliance repair','robotvacuum-install':'appliance repair',
-  elevator:'elevator',roofer:'roofer',pestcontrol:'pest control',gastech:'gas',heating:'heating'};
+  elevator:'elevator',roofer:'roofer',pestcontrol:'pest control',gastech:'gas',heating:'heating',
+  firealarm:'גלאים'};
 /* Shared 10-minute cache + in-flight dedupe for the GET sources, so
    re-renders and repeat searches never burst a rate-limited API. */
 var liveGetCache={},liveGetInFlight={};
@@ -5890,9 +6235,10 @@ function photonSearch(type,opts){
   var phrase=NOMINATIM_PHRASES[type.id];
   if(!phrase)return Promise.resolve([]);
   var center=opts.center||searchArea().center;
-  var url='https://photon.komoot.io/api/?limit='+(opts.limit||20)+'&lat='+center.lat+'&lon='+center.lng+
+  var bias=opts.nationwide?'':'&lat='+center.lat+'&lon='+center.lng;
+  var url='https://photon.komoot.io/api/?limit='+(opts.limit||20)+bias+
     '&q='+encodeURIComponent(phrase);
-  return providerCall('photon','photon-cat:'+type.id+'@'+center.lat.toFixed(2)+','+center.lng.toFixed(2),function(){
+  return providerCall('photon','photon-cat:'+type.id+'@'+(opts.nationwide?'nationwide':center.lat.toFixed(2)+','+center.lng.toFixed(2)),function(){
     return fetchJson(url,{headers:{'Accept':'application/json'}},14000);
   },{force:opts.force}).then(function(d){
     return stampBizList(((d&&d.features)||[]).map(function(f){
@@ -5912,27 +6258,32 @@ function photonSearch(type,opts){
         address:addr,phone:'',city:pr.city||pr.town||pr.village||'',hours:'',
         website:'',rating:'',price:'',brand:'',
         subtype:vehicleSubtype(name,{}),status:'pending',source:'Photon (OpenStreetMap live)',
-        country:pr.country||'',richness:(name?2:0)+(addr?1:0)};
+        kind:pr.osm_value||'',country:pr.country||'',richness:(name?2:0)+(addr?1:0)};
     }).filter(Boolean),'photon');
   });
 }
-/* Photon free-text name search around the current area center. */
+/* Photon free-text name search. Nationwide name searches send no
+   location bias at all, so an exact-name business anywhere in the
+   country can rank; distance is still computed and shown. */
 function photonNameSearch(query,opts){
   opts=opts||{};
   var center=opts.center||searchArea().center;
-  var url='https://photon.komoot.io/api/?limit='+(opts.limit||20)+'&lat='+center.lat+'&lon='+center.lng+
+  var bias=opts.nationwide?'':'&lat='+center.lat+'&lon='+center.lng;
+  var url='https://photon.komoot.io/api/?limit='+(opts.limit||20)+bias+
     '&q='+encodeURIComponent(query);
-  return providerCall('photon','photon-name:'+normalizeSearch(query)+'@'+center.lat.toFixed(2)+','+center.lng.toFixed(2),function(){
+  return providerCall('photon','photon-name:'+normalizeSearch(query)+'@'+(opts.nationwide?'nationwide':center.lat.toFixed(2)+','+center.lng.toFixed(2)),function(){
     return fetchJson(url,{headers:{'Accept':'application/json'}},14000);
   },{force:opts.force}).then(function(d){
     return stampBizList(((d&&d.features)||[]).map(function(f){
       var pr=f.properties||{},co=(f.geometry&&f.geometry.coordinates)||[];
       var name=pr.name||'';
       if(!name||co.length<2)return null;
+      /* a street, town or junction sharing the name is not a business */
+      if(/^(highway|place|natural|landuse|boundary|railway|waterway|public_transport)$/.test(pr.osm_key||''))return null;
       var addr=[[pr.street,pr.housenumber].filter(Boolean).join(' '),
         pr.city||pr.town||pr.village||pr.district||'',pr.postcode||''].filter(Boolean).join(', ');
       return{id:'photon/'+(pr.osm_type||'N')+'/'+(pr.osm_id||name),name:name,unnamed:false,tier:0,
-        labelHe:query,labelEn:query,lat:co[1],lng:co[0],
+        labelHe:query,labelEn:query,lat:co[1],lng:co[0],kind:pr.osm_value||'',
         dist:userLoc?haversine(userLoc.lat,userLoc.lng,co[1],co[0]):null,
         address:addr,phone:'',city:pr.city||pr.town||pr.village||'',country:pr.country||'',
         hours:'',website:'',rating:'',price:'',brand:'',
@@ -6075,7 +6426,8 @@ function supabaseSearch(type,opts){
         optician:/אופטיקה|משקפיים|optician|optics/i,
         vet:/וטרינר|veterinary|vet/i,
         laundry:/כביסה|מכבסה|laundry|dry clean/i,
-        locksmith:/מנעולן|locksmith|מפתח/i
+        locksmith:/מנעולן|locksmith|מפתח/i,
+        firealarm:/גלאי|גלאים|גילוי אש|כיבוי אש|אזעק|אבטחה|fire|alarm|smoke detector|security/i
       };
       var ev=EVIDENCE[type.id];
       var words=[type.he,type.en,NOMINATIM_PHRASES[type.id]||'']
@@ -6364,25 +6716,43 @@ var SearchProviders={
   roleHe:'מקור משלים חינמי — שאילתות קטגוריה עם מעבר בין שרתים',roleEn:'Free complementary source — category queries with mirror failover',
   runnable:function(){return true},
   searchPlaces:function(req){
+    /* Nationwide for a business-name search: the whole detected
+       country, matching the full phrase or any significant word of
+       it in the name — an exact-name business far away is shown
+       with its real distance instead of "not found". */
     var area=searchArea();
-    var safe=String(req.query||'').replace(/["\\]/g,'').slice(0,60);
-    var q='[out:json][timeout:20];nwr["name"~"'+safe+'",i]'+areaBboxString(area)+';out center '+(req.limit||20)+';';
-    return providerCall('overpass','overpass-name:'+safe+'@'+areaBboxString(area),function(){
+    var bbox=req.nationwide
+      ?'('+area.ctx.bbox[0]+','+area.ctx.bbox[1]+','+area.ctx.bbox[2]+','+area.ctx.bbox[3]+')'
+      :areaBboxString(area);
+    function escRe(s){return String(s||'').replace(/["\\]/g,'').replace(/[.*+?^${}()|[\]]/g,'\\$&')}
+    var parts=[String(req.query||'').trim()].concat(nameQueryTokens(req.query))
+      .filter(function(x,i,a){return x&&a.indexOf(x)===i});
+    var safe=parts.map(escRe).join('|').slice(0,120);
+    var q='[out:json][timeout:25];nwr["name"~"'+safe+'",i]'+bbox+';out center '+(req.limit||30)+';';
+    return providerCall('overpass','overpass-name:'+safe+'@'+bbox,function(){
       return overpassQueryRetry(q,35000);
     },{force:req.force}).then(function(r){
       var generic={id:'name-search',he:req.query,en:req.query,osm:[{k:'name',v:safe,regex:true,he:req.query,en:req.query}],rel:[],allow:[],deny:[]};
-      return stampBizList((r.data.elements||[]).map(function(el){return classifyBiz(el,generic)}).filter(function(b){return b&&b.name}),'overpass');
+      return stampBizList((r.data.elements||[]).filter(function(el){
+        var tg=el.tags||{};
+        return !(tg.highway||tg.place||tg.natural||tg.railway||tg.waterway||tg.boundary||tg.landuse||tg.public_transport);
+      }).map(function(el){return classifyBiz(el,generic)}).filter(function(b){return b&&b.name}),'overpass');
     });
   },
   searchByCategory:function(req){
+    /* Wide = the whole detected country, even with a known
+       location: nationwide results are sorted by real distance
+       afterwards, so a far exact match is never cut off by a
+       box around the user. */
     var area=searchArea(),type=req.type;
-    var q='[out:json][timeout:20];('+wideFilters(type).map(function(f){
+    var bbox='('+area.ctx.bbox[0]+','+area.ctx.bbox[1]+','+area.ctx.bbox[2]+','+area.ctx.bbox[3]+')';
+    var q='[out:json][timeout:25];('+wideFilters(type).map(function(f){
       var cond=f.regex?'["'+f.k+'"~"'+String(f.v).replace(/"/g,'').replace(/\./g,'\\\\.')+'",i]'
         :'["'+f.k+'"="'+f.v+'"]';
-      return 'nwr'+cond+areaBboxString(area)+';';
+      return 'nwr'+cond+bbox+';';
     }).join('')+');out center '+
       (['garage','mechanic','carelectric','bodyshop'].indexOf(type.id)>-1?800:160)+';';
-    return providerCall('overpass','overpass-wide:'+type.id+'@'+areaBboxString(area),function(){
+    return providerCall('overpass','overpass-wide:'+type.id+'@'+bbox,function(){
       return overpassQueryRetry(q,35000);
     },{force:req.force}).then(function(r){
       return{list:stampBizList(overpassListFrom(r.data,type),'overpass'),mirror:r.mirror};
@@ -6473,10 +6843,9 @@ var SearchProviders={
   roleHe:'מאגר פנימי — תשובה מיידית גם בלי רשת',roleEn:'Internal database — instant answer even offline',
   runnable:function(){return true},
   searchPlaces:function(req){
-    var qn=normalizeSearch(req.query||'');
     var list=(typeof BIZDB!=='undefined'?BIZDB:[]).filter(function(r){
-      return r.name&&normalizeSearch(r.name).indexOf(qn)>-1;
-    }).slice(0,req.limit||20).map(function(r){
+      return r.name&&nameDirectMatch(req.query||'',r.name);
+    }).slice(0,req.limit||30).map(function(r){
       return{id:'db-'+r.id,name:r.name,unnamed:false,lat:r.lat,lng:r.lng,
         dist:(userLoc&&r.lat!=null)?haversine(userLoc.lat,userLoc.lng,r.lat,r.lng):null,
         labelHe:r.services&&r.services[0]||'',labelEn:r.services&&r.services[0]||'',
@@ -6503,37 +6872,89 @@ var SearchProviders={
    Photon/Overpass name indexes and the
    internal database. Merged, deduplicated, distance-sorted. A dead
    provider never blocks the others; failures are reported by name. */
-/* A name/word search shows only businesses that directly match the
-   searched word itself — a loose provider hit with no shared word
-   in its name is dropped, never shown as a result. */
-function nameDirectMatch(query,name){
+/* A name/word search shows businesses whose own name matches the
+   searched name — the full phrase, every word, or even part of the
+   words ("איתן" or "גלאים" inside the business name). A name match
+   always passes the relevance gate, whatever category the source
+   filed the business under (28.12.2026: "איתן גלאים" returned live
+   results that were all filtered out because the category was
+   unknown). Only a hit sharing no word with the query is dropped. */
+function nameQueryTokens(query){
+  return searchTokens(query).filter(function(w){return w.length>=3}).slice(0,4);
+}
+function tokenInName(tok,name){
+  var nn=foldFinals(normalizeSearch(name||'')),tf=foldFinals(tok);
+  if(!tf||!nn)return false;
+  if(nn.indexOf(tf)>-1)return true;
+  return wordExplained(tok,nn.split(' ').filter(Boolean));
+}
+/* 3 = full phrase in the name, 2 = every word, 1 = part of the
+   words, 0 = no shared word. Higher sorts first; real distance
+   decides inside each band. */
+function nameMatchScore(query,name){
   var qn=normalizeSearch(query||''),nn=normalizeSearch(name||'');
-  if(!qn||!nn)return false;
-  if(nn.indexOf(qn)>-1)return true;
-  return placeOverlap(query,name,'')>=0.5;
+  if(!qn||!nn)return 0;
+  if(nn.indexOf(qn)>-1)return 3;
+  var toks=nameQueryTokens(query);
+  if(!toks.length)return 0;
+  var hits=toks.filter(function(tok){return tokenInName(tok,name)}).length;
+  if(hits===toks.length)return 2;
+  return hits>=1?1:0;
+}
+function nameDirectMatch(query,name){
+  return nameMatchScore(query,name)>=1;
 }
 function runNameSearchAll(query,opts){
   opts=opts||{};
-  var area=searchArea();
+  /* A business-name search is nationwide from the start: the exact
+     name far away beats "not found" near. Every source is asked for
+     the full phrase AND for each significant word on its own
+     ("איתן גלאים" -> "איתן גלאים", "איתן", "גלאים"), because a
+     provider that knows the business under part of the name must
+     still surface it. Real distance from the approved location is
+     computed and shown on every card. */
+  var toks=nameQueryTokens(query);
+  var phrases=[query].concat(toks.filter(function(tok){
+    return normalizeSearch(tok)!==normalizeSearch(query);
+  }));
   var req={query:query,center:userLoc?{lat:userLoc.lat,lng:userLoc.lng}:null,
-    radius:opts.radius||50000,limit:20,force:opts.force,
+    radius:opts.radius||50000,limit:30,force:opts.force,nationwide:true,
     type:{id:'',he:query,en:query}};
-  var jobs=[];
-  ['supabase','photon','overpass','internal'].forEach(function(id){
-    var p=SearchProviders[id];
-    if(id==='supabase'&&!userLoc){
-      jobs.push(Promise.resolve({id:id,status:'skipped',list:[]}));
-      return;
-    }
-    var pr;
-    try{pr=p.searchPlaces(req)}catch(e){pr=Promise.reject(e)}
-    if(!pr){jobs.push(Promise.resolve({id:id,status:'skipped',list:[]}));return}
-    jobs.push(pr.then(function(list){
+  function job(id,make){
+    var p=SearchProviders[id],pr;
+    try{pr=make(p)}catch(e){pr=Promise.reject(e)}
+    if(!pr)return Promise.resolve({id:id,status:'skipped',list:[]});
+    return pr.then(function(list){
       return{id:id,status:'done',list:(list&&list.list)||list||[]};
     }).catch(function(e){
       return{id:id,status:'error',list:[],error:p.label+': '+sourceErrorText(e)};
-    }));
-  });
+    });
+  }
+  function phraseJobs(id){
+    /* one job per provider: the phrase searches run together and
+       their lists merge; one failed phrase never kills the rest */
+    return Promise.all(phrases.map(function(ph){
+      var r={};Object.keys(req).forEach(function(k){r[k]=req[k]});
+      r.query=ph;r.type={id:'',he:ph,en:ph};
+      var pr;
+      try{pr=SearchProviders[id].searchPlaces(r)}catch(e){pr=Promise.reject(e)}
+      if(!pr)return Promise.resolve({list:[],err:null});
+      return pr.then(function(list){return{list:(list&&list.list)||list||[],err:null}},
+                     function(e){return{list:[],err:e}});
+    })).then(function(parts){
+      var all=[],errs=parts.filter(function(x){return x.err});
+      parts.forEach(function(x){all=all.concat(x.list)});
+      if(!all.length&&errs.length===parts.length)throw errs[0].err;
+      return all;
+    });
+  }
+  var jobs=[
+    userLoc?job('supabase',function(p){return p.searchPlaces(req)})
+           :Promise.resolve({id:'supabase',status:'skipped',list:[]}),
+    job('photon',function(){return phraseJobs('photon')}),
+    job('overpass',function(p){return p.searchPlaces(req)}),
+    job('internal',function(p){return p.searchPlaces(req)})
+  ];
   return Promise.all(jobs).then(function(parts){
     var all=[],counts={},failed=[];
     parts.forEach(function(part){
@@ -6541,9 +6962,19 @@ function runNameSearchAll(query,opts){
       if(part.status==='error')failed.push(part.error);
       all=all.concat(part.list);
     });
-    var merged=mergeWide(all.filter(function(b){
-      return b&&b.name&&!b.unnamed&&nameDirectMatch(query,b.name);
-    }),[],null);
+    var matched=all.filter(function(b){
+      if(!b||!b.name||b.unnamed)return false;
+      b._nameScore=nameMatchScore(query,b.name);
+      return b._nameScore>=1;
+    });
+    var merged=mergeWide(matched,[],null);
+    merged.sort(function(a,b){
+      var sa=a._nameScore||0,sb=b._nameScore||0;
+      if(sa!==sb)return sb-sa;
+      var da=(a.dist!=null&&isFinite(a.dist))?a.dist:Infinity;
+      var db=(b.dist!=null&&isFinite(b.dist))?b.dist:Infinity;
+      return da-db;
+    });
     return{list:merged,counts:counts,failed:failed};
   });
 }
@@ -6566,6 +6997,13 @@ function filterLiveBiz(list,type){
   if(type.id==='electrician')out=out.filter(function(b){
     return !/سيارات|חשמלאי רכב|auto electric|car electric/i.test(b.name);
   });
+  if(type.id==='firealarm')out=out.filter(function(b){
+    /* a fire station / bus stop named "כיבוי אש" / warning siren is
+       not a detector or alarm company */
+    if(b.kind==='fire_station')return false;
+    if(/^תחנת כיבוי|^כיבוי אש\s*\/|צופרי אזעקה|צופר אזעקה/.test(b.name))return false;
+    return true;
+  });
   if(type.id==='hvac-shops')out=out.filter(function(b){
     return /תדיראן|אלקטרה|מחסני חשמל|טרקלין|שקם אלקטריק|בסט ביי|קריסטל|א\.ל\.מ|מזגן|מיזוג/.test(b.name)||/חנות מזגנים|AC store/.test(b.labelHe+' '+b.labelEn);
   });
@@ -6578,6 +7016,27 @@ function filterLiveBiz(list,type){
       (b.labelHe===type.he&&!/חנות|store|shop/i.test(b.labelHe+' '+b.labelEn))}
     catch(e){return true}
   });
+  /* Name pass-through (28.12.2026): when the query carries a proper
+     name next to the trade ("איתן גלאים"), a live business whose
+     own name carries that name word passes the gate and sorts
+     first — even when its source category is unknown or filed
+     under another trade. A matching name is never filtered out. */
+  if(plan&&plan.q&&plan.localType&&plan.localType.id===type.id){
+    var extraToks=extraQueryWords(plan.q,type,plan.cityHint)
+      .filter(function(w){return w.length>=3});
+    if(extraToks.length){
+      var inOut={};out.forEach(function(b){inOut[b.id||b.name]=1});
+      dedupeBiz(list).forEach(function(b){
+        if(!b||b.unnamed||!b.name)return;
+        if(!extraToks.some(function(tok){return tokenInName(tok,b.name)}))return;
+        b._nameScore=Math.max(b._nameScore||0,nameMatchScore(plan.q,b.name));
+        if(!inOut[b.id||b.name])out.push(b);
+      });
+      out.forEach(function(b){
+        if(b._nameScore==null)b._nameScore=nameMatchScore(plan.q,b.name);
+      });
+    }
+  }
   return out;
 }
 function runWideSearch(type,force){
@@ -6597,10 +7056,10 @@ function runWideSearch(type,force){
              photon:{status:'loading',count:0,error:''},
              db:{count:db.length}}};
   wideCache[key]=state;
-  var liveSupabase=[],liveOverpass=[],liveNominatim=[],livePhoton=[];
+  var liveSupabase=[],liveOverpass=[],liveNominatim=[],livePhoton=[],liveName=[];
   function refresh(){
     var dbNow=dbMatchesForType(type);
-    var live=mergeWide(liveSupabase.concat(liveOverpass,liveNominatim,livePhoton),[],type);
+    var live=mergeWide(liveSupabase.concat(liveOverpass,liveNominatim,livePhoton,liveName),[],type);
     state.liveCount=live.length;
     state.dbCount=dbNow.length;state.sources.db.count=dbNow.length;
     state.list=mergeWide(live,dbNow,type);
@@ -6686,7 +7145,7 @@ function runWideSearch(type,force){
   /* Source 2: Nominatim category search, in parallel */
   state.sources.nominatim={status:'skipped',count:0,error:''}; /* geocoding only */
   /* Source 3: Photon — independent OSM search service, in parallel */
-  SearchProviders.photon.searchByCategory({type:type,limit:20,force:force}).then(function(list){
+  SearchProviders.photon.searchByCategory({type:type,limit:30,force:force,nationwide:true}).then(function(list){
     livePhoton=filterLiveBiz(list,type);
     state.sources.photon={status:'done',count:livePhoton.length,error:''};
     ingestBizList(livePhoton,type);
@@ -6695,6 +7154,18 @@ function runWideSearch(type,force){
     state.sources.photon={status:'error',count:0,error:'Photon: '+sourceErrorText(e)};
     refresh();
   });
+  /* Name+trade query ("איתן גלאים"): also search the business by
+     its name nationwide and merge the name matches in — they sort
+     first with their real distance, whatever their category. */
+  if(plan&&plan.q&&plan.localType&&plan.localType.id===type.id&&
+     extraQueryWords(plan.q,type,plan.cityHint).length){
+    var nameQ=plan.q;
+    runNameSearchAll(nameQ,{force:force}).then(function(res){
+      if(!plan||plan.q!==nameQ||!plan.localType||plan.localType.id!==type.id)return;
+      liveName=res.list;
+      refresh();
+    }).catch(function(){});
+  }
   refresh();
   return state;
 }
@@ -6745,9 +7216,7 @@ function enrichWideAddresses(state){
 }
 function locControlsHtml(){
   return '<p class="sub" style="margin:12px 0 0;font-weight:800;font-size:14px">'+
-    (userLoc?t('מיקום נוכחי: ','Current location: ')+esc(userLoc.label)+
-        ' <span dir="ltr">'+userLoc.lat.toFixed(5)+', '+userLoc.lng.toFixed(5)+'</span>'+
-        t(' — הקואורדינטות נשלחות לחיפוש בשרת (Supabase), התוצאות ממוינות מהקרוב לרחוק. לשינוי אזור:',' — coordinates are sent to the server search (Supabase), results sort nearest first. Change area:')
+    (userLoc?'📍 '+esc(userLoc.label)+t(' · לשינוי אזור:',' · Change area:')
       :t('רוצה את הקרובים אליך ראשונים? אשר מיקום או הזן עיר:','Want the nearest first? Approve location or enter a city:'))+'</p>'+
     (gpsError&&!userLoc?'<div class="srcFailNote">'+gpsErrorHtml()+'</div>':'')+
     '<div class="locrow" style="margin-top:10px">'+
@@ -7228,21 +7697,20 @@ function wideHtml(type){
         'On each card: Call=dial, Navigate=directions, Details=everything from the source.'+(userLoc?' Sorted nearest first.':' No location, no distances — never invented.'))+'</p>';
   }else if(st.status==='loading'||dbSeedState.status==='loading'){
     body='<p style="font-weight:800;margin:8px 0"><span class="spin"></span>'+
-      t('מחפש עסקים אמיתיים של '+type.he+' במקורות המחוברים (שרת Supabase עם המיקום המאושר + Overpass + Photon חי + מאגר DO IT; Nominatim לגיאוקודינג בלבד)…',
-        'Searching connected sources for real '+type.en+' businesses (Supabase server with the approved location + live Overpass + Photon + DO IT database; Nominatim geocoding only)…')+'</p>'+
+      t('מחפש '+type.he+'…','Searching for '+type.en+'…')+'</p>'+
       '<div class="bizGrid" aria-live="polite" aria-label="'+t('מחפש…','Searching…')+'">'+[1,2,3,4].map(function(){
         return '<div class="skelCard" aria-hidden="true"><i style="width:55%;height:22px"></i><i style="width:80%;height:15px"></i><i style="width:65%;height:15px"></i><i style="width:100%;height:42px"></i></div>';
-      }).join('')+'</div>'+optionsHtml(type)+sourceCountsHtml(st);
+      }).join('')+'</div>'+optionsHtml(type);
   }else{
+    /* clean no-results page: short message + actions only */
     body=errorHtml+'<div class="note" style="margin-top:14px"><b>'+
-      t('לא נמצאו כרגע עסקים מתאימים במקורות המידע המחוברים.',
-        'No matching businesses were found right now in the connected data sources.')+'</b><br>'+
-      t('אפשר לשנות אזור חיפוש, להרחיב את החיפוש, או לנסות שוב — לא הומצאו תוצאות במקום.',
-        'Change the search area, widen the search, or retry — no results were invented instead.')+'</div>'+
-      aiNoResultsHtml(type)+
-      sourceCountsHtml(st)+subtypeNoteHtml(type)+
-      '<div class="bizActions"><button class="mini" onclick="runWideSearch(plan.localType,true);renderLocalPanel()">'+t('נסה שוב','Retry')+'</button>'+
-      '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(type))+'">🔍 '+t('חיפוש חיצוני במפות','External maps search')+'</a></div>';
+      t('לא נמצאו כרגע עסקים מתאימים.','No matching businesses were found right now.')+'</b><br>'+
+      t('אפשר לשנות את החיפוש או את האזור למטה, או לנסות שוב.',
+        'Change the search or the area below, or retry.')+
+      '<div class="bizActions" style="margin-top:10px">'+
+      '<button class="mini" onclick="focusResultsSearch()">'+t('שנה חיפוש','Change search')+'</button>'+
+      '<button class="mini" onclick="runWideSearch(plan.localType,true);renderLocalPanel()">'+t('נסה שוב','Retry')+'</button>'+
+      '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(type))+'">🔍 '+t('חיפוש חיצוני במפות','External maps search')+'</a></div></div>';
   }
   return head+body+(allSorted.length||st.status==='loading'||dbSeedState.status==='loading'?'':optionsHtml(type))+locControlsHtml();
 }
@@ -7279,24 +7747,21 @@ function nameSearchHtml(ns){
   var filteredNs=applyBizSort(ns.list.filter(bizFilterMatch));
   var shown=filteredNs.slice(0,bizShowLimit);
   lastShownBiz=shown;bizShownCount=shown.length;
-  var counts=Object.keys(ns.counts).map(function(k){
-    return SearchProviders[k].label+': '+(ns.counts[k]==='skipped'?t('לא הופעל','not run'):ns.counts[k]==='error'?'✕':ns.counts[k]);
-  }).join(' · ');
   renderAiFab();
+  /* Clean page (28.12.2026): no technical source-count line, no
+     coordinates paragraph — a short message, change-search,
+     external maps, and the short manual-location field below.
+     Source counts stay in the admin/status area. */
   var body=shown.length
     ?verifyChipsHtml(ns.list)+
      '<div class="bizGrid">'+shown.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'+
      moreBizHtml(filteredNs.length,shown.length)
-    :'<div class="note" style="margin-top:12px"><b>'+t('לא נמצאו כרגע עסקים מתאימים','No matching businesses were found right now')+'</b> '+
-     t('חיפשתי את ״'+esc(ns.q)+'״ בשם/במילה עצמה במאגר הפנימי ובמקורות החיים, ולא נמצא עסק שמתאים ישירות. אפשר לשנות את החיפוש, לשנות אזור למטה, או לבדוק כתיב — לא הוצגו תוצאות לא קשורות ולא הומצאו תוצאות.',
-       'I searched "'+esc(ns.q)+'" by the name/word itself in the internal database and the live sources, and no directly matching business was found. Change the search, change the area below, or check the spelling — no unrelated or invented results are shown.')+
+    :'<div class="note" style="margin-top:12px"><b>'+t('לא נמצא עסק בשם ״'+esc(ns.q)+'״','No business named "'+esc(ns.q)+'" was found')+'</b><br>'+
+     t('בדוק את הכתיב, שנה את החיפוש או את האזור למטה.','Check the spelling, or change the search or the area below.')+
      '<div class="bizActions" style="margin-top:10px">'+
      '<button class="mini" onclick="focusResultsSearch()">'+t('שנה חיפוש','Change search')+'</button>'+
      '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(null))+'">🔍 '+t('חיפוש חיצוני במפות','External maps search')+'</a></div></div>';
-  return head+body+
-    '<p class="srcNote">'+esc(counts)+'</p>'+
-    supabaseErrorNoteHtml((ns.failed||[]).filter(function(f){return /^Supabase/.test(f)})[0]||'')+
-    partialSourceNoteHtml((ns.failed||[]).filter(function(f){return !/^Supabase/.test(f)}))+locControlsHtml();
+  return head+body+locControlsHtml();
 }
 /* ===== DESTINATION / PLACE SEARCH -> LIVE NAVIGATION =====
    City, town, address, institution, mall, hospital, station — any
@@ -7735,11 +8200,13 @@ function renderLocalPanel(){
   }else if(st.exact.length){
     html+='<div class="note" style="margin-top:12px">'+t('אין עסקים בסינון הזה ברדיוס הנוכחי — בחר "הכל" או הרחב רדיוס.','No businesses match this filter at this radius — choose "All" or expand the radius.')+'</div>';
   }else{
-    html+='<div class="note" style="margin-top:12px"><b>'+t('לא נמצאו כרגע עסקים מתאימים במקורות המידע המחוברים.','No matching businesses were found right now in the connected data sources.')+'</b> '+t('לא נמצא '+type.he+' ברדיוס '+(st.radius/1000)+' ק״מ מ','No '+type.en+' was found within '+(st.radius/1000)+' km of ')+esc(userLoc.label)+t(' במקור OpenStreetMap. זה לא אומר שאין כזה במציאות — הכיסוי במקור חלקי בתחומים מסוימים. אפשר להרחיב רדיוס, לשנות אזור, להציג תוצאות ארציות או לפתוח חיפוש חיצוני במפות.',
-      ' in OpenStreetMap. That does not mean none exists — source coverage is partial in some trades. Expand the radius or open an external maps search.')+'</div>'+
-      aiNoResultsHtml(type);
+    html+='<div class="note" style="margin-top:12px"><b>'+t('לא נמצא '+type.he+' ברדיוס '+(st.radius/1000)+' ק״מ.','No '+type.en+' found within '+(st.radius/1000)+' km.')+'</b><br>'+
+      t('אפשר להרחיב רדיוס, להציג תוצאות ארציות או לשנות חיפוש.','Expand the radius, show nationwide results, or change the search.')+
+      '<div class="bizActions" style="margin-top:10px">'+
+      '<button class="mini" onclick="focusResultsSearch()">'+t('שנה חיפוש','Change search')+'</button>'+
+      '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(type))+'">🔍 '+t('חיפוש חיצוני במפות','External maps search')+'</a></div></div>';
   }
-  if(!shownExact.length)html+=optionsHtml(type)+localDetails;
+  if(!shownExact.length)html+=optionsHtml(type);
   if(shownRel.length){
     html+='<h4 class="localGroup">'+t('שירותים משלימים קרובים','Nearby complementary services')+'</h4>'+
       '<div class="bizGrid">'+shownRel.map(function(b,i){return bizCardHtml(b,shownExact.length+i+1)}).join('')+'</div>';
@@ -8367,7 +8834,7 @@ function renderResultsHead(preserveTyped){
     '<form class="resultsBar" onsubmit="event.preventDefault();doIt(true)">'+
       '<input id="resultsAsk" type="text" autocomplete="off" enterkeyhint="search" oninput="updateSuggest(\'resultsAsk\',\'resultsSuggest\')" '+
         'placeholder="'+t('מה אתה צריך?','What do you need?')+'" aria-label="'+t('מה אתה צריך?','What do you need?')+'">'+
-      '<button type="button" class="rbIcon" id="resultsVoiceBtn" onclick="voice(\'resultsAsk\',\'resultsVoiceBtn\')" aria-label="'+t('חיפוש קולי','Voice search')+'" title="'+t('חיפוש קולי','Voice search')+'">🎙</button>'+
+      '<button type="button" class="rbIcon micBtn" id="resultsVoiceBtn" onclick="voice(\'resultsAsk\',\'resultsVoiceBtn\')" aria-label="'+t('חיפוש קולי','Voice search')+'" title="'+t('חיפוש קולי','Voice search')+'">'+MIC_SVG+'</button>'+
       '<button type="button" class="rbIcon" onclick="useGps(this)" aria-label="'+t('השתמש במיקום שלי (GPS)','Use my location (GPS)')+'" title="'+t('השתמש במיקום שלי (GPS)','Use my location (GPS)')+'">📍</button>'+
       '<button type="submit" class="rbSearch">'+t('חיפוש','Search')+'</button>'+
     '</form><div id="resultsSuggest" class="suggestRow" aria-live="polite"></div>'+
@@ -8884,16 +9351,49 @@ function renderRecent(){
 }
 function reuseRecent(el){$('ask').value=el.textContent;doIt()}
 
+/* Voice search: real browser speech recognition (he-IL / en-US).
+   The mic button pulses red while listening, interim words appear
+   live in the search line, and the final transcript runs the
+   search. No support / no permission / no voice each get a short
+   honest Hebrew message — never a fake result. */
+var _voiceRec=null;
+var MIC_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15zm6-3.5a6 6 0 0 1-11.3 2.8H5.1A7.5 7.5 0 0 0 11 20.9V23h2v-2.1a7.5 7.5 0 0 0 5.9-6.6h-1.6A6 6 0 0 1 18 11.5z"/></svg>';
 function voice(inputId,btnId,fromSplash){
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){toast(t('זיהוי קול לא נתמך בדפדפן זה — אפשר להקליד','Voice recognition is not supported in this browser — typing works'));return}
+  if(!SR){toast(t('חיפוש קולי לא נתמך בדפדפן הזה — אפשר להקליד','Voice search is not supported in this browser — typing works'));return}
   var input=$(inputId||'ask'),btn=$(btnId||'voiceBtn');
-  var rec=new SR();rec.lang=lang==='he'?'he-IL':'en-US';rec.interimResults=false;
+  if(_voiceRec){try{_voiceRec.stop()}catch(e){} _voiceRec=null;return}
+  var rec=new SR();rec.lang=lang==='he'?'he-IL':'en-US';
+  rec.interimResults=true;rec.maxAlternatives=1;
+  _voiceRec=rec;
+  function done(){if(btn)btn.classList.remove('listening');if(_voiceRec===rec)_voiceRec=null}
   if(btn)btn.classList.add('listening');
-  rec.onresult=function(e){input.value=e.results[0][0].transcript;if(btn)btn.classList.remove('listening');if(fromSplash)splashSubmit();else doIt(inputId==='resultsAsk')};
-  rec.onerror=function(){if(btn)btn.classList.remove('listening');toast(t('לא נקלט קול, נסה שוב','No voice captured, try again'))};
-  rec.onend=function(){if(btn)btn.classList.remove('listening')};
-  try{rec.start()}catch(e){if(btn)btn.classList.remove('listening')}
+  toast(t('🎤 מקשיב… דבר עכשיו','🎤 Listening… speak now'));
+  rec.onresult=function(e){
+    var interim='',finalText='';
+    for(var i=e.resultIndex;i<e.results.length;i++){
+      if(e.results[i].isFinal)finalText+=e.results[i][0].transcript;
+      else interim+=e.results[i][0].transcript;
+    }
+    if(interim&&input)input.value=interim;
+    if(finalText){
+      if(input)input.value=finalText.trim();
+      done();
+      if(fromSplash)splashSubmit();else doIt(inputId==='resultsAsk');
+    }
+  };
+  rec.onerror=function(e){
+    done();
+    var code=e&&e.error;
+    if(code==='not-allowed'||code==='service-not-allowed')
+      toast(t('אין הרשאה למיקרופון — אשר הרשאה בדפדפן או הקלד','Microphone permission denied — allow it in the browser or type'));
+    else if(code==='no-speech')
+      toast(t('לא נקלט קול — נסה שוב','No voice captured — try again'));
+    else if(code!=='aborted')
+      toast(t('החיפוש הקולי נכשל — נסה שוב או הקלד','Voice search failed — try again or type'));
+  };
+  rec.onend=done;
+  try{rec.start()}catch(e){done();toast(t('החיפוש הקולי נכשל — נסה שוב או הקלד','Voice search failed — try again or type'))}
 }
 
 /* ================= MARKET / ASSISTANT ================= */
@@ -9964,33 +10464,17 @@ function closeSplash(){
   setTimeout(function(){s.style.display='none'},480);
   return true;
 }
-/* The whole green sphere is one big tap target that runs the search.
-   Inside it there is only DO IT and the search line: typing in the line
-   and pressing Enter submits, and a tap anywhere else on the ball
-   submits the typed request to DO IT AI, opening the one results page
-   that holds everything related to that search. The typed text is
-   never cleared or reset by a ball tap. */
-function insideSphere(e){
-  var btn=$('splashBtn');
-  if(!btn||!e||typeof e.clientX!=='number'||typeof e.clientY!=='number')return true;
-  var r=btn.getBoundingClientRect();
-  var dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),rad=r.width/2;
-  return dx*dx+dy*dy<=rad*rad;
+/* PREMIUM home actions: a quick-category / AI-example tap runs that
+   search on its one results page; a bottom-nav tap opens that area.
+   The typed text is never cleared by navigation. */
+function splashQuick(q){
+  $('ask').value=q;
+  closeSplash();
+  doIt();
 }
-function onSearchBar(e){
-  return !!(e&&e.target&&e.target.closest&&e.target.closest('form,input,button'));
-}
-function spherePress(e){
-  if(onSearchBar(e)||!insideSphere(e))return;
-  var btn=$('splashBtn');if(btn)btn.classList.add('pressed');
-}
-function sphereRelease(){
-  var btn=$('splashBtn');if(btn)btn.classList.remove('pressed');
-}
-function sphereTap(e){
-  if(onSearchBar(e))return;      /* typing in the search line behaves normally */
-  if(!insideSphere(e))return;    /* only the round ball itself is the button */
-  splashSubmit();
+function splashGo(v){
+  closeSplash();
+  go(v);
 }
 function resetSplashPlaceholder(){
   var input=$('splashAsk');
@@ -10001,8 +10485,7 @@ function splashSubmit(e){
   var input=$('splashAsk'),q=input?input.value.trim():'';
   if(!q){
     /* empty field: the search line itself asks again (placeholder +
-       nudge) and keeps focus — nothing else appears in the sphere,
-       and whatever spaces were typed stay exactly as-is */
+       nudge) and keeps focus; typed spaces stay exactly as-is */
     if(input)input.placeholder=t('כתוב מה אתה צריך','Write what you need');
     var bar=input?input.closest('form'):null;
     if(bar){bar.classList.remove('nudge');void bar.offsetWidth;bar.classList.add('nudge')}
@@ -10015,25 +10498,6 @@ function splashSubmit(e){
   doIt();
   return false;
 }
-
-/* sphere light follows the pointer; the ball itself never tilts or deforms */
-(function(){
-  var btn=$('splashBtn'),splash=$('splash');
-  if(!btn||!splash)return;
-  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  splash.addEventListener('pointermove',function(e){
-    if(e.pointerType&&e.pointerType!=='mouse'&&e.pointerType!=='pen')return;
-    var r=btn.getBoundingClientRect();
-    var dx=((e.clientX-(r.left+r.width/2))/r.width)||0;
-    var dy=((e.clientY-(r.top+r.height/2))/r.height)||0;
-    dx=Math.max(-.7,Math.min(.7,dx));dy=Math.max(-.7,Math.min(.7,dy));
-    btn.style.setProperty('--lx',(33+dx*13)+'%');
-    btn.style.setProperty('--ly',(26+dy*11)+'%');
-  });
-  splash.addEventListener('pointerleave',function(){
-    btn.style.setProperty('--lx','33%');btn.style.setProperty('--ly','26%');
-  });
-})();
 
 /* ================= INIT ================= */
 function renderAll(){renderNav();renderCats();renderServices();renderSuggest();renderRaider();renderShop();renderTasks();renderStatic();renderRecent();renderLocStatus();renderBrainReport();renderBizDb();if(plan)renderResults()}
