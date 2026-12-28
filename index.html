@@ -759,9 +759,9 @@ body.splash-open #aiFab{display:none!important}
 #view-results .brainLine b{color:#c4b5fd}
 #view-results .brainChip{background:rgba(255,255,255,.1);border-color:transparent;color:#fff}
 #view-results .brainFb button{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#fff}
-#view-results .resultsBar{background:#fff;border-color:transparent}
+#view-results .resultsBar{background:#fff;border-color:transparent;flex-wrap:wrap;border-radius:24px}
 #view-results .resultsBar input{color:#10142b}
-.resultsBar textarea{flex:1 1 auto;min-width:0;min-height:0;width:100%;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:17px;font-weight:700;line-height:1.35;padding:10px 14px;resize:none;overflow:hidden}
+.resultsBar textarea{flex:1 1 220px;min-width:0;min-height:40px;width:100%;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:17px;font-weight:700;line-height:1.35;padding:10px 14px;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
 #view-results .resultsBar textarea{color:#10142b;font-size:15.5px;padding:7px 12px}
 @media(max-width:640px){
   #view-results .resultsBar{flex-wrap:wrap;border-radius:24px}
@@ -885,13 +885,13 @@ body.splash-open #aiFab{display:none!important}
   #view-results #localCard .mcMain{order:3;flex:1 0 100%}
   #view-results #localCard .mcName{font-size:15px!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   #view-results #localCard .mcMeta{margin-top:1px}
-  #view-results #localCard .mcTypeDist{font-size:11.5px;white-space:nowrap}
+  #view-results #localCard .mcTypeDist{font-size:11.5px;white-space:normal;overflow-wrap:anywhere}
   #view-results #localCard .mcBadge,#view-results #localCard .nearBadge{font-size:10.5px;padding:1px 6px;white-space:nowrap}
   #view-results #localCard .mcFav{width:28px;height:28px;min-height:28px;font-size:15px}
   #view-results #localCard .mcRows{font-size:12.5px;gap:1px}
-  #view-results #localCard .mcRow .val{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #view-results #localCard .mcRow .val{white-space:normal;overflow-wrap:anywhere}
   #view-results #localCard .mcLinks{gap:2px}
-  #view-results #localCard .mcLink{flex:1;justify-content:center;text-align:center;font-size:12.5px;padding:4px 1px;white-space:nowrap}
+  #view-results #localCard .mcLink{flex:1;justify-content:center;text-align:center;font-size:12.5px;padding:4px 1px;white-space:normal;overflow-wrap:anywhere}
   #view-results #localCard .skelCard{min-height:132px}
 }
 /* ===== DO IT PREMIUM design language (28.12.2026) =====
@@ -1027,7 +1027,7 @@ body{padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom
   #view-results .filterBar{margin-top:7px;padding:5px 9px}
   #view-results .filterBar .fbToggle{min-height:34px}
   #view-results #localCard .modernCard{padding:8px 9px;gap:3px}
-  #view-results #localCard .mcMeta{flex-wrap:nowrap;overflow:hidden}
+  #view-results #localCard .mcMeta{flex-wrap:wrap;overflow:visible}
   #view-results #localCard .mcLink{min-height:38px}
 }
 
@@ -1536,8 +1536,8 @@ body{padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom
   <div class="aiHead"><h3>✦ DO IT AI</h3><button type="button" id="aiClose" onclick="closeAiPanel()" aria-label="סגור">✕</button></div>
   <p id="aiContext"></p>
   <div id="aiBrainFb"></div>
-  <div id="aiChips"></div>
   <div id="aiAnswer" aria-live="polite"></div>
+  <div id="aiChips"></div>
   <div class="locrow">
     <input id="aiAskInput" autocomplete="off" enterkeyhint="send" onkeydown="if(event.key==='Enter')aiAskResults()">
     <button type="button" id="aiAskBtn" onclick="aiAskResults()"></button>
@@ -2937,9 +2937,9 @@ function LT(id,keys,he,en,cat,osm,rel,allow,deny){
   return{id:id,keys:keys,he:he,en:en,cat:cat,osm:parse(osm),rel:parse(rel),allow:allow||[],deny:deny||[]};
 }
 var LOCAL_TYPES=[
-LT('garage',['מוסך ומכונאי','מוסך','מוסכי רכב','תיקון רכב','תיקוני רכב','אבחון תקלות רכב','תיקון מנוע','טיפול לרכב','garage','car repair','auto repair'],'מוסך ומכונאי','Garage & mechanic','vehicle',['shop=car_repair','amenity=car_repair'],['shop=car_repair|מכונאי רכב|Car mechanic|mechanic','name~חשמלאי|חשמלאי רכב|Auto electrician|carelectric','shop=tyres|פנצ׳ריה וצמיגים|Tyres|tyres','name~פחח|פחחות רכב|Body shop|bodyshop','service:vehicle:towing=yes|גרירה וחילוץ|Towing & rescue|towing'],['מוסך','מכונאי','גרירה','צמיג'],['טעינ','שטיפ','ביטוח','השכרת','דלק','חניה']),
-LT('tyres',['פנצריה','צמיגים','החלפת צמיג','תיקון תקר','פנצ׳ר','tyre','tire shop','puncture'],'פנצ׳ריה וצמיגים','Tyre shop','vehicle',['shop=tyres'],['shop=car_repair|מוסך ומכונאי|Garage|garage'],['צמיג','מוסך'],['טעינ','שטיפ','ביטוח']),
-LT('towing',['גרר','גרירה','חילוץ רכב','רכב תקוע','towing','tow truck'],'גרירה וחילוץ','Towing & rescue','vehicle',['service:vehicle:towing=yes'],['shop=car_repair|מוסך ומכונאי|Garage|garage','shop=tyres|פנצ׳ריה וצמיגים|Tyres|tyres'],['גרירה','חילוץ','מוסך'],['טעינ','שטיפ','ביטוח']),
+LT('garage',['מוסך ומכונאי','מוסך','מוסכי רכב','תיקון רכב','תיקוני רכב','אבחון תקלות רכב','תיקון מנוע','טיפול לרכב','garage','car repair','auto repair'],'מוסך ומכונאי','Garage & mechanic','vehicle',['shop=car_repair','amenity=car_repair','name~מוסך|كراج|ورشة سيارات|garage|car repair|auto repair|מוסך ומכונאי|Garage & mechanic'],['shop=car_repair|מכונאי רכב|Car mechanic|mechanic','name~חשמלאי|חשמלאי רכב|Auto electrician|carelectric','shop=tyres|פנצ׳ריה וצמיגים|Tyres|tyres','name~פחח|פחחות רכב|Body shop|bodyshop','service:vehicle:towing=yes|גרירה וחילוץ|Towing & rescue|towing'],['מוסך','מכונאי','גרירה','צמיג'],['טעינ','שטיפ','ביטוח','השכרת','דלק','חניה']),
+LT('tyres',['פנצריה','צמיגים','החלפת צמיג','תיקון תקר','פנצ׳ר','tyre','tire shop','puncture'],'פנצ׳ריה וצמיגים','Tyre shop','vehicle',['shop=tyres','name~צמיג|פנצ|بناشر|إطارات|tyre|tire|פנצ׳ריה וצמיגים|Tyre shop'],['shop=car_repair|מוסך ומכונאי|Garage|garage'],['צמיג','מוסך'],['טעינ','שטיפ','ביטוח']),
+LT('towing',['גרר','גרירה','חילוץ רכב','רכב תקוע','towing','tow truck'],'גרירה וחילוץ','Towing & rescue','vehicle',['service:vehicle:towing=yes','name~גרר|גרירה|חילוץ רכב|ونش|سحب سيارات|towing|גרירה וחילוץ|Towing & rescue'],['shop=car_repair|מוסך ומכונאי|Garage|garage','shop=tyres|פנצ׳ריה וצמיגים|Tyres|tyres'],['גרירה','חילוץ','מוסך'],['טעינ','שטיפ','ביטוח']),
 LT('carwash',['שטיפת רכב','לשטוף את הרכב','car wash'],'שטיפת רכב','Car wash','vehicle',['amenity=car_wash'],[],['שטיפת רכב'],[]),
 LT('fuel',['תחנת דלק','תדלוק','בנזין','סולר','gas station','fuel station','petrol'],'תחנת דלק','Fuel station','mobility',['amenity=fuel'],[],['דלק'],[]),
 LT('charging',['טעינת רכב חשמלי','עמדת טעינה','מטען לרכב','ev charging','charging station'],'טעינת רכב חשמלי','EV charging','vehicle',['amenity=charging_station'],[],['טעינ'],[]),
@@ -3029,7 +3029,7 @@ LT('petshop',['אוכל לכלב','אוכל לחתול','חנות חיות','pet
    a car mechanic, an auto electrician, a tyre shop, towing and a body
    shop each get their own type, filters and option buttons. */
 LT('mechanic',['מכונאי רכב','מכונאי','car mechanic','auto mechanic','mechanic'],'מכונאי רכב','Car mechanic','vehicle',['shop=car_repair|מכונאי רכב ומוסך|Car mechanic & garage','amenity=car_repair|מכונאי רכב ומוסך|Car mechanic & garage'],['shop=car_repair|מוסכים|Garages|garage','name~חשמלאי|חשמלאי רכב|Auto electrician|carelectric','shop=tyres|פנצ׳ריה וצמיגים|Tyres|tyres'],['מוסך','מכונאי'],['טעינ','שטיפ','ביטוח','השכרת','דלק','חניה']),
-LT('carelectric',['חשמלאי רכב','חשמל רכב','auto electrician','car electrician','auto electrical'],'חשמלאי רכב','Auto electrician','vehicle',['shop=car_repair|חשמלאי רכב|Auto electrician','amenity=car_repair|חשמלאי רכב|Auto electrician','service:vehicle:electrical=yes|חשמלאי רכב|Auto electrician','service:vehicle:batteries=yes|מצברים וחשמל רכב|Batteries & auto electrical'],['shop=car_repair|מוסך ומכונאי|Garage & mechanic|garage','shop=tyres|פנצ׳ריה וצמיגים|Tyres|tyres'],['מוסך','מכונאי'],['טעינ','שטיפ','ביטוח','השכרת','דלק','חניה']),
+LT('carelectric',['חשמלאי רכב','חשמל רכב','auto electrician','car electrician','auto electrical'],'חשמלאי רכב','Auto electrician','vehicle',['shop=car_repair|חשמלאי רכב|Auto electrician','amenity=car_repair|חשמלאי רכב|Auto electrician','service:vehicle:electrical=yes|חשמלאי רכב|Auto electrician','service:vehicle:batteries=yes|מצברים וחשמל רכב|Batteries & auto electrical','name~מצבר|بطاريات|חשמלאי רכב ומצברים|Auto electrician & batteries'],['shop=car_repair|מוסך ומכונאי|Garage & mechanic|garage','shop=tyres|פנצ׳ריה וצמיגים|Tyres|tyres'],['מוסך','מכונאי'],['טעינ','שטיפ','ביטוח','השכרת','דלק','חניה']),
 LT('bodyshop',['פחחות רכב','פחחות','פחח רכב','פחח','body shop','panel beating'],'פחחות רכב','Body shop','vehicle',['shop=car_repair|פחחות רכב|Body shop','amenity=car_repair|פחחות רכב|Body shop'],['shop=car_repair|מוסך ומכונאי|Garage & mechanic|garage'],['מוסך'],['טעינ','שטיפ','ביטוח','השכרת','דלק','חניה']),
 /* גלאים = smoke/fire detectors and alarm systems (28.12.2026, from
    the user's "איתן גלאים" screenshot): its own domain — detector and
@@ -3171,20 +3171,20 @@ dishType('homestyle',['אוכל ביתי','מסעדה ביתית','מטבח בי
   ['ביתי','ביתית','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','מקדונלד','גלידה','סופר'])
 );
 var KEY_ADDITIONS={
-garage:['הרכב שלי','my car','טיפול תקופתי','בדיקת רכב לפני קנייה','car service','auto shop'],
-tyres:['גלגל מפונצ׳ר','יש לי פנצ׳ר','flat tire','flat tyre'],
-towing:['עזרה בדרך','roadside assistance','רכב לא מניע','הרכב לא מניע','האוטו לא מניע','לא מניע','לא מתניע','הרכב לא מתניע','מצבר מת','מצבר גמור','מצבר חלש','צריך התנעה','התנעת רכב','נתקעתי עם הרכב','הרכב נתקע','car won\'t start','won\'t start','car will not start','car does not start','dead battery','battery is dead','jump start','need a jump start','car broke down','السيارة لا تشتغل','سيارتي لا تشتغل','لا تشتغل السيارة','السيارة لا تعمل','بطارية فارغة','بطارية السيارة فارغة'],
-plumber:['יש נזילה בבית','נזילה בבית','יש נזילה','נזילת מים','מים דולפים','דליפה בבית','צינור דולף','אין מים','אין מים חמים','הצינור התפוצץ','צינור התפוצץ','דליפת מים','מים לא יורדים','סתימה בשירותים','דוד לא מחמם','no water','burst pipe','clogged drain','water heater','water leak','leak at home','leaking pipe','pipe is leaking','تسريب مياه في البيت','تسريب في البيت','يوجد تسريب','الماء يتسرب','تسرب مياه'],
-electrician:['אין חשמל','הפסקת חשמל','החשמל נפל','מפסק קופץ','power outage','no electricity','breaker keeps tripping'],
-locksmith:['איבדתי מפתח','איבדתי את המפתח','המפתח נשבר','ננעלתי בחוץ','lost my key','key broke'],
-hvac:['אין קירור','חם בבית','ac not cooling','air conditioner not working'],
+garage:['רעש מהמנוע','הרכב רועד','נורת מנוע','הבלמים חורקים','הרכב לא סוחב','דליפת שמן מהרכב','صوت في المحرك','السيارة تهتز','engine noise','car is shaking','check engine light','הרכב שלי','my car','טיפול תקופתי','בדיקת רכב לפני קנייה','car service','auto shop'],
+tyres:['גלגל מפונצ׳ר','יש לי פנצ׳ר','פנצ׳ר בגלגל','הגלגל התפוצץ','אין אוויר בגלגל','הצמיג קרוע','الإطار مثقوب','بنشر في الإطار','flat tire','flat tyre','punctured tyre'],
+towing:['האוטו לא נדלק','הרכב לא נדלק','המנוע לא עובד','הרכב מת','נתקעתי בדרך','נתקעתי בצד הדרך','צריך גרר','צריך חילוץ','המצבר נגמר','אין חשמל ברכב','تعطلت السيارة','السيارة تعطلت','أحتاج ونش','محتاج ونش','السيارة واقفة','my car died','car wont start','need a tow','stranded on the road','עזרה בדרך','roadside assistance','רכב לא מניע','הרכב לא מניע','האוטו לא מניע','לא מניע','לא מתניע','הרכב לא מתניע','מצבר מת','מצבר גמור','מצבר חלש','צריך התנעה','התנעת רכב','נתקעתי עם הרכב','הרכב נתקע','car won\'t start','won\'t start','car will not start','car does not start','dead battery','battery is dead','jump start','need a jump start','car broke down','السيارة لا تشتغل','سيارتي لا تشتغل','لا تشتغل السيارة','السيارة لا تعمل','بطارية فارغة','بطارية السيارة فارغة'],
+plumber:['הביוב עולה','סתימה בכיור','המים לא יורדים באסלה','ברז מטפטף','لا يوجد ماء','المجاري مسدودة','انفجر الأنبوب','sewer backup','dripping faucet','יש נזילה בבית','נזילה בבית','יש נזילה','נזילת מים','מים דולפים','דליפה בבית','צינור דולף','אין מים','אין מים חמים','הצינור התפוצץ','צינור התפוצץ','דליפת מים','מים לא יורדים','סתימה בשירותים','דוד לא מחמם','no water','burst pipe','clogged drain','water heater','water leak','leak at home','leaking pipe','pipe is leaking','تسريب مياه في البيت','تسريب في البيت','يوجد تسريب','الماء يتسرب','تسرب مياه'],
+electrician:['אין חשמל בבית','החשמל נפל בבית','קצר חשמלי בבית','שקע שרוף','ריח שרוף מהלוח','انقطعت الكهرباء','لا توجد كهرباء','ماس كهربائي','no electricity at home','burning smell from the panel','אין חשמל','הפסקת חשמל','החשמל נפל','מפסק קופץ','power outage','no electricity','breaker keeps tripping'],
+locksmith:['ננעלתי מחוץ לבית','הדלת ננעלה','המפתח תקוע במנעול','אغلق الباب علي','نسيت المفتاح','locked out of my house','locked out of the car','איבדתי מפתח','איבדתי את המפתח','המפתח נשבר','ננעלתי בחוץ','lost my key','key broke'],
+hvac:['המזגן מטפטף','המזגן לא מחמם','המזגן מרעיש','المكيف لا يبرد','المكيف يقطر','ac is dripping','ac not heating','אין קירור','חם בבית','ac not cooling','air conditioner not working'],
 restaurant:['רעב','רעבה','בא לי לאכול','להזמין אוכל','משלוח אוכל','hungry','order food','food delivery'],
 cafe:['קפה','coffee'],
 bakery:['לחם','עוגה','bread','cake'],
 supermarket:['קניות לבית','חסרים מצרכים','weekly shopping'],
 pharmacy:['צריך תרופה','תרופה דחוף','medicine'],
-doctor:['חולה','כואב לי','כאב ראש','חום גבוה','לא מרגיש טוב','sick','fever','headache','feel ill'],
-dentist:['שן כואבת','toothache'],
+doctor:['אני חולה','כואב לי הגב','אני מרגיש רע','أنا مريض','عندي حرارة','i feel sick','back pain','חולה','כואב לי','כאב ראש','חום גבוה','לא מרגיש טוב','sick','fever','headache','feel ill'],
+dentist:['כואב לי השן','כאב שיניים חזק','נשברה לי שן','ألم في الأسنان','وجع أسنان','tooth hurts','broken tooth','שן כואבת','toothache'],
 vet:['הכלב חולה','החתול חולה','sick dog','sick cat'],
 hairdresser:['להסתפר','צריך תספורת','need a haircut'],
 beauty:['ציפורניים','nails'],
@@ -4464,6 +4464,15 @@ function analyzeQuery(q){
      context ("נעליים לבית ספר") never beats the object itself. */
   var hasObject=candidates.some(function(c){return c.exactLen&&!c.context&&c.score>0.5});
   if(hasObject)candidates.forEach(function(c){if(c.context)c.score*=0.45});
+  /* A stated problem ("הרכב לא מניע", "تعطلت السيارة", "locked out")
+     is the strongest signal in the sentence: its solution type leads
+     the ranking even when another trade word appears incidentally. */
+  var probHit=null;
+  try{probHit=(typeof problemLabel==='function')?problemLabel(raw):null}catch(e){}
+  if(probHit){
+    var pc=candidates.filter(function(c){return c.type.id===probHit[4]})[0];
+    if(pc&&!negated[pc.type.id]){pc.score=Math.max(pc.score,0.93);pc.problem=true}
+  }
   candidates.sort(function(a,b){return b.score-a.score||b.exactLen-a.exactLen||b.semantic-a.semantic});
   var top=candidates[0]||null,second=candidates[1]||null;
   var multi=detectAllLocalTypes(q).filter(function(lt){return !negated[lt.id]});
@@ -7479,10 +7488,10 @@ function overpassQueryRetry(q,timeoutMs){
    garage / mechanic / auto electrician / tyres / towing / body shop. */
 function vehicleSubtype(name,tags){
   tags=tags||{};var n=String(name||'');
-  if(tags['service:vehicle:tyres']==='yes'||/פנצ|צמיג|tyre|tire/i.test(n))return 'tyres';
-  if(tags['service:vehicle:electrical']==='yes'||tags['service:vehicle:batteries']==='yes'||/חשמלאי|auto electric|car electric/i.test(n))return 'carelectric';
-  if(/פחח|פחחות|body shop|panel beating/i.test(n))return 'bodyshop';
-  if(tags['service:vehicle:towing']==='yes'||/גרר|גרירה|towing/i.test(n))return 'towing';
+  if(tags['service:vehicle:tyres']==='yes'||/פנצ|צמיג|بناشر|إطارات|tyre|tire/i.test(n))return 'tyres';
+  if(tags['service:vehicle:electrical']==='yes'||tags['service:vehicle:batteries']==='yes'||/חשמלאי|מצבר|بطاريات|كهرباء السيارات|auto electric|car electric/i.test(n))return 'carelectric';
+  if(/פחח|פחחות|سمكرة|دهان سيارات|بودي|body shop|panel beating/i.test(n))return 'bodyshop';
+  if(tags['service:vehicle:towing']==='yes'||/גרר|גרירה|חילוץ|ونش|سحب سيارات|towing/i.test(n))return 'towing';
   if(/מכונאי|mechanic/i.test(n))return 'mechanic';
   return 'garage';
 }
@@ -7536,6 +7545,13 @@ function classifyBiz(el,type){
   type.osm.forEach(function(f){if(filterHit(f)){tier=0;labelHe=f.he;labelEn=f.en}});
   if(tier<0)type.rel.forEach(function(f){if(filterHit(f)){tier=1;labelHe=f.he;labelEn=f.en}});
   if(tier<0)return null; /* outside the locked domain — never shown */
+  /* A street named גרר, the wadi נחל גרר or the railway workshop
+     מוסך רכבת ישראל is not a business: infrastructure/place tags
+     without any business tag never become results (28.12.2026). */
+  if((tags.highway||tags.waterway||tags.railway||tags.natural||tags.place||
+      tags.boundary||tags.landuse||tags.public_transport)&&
+     !(tags.shop||tags.amenity||tags.craft||tags.office||tags.tourism||
+       tags.leisure||tags.healthcare))return null;
   if(type.id==='electrician'&&tags.craft!=='electrician'&&
      (tags.shop||/سيارات|רכב|auto|car electric/i.test(tags.name||'')))return null;
   var name=tags['name:'+lang]||tags.name||tags['name:he']||tags['name:ar']||tags['name:en']||'';
@@ -7590,6 +7606,151 @@ function previewForRadius(type,radius){
     return b.dist!=null&&b.dist<=radius;
   }),type).slice(0,initialBizLimit());
 }
+/* ===== Closest-solution fallback (user rule, 28.12.2026) =====
+   Every search: the exact type first, nearest first. When no exact
+   business exists within the searched radius, DO IT shows the
+   closest relevant solution that does exist in the area — garages,
+   auto electricians and tyre shops instead of a dedicated rescue
+   service for "הרכב לא מניע", hardware instead of a plumber —
+   clearly labeled with its own real type, sorted by real distance,
+   from the internal database and the live sources. Never an empty
+   page while suitable businesses exist nearby. */
+var SOLUTION_POOLS={
+ towing:['garage','carelectric','tyres'],carelectric:['garage','towing','tyres'],
+ tyres:['garage','carelectric'],bodyshop:['garage','carelectric'],
+ mechanic:['garage','carelectric','tyres'],garage:['carelectric','tyres','towing'],
+ carwash:['garage','fuel'],fuel:['garage','charging'],charging:['fuel','garage'],
+ parking:['fuel','garage'],taxi:['carrental','parking'],carrental:['taxi','cardealer'],
+ cardealer:['garage','carrental'],
+ plumber:['hardware','bathroom','renovation'],
+ electrician:['hardware','lighting','electronics'],
+ locksmith:['hardware','doors'],hvac:['electronics','hardware','electrician'],
+ renovation:['hardware','carpenter','painter'],cleaning:['laundry','hardware'],
+ gardener:['hardware','tree'],restaurant:['cafe','fastfood','bakery'],
+ cafe:['bakery','restaurant'],bakery:['cafe','supermarket'],fastfood:['restaurant','cafe'],
+ supermarket:['bakery','butcher','greengrocer'],pharmacy:['doctor','supermarket'],
+ doctor:['pharmacy','hospital'],dentist:['doctor','pharmacy'],hospital:['doctor','pharmacy'],
+ vet:['petshop','doctor'],optician:['pharmacy','doctor'],hotel:['travelagency','restaurant'],
+ travelagency:['hotel','taxi'],lawyer:['notary','accountant'],notary:['lawyer','accountant'],
+ insurance:['bank','lawyer'],bank:['insurance','post'],realestate:['lawyer','mover'],
+ hairdresser:['beauty'],beauty:['hairdresser'],laundry:['cleaning'],
+ gym:['physio','doctor'],school:['kindergarten','courses'],kindergarten:['school','childcare'],
+ photographer:['florist','eventhall'],mobile:['computer','electronics'],
+ computer:['mobile','electronics'],electronics:['mobile','computer','hardware'],
+ clothes:['shoes','bagshop'],shoes:['clothes','shoerepair'],florist:['gift','photographer'],
+ hardware:['renovation','furniture'],furniture:['hardware','carpenter'],
+ mover:['packing','storage'],packing:['mover','storage'],storage:['mover','packing'],
+ post:['bank','mover'],petshop:['vet','supermarket'],gift:['florist','jewelry','clothes'],
+ tree:['gardener','hardware'],carpenter:['furniture','hardware'],painter:['hardware','renovation']
+};
+function solutionTypesFor(type){
+  if(!type)return [];
+  /* product-family modes fall back to the family's other modes */
+  var famM=/^(.+)-(shops|tech|install)$/.exec(type.id||'');
+  if(famM&&typeof FAMILIES!=='undefined'&&FAMILIES[famM[1]]&&typeof familyModeType==='function'){
+    return ['tech','shops','install'].filter(function(m){return m!==famM[2]})
+      .map(function(m){return familyModeType(famM[1],m)}).filter(Boolean);
+  }
+  if(type.id==='hvac-shops'||type.id==='hvac-tech'||type.id==='hvac-install')
+    return ['electrician','electronics','hardware'].map(function(id){
+      return LOCAL_TYPES.filter(function(x){return x.id===id})[0]}).filter(Boolean);
+  var ids=[],seen={};
+  function add(id){if(id&&id!==type.id&&!seen[id]){seen[id]=1;ids.push(id)}}
+  (SOLUTION_POOLS[type.id]||[]).forEach(add);
+  (type.rel||[]).forEach(function(r){add(r.target)});
+  if(typeof FALLBACK_OPTIONS!=='undefined')add(FALLBACK_OPTIONS[type.id]);
+  return ids.map(function(id){
+    return LOCAL_TYPES.filter(function(x){return x.id===id})[0];
+  }).filter(Boolean).slice(0,3);
+}
+var SUBTYPE_LABELS={garage:['מוסך ומכונאי','Garage & mechanic'],
+ mechanic:['מכונאי רכב','Car mechanic'],
+ carelectric:['חשמלאי רכב ומצברים','Auto electrician & batteries'],
+ tyres:['פנצ׳ריה וצמיגים','Tyre shop'],towing:['גרירה וחילוץ','Towing & rescue'],
+ bodyshop:['פחחות רכב','Body shop']};
+/* A solution business carries its OWN real type label and icon —
+   a garage shown for a rescue search is labeled a garage, never
+   dressed up as the exact type that was not found. */
+function tagSolutionBiz(b,solType){
+  var c={};Object.keys(b).forEach(function(k){c[k]=b[k]});
+  c._solTypeId=solType.id;
+  var vehicle=['garage','mechanic','carelectric','tyres','towing','bodyshop'].indexOf(solType.id)>-1;
+  var sub=vehicle?SUBTYPE_LABELS[b.subtype||vehicleSubtype(b.name,{})]:null;
+  if(sub){c.labelHe=sub[0];c.labelEn=sub[1];c._solTypeId=b.subtype||solType.id}
+  else{c.labelHe=solType.he;c.labelEn=solType.en}
+  return c;
+}
+function solutionDbList(type,radius){
+  var out=[];
+  solutionTypesFor(type).forEach(function(st){
+    dbMatchesForType(st).forEach(function(b){
+      if(radius&&b.dist==null)return;
+      if(radius&&b.dist>radius)return;
+      out.push(tagSolutionBiz(b,st));
+    });
+  });
+  return mergeWide([],out,type);
+}
+/* Live completion of the solution list: the same live sources, the
+   solution types, radius-filtered and distance-sorted on merge.
+   The server search runs for the first solution type only. */
+function solutionLiveList(type,radius,token,onUpdate){
+  var sols=solutionTypesFor(type);
+  sols.forEach(function(st,idx){
+    var jobs=[SearchProviders.overpass.searchByLocation({type:st,center:userLoc,radius:radius})
+      .then(function(r){
+        return filterLiveBiz(dedupeBiz(r.list),st)
+          .filter(function(b){return b.dist!=null&&b.dist<=radius})
+          .map(function(b){return tagSolutionBiz(b,st)});
+      }).catch(function(){return []})];
+    if(idx===0){
+      var p=SearchProviders.supabase.searchByLocation({type:st});
+      if(p)jobs.push(p.then(function(list){
+        return filterLiveBiz(list,st).filter(function(b){
+          if(st.id==='tyres'&&/Supabase/.test(b.source||'')&&b.subtype!=='tyres')return false;
+          if(st.id==='towing'&&/Supabase/.test(b.source||'')&&b.subtype!=='towing')return false;
+          return b.dist!=null&&b.dist<=radius;
+        }).map(function(b){return tagSolutionBiz(b,st)});
+      }).catch(function(){return []}));
+    }
+    Promise.all(jobs).then(function(lists){
+      if(token!==localRunToken)return;
+      var merged=[];lists.forEach(function(l){merged=merged.concat(l)});
+      if(merged.length)onUpdate(merged);
+    });
+  });
+}
+function bizKeyOf(b){
+  return normalizeSearch(b.name||'')+'@'+(b.lat!=null?b.lat.toFixed(3):'')+','+(b.lng!=null?b.lng.toFixed(3):'');
+}
+/* One short honest line: what was not found, what is shown instead
+   and why it can solve the problem. */
+var SOLUTION_WHY={
+ towing:['מוסך, חשמלאי רכב או פנצ׳ריה קרובים יכולים להתניע את הרכב, לבדוק מצבר ולטפל בתקלה במקום',
+        'a nearby garage, auto electrician or tyre shop can jump-start the car, check the battery and fix the fault'],
+ plumber:['חנות חומרי בניין ואביזרי אינסטלציה קרובה יכולה לספק חלקים ועזרה ראשונה עד שיימצא אינסטלטור',
+          'a nearby hardware / plumbing-supplies store can provide parts and first help until a plumber is found'],
+ electrician:['חנות ציוד חשמל קרובה יכולה לספק חלקים ועזרה ראשונה עד שיימצא חשמלאי',
+              'a nearby electrical-supplies store can provide parts and first help until an electrician is found'],
+ locksmith:['חנות חומרי בניין ודלתות קרובה היא הפתרון הקרוב ביותר עד שיימצא מנעולן',
+            'a nearby hardware / door store is the closest solution until a locksmith is found'],
+ tyres:['מוסך קרוב יכול לתקן תקר, להחליף גלגל ולטפל בצמיג',
+        'a nearby garage can fix a puncture and change the wheel'],
+ carelectric:['מוסך או גרר קרובים יכולים לבדוק מצבר וחשמל רכב',
+              'a nearby garage or towing service can check the battery and car electrics']
+};
+function solutionNoteHtml(type,radius,solTypes,loading){
+  var labels=solTypes.map(function(st){return t(st.he,st.en)}).join(' · ');
+  var why=SOLUTION_WHY[type.id];
+  return '<div class="note" style="margin-top:12px"><b>'+
+    t('לא נמצא '+type.he+' ברדיוס '+(radius/1000)+' ק״מ — אלה הפתרונות הקרובים ביותר באזור:',
+      'No '+type.en+' found within '+(radius/1000)+' km — these are the closest solutions in the area:',
+      'لم يُوجد '+type.he+' ضمن '+(radius/1000)+' كم — هذه أقرب الحلول في المنطقة:')+'</b><br>'+
+    esc(labels)+(why?' — '+t(why[0],why[1]):'')+'. '+
+    t('ממוינים לפי מרחק, הקרוב ראשון.','Sorted by distance, nearest first.')+
+    (loading?' <span class="spin"></span>'+t('מעדכן מהמקורות החיים…','Updating from the live sources…'):'')+
+    '</div>';
+}
 function runLocalSearch(forceRadius,forceLive){
   if(!plan||!plan.localType||!userLoc)return;
   if(forceLive)liveNetBlocked=false;
@@ -7605,7 +7766,40 @@ function runLocalSearch(forceRadius,forceLive){
      blocks the screen — and the preview never jumps ahead to
      50 km before 5/10/25 km have been checked. */
   var preview=previewForRadius(type,radii[0]);
-  localState={status:'loading',type:type,radius:radii[0],exact:[],rel:[],preview:preview,fetchedAt:null,partial:false};
+  /* Closest-solution state for this run: computed from the internal
+     database the moment the exact type proves empty/thin at 50 km
+     (and previewed, radius-bound, while the exact search runs), then
+     completed from the live sources once. */
+  var solState=null,solDbCache={};
+  function solDb(radius){
+    if(!solDbCache[radius])solDbCache[radius]=solutionDbList(type,radius);
+    return solDbCache[radius];
+  }
+  function ensureSolution(radius){
+    if(solState)return solState;
+    solState={list:solDb(radius),loading:true,started:false,
+      types:solutionTypesFor(type)};
+    return solState;
+  }
+  function startSolutionLive(radius){
+    var fb=ensureSolution(radius);
+    if(fb.started)return;fb.started=true;
+    var liveRadius=(fb.list.length&&fb.list[0].dist!=null&&fb.list[0].dist<=25000)
+      ?25000:radius;
+    solutionLiveList(type,liveRadius,token,function(merged){
+      fb.list=mergeWide(merged,fb.list,type);
+      fb.loading=false;
+      if(localState&&(localState.status==='done'||localState.status==='error')&&
+         localState.type===type)renderLocalPanel();
+    });
+    setTimeout(function(){
+      if(fb.loading){fb.loading=false;
+        if(localState&&localState.type===type&&localState.status!=='loading')renderLocalPanel();}
+    },45000);
+  }
+  localState={status:'loading',type:type,radius:radii[0],exact:[],rel:[],preview:preview,
+    previewSolution:preview.length?[]:solDb(radii[0]).slice(0,initialBizLimit()),
+    fetchedAt:null,partial:false};
   renderLocalPanel();
   /* Sources 2+3 (Nominatim + Photon, ~50 km box) run once in parallel
      with Overpass: if Overpass is rate-limited or down, the nearby
@@ -7677,7 +7871,15 @@ function runLocalSearch(forceRadius,forceLive){
     var dbCount=dbMatchesForType(type).filter(function(b){return b.dist!=null&&b.dist<=radius}).length;
     var exact=mergeWide(liveExact,dbMatchesForType(type).filter(function(b){return b.dist!=null&&b.dist<=radius}),type);
     ingestBizList(exact,type);
-    localState={status:'done',type:type,radius:radius,exact:exact,rel:[],fetchedAt:new Date(),
+    /* Exact type empty or thin after every radius was checked: the
+       closest relevant solution in the area takes the page (or sits
+       under the few exact results), never an empty page. A name+trade
+       query keeps its nationwide exact expansion instead. */
+    var nameTrade=!!(plan&&extraQueryWords(plan.q,type,plan.cityHint).length);
+    var fallback=(exact.length<3&&radius>=50000&&!nameTrade)
+      ?ensureSolution(radius):null;
+    if(fallback)startSolutionLive(radius);
+    localState={status:'done',type:type,radius:radius,exact:exact,rel:[],fallback:fallback,fetchedAt:new Date(),
       auxPending:aux.supabase.status==='loading'||aux.photon.status==='loading'||aux.name.status==='loading',
       partial:!!partial,liveCount:liveExact.length,dbCount:dbCount,mirror:mirror||'',
       errorText:'',failedSources:failedNames(overpassError),
@@ -7714,6 +7916,8 @@ function runLocalSearch(forceRadius,forceLive){
        nearer radii were checked and found too thin. */
     localState.radius=radius;
     localState.preview=previewForRadius(type,radius);
+    localState.previewSolution=localState.preview.length?[]
+      :solDb(radius).slice(0,initialBizLimit());
     renderLocalPanel();
     if(liveNetBlocked&&!forceLive){
       /* OSM sources are known-blocked on this device: answer from the
@@ -7730,7 +7934,8 @@ function runLocalSearch(forceRadius,forceLive){
         if(withDbB.length>=3||i===radii.length-1){
           if(withDbB.length)finish(radius,liveHere,'','Overpass: network/CORS blocked (browser: "Load failed")',true,true);
           else{
-            localState={status:'error',type:type,radius:radius,exact:[],rel:[],fetchedAt:null,partial:false,
+            startSolutionLive(radius);
+            localState={status:'error',type:type,radius:radius,exact:[],rel:[],fallback:solState,fetchedAt:null,partial:false,
               liveCount:0,dbCount:0,mirror:'',failedSources:failedNames('Overpass: network/CORS blocked'),
               supabaseError:aux.supabase.status==='error'?aux.supabase.error:'',
               errorText:'network/CORS blocked'};
@@ -7776,7 +7981,8 @@ function runLocalSearch(forceRadius,forceLive){
               if(wd.length||aux.supabase.status==='done'||aux.nominatim.status==='done'||aux.photon.status==='done')
                 finish(radius,la,'',errorText,true);
               else{
-                localState={status:'error',type:type,radius:radius,exact:[],rel:[],fetchedAt:null,partial:false,
+                startSolutionLive(radius);
+                localState={status:'error',type:type,radius:radius,exact:[],rel:[],fallback:solState,fetchedAt:null,partial:false,
                   liveCount:0,dbCount:0,mirror:'',failedSources:failedNames(errorText),
                   supabaseError:aux.supabase.status==='error'?aux.supabase.error:'',
                   errorText:failedNames(errorText).join(' · ')};
@@ -7949,7 +8155,7 @@ function bizCardHtml(b,num){
   if(plan&&plan.localType&&typeLabel===t(plan.localType.he,plan.localType.en))typeLabel='';
   return businessCardHtml({
     biz:true,dataBiz:num-1,onclick:'openBizDetails('+(num-1)+')',
-    name:name,icon:typeIcon(plan&&plan.localType),photo:b.photo||b.image||'',
+    name:name,icon:(b._solTypeId&&TYPE_ICONS[b._solTypeId])||typeIcon(plan&&plan.localType),photo:b.photo||b.image||'',
     typeLabel:typeLabel,
     distText:distText,near:!!(userLoc&&b.dist!=null&&isFinite(b.dist)&&b.dist<=5000),
     badge:badge,badgeCls:st==='verified'?'ok':(st==='partial'||st==='reported')?'warn':'',
@@ -8535,6 +8741,17 @@ function mergeWide(live,db,type){
     var ak=b.address?'a:'+normalizeSearch(b.name)+'|'+normalizeSearch(b.address):'';
     var pk=b.phone?'p:'+normPhone(b.phone)+'|'+normalizeSearch(b.name):'';
     var prev=seen[k]||(ak?seen[ak]:null)||(pk?seen[pk]:null);
+    /* the same store mapped as several buildings (home-center x6 in
+       Beersheba) is one business: same name within 1.2 km dedupes,
+       real branches farther apart stay separate */
+    if(!prev&&b.lat!=null&&b.lng!=null){
+      for(var di=0;di<out.length;di++){
+        var o=out[di];
+        if(o.lat!=null&&o.lng!=null&&
+           normalizeSearch(o.name)===normalizeSearch(b.name)&&
+           haversine(o.lat,o.lng,b.lat,b.lng)<1200){prev=o;break}
+      }
+    }
     if(prev){
       /* contact completion: the same business from two sources fills
          each other's missing phone/address/website/hours — only real
@@ -8882,10 +9099,11 @@ function supabaseSearch(type,opts){
         restaurant:/מסעדה|restaurant|גריל|grill|מטבח|kitchen|bistro|ביסטרו|שיפוד|חומוס|שווארמה|פיצה|pizza|סושי|sushi|המבורגר|burger|פלאפל|falafel|טברנה|taverna|dining/i,
         cafe:/קפה|cafe|café|coffee/i,
         bakery:/מאפי|bakery|לחם|bread|קונדיטור|pastry/i,
-        garage:/מוסך|garage|מכונאי|mechanic|car repair|auto repair|תיקון רכב/i,
-        mechanic:/מוסך|garage|מכונאי|mechanic|car repair|auto repair/i,
-        tyres:/צמיג|פנצ|tyre|tire/i,
-        towing:/גרר|גרירה|towing|חילוץ/i,
+        garage:/מוסך|garage|מכונאי|mechanic|car repair|auto repair|תיקון רכב|מרכז שירות|צמיג|מצבר|חשמלאי רכב|אביזרי רכב|كراج|ورشة سيارات/i,
+        mechanic:/מוסך|garage|מכונאי|mechanic|car repair|auto repair|מרכז שירות/i,
+        carelectric:/חשמלאי|מצבר|auto electric|car electric|بطاريات|كهرباء السيارات/i,
+        tyres:/צמיג|פנצ|بناشر|إطارات|tyre|tire/i,
+        towing:/גרר|גרירה|towing|חילוץ|ونش|سحب سيارات|rescue/i,
         dentist:/שיניים|dentist|dental/i,
         doctor:/רופא|מרפאה|clinic|doctor|medical|קופת חולים|קליניקה/i,
         pharmacy:/מרקחת|pharmacy|drugstore|סופר פארם|super.?pharm/i,
@@ -9836,7 +10054,16 @@ function aiScore(b,type){
     score+=25;
   }
   if(type&&b.labelHe===type.he)score+=10;
-  if(userLoc&&b.dist!=null&&isFinite(b.dist))score+=Math.max(0,30-b.dist/1000);
+  /* fit: an exact-type business outranks a closest-solution one at
+     the same distance; a solution whose own type is the first
+     solution pool entry outranks later pools */
+  if(b._solTypeId&&type&&b._solTypeId!==type.id){
+    var sols=solutionTypesFor(type).map(function(x){return x.id});
+    var rank=sols.indexOf(b._solTypeId);
+    score+=rank===0?14:rank===1?9:rank>=2?5:7;
+  }else if(type)score+=18;
+  if(userLoc&&b.dist!=null&&isFinite(b.dist))
+    score+=30*Math.exp(-(b.dist/1000)/9);
   if(b.phone)score+=12;
   if(b.address)score+=10;
   if(b.phone&&b.address)score+=6;
@@ -9849,6 +10076,12 @@ function aiScore(b,type){
 }
 function aiReasons(b,type,list){
   var reasons=[];
+  if(b._solTypeId&&type&&b._solTypeId!==type.id){
+    reasons.push(t('פתרון קרוב: '+b.labelHe+' שיכול לטפל בבעיה',
+                   'closest solution: '+b.labelEn+' that can handle the problem'));
+    var why=SOLUTION_WHY[type.id];
+    if(why)reasons.push(t(why[0],why[1]));
+  }
   var d=DISH_DEFS[type&&type.id];
   if(d&&b.cuisine&&d.cuisineRe.test(b.cuisine))reasons.push(t('המטבח במקור מציין '+type.he,'its cuisine in the source states '+type.en));
   else if(d&&d.nameRe.test(b.name||''))reasons.push(t('השם מציין '+type.he,'its name states '+type.en));
@@ -9935,6 +10168,38 @@ function aiAnswerFor(q,list,type){
       (b.phone?' · 📞 '+firstPhone(b.phone):'')+(b.address?' · 📍 '+b.address:'');
   }
   if(/השווה|השוואה|compare|قارن/.test(qn))return '__COMPARE__';
+  if(/למה|why|لماذا|ليش/.test(qn)&&/פתרון|מוסך|אלה|זה|solution|garage|these|حل/.test(qn)){
+    var sol=list.filter(function(b){return b._solTypeId&&type&&b._solTypeId!==type.id})[0];
+    if(sol&&type){
+      var why2=SOLUTION_WHY[type.id];
+      return t('לא נמצא '+type.he+' קרוב במקורות המחוברים, אז הצגתי את הפתרון הקרוב ביותר שקיים באזור: '+
+               sol.labelHe+' — '+sol.name+(sol.dist!=null?' ('+fmtDist(sol.dist)+')':'')+'.'+
+               (why2?' '+why2[0]+'.':'')+' התוצאות ממוינות לפי התאמה ואז מרחק, הקרוב ראשון.',
+               'No nearby '+type.en+' was found in the connected sources, so I showed the closest solution that exists in the area: '+
+               sol.labelEn+' — '+sol.name+(sol.dist!=null?' ('+fmtDist(sol.dist)+')':'')+'.'+
+               (why2?' '+why2[1]+'.':'')+' Results are ranked by fit, then distance, nearest first.');
+    }
+    var rec2=aiRecommend(list,type);
+    return t('הבחירה הראשונה: ','First choice: ')+line(rec2.b)+'\n'+t('למה: ','Why: ')+rec2.reasons.join(' · ');
+  }
+  if(/קרוב/.test(qn)&&/טלפון|להתקשר/.test(qn)||/nearest/.test(qn)&&/phone/.test(qn)||/أقرب/.test(qn)&&/هاتف/.test(qn)){
+    var np=list.filter(function(b){return b.phone&&b.dist!=null&&isFinite(b.dist)})
+      .sort(function(a,b){return a.dist-b.dist})[0];
+    if(!np)return t('אין בתוצאות המוצגות עסק עם טלפון ומרחק ידוע.','No shown business has both a phone and a known distance.');
+    return t('הכי קרוב עם טלפון: ','Nearest with a phone: ')+line(np);
+  }
+  if(/24\s*\/\s*7|מסביב לשעון|כל הלילה|all night|على مدار الساعة/.test(qn)){
+    var h24=list.filter(function(b){return isOpen24(b)});
+    if(!h24.length)return t('אין בתוצאות המוצגות עסק שמסומן במקור כפתוח 24/7 — לא ממציאים שעות.','No shown business is marked 24/7 in the source — hours are never invented.');
+    return t('פתוחים 24/7 לפי המקור:\n','Open 24/7 per the source:\n')+h24.slice(0,5).map(line).join('\n');
+  }
+  if(/חיפוש אחר|שפר|אחרת|improve|different search|بحث آخر/.test(qn)&&type){
+    var sols=solutionTypesFor(type);
+    return t('חיפוש משופר אפשרי: ','A better search could be: ')+
+      [type.he].concat(sols.map(function(x){return x.he})).join(' · ')+
+      t('. אפשר ללחוץ על אחד המלבנים מתחת לתוצאות, או להרחיב רדיוס ל-50 ק״מ.',
+        '. Tap one of the rectangles under the results, or expand the radius to 50 km.');
+  }
   if(/מומלץ|הכי טוב|best|recommend|الأفضل|انصح/.test(qn)&&!/דירוג|rating/.test(qn)){
     var rec=aiRecommend(list,type);
     return t('ההמלצה שלי: ','My recommendation: ')+line(rec.b)+'\n'+t('למה: ','Why: ')+rec.reasons.join(' · ')+
@@ -10016,7 +10281,10 @@ function aiAskResults(q){
   aiLastAnswer={typeId:type?type.id:'',text:text};
   openAiPanel();
   var box=$('aiAnswer');
-  if(box)box.innerHTML='<div class="note" style="margin-top:8px">🤖 '+esc(text).replace(/\n/g,'<br>')+'</div>';
+  if(box){box.innerHTML='<div class="note" style="margin-top:8px">🤖 '+esc(text).replace(/\n/g,'<br>')+'</div>';
+    /* the answer is visible immediately, not below the fold */
+    var panel=$('aiPanel');if(panel)panel.scrollTop=0;
+    if(box.scrollIntoView)box.scrollIntoView({block:'nearest'});}
 }
 var compareList=[];
 function aiCompareHtml(list,type){
@@ -10061,14 +10329,14 @@ function aiCompareTop(){
    AI instead of a dead end. */
 function aiNoResultsHtml(type){
   if(!type)return '';
-  var rel=(type.rel||[]).slice(0,2);
-  var btns=rel.map(function(r,i){
-    return '<button type="button" class="mini" onclick="switchLocalOption('+i+')">'+
-      t('נסה ','Try ')+esc(t(r.he,r.en))+t(' קרוב',' nearby')+'</button>';
+  var sols=solutionTypesFor(type);
+  var btns=sols.map(function(st){
+    return '<button type="button" class="mini" onclick="runQuery(decodeURIComponent(\''+
+      jsArg(st.he)+'\'))">'+t('נסה ','Try ')+esc(t(st.he,st.en))+t(' קרוב',' nearby')+'</button>';
   }).join('');
   return '<div class="note" style="margin-top:12px">🤖 <b>'+t('הצעת DO IT AI: ','DO IT AI suggestion: ')+'</b>'+
-    t('לא נמצא '+type.he+' מתאים במקורות המחוברים באזור הזה. אפשר להרחיב רדיוס למטה, או לנסות תחום קרוב בלחיצה אחת — בלי תוצאות לא רלוונטיות ובלי נתונים מומצאים.',
-      'No matching '+type.en+' was found in the connected sources in this area. Expand the radius below, or try a related domain in one tap — no irrelevant results and no invented data.')+
+    t('לא נמצא '+type.he+' וגם לא פתרון קרוב במקורות המחוברים באזור הזה. חיפוש משופר: נסה את הפתרונות הקרובים ביותר בלחיצה אחת, הרחב רדיוס, הצג תוצאות ארציות או שנה עיר — בלי תוצאות לא רלוונטיות ובלי נתונים מומצאים.',
+      'No '+type.en+' and no close solution was found in the connected sources in this area. Improved search: try the closest solutions in one tap, expand the radius, show nationwide results or change city — no irrelevant results and no invented data.')+
     (btns?'<div class="bizActions" style="margin-top:8px">'+btns+'</div>':'')+'</div>';
 }
 /* Server AI (do-it-ai Edge Function): classification/ranking when
@@ -10117,7 +10385,7 @@ function aiServerRank(shown,type){
     /* graceful fallback: the local AI recommendation already shows */
   });
 }
-function aiBoxHtml(shown,type){
+function aiBoxHtml(shown,type,indexOffset){
   if(!shown||!shown.length||!type)return '';
   aiServerRank(shown,type);
   var rec=aiRecommend(shown,type);
@@ -10131,7 +10399,7 @@ function aiBoxHtml(shown,type){
   renderAiFab();
   return '<div class="aiRecStrip">🤖 <b>'+
     t('המלצת DO IT AI','DO IT AI recommendation')+(fromServer?t(' (שרת)',' (server)'):t(' (מקומי)',' (local)'))+': '+
-    '<button type="button" class="mini" onclick="openBizDetails('+rec.index+')">'+esc(rec.b.name)+'</button></b> — '+
+    '<button type="button" class="mini" onclick="openBizDetails('+(rec.index+(indexOffset||0))+')">'+esc(rec.b.name)+'</button></b> — '+
     esc(rec.reasons.slice(0,1).join(' · '))+
     (aiMissingWarning(rec.b)?' '+esc(aiMissingWarning(rec.b)):'')+
     (missing&&!aiMissingWarning(rec.b)?' <span class="matchMeta">⚠️ '+t(missing+' מהתוצאות בלי טלפון/כתובת במקור — לא מאומתות.',
@@ -10147,15 +10415,18 @@ function aiBoxHtml(shown,type){
    real results only — missing data is stated, never invented. */
 var aiPanelOpen=false;
 function aiQuickQuestions(){
-  return [
+  var qs=[
     [t('מי הכי קרוב?','Who is nearest?')],
-    [t('למי יש טלפון?','Who has a phone?')],
+    [t('מי הכי קרוב עם טלפון?','Who is nearest with a phone?')],
     [t('מי פתוח עכשיו?','Who is open now?')],
-    [t('מי הכי מומלץ?','Who is most recommended?')],
+    [t('מי הכי מומלץ ולמה?','Who is most recommended and why?')],
     [t('השווה בין שלושת הראשונים','Compare the first three')],
-    [t('הצג רק עסקים עם כתובת מאומתת','Only businesses with a verified address')],
     [t('מי נמצא במרחק של עד 2 ק״מ?','Who is within 2 km?')]
   ];
+  /* when the page shows closest solutions, offer the why question */
+  if(lastShownBiz&&lastShownBiz.some(function(b){return b._solTypeId}))
+    qs.unshift([t('למה אלה הפתרונות?','Why these solutions?')]);
+  return qs;
 }
 function renderAiFab(){
   var fab=$('aiFab'),panel=$('aiPanel');
@@ -10246,15 +10517,27 @@ function wideHtml(type){
         return '<div class="skelCard" aria-hidden="true"><i style="width:55%;height:22px"></i><i style="width:80%;height:15px"></i><i style="width:65%;height:15px"></i><i style="width:100%;height:42px"></i></div>';
       }).join('')+'</div>'+optionsHtml(type);
   }else{
-    /* clean no-results page: short message + actions only */
-    body=errorHtml+'<div class="note" style="margin-top:14px"><b>'+
-      t('לא נמצאו כרגע עסקים מתאימים.','No matching businesses were found right now.')+'</b><br>'+
-      t('אפשר לשנות את החיפוש או את האזור למטה, או לנסות שוב.',
-        'Change the search or the area below, or retry.')+
+    /* No exact business nationwide: the closest relevant solutions
+       from the internal database, labeled with their own type —
+       never an empty page while suitable businesses exist. */
+    var solWide=solutionDbList(type,0).slice(0,bizShowLimit);
+    if(solWide.length){lastShownBiz=solWide;bizShownCount=solWide.length}
+    body=errorHtml+(solWide.length
+      ?'<div class="note" style="margin-top:14px"><b>'+
+        t('לא נמצא '+type.he+' במקורות המחוברים — אלה הפתרונות הקרובים ביותר:',
+          'No '+type.en+' was found in the connected sources — these are the closest solutions:')+'</b><br>'+
+        esc(solutionTypesFor(type).map(function(st2){return t(st2.he,st2.en)}).join(' · '))+
+        (userLoc?'. '+t('ממוינים לפי מרחק, הקרוב ראשון.','Sorted by distance, nearest first.'):'')+'</div>'+
+        aiBoxHtml(solWide,type,0)+
+        '<div class="bizGrid">'+solWide.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'
+      :'<div class="note" style="margin-top:14px"><b>'+
+        t('לא נמצאו כרגע עסקים מתאימים.','No matching businesses were found right now.')+'</b><br>'+
+        t('אפשר לשנות את החיפוש או את האזור למטה, או לנסות שוב.',
+          'Change the search or the area below, or retry.')+'</div>'+aiNoResultsHtml(type))+
       '<div class="bizActions" style="margin-top:10px">'+
       '<button class="mini" onclick="focusResultsSearch()">'+t('שנה חיפוש','Change search')+'</button>'+
       '<button class="mini" onclick="runWideSearch(plan.localType,true);renderLocalPanel()">'+t('נסה שוב','Retry')+'</button>'+
-      '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(type))+'">🔍 '+t('חיפוש חיצוני במפות','External maps search')+'</a></div></div>';
+      '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(type))+'">🔍 '+t('חיפוש חיצוני במפות','External maps search')+'</a></div>';
   }
   return head+body+(allSorted.length||st.status==='loading'||dbSeedState.status==='loading'?'':optionsHtml(type))+locControlsHtml();
 }
@@ -10805,13 +11088,26 @@ function renderLocalPanel(){
     var preview=((st&&st.preview)||[]).filter(function(b){
       return b.dist!=null&&b.dist<=(st&&st.radius?st.radius:5000);
     });
-    lastShownBiz=preview;bizShownCount=preview.length;
+    /* No exact preview yet: the closest solutions from the internal
+       database, bound to the active radius, hold the page while the
+       exact live search runs — labeled as solutions, replaced the
+       moment exact results arrive. */
+    var previewSol=preview.length?[]:((st&&st.previewSolution)||[]).filter(function(b){
+      return b.dist!=null&&b.dist<=(st&&st.radius?st.radius:5000);
+    });
+    lastShownBiz=preview.length?preview:previewSol;
+    bizShownCount=lastShownBiz.length;
     card.innerHTML=head+
       '<p style="font-weight:800;margin:6px 0"><span class="spin"></span>'+
       t('מחפש '+type.he+' ברדיוס '+((st?st.radius:5000)/1000)+' ק״מ…',
         'Searching for '+type.en+' within '+((st?st.radius:5000)/1000)+' km…')+'</p>'+
       (preview.length
         ?'<div class="bizGrid">'+preview.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'
+        :previewSol.length
+        ?'<p class="matchMeta" style="font-weight:800;margin:6px 0">'+
+          t('בינתיים, הפתרונות הקרובים ביותר מהמאגר — אם יימצא '+type.he+' קרוב, הוא יופיע ראשון:',
+            'Meanwhile, the closest solutions from the database — if a nearer '+type.en+' is found, it will appear first:')+'</p>'+
+          '<div class="bizGrid">'+previewSol.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'
         :'')+
       localMapSlotHtml()+
       radiusChipsHtml(st?st.radius:5000)+
@@ -10822,30 +11118,48 @@ function renderLocalPanel(){
     attachLocalMap();
     if(userLoc&&(!localMapLayer||!localMapCenter||
        haversine(localMapCenter.lat,localMapCenter.lng,userLoc.lat,userLoc.lng)>1000))
-      mountLocalMap(preview,st?st.radius:5000);
+      mountLocalMap(lastShownBiz,st?st.radius:5000);
     updateResultsRegistry();
     return;
   }
   if(st.status==='error'){
+    var errSol=((st.fallback&&st.fallback.list)||[]).slice(0,bizShowLimit);
+    lastShownBiz=errSol;bizShownCount=errSol.length;
     card.innerHTML=head+radiusChipsHtml(st.radius)+
       liveBlockedNoteHtml('runLocalSearch(0,true)')+
-      '<div class="note" style="margin-top:10px">'+
-      t('לא נמצאו עסקים ברדיוס הזה. אפשר להרחיב רדיוס, לשנות עיר, או לפתוח חיפוש חיצוני במפות.',
-        'No businesses were found in this radius. Expand the radius, change city, or open an external maps search.')+'</div>'+
+      (errSol.length
+        ?solutionNoteHtml(type,st.radius,(st.fallback&&st.fallback.types)||solutionTypesFor(type),
+            !!(st.fallback&&st.fallback.loading))+
+          aiBoxHtml(errSol,type,0)+
+          '<div class="bizGrid">'+errSol.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'+
+          moreBizHtml(st.fallback.list.length,errSol.length)
+        :'<div class="note" style="margin-top:10px">'+
+          t('לא נמצאו עסקים ברדיוס הזה. אפשר להרחיב רדיוס, לשנות עיר, או לפתוח חיפוש חיצוני במפות.',
+            'No businesses were found in this radius. Expand the radius, change city, or open an external maps search.')+'</div>'+
+          aiNoResultsHtml(type))+
       localMapSlotHtml()+
       '<div class="bizActions"><button class="mini" onclick="runLocalSearch(50000)">'+t('הרחב ל-50 ק״מ','Expand to 50 km')+'</button>'+
       '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(type))+'">🔍 '+t('חיפוש חיצוני במפות','External maps search')+'</a></div>'+optionsHtml(type);
-    /* no results: the map still centers on the user */
-    mountLocalMap([],st.radius);
+    mountLocalMap(errSol,st.radius);
     updateResultsRegistry();
     return;
   }
   /* 8 balls first on the results page; "show more" loads the next 8
      in place. The verification filter applies to the same list. */
   var filteredExact=applyBizSort(st.exact.filter(bizFilterMatch));
-  var shownExact=filteredExact.slice(0,bizShowLimit),shownRel=st.rel.slice(0,Math.max(0,initialBizLimit()-shownExact.length));
-  enrichAddresses(shownExact,function(){renderLocalPanel()});
-  var shown=shownExact.concat(shownRel);lastShownBiz=shown;bizShownCount=shown.length;
+  var shownExact=filteredExact.slice(0,bizShowLimit);
+  /* Closest-solution list, exact duplicates removed: it leads the
+     page when the exact type is empty, and complements the few exact
+     results when fewer than three exist within 50 km. */
+  var exactKeys={};st.exact.forEach(function(b){exactKeys[bizKeyOf(b)]=1});
+  var fbList=((st.fallback&&st.fallback.list)||[])
+    .filter(function(b){return !exactKeys[bizKeyOf(b)]&&bizFilterMatch(b)});
+  var fbShown=fbList.slice(0,bizShowLimit);
+  var shownRel=st.exact.length?fbShown.slice(0,initialBizLimit()):[];
+  enrichAddresses(shownExact.concat(st.exact.length?shownRel:fbShown),
+    function(){renderLocalPanel()});
+  var shown=shownExact.concat(st.exact.length?shownRel:fbShown);
+  lastShownBiz=shown;bizShownCount=shown.length;
   var html=head;
   /* Simple user line only — no source names, no counts paragraph. */
   var localDetails=((plan&&plan.budget)
@@ -10865,6 +11179,12 @@ function renderLocalPanel(){
     html+=aiBoxHtml(shownExact,type)+verifyChipsHtml(st.exact)+
       '<div class="bizGrid">'+shownExact.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'+
       optionsHtml(type)+moreBizHtml(filteredExact.length,shownExact.length)+localDetails;
+  }else if(!st.exact.length&&fbShown.length){
+    html+=solutionNoteHtml(type,st.radius,(st.fallback&&st.fallback.types)||solutionTypesFor(type),
+        !!(st.fallback&&st.fallback.loading))+
+      aiBoxHtml(fbShown,type,0)+verifyChipsHtml(fbList)+
+      '<div class="bizGrid">'+fbShown.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'+
+      optionsHtml(type)+moreBizHtml(fbList.length,fbShown.length)+localDetails;
   }else if(st.exact.length){
     html+='<div class="note" style="margin-top:12px">'+t('אין עסקים בסינון הזה ברדיוס הנוכחי — בחר "הכל" או הרחב רדיוס.','No businesses match this filter at this radius — choose "All" or expand the radius.')+'</div>';
   }else{
@@ -10874,11 +11194,16 @@ function renderLocalPanel(){
       t('אפשר להרחיב רדיוס, להציג תוצאות ארציות או לשנות חיפוש.','Expand the radius, show nationwide results, or change the search.')+
       '<div class="bizActions" style="margin-top:10px">'+
       '<button class="mini" onclick="focusResultsSearch()">'+t('שנה חיפוש','Change search')+'</button>'+
-      '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(type))+'">🔍 '+t('חיפוש חיצוני במפות','External maps search')+'</a></div></div>';
+      '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(type))+'">🔍 '+t('חיפוש חיצוני במפות','External maps search')+'</a></div></div>'+
+      aiNoResultsHtml(type);
   }
-  if(!shownExact.length)html+=optionsHtml(type);
+  if(!shownExact.length&&!fbShown.length)html+=optionsHtml(type);
   if(shownRel.length){
-    html+='<h4 class="localGroup">'+t('שירותים משלימים קרובים','Nearby complementary services')+'</h4>'+
+    html+='<h4 class="localGroup">'+
+      t('הפתרונות הקרובים ביותר באזור','The closest solutions in the area')+'</h4>'+
+      '<p class="matchMeta" style="margin:2px 0 8px">'+
+      t('נמצאו מעט '+type.he+' ברדיוס '+(st.radius/1000)+' ק״מ — אלה פתרונות קרובים ורלוונטיים, ממוינים לפי מרחק:',
+        'Few '+type.en+' were found within '+(st.radius/1000)+' km — these are nearby relevant solutions, sorted by distance:')+'</p>'+
       '<div class="bizGrid">'+shownRel.map(function(b,i){return bizCardHtml(b,shownExact.length+i+1)}).join('')+'</div>';
   }
   /* the cards first; the map below them, always centered on the
@@ -11289,6 +11614,21 @@ var PROBLEM_LABELS={
 'מסך שבור':['מסך שבור ← תיקון טלפון','Broken screen ← phone repair','תיקון טלפון','Phone repair','mobile'],
 'לא מקרר':['מזגן לא מקרר ← טכנאי מזגנים','AC not cooling ← AC technician','טכנאי מזגנים','AC technicians','hvac'],
 'פנצ׳ר':['פנצ׳ר ← פנצ׳ריה וצמיגים','Flat tyre ← tyre shop','פנצ׳ריה וצמיגים','Tyre shop','tyres'],
+'פנצ׳ר בגלגל':['פנצ׳ר בגלגל ← פנצ׳ריה וצמיגים','Flat tyre ← tyre shop','פנצ׳ריה וצמיגים','Tyre shop','tyres'],
+'flat tire':['פנצ׳ר בגלגל ← פנצ׳ריה וצמיגים','Flat tire ← tyre shop','פנצ׳ריה וצמיגים','Tyre shop','tyres'],
+'الإطار مثقوب':['פנצ׳ר בגלגל ← פנצ׳ריה וצמיגים','Flat tyre ← tyre shop','פנצ׳ריה וצמיגים','Tyre shop','tyres','الإطار مثقوب ← بنشر وإطارات'],
+'מצבר מת':['מצבר מת ← חילוץ, התנעה ומצברים','Dead battery ← rescue, jump-start & batteries','חילוץ והתנעת רכב','Car rescue & jump-start','towing','بطارية فارغة ← إنقاذ وتشغيل وبطاريات',CAR_OPTS],
+'נתקעתי עם הרכב':['נתקעתי עם הרכב ← חילוץ וגרירה','Stuck with the car ← rescue & towing','חילוץ והתנעת רכב','Car rescue & jump-start','towing','تعطلت السيارة ← إنقاذ وسحب',CAR_OPTS],
+'تعطلت السيارة':['הרכב נתקע ← חילוץ וגרירה','Car broke down ← rescue & towing','חילוץ והתנעת רכב','Car rescue & jump-start','towing','تعطلت السيارة ← إنقاذ وسحب',CAR_OPTS],
+'car broke down':['הרכב נתקע ← חילוץ וגרירה','Car broke down ← rescue & towing','חילוץ והתנעת רכב','Car rescue & jump-start','towing','تعطلت السيارة ← إنقاذ وسحب',CAR_OPTS],
+'אין חשמל בבית':['אין חשמל בבית ← חשמלאי','No electricity at home ← electrician','חשמלאי','Electrician','electrician','انقطعت الكهرباء ← كهربائي'],
+'انقطعت الكهرباء':['אין חשמל ← חשמלאי','No electricity ← electrician','חשמלאי','Electrician','electrician','انقطعت الكهرباء ← كهربائي'],
+'no electricity':['אין חשמל ← חשמלאי','No electricity ← electrician','חשמלאי','Electrician','electrician','انقطعت الكهرباء ← كهربائي'],
+'ננעלתי מחוץ לבית':['ננעלתי מחוץ לבית ← מנעולן','Locked out of home ← locksmith','מנעולן','Locksmith','locksmith','أغلق الباب علي ← قفال'],
+'locked out':['ננעלתי בחוץ ← מנעולן','Locked out ← locksmith','מנעולן','Locksmith','locksmith','أغلق الباب علي ← قفال'],
+'המזגן מטפטף':['מזגן מטפטף ← טכנאי מזגנים','AC dripping ← AC technician','טכנאי מזגנים','AC technicians','hvac','المكيف يقطر ← فني تكييف'],
+'כואב לי השן':['כואב לי השן ← רופא שיניים','Toothache ← dentist','רופא שיניים','Dentist','dentist','ألم في الأسنان ← طبيب أسنان'],
+'tooth hurts':['כואב לי השן ← רופא שיניים','Toothache ← dentist','רופא שיניים','Dentist','dentist','ألم في الأسنان ← طبيب أسنان'],
 'רעב':['רעב ← מסעדה','Hungry ← restaurant','מסעדה','Restaurant','restaurant']
 };
 function problemLabel(qn){
@@ -11823,14 +12163,18 @@ function renderResultsHead(preserveTyped){
     '<button class="backBtn" onclick="goBackSearch()">'+(document.documentElement.dir==='rtl'?'→ ':'← ')+esc(backLabel)+'</button>';
   var input=$('resultsAsk');
   if(input){input.value=(preserveTyped!==false&&typed!==null&&typed.trim()&&typed.trim()!==plan.q)?typed:plan.q;
-    autoGrowSearch(input);}
+    autoGrowSearch(input);
+    if(typeof requestAnimationFrame==='function')
+      requestAnimationFrame(function(){autoGrowSearch(input)});}
 }
 /* The results search field grows with its text: everything typed
    stays visible, never cut to "…r urgently" (28.12.2026 screenshot). */
 function autoGrowSearch(el){
   if(!el||!el.style)return;
   el.style.height='auto';
-  el.style.height=(el.scrollHeight||0)+'px';
+  /* full text always visible: grow to the wrapped height, with a
+     one-line floor when measured before layout (scrollHeight 0) */
+  el.style.height=Math.max(el.scrollHeight||0,40)+'px';
 }
 /* Feedback teaches the Brain within this session: "that's right" locks
    the current understanding for this request; "not what I meant" opens
@@ -11873,6 +12217,14 @@ function brainFeedback(ok){
    rate, the clarification rate and action accuracy are measured, not
    claimed. The report lives in the admin panel. */
 var BRAIN_HAND_TESTS=[
+ ['הרכב לא מניע בבוקר','towing'],['האוטו לא נדלק','towing'],['מצבר מת','towing'],
+ ['נתקעתי עם הרכב בדרך','towing'],['تعطلت السيارة','towing'],['السيارة لا تشتغل','towing'],
+ ['car broke down','towing'],['my car wont start','towing'],
+ ['יש לי פנצ׳ר בגלגל','tyres'],['الإطار مثقوب','tyres'],['flat tire','tyres'],
+ ['אין חשמל בבית','electrician'],['انقطعت الكهرباء','electrician'],['no electricity at home','electrician'],
+ ['ננעלתי מחוץ לבית','locksmith'],['locked out of my house','locksmith'],
+ ['המזגן מטפטף','hvac-tech'],['כואב לי השן','dentist'],['tooth hurts','dentist'],
+ ['הביוב עולה בבית','plumber'],['רעש מהמנוע','garage'],
  ['מזגן','hvac-shops'],['אני רוצה מזגן בזול','hvac-shops','compare'],['לקנות מזגן חדש','hvac-shops','buy'],
  ['מקרר','fridge-shops'],['מקררים','fridge-shops'],['לקנות מקרר','fridge-shops','buy'],
  ['מקרר חדש','fridge-shops'],['מכונאי מקררים','fridge-tech'],['טכנאי מקררים','fridge-tech'],
@@ -12716,6 +13068,10 @@ function dbMatchesForType(type){
       var ok=r.typeId===type.id
         ||((type.id==='hvac-tech'||type.id==='hvac-install')&&r.typeId==='hvac')
         ||(subTrade&&r.typeId==='garage')
+        /* a garage-pool record whose own name states tyres/towing
+           (צמיגי אמיל) IS a tyre shop / towing service, exactly */
+        ||((type.id==='tyres'||type.id==='towing')&&r.typeId==='garage'&&
+           vehicleSubtype(r.name,{})===type.id)
         ||(type.id==='garage'&&['mechanic','carelectric','bodyshop'].indexOf(r.typeId)>-1)
         /* Product families read the real appliance-store base for
            shops, and only records whose own name states repair/
