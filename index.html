@@ -160,6 +160,12 @@ body.splash-open{overflow:hidden}
 #splashAsk{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#10142b;font-size:19px;font-weight:700;padding:14px 14px;font-family:inherit;line-height:1.35;resize:none;overflow:hidden;max-height:132px;min-height:54px;height:54px;box-sizing:border-box}
 @media(max-width:560px){.hpSearch{flex-wrap:wrap}#splashAsk{flex:1 1 100%;order:-1;padding:12px 12px 4px}.hpSearch .hpSearchBtn{flex:1}}
 #splashAsk::placeholder{color:#6d7494;font-weight:700;opacity:1}
+/* Every search bar: Hebrew/Arabic text and caret start at the right,
+   English at the left. The dir attribute is set by syncSearchDir()
+   (typed language first, interface language when empty) — never
+   dir="auto", which falls back to LTR on an empty field and put the
+   Hebrew placeholder and caret on the left (28.12.2026 screenshot). */
+#splashAsk,#ask,#resultsAsk,#svcSearch,#prodSearch,#dbSearch,#langSearch,#aiAskInput,#manualLoc,#localManualLoc,#routeManualLoc,#navManualLoc,#rFrom,#rTo{text-align:start}
 .hpSearch.nudge{animation:barNudge .45s ease}
 @keyframes barNudge{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}88%{transform:translateX(2px)}}
 .hpSearchBtn{flex:none;border:0;border-radius:18px;background:linear-gradient(120deg,#16a34a,#0ea5a4);color:#fff;font-weight:900;font-size:17px;padding:15px 24px;box-shadow:0 12px 26px rgba(22,163,74,.4)}
@@ -1105,7 +1111,7 @@ body.on-results #aiFab,body.on-results #aiPanel{bottom:calc(14px + max(env(safe-
     <h1 class="hpTitle"><span data-he="מה אתה צריך" data-en="What do you need">מה אתה צריך</span> <span class="hl" data-he="היום?" data-en="today?">היום?</span></h1>
     <p class="hpSub" data-he="כל השירותים, העסקים והפתרונות במקום אחד" data-en="All services, businesses and solutions in one place">כל השירותים, העסקים והפתרונות במקום אחד</p>
     <form class="hpSearch" onsubmit="return splashSubmit(event)">
-      <textarea id="splashAsk" rows="1" dir="auto" placeholder="מה אתה צריך?" aria-label="מה אתה צריך?" autocomplete="off" enterkeyhint="search" oninput="resetSplashPlaceholder();autoGrowSearch(this);onSearchInput('splashAsk',null)" onkeydown="splashKey(event)" onpaste="handleSearchPaste(event,'splashAsk')"></textarea>
+      <textarea id="splashAsk" rows="1" dir="rtl" placeholder="מה אתה צריך?" aria-label="מה אתה צריך?" autocomplete="off" enterkeyhint="search" oninput="resetSplashPlaceholder();autoGrowSearch(this);onSearchInput('splashAsk',null)" onkeydown="splashKey(event)" onpaste="handleSearchPaste(event,'splashAsk')"></textarea>
       <button type="button" class="micBtn" id="splashVoiceBtn" onclick="voice('splashAsk','splashVoiceBtn',true)" aria-label="חיפוש קולי" title="חיפוש קולי"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15zm6-3.5a6 6 0 0 1-11.3 2.8H5.1A7.5 7.5 0 0 0 11 20.9V23h2v-2.1a7.5 7.5 0 0 0 5.9-6.6h-1.6A6 6 0 0 1 18 11.5z"/></svg></button>
       <button type="button" class="voiceLangBtn" onclick="cycleVoiceLang()" aria-label="שפת חיפוש קולי: עברית. לחץ להחלפה לערבית או אנגלית" title="שפת חיפוש קולי: עברית / عربي / EN">עב</button>
       <button type="submit" class="hpSearchBtn" data-he="חיפוש" data-en="Search">חיפוש</button>
@@ -2611,6 +2617,25 @@ function closeLangMenu(){var m=$('langMenu');if(m)m.classList.remove('open')}
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape')closeLangMenu();
 });
+/* Search-bar direction (28.12.2026): Hebrew/Arabic text and caret
+   start at the right, English at the left, in every search bar.
+   The first strong letter typed decides; an empty bar follows the
+   interface language, so the placeholder and caret sit on the
+   correct side before anything is typed. */
+var SEARCH_INPUT_IDS=['splashAsk','ask','resultsAsk','svcSearch','prodSearch','dbSearch','langSearch','aiAskInput','manualLoc','localManualLoc','routeManualLoc','navManualLoc','rFrom','rTo'];
+function searchTextDir(el){
+  var m=((el&&el.value)||'').match(/[\u0590-\u05FF\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB1D-\uFDFD\uFE70-\uFEFC]|[A-Za-z]/);
+  if(m)return /[A-Za-z]/.test(m[0])?'ltr':'rtl';
+  return langInfo(lang).rtl?'rtl':'ltr';
+}
+function syncSearchDir(el){if(el)el.dir=searchTextDir(el)}
+function syncAllSearchDirs(){SEARCH_INPUT_IDS.forEach(function(id){syncSearchDir($(id))})}
+document.addEventListener('input',function(e){
+  if(e.target&&SEARCH_INPUT_IDS.indexOf(e.target.id)>=0)syncSearchDir(e.target);
+},true);
+document.addEventListener('focusin',function(e){
+  if(e.target&&SEARCH_INPUT_IDS.indexOf(e.target.id)>=0)syncSearchDir(e.target);
+},true);
 function applyLang(code){
   if(!LANG_BY_CODE[code])code='en';
   lang=code;
@@ -2648,6 +2673,7 @@ function applyLang(code){
   if($('shopItem'))$('shopItem').placeholder=t('הוסף פריט…','Add an item…');
   if($('taskItem'))$('taskItem').placeholder=t('משימה חדשה…','New task…');
   if($('manualLoc'))$('manualLoc').placeholder=t('עיר, כתובת או מיקוד — למשל: תל שבע','City, address or postal code — e.g. Tel Sheva');
+  syncAllSearchDirs();
   if($('profLang'))$('profLang').textContent=langInfo(code).flag+' '+langNativeName(code)+
     (FULL_LANGS[code]?'':' · English UI')+' · '+(langInfo(code).rtl?'RTL':'LTR');
   var nb=$('notifBtn');if(nb){nb.setAttribute('aria-label',t('התראות','Notifications'));nb.title=t('התראות','Notifications')}
@@ -3267,7 +3293,47 @@ var DISH_DEFS={
  japanese:{nameRe:/יפני|יפנית|ראמן|japanese|ramen|izakaya|ياباني/i,cuisineRe:/japanese|ramen/i},
  mexican:{nameRe:/מקסיקני|מקסיקנית|טאקו|בוריטו|mexican|taco|burrito|مكسيكي/i,cuisineRe:/mexican|taco|burrito/i},
  middleeastern:{nameRe:/ערבי|ערבית|מזרחי|מזרחית|לבנוני|לבנונית|arabic|lebanese|middle eastern|oriental|عربي|شرقي|لبناني/i,cuisineRe:/arab|lebanese|middle_eastern|oriental|syrian|palestinian/i},
- homestyle:{nameRe:/ביתי|ביתית|בישול ביתי|מטבח של|home.?style|homemade|home cooking|بيتي/i,cuisineRe:/home|homemade/i}
+ homestyle:{nameRe:/ביתי|ביתית|בישול ביתי|מטבח של|home.?style|homemade|home cooking|بيتي/i,cuisineRe:/home|homemade/i},
+ /* General food rule (28.12.2026, from the user's screenshot):
+    "גחנון" is a dish, not a place — it opened navigation to a place
+    called גחנון. Every known dish below is its own food search
+    (restaurants / bakeries / cafés that serve it), never a
+    destination, exactly like shawarma and pizza above. A Yemenite
+    restaurant or bakery (תימני in its name, cuisine=yemenite) is
+    real evidence for jachnun and malawach. */
+ jachnun:{nameRe:/גחנון|jachnun|jahnoon|תימני|תימנית|yemenite|yemeni/i,cuisineRe:/jachnun|yemenite|yemeni/i},
+ malawach:{nameRe:/מלאווח|מלאוח|malawach|malawah|תימני|תימנית|yemenite|yemeni/i,cuisineRe:/malawach|yemenite|yemeni/i},
+ sabich:{nameRe:/סביח|sabich/i,cuisineRe:/sabich/i},
+ shakshuka:{nameRe:/שקשוקה|shakshuka|شكشوكة/i,cuisineRe:/shakshuka/i},
+ bourekas:{nameRe:/בורקס|bourekas|burekas|borek/i,cuisineRe:/bourekas|burek/i},
+ sambusak:{nameRe:/סמבוסק|sambusak|sambousek|سمبوسك/i,cuisineRe:/sambusak|sambousek/i},
+ baklava:{nameRe:/בקלאו|baklava|بقلاوة/i,cuisineRe:/baklava/i},
+ malabi:{nameRe:/מלבי|malabi|مهلبية/i,cuisineRe:/malabi/i},
+ hamin:{nameRe:/חמין|צ׳ולנט|צולנט|hamin|cholent/i,cuisineRe:/hamin|cholent/i},
+ kubbeh:{nameRe:/קובה|kubbeh|kibbeh|كبة/i,cuisineRe:/kubbeh|kibbeh/i},
+ couscous:{nameRe:/קוסקוס|couscous|كسكس/i,cuisineRe:/couscous|moroccan|tunisian/i},
+ schnitzel:{nameRe:/שניצל|schnitzel/i,cuisineRe:/schnitzel/i},
+ steak:{nameRe:/סטייק|steak|ستيك/i,cuisineRe:/steak/i},
+ sandwich:{nameRe:/סנדוויץ|סנדביץ|כריך|sandwich/i,cuisineRe:/sandwich/i},
+ toast:{nameRe:/טוסט|toast/i,cuisineRe:/toast|sandwich/i},
+ croissant:{nameRe:/קרואסון|croissant|كرواسون/i,cuisineRe:/croissant/i},
+ bagel:{nameRe:/בייגל|bagel/i,cuisineRe:/bagel/i},
+ pancake:{nameRe:/פנקייק|חביתיות|pancake/i,cuisineRe:/pancake/i},
+ waffle:{nameRe:/וופל|waffle/i,cuisineRe:/waffle/i},
+ donut:{nameRe:/דונאט|סופגני|donut|doughnut/i,cuisineRe:/donut|doughnut/i},
+ soup:{nameRe:/מרק|soup|شوربة/i,cuisineRe:/soup/i},
+ salad:{nameRe:/סלט|salad|سلطة/i,cuisineRe:/salad/i},
+ breakfast:{nameRe:/ארוחת בוקר|בראנץ|breakfast|brunch/i,cuisineRe:/breakfast|brunch/i},
+ seafood:{nameRe:/פירות ים|מאכלי ים|seafood/i,cuisineRe:/seafood/i},
+ fries:{nameRe:/ציפס|טוגנים|fries/i,cuisineRe:/fries/i},
+ juice:{nameRe:/שייק|מיץ|smoothie|juice|عصير/i,cuisineRe:/juice|smoothie/i},
+ mansaf:{nameRe:/מנסף|mansaf|منسف/i,cuisineRe:/mansaf/i},
+ maqluba:{nameRe:/מקלובה|maqluba|makluba|مقلوبة/i,cuisineRe:/maqluba/i},
+ musakhan:{nameRe:/מסחן|musakhan|مسخن/i,cuisineRe:/musakhan/i},
+ arayes:{nameRe:/עראיס|arayes|عرايس/i,cuisineRe:/arayes/i},
+ manakish:{nameRe:/מנקיש|מנאקיש|manakish|مناقيش/i,cuisineRe:/manakish/i},
+ fatayer:{nameRe:/פטאייר|fatayer|فطاير/i,cuisineRe:/fatayer/i},
+ qatayef:{nameRe:/קטאייף|qatayef|قطايف/i,cuisineRe:/qatayef/i}
 };
 function dishRel(target,he,en){
   if(target==='restaurant')return{k:'amenity',v:'restaurant',he:he,en:en,target:target};
@@ -3359,6 +3425,111 @@ dishType('middleeastern',['אוכל ערבי','מסעדה ערבית','מטבח 
 dishType('homestyle',['אוכל ביתי','מסעדה ביתית','מטבח ביתי','בישול ביתי','home-style food','home cooking','homemade food','أكل بيتي','مطبخ بيتي'],'אוכל ביתי','Home-style food',
   [dishRel('middleeastern','אוכל ערבי ומזרחי','Arabic & Middle Eastern'),dishRel('restaurant','מסעדה','Restaurant')],
   ['ביתי','ביתית','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','מקדונלד','גלידה','סופר'])
+);
+/* The rest of the dish lexicon — same rule as above: a dish word is
+   a food search (the places that serve it), never navigation to a
+   place that happens to share the name. גחנון leads to bakeries and
+   restaurants; every dish's two rectangles are its closest places. */
+LOCAL_TYPES.push(
+dishType('jachnun',['גחנון','ג׳חנון',"ג'חנון",'גחנון לשבת','jachnun','jahnoon'],'גחנון','Jachnun',
+  [dishRel('bakery','מאפייה','Bakery'),dishRel('restaurant','מסעדה','Restaurant')],
+  ['גחנון','מאפייה','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('malawach',['מלאווח','מלאוח','malawach','malawah'],'מלאווח','Malawach',
+  [dishRel('bakery','מאפייה','Bakery'),dishRel('restaurant','מסעדה','Restaurant')],
+  ['מלאווח','מאפייה','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('sabich',['סביח','sabich'],'סביח','Sabich',
+  [dishRel('falafel','פלאפל','Falafel'),dishRel('restaurant','מסעדה','Restaurant')],
+  ['סביח','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('shakshuka',['שקשוקה','shakshuka','شكشوكة'],'שקשוקה','Shakshuka',
+  [dishRel('cafe','בית קפה','Café'),dishRel('restaurant','מסעדה','Restaurant')],
+  ['שקשוקה','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('bourekas',['בורקס','bourekas','burekas'],'בורקס','Bourekas',
+  [dishRel('bakery','מאפייה','Bakery'),dishRel('cafe','בית קפה','Café')],
+  ['בורקס','מאפייה','קינוחים'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('sambusak',['סמבוסק','sambusak','sambousek','سمبوسك'],'סמבוסק','Sambusak',
+  [dishRel('bakery','מאפייה','Bakery'),dishRel('restaurant','מסעדה','Restaurant')],
+  ['סמבוסק','מאפייה','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('baklava',['בקלאווה','baklava','بقلاوة'],'בקלאווה','Baklava',
+  [dishRel('bakery','מאפייה','Bakery'),dishRel('cafe','בית קפה','Café')],
+  ['בקלאווה','מאפייה','קינוחים'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('malabi',['מלבי','malabi','مهلبية'],'מלבי','Malabi',
+  [dishRel('cafe','בית קפה','Café'),dishRel('bakery','מאפייה','Bakery')],
+  ['מלבי','מאפייה','קינוחים'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('hamin',['חמין','צ׳ולנט','צולנט','hamin','cholent'],'חמין','Hamin (cholent)',
+  [dishRel('homestyle','אוכל ביתי','Home-style food'),dishRel('restaurant','מסעדה','Restaurant')],
+  ['חמין','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('kubbeh',['קובה','kubbeh','kibbeh','كبة'],'קובה','Kubbeh',
+  [dishRel('middleeastern','אוכל ערבי ומזרחי','Arabic & Middle Eastern'),dishRel('restaurant','מסעדה','Restaurant')],
+  ['קובה','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('couscous',['קוסקוס','couscous','كسكس'],'קוסקוס','Couscous',
+  [dishRel('homestyle','אוכל ביתי','Home-style food'),dishRel('restaurant','מסעדה','Restaurant')],
+  ['קוסקוס','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('schnitzel',['שניצל','schnitzel'],'שניצל','Schnitzel',
+  [dishRel('fastfood','אוכל מהיר','Fast food'),dishRel('restaurant','מסעדה','Restaurant')],
+  ['שניצל','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('steak',['סטייק','steak','ستيك'],'סטייק','Steak',
+  [dishRel('grill','שיפודים ועל האש','Grill & kebab'),dishRel('restaurant','מסעדה','Restaurant')],
+  ['סטייק','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('sandwich',['סנדוויץ','סנדביץ','כריך','כריכים','sandwich'],'סנדוויץ','Sandwich',
+  [dishRel('cafe','בית קפה','Café'),dishRel('fastfood','אוכל מהיר','Fast food')],
+  ['סנדוויץ','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('toast',['טוסט','toast'],'טוסט','Toast',
+  [dishRel('cafe','בית קפה','Café'),dishRel('fastfood','אוכל מהיר','Fast food')],
+  ['טוסט','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('croissant',['קרואסון','croissant','كرواسون'],'קרואסון','Croissant',
+  [dishRel('bakery','מאפייה','Bakery'),dishRel('cafe','בית קפה','Café')],
+  ['קרואסון','מאפייה','קינוחים'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('bagel',['בייגל','בייגלה','bagel'],'בייגל','Bagel',
+  [dishRel('bakery','מאפייה','Bakery'),dishRel('cafe','בית קפה','Café')],
+  ['בייגל','מאפייה','קינוחים'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('pancake',['פנקייק','חביתיות','pancake','pancakes'],'פנקייק','Pancakes',
+  [dishRel('cafe','בית קפה','Café'),dishRel('bakery','מאפייה','Bakery')],
+  ['פנקייק','מאפייה','קינוחים'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('waffle',['וופל','וופל בלגי','waffle','waffles'],'וופל','Waffles',
+  [dishRel('cafe','בית קפה','Café'),dishRel('icecream','גלידה','Ice cream')],
+  ['וופל','מאפייה','קינוחים'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('donut',['דונאטס','דונאט','סופגניות','סופגניה','donut','donuts','doughnut'],'דונאטס וסופגניות','Donuts',
+  [dishRel('bakery','מאפייה','Bakery'),dishRel('cafe','בית קפה','Café')],
+  ['דונאטס','מאפייה','קינוחים'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('soup',['מרק','מרקים','soup'],'מרק','Soup',
+  [dishRel('restaurant','מסעדה','Restaurant'),dishRel('cafe','בית קפה','Café')],
+  ['מרק','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('salad',['סלט','סלטים','salad'],'סלט','Salad',
+  [dishRel('cafe','בית קפה','Café'),dishRel('restaurant','מסעדה','Restaurant')],
+  ['סלט','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('breakfast',['ארוחת בוקר','בראנץ','breakfast','brunch'],'ארוחת בוקר','Breakfast',
+  [dishRel('cafe','בית קפה','Café'),dishRel('restaurant','מסעדה','Restaurant')],
+  ['ארוחת בוקר','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('seafood',['פירות ים','מאכלי ים','seafood'],'פירות ים','Seafood',
+  [dishRel('restaurant','מסעדה','Restaurant'),dishRel('grill','שיפודים ועל האש','Grill & kebab')],
+  ['פירות ים','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('fries',['צ׳יפס',"צ'יפס",'ציפס','טוגנים','fries'],'צ׳יפס','Fries',
+  [dishRel('fastfood','אוכל מהיר','Fast food'),dishRel('burger','המבורגר','Burger')],
+  ['צ׳יפס','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','גלידה','סופר']),
+dishType('juice',['שייק','מיץ טבעי','smoothie','fresh juice'],'שייק ומיץ טבעי','Smoothie & fresh juice',
+  [dishRel('cafe','בית קפה','Café'),dishRel('bakery','מאפייה','Bakery')],
+  ['שייק','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('mansaf',['מנסף','mansaf','منسف'],'מנסף','Mansaf',
+  [dishRel('middleeastern','אוכל ערבי ומזרחי','Arabic & Middle Eastern'),dishRel('restaurant','מסעדה','Restaurant')],
+  ['מנסף','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('maqluba',['מקלובה','maqluba','makluba','مقلوبة'],'מקלובה','Maqluba',
+  [dishRel('middleeastern','אוכל ערבי ומזרחי','Arabic & Middle Eastern'),dishRel('restaurant','מסעדה','Restaurant')],
+  ['מקלובה','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('musakhan',['מסחן','musakhan','مسخن'],'מסחן','Musakhan',
+  [dishRel('middleeastern','אוכל ערבי ומזרחי','Arabic & Middle Eastern'),dishRel('restaurant','מסעדה','Restaurant')],
+  ['מסחן','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('arayes',['עראיס','arayes','عرايس'],'עראיס','Arayes',
+  [dishRel('grill','שיפודים ועל האש','Grill & kebab'),dishRel('restaurant','מסעדה','Restaurant')],
+  ['עראיס','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('manakish',['מנקיש','מנאקיש','manakish','مناقيش'],'מנקיש','Manakish',
+  [dishRel('bakery','מאפייה','Bakery'),dishRel('restaurant','מסעדה','Restaurant')],
+  ['מנקיש','מאפייה','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('fatayer',['פטאייר','fatayer','فطاير'],'פטאייר','Fatayer',
+  [dishRel('bakery','מאפייה','Bakery'),dishRel('restaurant','מסעדה','Restaurant')],
+  ['פטאייר','מאפייה','מסעדה','משלוחי אוכל'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר']),
+dishType('qatayef',['קטאייף','qatayef','قطايف'],'קטאייף','Qatayef',
+  [dishRel('bakery','מאפייה','Bakery'),dishRel('cafe','בית קפה','Café')],
+  ['קטאייף','מאפייה','קינוחים'],['פיצה','pizza','שווארמה','סושי','sushi','המבורגר','גלידה','סופר'])
 );
 var KEY_ADDITIONS={
 garage:['רעש מהמנוע','הרכב רועד','נורת מנוע','הבלמים חורקים','הרכב לא סוחב','דליפת שמן מהרכב','صوت في المحرك','السيارة تهتز','engine noise','car is shaking','check engine light','הרכב שלי','my car','טיפול תקופתי','בדיקת רכב לפני קנייה','car service','auto shop'],
@@ -4330,6 +4501,13 @@ var TYPE_ACTIONS={
  hummus:['order'],knafeh:['order'],icecream:['order'],grill:['order'],
  chinese:['order','book'],italian:['order','book'],indian:['order','book'],thai:['order','book'],
  japanese:['order','book'],mexican:['order','book'],middleeastern:['order','book'],homestyle:['order','book'],
+ jachnun:['order'],malawach:['order'],sabich:['order'],shakshuka:['order'],bourekas:['order'],
+ sambusak:['order'],baklava:['order'],malabi:['order'],hamin:['order'],kubbeh:['order'],
+ couscous:['order'],schnitzel:['order'],steak:['order','book'],sandwich:['order'],toast:['order'],
+ croissant:['order'],bagel:['order'],pancake:['order'],waffle:['order'],donut:['order'],
+ soup:['order'],salad:['order'],breakfast:['order','book'],seafood:['order','book'],fries:['order'],
+ juice:['order'],mansaf:['order'],maqluba:['order'],musakhan:['order'],arayes:['order'],
+ manakish:['order'],fatayer:['order'],qatayef:['order'],
  mechanic:['repair'],carelectric:['repair'],bodyshop:['repair'],
  fridge:['buy','repair','install','compare'],washer:['buy','repair','install','compare'],
  dryer:['buy','repair','install','compare'],dishwasher:['buy','repair','install','compare'],
@@ -4440,6 +4618,15 @@ var TYPE_CONCEPTS={
  hummus:{food:.95},knafeh:{food:.85,bakery:.4},icecream:{food:.85,bakery:.3},grill:{food:.95},
  chinese:{food:.95},italian:{food:.95},indian:{food:.95},thai:{food:.95},
  japanese:{food:.95},mexican:{food:.95},middleeastern:{food:.95},homestyle:{food:.95},
+ jachnun:{food:.95,bakery:.4},malawach:{food:.95,bakery:.4},sabich:{food:.95},shakshuka:{food:.95},
+ bourekas:{food:.85,bakery:.5},sambusak:{food:.9,bakery:.4},baklava:{food:.85,bakery:.4},
+ malabi:{food:.85,bakery:.3},hamin:{food:.95},kubbeh:{food:.95},couscous:{food:.95},
+ schnitzel:{food:.95},steak:{food:.95},sandwich:{food:.9},toast:{food:.9},
+ croissant:{food:.85,bakery:.5},bagel:{food:.85,bakery:.5},pancake:{food:.85,bakery:.3},
+ waffle:{food:.85,bakery:.3},donut:{food:.85,bakery:.4},soup:{food:.9},salad:{food:.9},
+ breakfast:{food:.95},seafood:{food:.95},fries:{food:.9},juice:{food:.7},
+ mansaf:{food:.95},maqluba:{food:.95},musakhan:{food:.95},arayes:{food:.95},
+ manakish:{food:.9,bakery:.4},fatayer:{food:.9,bakery:.4},qatayef:{food:.85,bakery:.4},
  electronics:{tech:.7,shopping:.7,phone:.3,computing:.3,cooling:.2,appliance:.6},petshop:{pets:.8,shopping:.5},
  fridge:{appliance:1,shopping:.6,cooling:.35},washer:{appliance:1,shopping:.6,laundry:.4},
  dryer:{appliance:1,shopping:.6,laundry:.4},dishwasher:{appliance:1,shopping:.6},
@@ -8368,7 +8555,7 @@ function firstPhone(phone){
    actions. A missing phone or address is stated plainly and never
    shown as verified; there is no verified badge without real
    verification (status==='verified'). */
-var TYPE_ICONS={garage:'🔧',mechanic:'🔧',carelectric:'⚡',bodyshop:'🚗',tyres:'🛞',towing:'🪝',carwash:'🧽',fuel:'⛽',charging:'🔌',parking:'🅿️',taxi:'🚕',carrental:'🚙',cardealer:'🚗',plumber:'🔩',electrician:'💡',locksmith:'🔑',hvac:'❄️',renovation:'🏗️',cleaning:'🧹',gardener:'🌿',restaurant:'🍽️',cafe:'☕',bakery:'🥐',fastfood:'🍔',shawarma:'🌯',falafel:'🧆',pizza:'🍕',sushi:'🍣',burger:'🍔',hummus:'🥙',knafeh:'🍮',icecream:'🍦',grill:'🍖',chinese:'🥡',italian:'🍝',indian:'🍛',thai:'🍜',japanese:'🍱',mexican:'🌮',middleeastern:'🥘',homestyle:'🍲',supermarket:'🛒',pharmacy:'💊',doctor:'🩺',dentist:'🦷',hospital:'🏥',vet:'🐾',optician:'👓',hotel:'🏨',travelagency:'✈️',lawyer:'⚖️',notary:'📜',insurance:'🛡️',bank:'🏦',realestate:'🏠',hairdresser:'💈',beauty:'💅',laundry:'👕',gym:'🏋️',school:'🎓',kindergarten:'🧸',photographer:'📷',mobile:'📱',computer:'💻',electronics:'🔌',clothes:'👗',shoes:'👟',florist:'💐',hardware:'🛠️',furniture:'🛋️',mover:'🚚',packing:'📦',post:'📮',petshop:'🐶',firealarm:'🚨'};
+var TYPE_ICONS={garage:'🔧',mechanic:'🔧',carelectric:'⚡',bodyshop:'🚗',tyres:'🛞',towing:'🪝',carwash:'🧽',fuel:'⛽',charging:'🔌',parking:'🅿️',taxi:'🚕',carrental:'🚙',cardealer:'🚗',plumber:'🔩',electrician:'💡',locksmith:'🔑',hvac:'❄️',renovation:'🏗️',cleaning:'🧹',gardener:'🌿',restaurant:'🍽️',cafe:'☕',bakery:'🥐',fastfood:'🍔',shawarma:'🌯',falafel:'🧆',pizza:'🍕',sushi:'🍣',burger:'🍔',hummus:'🥙',knafeh:'🍮',icecream:'🍦',grill:'🍖',chinese:'🥡',italian:'🍝',indian:'🍛',thai:'🍜',japanese:'🍱',mexican:'🌮',middleeastern:'🥘',homestyle:'🍲',jachnun:'🫓',malawach:'🫓',sabich:'🥙',shakshuka:'🍳',bourekas:'🥐',sambusak:'🥟',baklava:'🍯',malabi:'🍮',hamin:'🍲',kubbeh:'🧆',couscous:'🍚',schnitzel:'🍗',steak:'🥩',sandwich:'🥪',toast:'🥪',croissant:'🥐',bagel:'🥯',pancake:'🥞',waffle:'🧇',donut:'🍩',soup:'🍲',salad:'🥗',breakfast:'🍳',seafood:'🦐',fries:'🍟',juice:'🧃',mansaf:'🍚',maqluba:'🍚',musakhan:'🫓',arayes:'🥙',manakish:'🫓',fatayer:'🥟',qatayef:'🥟',supermarket:'🛒',pharmacy:'💊',doctor:'🩺',dentist:'🦷',hospital:'🏥',vet:'🐾',optician:'👓',hotel:'🏨',travelagency:'✈️',lawyer:'⚖️',notary:'📜',insurance:'🛡️',bank:'🏦',realestate:'🏠',hairdresser:'💈',beauty:'💅',laundry:'👕',gym:'🏋️',school:'🎓',kindergarten:'🧸',photographer:'📷',mobile:'📱',computer:'💻',electronics:'🔌',clothes:'👗',shoes:'👟',florist:'💐',hardware:'🛠️',furniture:'🛋️',mover:'🚚',packing:'📦',post:'📮',petshop:'🐶',firealarm:'🚨'};
 function typeIcon(type){
   if(type&&TYPE_ICONS[type.id])return TYPE_ICONS[type.id];
   var c=type&&CATS.filter(function(x){return x.id===type.cat})[0];
@@ -9146,6 +9333,14 @@ var NOMINATIM_PHRASES={garage:'car repair',mechanic:'car repair',carelectric:'ca
   chinese:'chinese restaurant',italian:'italian restaurant',indian:'indian restaurant',
   thai:'thai restaurant',japanese:'japanese restaurant',mexican:'mexican restaurant',
   middleeastern:'arabic restaurant',homestyle:'home style restaurant',
+  jachnun:'jachnun',malawach:'malawach',sabich:'sabich',shakshuka:'shakshuka',
+  bourekas:'bourekas',sambusak:'sambusak',baklava:'baklava',malabi:'malabi',
+  hamin:'cholent',kubbeh:'kubbeh',couscous:'couscous',schnitzel:'schnitzel',
+  steak:'steak house',sandwich:'sandwich',toast:'toast',croissant:'croissant',
+  bagel:'bagel',pancake:'pancakes',waffle:'waffles',donut:'donuts',soup:'soup',
+  salad:'salad',breakfast:'breakfast',seafood:'seafood restaurant',fries:'fries',
+  juice:'juice bar',mansaf:'mansaf',maqluba:'maqluba',musakhan:'musakhan',
+  arayes:'arayes',manakish:'manakish',fatayer:'fatayer',qatayef:'qatayef',
   'fridge-shops':'electronics store','fridge-tech':'refrigerator repair','fridge-install':'moving company',
   'washer-shops':'electronics store','washer-tech':'washing machine repair','washer-install':'moving company',
   'dryer-shops':'electronics store','dryer-tech':'appliance repair','dryer-install':'moving company',
@@ -9563,7 +9758,9 @@ function supabaseSearch(type,opts){
         middleeastern:/ערבי|ערבית|מזרחי|מזרחית|לבנוני|לבנונית|arabic|lebanese|middle eastern|oriental/i,
         homestyle:/ביתי|ביתית|בישול ביתי|מטבח של|home.?style|homemade/i
       };
-      var ev=EVIDENCE[type.id];
+      /* a dish's own name evidence (גחנון / תימני for jachnun) gates
+         server text rows exactly like the other trades above */
+      var ev=EVIDENCE[type.id]||(DISH_DEFS[type.id]&&DISH_DEFS[type.id].nameRe);
       var words=[type.he,type.en,NOMINATIM_PHRASES[type.id]||'']
         .concat(type.keys||[]).join(' ').toLowerCase()
         .split(/[^a-z\u0590-\u05FF\u0600-\u06FF]+/).filter(function(w){return w.length>=3});
@@ -12998,7 +13195,7 @@ function renderResultsHead(preserveTyped){
     (plan.placeFallbackNote?'<div class="note" style="margin-top:10px">'+esc(plan.placeFallbackNote)+'</div>':'')+
     '<div id="brainAlt"></div>'+
     '<form class="resultsBar" onsubmit="event.preventDefault();doIt(true)">'+
-      '<textarea id="resultsAsk" rows="1" dir="auto" autocomplete="off" enterkeyhint="search" '+
+      '<textarea id="resultsAsk" rows="1" autocomplete="off" enterkeyhint="search" '+
         'oninput="onSearchInput(\'resultsAsk\',\'resultsSuggest\');autoGrowSearch(this)" '+
         'onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();doIt(true)}" '+
         'onpaste="handleSearchPaste(event,\'resultsAsk\')" '+
@@ -13016,6 +13213,7 @@ function renderResultsHead(preserveTyped){
     '<button class="backBtn" onclick="goBackSearch()">'+(document.documentElement.dir==='rtl'?'→ ':'← ')+esc(backLabel)+'</button></div>';
   var input=$('resultsAsk');
   if(input){input.value=(preserveTyped!==false&&typed!==null&&typed.trim()&&typed.trim()!==plan.q&&!isBookingRequestText(typed))?typed:plan.q;
+    syncSearchDir(input);
     autoGrowSearch(input);
     if(typeof requestAnimationFrame==='function')
       requestAnimationFrame(function(){autoGrowSearch(input)});}
@@ -13116,6 +13314,15 @@ var BRAIN_HAND_TESTS=[
  ['שווארמה','shawarma'],['פלאפל','falafel'],['פיצה','pizza'],['סושי','sushi'],
  ['המבורגר','burger'],['חומוס','hummus'],['כנאפה','knafeh'],['גלידה','icecream'],
  ['אוכל מהיר','fastfood'],['שווארמה בבאר שבע','shawarma'],
+ /* a dish is a food search, never navigation to a place with that
+    name (28.12.2026 screenshot: "גחנון" opened route computing) */
+ ['גחנון','jachnun'],['גחנון בבאר שבע','jachnun'],['jachnun','jachnun'],
+ ['מלאווח','malawach'],['סביח','sabich'],['שקשוקה','shakshuka'],
+ ['בורקס','bourekas'],['סמבוסק','sambusak'],['בקלאווה','baklava'],
+ ['חמין','hamin'],['קובה','kubbeh'],['קוסקוס','couscous'],
+ ['שניצל','schnitzel'],['סטייק','steak'],['קרואסון','croissant'],
+ ['ארוחת בוקר','breakfast'],['מנסף','mansaf'],['מקלובה','maqluba'],
+ ['منسف','mansaf'],['عرايس','arayes'],['مناقيش','manakish'],
  /* stated cuisine = that cuisine only, never the generic
     "איזה אוכל?" clarification (28.12.2026 screenshot) */
  ['אוכל סיני','chinese'],['אוכל לסיני','chinese'],['מסעדה סינית','chinese'],
@@ -13542,7 +13749,7 @@ function clearSearchResults(){
     var el=$(id);if(el)el.innerHTML='';
   });
   var lc=$('localCard');if(lc){lc.innerHTML='';lc.style.display='none'}
-  ['ask','splashAsk'].forEach(function(id){var el=$(id);if(el)el.value=''});
+  ['ask','splashAsk'].forEach(function(id){var el=$(id);if(el){el.value='';syncSearchDir(el)}});
   if(typeof closeAiPanel==='function')closeAiPanel();
   if(typeof closeSheet==='function')closeSheet();
   if(wasResults){
@@ -13706,9 +13913,9 @@ function voice(inputId,btnId,fromSplash){
         }
         else interim+=e.results[i][0].transcript;
       }
-      if(interim&&input)input.value=interim;
+      if(interim&&input){input.value=interim;syncSearchDir(input)}
       if(finalText){
-        if(input)input.value=finalText.trim();
+        if(input){input.value=finalText.trim();syncSearchDir(input)}
         done();
         if(fromSplash)splashSubmit();else doIt(inputId==='resultsAsk');
       }
