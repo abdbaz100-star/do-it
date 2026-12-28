@@ -15234,19 +15234,22 @@ function vacationHtml(){
   var approvedCount=VAC_SECTIONS.filter(function(s){return v.approved[s.id]}).length;
   /* Clean form only (28.12.2026): no explanation paragraph — the
      "מה היעד?" question above plus the fields. The destination field
-     spans the full row so its example text is never cut. */
+     spans the full row so its example text is never cut. Row order:
+     destination / departure+return side by side / style+nights
+     (nights next to the style field, instead of travelers) /
+     travelers+budget. */
   var html='<div class="card" style="margin-top:12px"><h3 style="margin-top:0">✈️ '+
     t('תוכנית חופשה','Vacation plan')+(v.dest?' · '+esc(v.dest):'')+'</h3>'+
     '<div class="grid g2 vacForm">'+
     '<div class="field" style="grid-column:1/-1"><label>'+t('מה היעד?','What is the destination?','ما هي الوجهة؟')+'</label><input id="vacDest" value="'+esc(v.dest)+'" placeholder="'+t('למשל: דובאי, אילת, יוון','e.g. Dubai, Eilat, Greece')+'"></div>'+
+    '<div class="field"><label>'+t('תאריך יציאה','Departure date')+'</label><input id="vacFrom" type="date" value="'+esc(v.from)+'" oninput="vacSyncNights()" onchange="vacSyncNights()"></div>'+
+    '<div class="field"><label>'+t('תאריך חזרה','Return date')+'</label><input id="vacTo" type="date" value="'+esc(v.to)+'"'+(v.from?' min="'+esc(v.from)+'"':'')+' oninput="vacSyncNights()" onchange="vacSyncNights()"></div>'+
     '<div class="field"><label>'+t('סגנון','Style')+'</label><select id="vacStyle">'+
       [['',t('בחר סגנון','Choose style')],[t('רגוע','Relaxed'),t('רגוע','Relaxed')],
        [t('משפחתי','Family'),t('משפחתי','Family')],[t('זוגי','Couple'),t('זוגי','Couple')],
        [t('הרפתקאות','Adventure'),t('הרפתקאות','Adventure')],[t('קניות','Shopping'),t('קניות','Shopping')]]
       .map(function(o){return '<option value="'+esc(o[0])+'"'+(v.style===o[0]?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')+
     '</select></div>'+
-    '<div class="field"><label>'+t('תאריך יציאה','Departure date')+'</label><input id="vacFrom" type="date" value="'+esc(v.from)+'" oninput="vacSyncNights()" onchange="vacSyncNights()"></div>'+
-    '<div class="field"><label>'+t('תאריך חזרה','Return date')+'</label><input id="vacTo" type="date" value="'+esc(v.to)+'"'+(v.from?' min="'+esc(v.from)+'"':'')+' oninput="vacSyncNights()" onchange="vacSyncNights()"></div>'+
     '<div class="field"><label>'+t('לילות','Nights')+'</label><input id="vacNights" type="number" min="1" max="60" value="'+esc((calcN!=null&&calcN<=0)?'':v.nights)+'"'+((v.from&&v.to)?' readonly':'')+'><small id="vacNightsHint" class="sub" style="display:block;margin-top:4px'+((calcN!=null&&calcN<=0)?';color:#ff8a8a':'')+'">'+esc(nightsHint)+'</small></div>'+
     '<div class="field"><label>'+t('נוסעים','Travelers')+'</label><input id="vacTravelers" type="number" min="1" max="20" value="'+esc(v.travelers)+'"></div>'+
     '<div class="field"><label>'+t('תקציב כולל (₪, לא חובה)','Total budget (₪, optional)')+'</label><input id="vacBudget" type="number" min="0" value="'+esc(v.budget)+'" placeholder="5000"></div>'+
