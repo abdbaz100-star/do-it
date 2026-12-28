@@ -132,7 +132,8 @@ footer{margin:44px 0 10px;text-align:center;color:var(--muted);font-size:13.5px;
 /* ===== DO IT PREMIUM home (opening screen, 28.12.2026) =====
    The green sphere stays as a small brand mark; the screen itself is
    the full PREMIUM home: logo, headline, big search with voice,
-   quick categories, user location, DO IT AI area, bottom nav. */
+   quick categories, DO IT AI area, bottom nav. Phone location is
+   requested automatically on open — no location row on this screen. */
 body.splash-open{overflow:hidden}
 #splash{position:fixed;inset:0;z-index:200;overflow-y:auto;color:#fff;
  background:
@@ -184,13 +185,6 @@ body.splash-open{overflow:hidden}
 .resultsBar .micBtn svg{width:24px;height:24px}
 .resultsBar .rbIcon:not(.micBtn){width:50px;height:50px;padding:0;border-radius:50%;background:#e8f6f3;font-size:20px;display:grid;place-items:center}
 @keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(225,29,72,.55)}50%{box-shadow:0 0 0 14px rgba(225,29,72,0)}}
-.hpLoc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:12px 14px}
-.hpLoc span{flex:1;min-width:160px;font-weight:800;font-size:15px;color:#e6efff}
-.hpLocBtn{flex:none;border:0;border-radius:13px;background:linear-gradient(120deg,#0ea5a4,#0f766e);color:#fff;font-weight:900;padding:11px 16px;box-shadow:0 10px 22px rgba(14,165,164,.35)}
-/* paste-location button next to every search bar */
-.pasteLocBtn{flex:none;border-radius:13px;font-weight:900;padding:11px 16px;font-size:15px;-webkit-tap-highlight-color:transparent}
-.hpLoc .pasteLocBtn{border:1px solid rgba(94,234,212,.55);background:rgba(45,212,191,.12);color:#5eead4}
-.askbox .pasteLocBtn{align-self:flex-start;border:1px solid #bfe8dd;background:#e8f6f3;color:#0f766e;padding:9px 15px;font-size:14.5px}
 .hpLabel{margin:26px 0 12px;font-size:15px;font-weight:900;color:#93b8e8;letter-spacing:.4px}
 /* DO IT SOS (idea 2, 28.12.2026): urgent help, one tap from home */
 .sosBtn{display:flex;align-items:center;gap:14px;width:100%;margin-top:16px;border:0;cursor:pointer;text-align:start;
@@ -1282,8 +1276,8 @@ body{background:
 
 <div id="splash">
   <!-- DO IT PREMIUM home: logo + green sphere brand mark, headline,
-       big central search with voice, quick categories, user
-       location, DO IT AI area and bottom navigation. -->
+       big central search with voice, quick categories, DO IT AI area
+       and bottom navigation. Phone location starts automatically. -->
   <div class="homePremium">
     <div class="hpTop">
       <div class="hpBrand"><span class="hpSphere" aria-hidden="true"></span><span class="hpLogo" dir="ltr">DO IT</span><span class="hpPremium" dir="ltr">PREMIUM</span></div>
@@ -1297,11 +1291,6 @@ body{background:
       <button type="button" class="voiceLangBtn" onclick="cycleVoiceLang()" aria-label="שפת חיפוש קולי: עברית. לחץ להחלפה לערבית או אנגלית" title="שפת חיפוש קולי: עברית / عربي / EN">עב</button>
       <button type="submit" class="hpSearchBtn" data-he="חיפוש" data-en="Search">חיפוש</button>
     </form>
-    <div class="hpLoc">
-      <span id="splashLoc">📍 המיקום לא נקבע עדיין</span>
-      <button type="button" class="hpLocBtn" onclick="useGps(this)" data-he="📍 השתמש במיקום שלי" data-en="📍 Use my location">📍 השתמש במיקום שלי</button>
-      <button type="button" class="pasteLocBtn" onclick="pasteLocation('splashAsk')" data-he="📋 הדבק מיקום" data-en="📋 Paste location">📋 הדבק מיקום</button>
-    </div>
     <button type="button" class="sosBtn" onclick="openSos()" aria-label="SOS — עזרה דחופה">
       <span class="sosIc" aria-hidden="true">🆘</span>
       <span><b><span dir="ltr">SOS</span> · <span data-he="עזרה דחופה" data-en="Urgent help">עזרה דחופה</span></b>
@@ -1365,7 +1354,6 @@ body{background:
         <button type="button" class="voiceLangBtn" onclick="cycleVoiceLang()" aria-label="שפת חיפוש קולי: עברית. לחץ להחלפה לערבית או אנגלית" title="שפת חיפוש קולי: עברית / عربي / EN">עב</button>
       </div>
       <div id="askSuggest" class="suggestRow" aria-live="polite"></div>
-      <button type="button" class="pasteLocBtn" onclick="pasteLocation('ask')" data-he="📋 הדבק מיקום — ניווט מיד" data-en="📋 Paste location — navigate now">📋 הדבק מיקום — ניווט מיד</button>
       <button class="doitbtn" onclick="doIt()" data-he="✦ DO IT FOR ME — בצע בשבילי" data-en="✦ DO IT FOR ME">✦ DO IT FOR ME — בצע בשבילי</button>
     </div>
     <button type="button" class="sosBtn" onclick="openSos()" aria-label="SOS — עזרה דחופה">
@@ -1376,7 +1364,7 @@ body{background:
     <div class="chips" id="suggest"></div>
     <div class="locbar" id="locbar">
       <h3 data-he="📍 חיפוש לפי מיקום" data-en="📍 Location-based search">📍 חיפוש לפי מיקום</h3>
-      <p data-he="כל חיפוש מדורג לפי רלוונטיות מדויקת, ועסקים קרובים ממוינים מהקרוב לרחוק (רדיוס 5 ק״מ, מתרחב ל-10, 25 ו-50 רק אם אין מספיק תוצאות). המיקום נלקח רק בלחיצה שלך על הכפתור — GPS אמיתי מהמכשיר או עיר/כתובת/מיקוד ידני — והקואורדינטות נשלחות לחיפוש בשרת." data-en="Every search is ranked by exact relevance, and nearby businesses are sorted nearest first (5 km radius, expanding to 10, 25 and 50 only if results are too few). Location is taken only when you tap the button — real device GPS or a manual city/address/postal code — and the coordinates are sent to the server search.">כל חיפוש מדורג לפי רלוונטיות מדויקת, ועסקים קרובים ממוינים מהקרוב לרחוק (רדיוס 5 ק״מ, מתרחב ל-10, 25 ו-50 רק אם אין מספיק תוצאות). המיקום נלקח רק בלחיצה שלך על הכפתור — GPS אמיתי מהמכשיר או עיר/כתובת/מיקוד ידני — והקואורדינטות נשלחות לחיפוש בשרת.</p>
+      <p data-he="כל חיפוש מדורג לפי רלוונטיות מדויקת, ועסקים קרובים ממוינים מהקרוב לרחוק (רדיוס 5 ק״מ, מתרחב ל-10, 25 ו-50 רק אם אין מספיק תוצאות). מיקום הטלפון נטען אוטומטית בפתיחת האפליקציה; אפשר גם לקבוע עיר, כתובת או מיקוד ידנית." data-en="Every search is ranked by exact relevance, and nearby businesses are sorted nearest first (5 km radius, expanding to 10, 25 and 50 only if results are too few). Your phone location loads automatically when the app opens; you can also set a city, address or postal code manually.">כל חיפוש מדורג לפי רלוונטיות מדויקת, ועסקים קרובים ממוינים מהקרוב לרחוק (רדיוס 5 ק״מ, מתרחב ל-10, 25 ו-50 רק אם אין מספיק תוצאות). מיקום הטלפון נטען אוטומטית בפתיחת האפליקציה; אפשר גם לקבוע עיר, כתובת או מיקוד ידנית.</p>
       <div class="locrow">
         <button type="button" class="locbtn" id="gpsBtn" onclick="useGps()" data-he="📍 השתמש במיקום שלי" data-en="📍 Use my location">📍 השתמש במיקום שלי</button>
         <input id="manualLoc" placeholder="עיר, כתובת או מיקוד — למשל: תל שבע" aria-label="עיר, כתובת או מיקוד">
@@ -2143,7 +2131,7 @@ var AR_DICT={
 '📋 הדבק מיקום — ניווט מיד':'📋 الصق موقعًا — تنقّل فورًا',
 '✦ DO IT FOR ME — בצע בשבילי':'✦ DO IT FOR ME — نفّذ من أجلي',
 '📍 חיפוש לפי מיקום':'📍 بحث حسب الموقع','קבע מיקום':'حدّد الموقع',
-'כל חיפוש מדורג לפי רלוונטיות מדויקת, ועסקים קרובים ממוינים מהקרוב לרחוק (רדיוס 5 ק״מ, מתרחב ל-10, 25 ו-50 רק אם אין מספיק תוצאות). המיקום נלקח רק בלחיצה שלך על הכפתור — GPS אמיתי מהמכשיר או עיר/כתובת/מיקוד ידני — והקואורדינטות נשלחות לחיפוש בשרת.':'كل بحث مرتّب حسب الصلة الدقيقة، والأعمال القريبة مرتّبة من الأقرب إلى الأبعد (نطاق 5 كم، يتوسع إلى 10 و25 و50 فقط إذا لم تكفِ النتائج). يُؤخذ الموقع فقط عند ضغطك الزر — GPS حقيقي من الجهاز أو مدينة/عنوان/رمز بريدي يدويًا — وتُرسل الإحداثيات إلى بحث الخادم.',
+'כל חיפוש מדורג לפי רלוונטיות מדויקת, ועסקים קרובים ממוינים מהקרוב לרחוק (רדיוס 5 ק״מ, מתרחב ל-10, 25 ו-50 רק אם אין מספיק תוצאות). מיקום הטלפון נטען אוטומטית בפתיחת האפליקציה; אפשר גם לקבוע עיר, כתובת או מיקוד ידנית.':'كل بحث مرتّب حسب الصلة الدقيقة، والأعمال القريبة مرتّبة من الأقرب إلى الأبعد (نطاق 5 كم، يتوسع إلى 10 و25 و50 فقط إذا لم تكفِ النتائج). يُحمَّل موقع الهاتف تلقائيًا عند فتح التطبيق؛ ويمكنك أيضًا تحديد مدينة أو عنوان أو رمز بريدي يدويًا.',
 'שירותים נטענו בפועל · יעד 435':'خدمات محمّلة فعليًا · الهدف 435',
 'שירותים נטענו בפועל · 432 מקוריים + 149 תוספות':'خدمات محمّلة فعليًا · 432 أصلية + 149 إضافات',
 'קטגוריות במבנה · יעד 33':'فئات في البنية · الهدف 33',
@@ -7948,7 +7936,7 @@ window.addEventListener('resize',function(){
    relevance tier. No invented businesses, distances, ratings or hours:
    a field the source does not carry is simply not shown. */
 var userLoc=null, localState=null, localRunToken=0, localMapHandle=null, localMapSig='';
-var gpsError='', gpsDiag='', gpsBusy=false; /* last GPS failure + its diagnosed cause, shown in place — never only a toast */
+var gpsError='', gpsDiag='', gpsBusy=false, manualLocChosen=false; /* last GPS failure + diagnosed cause; an explicit manual/query city wins over a still-pending automatic phone fix */
 var RADII=[5000,10000,25000,50000];
 function fmtDist(m){
   if(m<950)return Math.round(m/10)*10+' '+t('מ׳','m');
@@ -7993,10 +7981,6 @@ function gpsErrorHtml(){
     '<br><button type="button" class="gpsRetryBtn" onclick="useGps(this)">↻ '+t('נסה שוב','Try again')+'</button>';
 }
 function renderLocStatus(){
-  var sp=$('splashLoc');
-  if(sp)sp.textContent=userLoc
-    ?'📍 '+userLoc.label
-    :t('📍 המיקום לא נקבע עדיין','📍 Location not set yet');
   var el=$('locStatus');if(!el)return;
   if(userLoc){
     el.innerHTML='📍 '+esc(userLoc.label)+
@@ -8009,30 +7993,28 @@ function renderLocStatus(){
     el.innerHTML='<span class="dim">'+t('עדיין לא נקבע מיקום. בלי מיקום לא יוצגו מרחקים ולא נשלחות קואורדינטות — לא ממציאים אותם.','No location set yet. Without one, no distances are shown and no coordinates are sent — they are never invented.')+'</span>';
   }
 }
-function setUserLoc(loc){
+function setUserLoc(loc,opts){
   if(!loc||!isFinite(loc.lat)||!isFinite(loc.lng)||Math.abs(loc.lat)>90||Math.abs(loc.lng)>180){
     gpsError=t('המיקום שהתקבל אינו תקין — נסה שוב או הזן עיר ידנית.','The location received is not valid — try again or enter a city manually.');
     renderLocStatus();return;
   }
   gpsError='';gpsDiag='';
+  manualLocChosen=loc.source!=='gps';
   userLoc=loc;renderLocStatus();
   smartLangFromLocation(loc);
   if(plan){plan.nationwide=false;plan.gpsPending=false} /* an explicit location means: nearest first */
-  toast(t('המיקום נקבע: ','Location set: ')+loc.label);
+  if(!(opts&&opts.silent))toast(t('המיקום נקבע: ','Location set: ')+loc.label);
   if(plan)renderResultsHead();
   if(plan&&plan.localType)runLocalSearch();
   else if(plan)renderLocalPanel();
 }
-/* GPS is requested ONLY from this function, which runs only on an
-   explicit user gesture: a tap of "השתמש במיקום שלי", submitting a
-   destination search ("תל אביב") or a business search ("שווארמה"),
-   or tapping a related-options rectangle — the search tap itself is
-   the gesture, so the route / nearest results appear directly with
-   no intermediate card.
-   Never on page load. That gesture is what makes iOS Safari and
-   Android Chrome show their real permission prompt. The coordinates
-   returned by the device are the only ones ever sent to the server
-   search; there is no default or simulated location anywhere. */
+/* Phone GPS starts automatically when the app opens (28.12.2026):
+   no location row and no "use my location" tap on the opening
+   screen. The same function also serves the manual retry controls
+   inside the app and searches submitted while the first fix is
+   still pending. The coordinates returned by the device are the
+   only ones ever sent to the server search; there is no default
+   or simulated location anywhere. */
 function gpsPlatformHint(){
   var ua=navigator.userAgent||'';
   if(/iPhone|iPad|iPod/i.test(ua))
@@ -8086,19 +8068,19 @@ function geoPermissionState(){
       .catch(function(){return null});
   }catch(e){return Promise.resolve(null)}
 }
-/* If the user changes the permission in Settings and comes back, the
-   error updates by itself and "נסה שוב" works without a refresh. */
+/* If the user grants permission in Settings and comes back, phone
+   location loads by itself — no extra tap and no refresh. */
 var geoWatchStarted=false;
 function watchGeoPermission(){
   if(geoWatchStarted)return;geoWatchStarted=true;
   function onState(state){
     if(!gpsError||userLoc||gpsBusy)return;
-    if(state==='granted'||state==='prompt'){
-      gpsError=state==='granted'
-        ?t('ההרשאה אושרה עכשיו — לחץ ״נסה שוב״ כדי לקבל GPS, בלי לרענן את הדף.',
-           'Permission is now granted — tap "Try again" to get GPS, no page refresh needed.')
-        :t('מצב ההרשאה השתנה — לחץ ״נסה שוב״ והדפדפן יבקש אישור מיקום.',
-           'The permission state changed — tap "Try again" and the browser will ask for location approval.');
+    if(state==='granted'){
+      gpsError='';gpsDiag='';
+      useGps(null,{auto:true});
+    }else if(state==='prompt'){
+      gpsError=t('מצב ההרשאה השתנה — לחץ ״נסה שוב״ והדפדפן יבקש אישור מיקום.',
+                 'The permission state changed — tap "Try again" and the browser will ask for location approval.');
       renderLocStatus();
       if(plan&&curView==='results')renderLocalPanel();
     }
@@ -8130,12 +8112,13 @@ function gpsDiagText(env,permState){
     ' · '+t('מדיניות הרשאות המסגרת: ','Frame Permissions Policy: ')+pol+
     ' · '+t('הרשאת מיקום: ','Location permission: ')+perm+'.';
 }
-function useGps(btnEl){
+function useGps(btnEl,opts){
   if(gpsBusy)return;
-  var btn=btnEl||$('gpsBtn');
+  var btn=btnEl||((opts&&opts.auto)?null:$('gpsBtn'));
   var env=geoEnv();
   watchGeoPermission();
   function fail(msg,permState){
+    if(opts&&opts.auto&&manualLocChosen){gpsBusy=false;return}
     gpsBusy=false;gpsError=msg;gpsDiag=gpsDiagText(env,permState);
     if(plan)plan.gpsPending=false;
     if(plan&&plan.cityRoute)plan.cityRoute.gpsState='failed';
@@ -8160,8 +8143,8 @@ function useGps(btnEl){
        the API cannot succeed and no prompt would appear. Say exactly
        that instead of a generic denial; never bypass the policy. */
     fail(env.inFrame
-      ?t('האפליקציה פתוחה בתוך מסגרת שחוסמת מיקום (למשל בתוך Muse) — המסגרת לא מאפשרת GPS, לא הופיעה בקשת הרשאה, ואי אפשר לאשר אותו מתוך הדף. זו לא בעיית הגדרות בטלפון. פתח את הקישור הציבורי של DO IT ב-Safari (iPhone) או ב-Chrome (Android) ולחץ שם ״השתמש במיקום שלי״. בינתיים אפשר לבחור מיקום ידנית למטה — חלופה מלאה.',
-         'The app is open inside a frame that blocks location (for example inside Muse) — the frame does not allow GPS, no permission prompt appeared, and it cannot be approved from inside the page. This is not a phone-settings problem. Open the public DO IT link in Safari (iPhone) or Chrome (Android) and tap "Use my location" there. Meanwhile pick a location manually below — a full alternative.')
+      ?t('האפליקציה פתוחה בתוך מסגרת שחוסמת מיקום (למשל בתוך Muse) — המסגרת לא מאפשרת GPS, לא הופיעה בקשת הרשאה, ואי אפשר לאשר אותו מתוך הדף. זו לא בעיית הגדרות בטלפון. פתח את הקישור הציבורי של DO IT ב-Safari (iPhone) או ב-Chrome (Android) ומיקום הטלפון ייטען אוטומטית. בינתיים אפשר לבחור מיקום ידנית למטה — חלופה מלאה.',
+         'The app is open inside a frame that blocks location (for example inside Muse) — the frame does not allow GPS, no permission prompt appeared, and it cannot be approved from inside the page. This is not a phone-settings problem. Open the public DO IT link in Safari (iPhone) or Chrome (Android) and your phone location will load automatically. Meanwhile pick a location manually below — a full alternative.')
       :t('הדף הזה חוסם מיקום במדיניות ההרשאות שלו (Permissions Policy), ולכן הדפדפן לא יבקש GPS. אפשר לבחור מיקום ידנית למטה — חלופה מלאה.',
          'This page blocks location in its Permissions Policy, so the browser will not ask for GPS. Pick a location manually below — a full alternative.'),null);
     return;
@@ -8172,9 +8155,8 @@ function useGps(btnEl){
   /* a route waiting on this fix shows its loading line, not a stale
      failure/manual row, while GPS locates */
   if(plan&&plan.cityRoute&&curView==='results')renderLocalPanel();
-  /* Permission state is probed in parallel — getCurrentPosition is
-     still called synchronously from the tap, which is what makes
-     iOS Safari and Android Chrome show their real prompt. */
+  /* Permission state is probed in parallel while the browser
+     resolves the automatic phone-location request. */
   var permPromise=geoPermissionState();
   function attempt(highAccuracy){
     navigator.geolocation.getCurrentPosition(function(pos){
@@ -8185,8 +8167,10 @@ function useGps(btnEl){
         fail(t('המכשיר החזיר מיקום לא תקין. נסה שוב או הזן עיר ידנית.','The device returned an invalid location. Try again or enter a city manually.'),null);
         return;
       }
+      if(opts&&opts.auto&&manualLocChosen)return; /* explicit city/manual choice already won */
       setUserLoc({lat:lat,lng:lng,label:t('המיקום שלי (GPS)','My location (GPS)'),source:'gps',
-        accuracy:pos.coords.accuracy||null,at:pos.timestamp||Date.now()});
+        accuracy:pos.coords.accuracy||null,at:pos.timestamp||Date.now()},
+        {silent:!!(opts&&opts.auto)});
       /* Best-effort human label for the GPS point; failure keeps the honest
          generic label and never blocks the search. */
       SearchProviders.nominatim.reverse(lat,lng)
@@ -8211,8 +8195,8 @@ function useGps(btnEl){
           /* PERMISSION_DENIED inside a frame with no policy report
              (e.g. Safari in an app WebView): the frame blocked it
              before any prompt — the Muse case from the screenshot. */
-          msg=t('המסגרת שבה האפליקציה פתוחה חסמה את המיקום (כמו בתוך Muse) — לא הופיעה בקשת הרשאה ואי אפשר לאשר אותה מתוך הדף. פתח את הקישור הציבורי של DO IT ב-Safari (iPhone) או ב-Chrome (Android) ולחץ שם ״השתמש במיקום שלי״. אם כבר פתחת ישירות בדפדפן, בדוק את הרשאת המיקום בהגדרות ולחץ ״נסה שוב״. בינתיים מיקום ידני למטה — חלופה מלאה.',
-                'The frame the app is open in blocked location (as inside Muse) — no permission prompt appeared and it cannot be approved from inside the page. Open the public DO IT link in Safari (iPhone) or Chrome (Android) and tap "Use my location" there. If you already opened it directly in the browser, check the location permission in settings and tap "Try again". Meanwhile manual location below — a full alternative.');
+          msg=t('המסגרת שבה האפליקציה פתוחה חסמה את המיקום (כמו בתוך Muse) — לא הופיעה בקשת הרשאה ואי אפשר לאשר אותה מתוך הדף. פתח את הקישור הציבורי של DO IT ב-Safari (iPhone) או ב-Chrome (Android) ומיקום הטלפון ייטען אוטומטית. אם כבר פתחת ישירות בדפדפן, בדוק את הרשאת המיקום בהגדרות ולחץ ״נסה שוב״. בינתיים מיקום ידני למטה — חלופה מלאה.',
+                'The frame the app is open in blocked location (as inside Muse) — no permission prompt appeared and it cannot be approved from inside the page. Open the public DO IT link in Safari (iPhone) or Chrome (Android) and your phone location will load automatically. If you already opened it directly in the browser, check the location permission in settings and tap "Try again". Meanwhile manual location below — a full alternative.');
         }else if(code===1){
           msg=t('ההרשאה נדחתה בהגדרות — הדפדפן לא יראה בקשה חדשה עד שתאפשר מיקום לאתר הזה. ','Permission was denied in settings — the browser will not show a new prompt until you allow location for this site. ')+
             gpsPlatformHint()+' '+
@@ -17114,6 +17098,11 @@ $('manualLoc').addEventListener('keydown',function(e){if(e.key==='Enter')useManu
 $('prodSearch').addEventListener('keydown',function(e){if(e.key==='Enter')shopSearch()});
 $('shopItem').addEventListener('keydown',function(e){if(e.key==='Enter')addShop()});
 $('taskItem').addEventListener('keydown',function(e){if(e.key==='Enter')addTask()});
+/* Automatic phone location on open — no location row or button tap
+   on the opening/home screens. If permission is already granted the
+   fix is silent; if not, the browser shows its own permission prompt.
+   A denial/block is kept for the in-app manual-location fallback. */
+useGps(null,{auto:true});
 </script>
 </body>
 </html>
