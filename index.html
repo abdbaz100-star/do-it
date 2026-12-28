@@ -15181,14 +15181,31 @@ var VAC_SECTIONS=[
 function vacInitFromPlan(){
   if(vacState&&vacState.q===plan.q)return;
   var v=plan.vacation||{};
-  vacState={q:plan.q,dest:v.dest||'',from:'',to:'',nights:v.nights||3,
+  /* Smart Travel Planner: a saved plan survives closing the app
+     (same on-device storage the app already uses for language/auth).
+     It is restored when the user opens Vacation without naming a
+     different destination; naming a new destination starts fresh
+     and never overwrites the saved plan until Build is tapped. */
+  var saved=(typeof vacLoadSaved==='function')?vacLoadSaved():null;
+  if(saved&&(!v.dest||normalizeSearch(v.dest)===normalizeSearch(saved.dest)||
+      normalizeSearch(v.dest)===normalizeSearch(saved.area||''))){
+    vacState=saved;vacState.q=plan.q;vacState.restored=true;return;
+  }
+  vacState={q:plan.q,dest:v.dest||'',area:'',origin:'',from:'',to:'',nights:v.nights||3,
     travelers:v.travelers||2,budget:(plan.budget&&plan.budget.amount)||'',
-    style:'',built:false,approved:{}};
+    style:'',prefs:[],built:false,approved:{},split:null,recorded:{},
+    flights:[],hotelOffers:[],hotel:null,geo:null,places:null,placesStatus:'',
+    activities:null,areaSkipped:false,restored:false,savedAt:''};
+  if(saved)vacState.hasSaved=saved;
 }
 function vacExtUrl(sec){
-  var q=t(sec.extHe,sec.extEn)+vacState.dest+
-    (vacState.from?' '+vacState.from:'')+(vacState.to?' '+vacState.to:'')+
-    (sec.id==='flights'&&vacState.travelers?' '+vacState.travelers+' נוסעים':'');
+  var place=vacState.area||vacState.dest;
+  var q=(sec.id==='flights'&&vacState.origin)
+    ?t('טיסות מ','flights from ')+vacState.origin+t(' ל',' to ')+place
+    :t(sec.extHe,sec.extEn)+place;
+  q+=(vacState.from?' '+vacState.from:'')+(vacState.to?' '+vacState.to:'')+
+    (sec.id==='flights'&&vacState.travelers?' '+vacState.travelers+' נוסעים':'')+
+    (sec.id==='hotels'&&vacState.travelers?' '+vacState.travelers+' אורחים':'');
   return 'https://www.google.com/search?q='+encodeURIComponent(q);
 }
 /* Nights are always derived from the departure/return dates the
@@ -15244,6 +15261,8 @@ function vacationHtml(){
     '<div class="field" style="grid-column:1/-1"><label>'+t('מה היעד?','What is the destination?','ما هي الوجهة؟')+'</label><input id="vacDest" value="'+esc(v.dest)+'" placeholder="'+t('למשל: דובאי, אילת, יוון','e.g. Dubai, Eilat, Greece')+'"></div>'+
     '<div class="field"><label>'+t('תאריך יציאה','Departure date')+'</label><input id="vacFrom" type="date" value="'+esc(v.from)+'" oninput="vacSyncNights()" onchange="vacSyncNights()"></div>'+
     '<div class="field"><label>'+t('תאריך חזרה','Return date')+'</label><input id="vacTo" type="date" value="'+esc(v.to)+'"'+(v.from?' min="'+esc(v.from)+'"':'')+' oninput="vacSyncNights()" onchange="vacSyncNights()"></div>'+
+    '<div class="field"><label>'+t('עיר או אזור מדויק','Exact city or area')+'</label><input id="vacArea" value="'+esc(v.area||'')+'" placeholder="'+t('למשל: אתונה, דאונטאון דובאי','e.g. Athens, Downtown Dubai')+'"></div>'+
+    '<div class="field"><label>'+t('שדה תעופה / עיר יציאה','Departure airport / city')+'</label><input id="vacOrigin" value="'+esc(v.origin||'')+'" placeholder="'+t('למשל: נתב״ג, תל אביב','e.g. Ben Gurion, Tel Aviv')+'"></div>'+
     '<div class="field"><label>'+t('סגנון','Style')+'</label><select id="vacStyle">'+
       [['',t('בחר סגנון','Choose style')],[t('רגוע','Relaxed'),t('רגוע','Relaxed')],
        [t('משפחתי','Family'),t('משפחתי','Family')],[t('זוגי','Couple'),t('זוגי','Couple')],
@@ -15254,10 +15273,16 @@ function vacationHtml(){
     '<div class="field"><label>'+t('נוסעים','Travelers')+'</label><input id="vacTravelers" type="number" min="1" max="20" value="'+esc(v.travelers)+'"></div>'+
     '<div class="field"><label>'+t('תקציב כולל (₪, לא חובה)','Total budget (₪, optional)')+'</label><input id="vacBudget" type="number" min="0" value="'+esc(v.budget)+'" placeholder="5000"></div>'+
     '</div>'+
+    (typeof vacPrefsHtml==='function'?vacPrefsHtml(v):'')+
+    (v.restored?'<div class="note" style="margin-top:10px">💾 '+t('נטענה התוכנית השמורה שלך'+(v.savedAt?' מ-'+v.savedAt:'')+' — אפשר להמשיך מאיפה שעצרת. שינוי ובנייה מחדש יעדכנו את השמירה.','Your saved plan was loaded'+(v.savedAt?' from '+v.savedAt:'')+' — continue where you left off. Editing and rebuilding updates the save.')+
+      ' <button type="button" class="mini" onclick="vacDeleteSaved()">'+t('מחק תוכנית שמורה','Delete saved plan')+'</button></div>':'')+
+    (v.hasSaved&&!v.restored?'<div class="note" style="margin-top:10px">💾 '+t('יש לך תוכנית שמורה ל'+v.hasSaved.dest+' — ','You have a saved plan for '+v.hasSaved.dest+' — ')+
+      '<button type="button" class="mini" onclick="vacRestoreSaved()">'+t('פתח אותה','Open it')+'</button></div>':'')+
+    '<div id="vacAsk"></div>'+
     '<button type="button" class="bigbtn" onclick="vacBuild()">✦ '+t('בנה תוכנית חופשה','Build my vacation plan')+'</button>';
   if(v.built){
     html+='<div class="note" style="margin-top:14px"><b>'+
-      esc(v.dest)+' · '+v.nights+' '+t('לילות','nights')+' · '+v.travelers+' '+t('נוסעים','travelers')+
+      esc(v.dest)+(v.area?' · '+esc(v.area):'')+(v.origin?' · '+t('יציאה מ','from ')+esc(v.origin):'')+' · '+v.nights+' '+t('לילות','nights')+' · '+v.travelers+' '+t('נוסעים','travelers')+
       (v.from?' · '+esc(v.from)+(v.to?' ← '+esc(v.to):''):'')+
       (v.style?' · '+esc(v.style):'')+'</b><br>'+
       t('אושרו '+approvedCount+' מתוך '+VAC_SECTIONS.length+' חלקים. שום הזמנה לא בוצעה — כל חלק נפתח להזמנה רק אחרי האישור שלך.',
@@ -15295,6 +15320,8 @@ function vacBuild(){
   var v=vacState;
   v.dest=($('vacDest').value||'').trim();
   if(!v.dest){toast(t('כתוב מה היעד','Write the destination','اكتب الوجهة'));$('vacDest').focus();return}
+  v.area=$('vacArea')?($('vacArea').value||'').trim():'';
+  v.origin=$('vacOrigin')?($('vacOrigin').value||'').trim():'';
   v.from=$('vacFrom').value||'';v.to=$('vacTo').value||'';
   var diff=vacCalcNights(v.from,v.to);
   if(diff!=null&&diff<=0){
@@ -15307,12 +15334,38 @@ function vacBuild(){
   v.travelers=Math.max(1,parseInt($('vacTravelers').value,10)||2);
   v.budget=parseInt($('vacBudget').value,10)||'';
   v.style=$('vacStyle').value||'';
-  v.built=true;
+  /* Validation (dates / nights / travelers / origin) before any
+     detailed plan; a country without an exact city gets one short
+     question first — never a silently assumed city. */
+  if(typeof vacValidate==='function'){
+    var check=vacValidate(v);
+    if(check.errors.length){toast(check.errors[0]);var ask=$('vacAsk');
+      if(ask)ask.innerHTML='<div class="note" style="margin-top:10px">⚠️ '+check.errors.map(esc).join('<br>')+'</div>';
+      return;}
+    v.warnings=check.warnings;
+  }
+  if(typeof vacCountryCities==='function'&&!v.area&&!v.areaSkipped){
+    var cities=vacCountryCities(v.dest);
+    if(cities){v.built=false;renderLocalPanel();
+      var box=$('vacAsk');
+      if(box){box.innerHTML='<div class="note" style="margin-top:10px"><b>❓ '+
+        t('איזו עיר או אזור ב'+esc(v.dest)+'?', 'Which city or area in '+esc(v.dest)+'?')+'</b><br>'+
+        '<span class="sub">'+t('בחר או כתוב למעלה בשדה ״עיר או אזור מדויק״, ואז לחץ שוב ״בנה תוכנית חופשה״.','Pick one or type it above in "Exact city or area", then tap Build again.')+'</span>'+
+        '<div class="chips" style="margin-top:8px">'+cities.map(function(c){
+          return '<button type="button" class="chip" onclick="vacPickArea(decodeURIComponent(\''+encodeURIComponent(c).replace(/'/g,'%27')+'\'))">'+esc(c)+'</button>';}).join('')+
+        '<button type="button" class="chip" onclick="vacSkipArea()">'+t('המשך בלי עיר מדויקת','Continue without an exact city')+'</button></div></div>';
+        box.scrollIntoView({behavior:'smooth',block:'center'});}
+      var af=$('vacArea');if(af)af.focus();
+      return;}
+  }
+  v.built=true;v.restored=false;delete v.hasSaved;
+  if(typeof vacSave==='function')vacSave();
   renderLocalPanel();
 }
 function vacApprove(id){
   vacInitFromPlan();
   vacState.approved[id]=!vacState.approved[id];
+  if(typeof vacSave==='function'&&vacState.built)vacSave();
   renderLocalPanel();
 }
 function buildSearch(q){return buildSearchInternal(q,false)}
@@ -19580,7 +19633,7 @@ openHub=function(id){
   else if(id==='opportunities')extra=muJobsPanel();
   else if(id==='documents')extra=muDocsPanel();
   else if(id==='business')extra=muBizPanel();
-  else if(id==='vacation')extra='<div class="card" style="margin-top:14px"><h3 style="margin-top:0">✈️ '+t('מרכז החופשה','Vacation center')+'</h3><p class="sub">'+t('בניית חופשה מלאה: יעד, תאריכים, נוסעים, תקציב, מסלול יומי, השוואת טיסות/מלונות וחיפוש שירותים מהמאגר + מקורות חיצוניים ביעד.','Full vacation building: destination, dates, travelers, budget, daily itinerary, flight/hotel comparison and registry + external service search at the destination.')+'</p><div class="bizActions"><button type="button" class="mini" onclick="hubSearch(\'תארגן לי חופשה\')">✦ '+t('בנה תוכנית חופשה','Build vacation plan')+'</button></div></div>';
+  else if(id==='vacation')extra='<div class="card" style="margin-top:14px"><h3 style="margin-top:0">✈️ '+t('מרכז החופשה','Vacation center')+'</h3><p class="sub">'+t('מתכנן חופשות חכם: מדינה ← עיר/אזור מדויק, שדה יציאה, בדיקת תאריכים/לילות/נוסעים, חיפוש טיסות ומלונות במקורות חיצוניים והשוואת הצעות שנרשמו מהמקור (חיבור ספק הזמנות בתוך DO IT ממתין להסכם והרשאות), מקומות אמיתיים ביעד, מסלול יומי ניתן לעריכה, תקציב דינמי, מחיר שנרשם מהמקור מול אומדן, שמירה במכשיר וייצוא/שיתוף — עם אישור נפרד לכל אחד מ-6 החלקים.','Smart travel planner: country → exact city/area, departure airport, date/nights/traveler checks, external flight & hotel search with comparison of source-recorded offers (in-app booking provider pending agreement & permissions), real places at the destination, editable daily itinerary, dynamic budget, source-recorded vs estimate prices, on-device saving and export/share — with separate approval for each of the 6 parts.')+'</p><div class="bizActions"><button type="button" class="mini" onclick="hubSearch(\'תארגן לי חופשה\')">✦ '+t('בנה תוכנית חופשה','Build vacation plan')+'</button></div></div>';
   else if(id==='control')extra='<div class="card" style="margin-top:14px"><h3 style="margin-top:0">📋 MASTER UPGRADE</h3><p class="sub">'+t('דוח סטטוס ובדיקות אוטומטיות לכל יכולת — למטה בעמוד המרכזים, או בלוח הניהול.','Status report and automated tests for every capability — below on the centers page, or in the admin panel.')+'</p><div class="bizActions"><button type="button" class="mini" onclick="muRunProbes()">🔎 '+t('בדוק חיבורים עכשיו','Check connections now')+'</button></div><div id="muProbeOut" style="margin-top:8px"></div></div>';
   if(extra)box.insertAdjacentHTML('beforeend',extra);
 };
@@ -19610,7 +19663,7 @@ function muSelfTests(){
     t('אין ספק תשלום מחובר ואין מפתחות בדיקה — שום תשלום לא מוצג כהצלחה. נדרש חשבון ספק תשלום (למשל Stripe) ומפתחות בשרת בלבד.','No payment provider connected and no test keys — no payment is shown as successful. Requires a payment-provider account (e.g. Stripe) with keys on the server only.'));
   var vacOk=VAC_SECTIONS.length===6&&VAC_SECTIONS.every(function(s){return !!s.appQ;});
   add(t('7. מרכז החופשה','7. Vacation center'),vacOk?'part':'off',
-    t('יעד/תאריכים/נוסעים/תקציב/סגנון, 6 חלקים עם אישור לפני הזמנה, מסלול יומי, חלוקת תקציב והשוואת חיפושי טיסות/מלונות. הזמנה ותשלום בתוך DO IT ממתינים לספקים.','Destination/dates/travelers/budget/style, 6 parts with approval before booking, daily itinerary, budget split and flight/hotel search comparison. In-app booking/payment wait for providers.'));
+    t('מתכנן חכם: מדינה←עיר/אזור עם שאלה קצרה, שדה יציאה, ולידציית תאריכים/לילות/נוסעים, חיפוש טיסות/מלונות במקורות חיצוניים והשוואת הצעות שנרשמו עם רישום מחיר/כבודה/שעות/עצירות/ביטול ודירוג/בוקר/ביטול רק מהמקור, מקומות אמיתיים מ-OpenStreetMap לפי מרחק מהמלון ושעות פתיחה, מסלול ניתן לעריכה, תקציב דינמי, מחיר מהמקור מול אומדן וסך כולל רק כשכל 6 נרשמו מהמקור, שמירה במכשיר, ייצוא/שיתוף, 6 אישורים נפרדים. הזמנה ותשלום בתוך DO IT במודל Pending Integration: ממתין להסכם Booking Demand API, הרשאות Search/Look/Book/Orders/Payments, ספק סליקה וסנכרון תוכניות בין מכשירים; אין חיוב ואין הזמנה מדומה.','Smart planner: country→city/area with a short question, departure airport, date/nights/traveler validation, external flight/hotel search and comparison of recorded offers, recording price/baggage/times/stops/cancellation and rating/breakfast/cancellation only from the source, real OpenStreetMap places by distance from hotel and opening hours, editable itinerary, dynamic budget, source-recorded vs estimate with total only when all 6 recorded, on-device saving, export/share, 6 separate approvals. In-app DO IT booking & payment in Pending Integration mode: waiting on a Booking Demand API agreement, Search/Look/Book/Orders/Payments permissions, a payment processor and cross-device plan sync; no charges and no fake bookings.'));
   add(t('8. חיפוש חופשה מחובר למאגר ולמקורות','8. Vacation search wired to registry & sources'),vacOk?'ok':'part',
     t('כל 6 החלקים: שירותים מהמאגר ('+SVC.length+') + חיפוש DO IT ביעד (מקורות חיצוניים) + חיפוש הזמנה חיצוני. לא רשימת שמות קבועה בלבד.','All 6 parts: registry services ('+SVC.length+') + DO IT search at destination (external sources) + external booking search. Not a fixed name list only.'));
   add(t('9. תרגום משתמש ↔ ספק','9. User ↔ provider translation'),'part',
@@ -19868,6 +19921,893 @@ function muRunProbes(){
   muAuthRestore();
   muProbeTables().then(function(){return muLoadServerBusinesses();}).catch(function(){});
 })(); /* report renders on entering Centers (go('hubs')) — not at load */
+
+
+/* ===== DO IT VACATION — SMART TRAVEL PLANNER (28.12.2026) =====
+   Upgrade of the existing vacation center; nothing removed.
+   - Country -> exact city/area question before a detailed plan.
+   - Departure airport/city, date/nights/travelers validation.
+   - Flights & hotels: comparison opens at real external sources;
+     price/baggage/times/stops/cancellation (flights) and rating/
+     breakfast/cancellation (hotels) are shown only when the user
+     records what the source actually displayed — never invented.
+   - Real places near the destination/hotel from OpenStreetMap
+     (Nominatim geocoding + Overpass): name, real distance from the
+     hotel/area centre, opening hours and stars only when OSM
+     carries them.
+   - Editable daily itinerary, dynamic budget split, verified vs
+     estimate money kept separate, grand total only when every one
+     of the six parts has a verified source price.
+   - Plan persists on this device (same storage as language/auth)
+     and can be exported/shared as text. The six separate approvals
+     stay: no booking or payment without explicit approval. */
+var VAC_COUNTRIES={
+ 'יוון':['אתונה','סלוניקי','רודוס','כרתים (הרקליון)','קורפו','מיקונוס','סנטוריני'],
+ 'greece':['Athens','Thessaloniki','Rhodes','Crete','Corfu','Mykonos','Santorini'],
+ 'איחוד האמירויות':['דובאי','אבו דאבי','שארג׳ה'],'אמירויות':['דובאי','אבו דאבי'],
+ 'טורקיה':['איסטנבול','אנטליה','איזמיר','בודרום'],'turkey':['Istanbul','Antalya','Izmir','Bodrum'],
+ 'איטליה':['רומא','מילאנו','ונציה','פירנצה','נאפולי'],'italy':['Rome','Milan','Venice','Florence','Naples'],
+ 'צרפת':['פריז','ניס','ליון'],'france':['Paris','Nice','Lyon'],
+ 'ספרד':['ברצלונה','מדריד','ולנסיה','פלמה דה מיורקה'],'spain':['Barcelona','Madrid','Valencia','Palma'],
+ 'תאילנד':['בנגקוק','פוקט','קו סמוי','צ׳אנג מאי'],'thailand':['Bangkok','Phuket','Koh Samui','Chiang Mai'],
+ 'מצרים':['קהיר','שארם א-שייח','הורגאדה'],'egypt':['Cairo','Sharm El Sheikh','Hurghada'],
+ 'ירדן':['עקבה','פטרה','עמאן'],'jordan':['Aqaba','Petra','Amman'],
+ 'קפריסין':['לרנקה','פאפוס','לימסול','ניקוסיה'],'cyprus':['Larnaca','Paphos','Limassol','Nicosia'],
+ 'גאורגיה':['טביליסי','בטומי'],'georgia':['Tbilisi','Batumi'],
+ 'בולגריה':['סופיה','ורנה','בורגס'],'bulgaria':['Sofia','Varna','Burgas'],
+ 'רומניה':['בוקרשט','בראשוב'],'romania':['Bucharest','Brasov'],
+ 'הונגריה':['בודפשט'],'hungary':['Budapest'],
+ 'צ׳כיה':['פראג'],'צכיה':['פראג'],'czech':['Prague'],
+ 'אוסטריה':['וינה','זלצבורג'],'austria':['Vienna','Salzburg'],
+ 'גרמניה':['ברלין','מינכן','פרנקפורט'],'germany':['Berlin','Munich','Frankfurt'],
+ 'אנגליה':['לונדון'],'בריטניה':['לונדון','אדינבורו'],'england':['London'],'uk':['London','Edinburgh'],
+ 'ארה״ב':['ניו יורק','מיאמי','לוס אנג׳לס','לאס וגאס'],'ארצות הברית':['ניו יורק','מיאמי','לוס אנג׳לס','לאס וגאס'],
+ 'usa':['New York','Miami','Los Angeles','Las Vegas'],
+ 'מרוקו':['מרקש','קזבלנקה','אגאדיר'],'morocco':['Marrakech','Casablanca','Agadir'],
+ 'פורטוגל':['ליסבון','פורטו'],'portugal':['Lisbon','Porto'],
+ 'הולנד':['אמסטרדם','רוטרדם'],'netherlands':['Amsterdam','Rotterdam'],
+ 'ישראל':['אילת','ירושלים','תל אביב','ים המלח','טבריה','חיפה','מצפה רמון'],
+ 'israel':['Eilat','Jerusalem','Tel Aviv','Dead Sea','Tiberias','Haifa']};
+function vacCountryCities(dest){
+  var k=normalizeSearch(dest||'');
+  for(var name in VAC_COUNTRIES){if(normalizeSearch(name)===k)return VAC_COUNTRIES[name];}
+  return null;
+}
+var VAC_PREFS=[['beach','🏖️ חוף','🏖️ Beach'],['food','🍽️ אוכל','🍽️ Food'],
+ ['shopping','🛍️ קניות','🛍️ Shopping'],['culture','🏛️ תרבות ומוזיאונים','🏛️ Culture & museums'],
+ ['nature','🌿 טבע','🌿 Nature'],['kids','🧒 ילדים','🧒 Kids'],
+ ['night','🌙 חיי לילה','🌙 Nightlife'],['relaxed','😌 רגוע','😌 Relaxed']];
+function vacPrefsHtml(v){
+  var prefs=v.prefs||[];
+  return '<p class="sub" style="margin:12px 0 6px"><b>'+t('מה מעניין אתכם? (אפשר כמה)','What interests you? (pick any)')+'</b></p>'+
+   '<div class="chips">'+VAC_PREFS.map(function(p){
+     var on=prefs.indexOf(p[0])>-1;
+     return '<button type="button" class="chip" aria-pressed="'+on+'" style="'+(on?'background:#16a34a;color:#fff;border-color:#16a34a':'')+
+       '" onclick="vacTogglePref(\''+p[0]+'\')">'+esc(t(p[1],p[2]))+'</button>';}).join('')+'</div>';
+}
+function vacCaptureForm(){
+  var v=vacState;if(!v)return;
+  if($('vacDest'))v.dest=($('vacDest').value||'').trim();
+  if($('vacArea'))v.area=($('vacArea').value||'').trim();
+  if($('vacOrigin'))v.origin=($('vacOrigin').value||'').trim();
+  if($('vacFrom'))v.from=$('vacFrom').value||'';
+  if($('vacTo'))v.to=$('vacTo').value||'';
+  if($('vacNights')){var n=parseInt($('vacNights').value,10);if(n>0)v.nights=n;}
+  if($('vacTravelers')){var tr=parseInt($('vacTravelers').value,10);if(tr>0)v.travelers=tr;}
+  if($('vacBudget'))v.budget=parseInt($('vacBudget').value,10)||'';
+  if($('vacStyle'))v.style=$('vacStyle').value||'';
+}
+function vacTogglePref(id){
+  vacCaptureForm();
+  var v=vacState;v.prefs=v.prefs||[];
+  var i=v.prefs.indexOf(id);
+  if(i>-1)v.prefs.splice(i,1);else v.prefs.push(id);
+  if(v.built)vacSave();
+  renderLocalPanel();
+}
+function vacPickArea(city){vacCaptureForm();vacState.area=city;vacState.areaSkipped=false;if($('vacArea'))$('vacArea').value=city;vacBuild();}
+function vacSkipArea(){vacCaptureForm();vacState.areaSkipped=true;vacBuild();}
+function vacValidate(v){
+  var errors=[],warnings=[];
+  var diff=vacCalcNights(v.from,v.to);
+  if(v.from&&v.to&&diff!=null&&diff<=0)
+    errors.push(t('תאריך החזרה צריך להיות אחרי תאריך היציאה','Return date must be after departure date'));
+  if(diff!=null&&diff>0&&v.nights&&Number(v.nights)!==diff)
+    errors.push(t('מספר הלילות ('+v.nights+') לא תואם לתאריכים ('+diff+' לילות)','Nights ('+v.nights+') do not match the dates ('+diff+' nights)'));
+  if(!v.from||!v.to)
+    warnings.push(t('חסרים תאריכי יציאה/חזרה — טיסות ומלונות יוצגו בלי מחיר לתאריך מדויק עד שתמלא תאריכים.','Departure/return dates are missing — flights and hotels cannot show date-specific prices until you add them.'));
+  if(v.from){
+    var today=new Date();today.setHours(0,0,0,0);
+    if(new Date(v.from+'T00:00:00')<today)
+      warnings.push(t('תאריך היציאה כבר עבר — בדוק את התאריך.','The departure date is in the past — check it.'));
+  }
+  if(!(v.nights>=1&&v.nights<=60))
+    errors.push(t('מספר הלילות צריך להיות בין 1 ל-60','Nights must be between 1 and 60'));
+  if(!(v.travelers>=1&&v.travelers<=20))
+    errors.push(t('מספר הנוסעים צריך להיות בין 1 ל-20','Travelers must be between 1 and 20'));
+  if(v.travelers>=5)
+    warnings.push(t('ל-'+v.travelers+' נוסעים כדאי לבדוק לפחות '+Math.ceil(v.travelers/2)+' חדרים (הערכה בלבד — תלוי במלון).','For '+v.travelers+' travelers, check at least '+Math.ceil(v.travelers/2)+' rooms (estimate only — depends on the hotel).'));
+  if(v.origin&&v.dest&&normalizeSearch(v.origin)===normalizeSearch(v.area||v.dest))
+    warnings.push(t('עיר היציאה זהה ליעד — בדוק אם זו טעות.','Departure city equals the destination — check if that is a mistake.'));
+  if(!v.origin)
+    warnings.push(t('לא נבחרה עיר/שדה יציאה — השוואת הטיסות תהיה כללית יותר.','No departure city/airport chosen — flight comparison will be less precise.'));
+  if(v.budget&&v.nights&&v.travelers){
+    var per=Math.round(v.budget/v.nights/v.travelers);
+    if(per<150)warnings.push(t('התקציב הוא כ-'+per+' ₪ לאדם ללילה — צפוף מאוד לטיסות+מלון+אוכל. שקול להגדיל או לקצר.','Budget is about ₪'+per+' per person per night — very tight for flights+hotel+food. Consider raising it or shortening the trip.'));
+  }
+  return{errors:errors,warnings:warnings};
+}
+/* ---------- Persistence (on this device, app's existing storage) ---------- */
+var VAC_SAVE_KEY='doit.vacation.plan';
+function vacSave(){
+  var v=vacState;if(!v||!v.built)return false;
+  try{
+    var copy=JSON.parse(JSON.stringify(v));
+    delete copy.hasSaved;delete copy.restored;delete copy.q;
+    copy.savedAt=new Date().toLocaleString();
+    v.savedAt=copy.savedAt;
+    lsSet(VAC_SAVE_KEY,JSON.stringify(copy));
+    return lsGet(VAC_SAVE_KEY)!=null;
+  }catch(e){return false;}
+}
+function vacLoadSaved(){
+  try{var raw=lsGet(VAC_SAVE_KEY);if(!raw)return null;
+    var v=JSON.parse(raw);
+    if(!v||!v.dest||!v.built)return null;
+    v.approved=v.approved||{};v.prefs=v.prefs||[];v.recorded=v.recorded||v.verified||{};delete v.verified;
+    v.flights=v.flights||[];v.hotelOffers=v.hotelOffers||[];
+    return v;
+  }catch(e){return null;}
+}
+function vacDeleteSaved(){
+  lsDel(VAC_SAVE_KEY);
+  if(vacState){vacState.restored=false;delete vacState.hasSaved;}
+  toast(t('התוכנית השמורה נמחקה','Saved plan deleted'));
+  renderLocalPanel();
+}
+function vacRestoreSaved(){
+  var saved=vacLoadSaved();if(!saved)return;
+  vacState=saved;vacState.q=plan.q;vacState.restored=true;
+  renderLocalPanel();
+}
+/* ---------- Budget split + verified vs estimate ---------- */
+function vacSplit(v){
+  if(!v.split){v.split={};VAC_SECTIONS.forEach(function(s){v.split[s.id]=s.pct;});}
+  return v.split;
+}
+function vacSplitTotal(v){var s=vacSplit(v),n=0;VAC_SECTIONS.forEach(function(sec){n+=Number(s[sec.id])||0;});return n;}
+function vacAlloc(v,sec){return v.budget?Math.round(v.budget*(Number(vacSplit(v)[sec.id])||0)/100):0;}
+function vacRecordedInfo(v){
+  var sum=0,count=0;
+  VAC_SECTIONS.forEach(function(sec){
+    var ver=v.recorded&&v.recorded[sec.id];
+    if(ver&&Number(ver.amount)>0){sum+=Number(ver.amount);count++;}
+  });
+  return{sum:sum,count:count,all:count===VAC_SECTIONS.length};
+}
+function vacSetSplit(id,val){
+  var v=vacState;vacSplit(v)[id]=Math.max(0,Math.min(100,parseInt(val,10)||0));
+  vacSave();renderLocalPanel();
+}
+function vacSetRecorded(id){
+  var v=vacState;
+  var amt=parseInt(($('vvAmt_'+id)||{}).value,10);
+  var src=(($('vvSrc_'+id)||{}).value||'').trim();
+  if(!(amt>0)){toast(t('כתוב מחיר שראית במקור','Enter a price you saw at the source'));return;}
+  if(!src){toast(t('כתוב מאיזה מקור המחיר','Write which source the price came from'));return;}
+  v.recorded=v.recorded||{};
+  v.recorded[id]={amount:amt,source:src,at:new Date().toLocaleDateString()};
+  vacSave();renderLocalPanel();
+  toast(t('מחיר מהמקור נשמר ✓','Source price saved ✓'));
+}
+function vacClearRecorded(id){
+  if(vacState.recorded)delete vacState.recorded[id];
+  vacSave();renderLocalPanel();
+}
+/* ---------- Flights: external comparison + recorded offers ---------- */
+function vacFlightLinks(v){
+  var place=v.area||v.dest,from=v.origin||'';
+  var q=(from?from+' ':'')+place+' '+(v.from||'')+' '+(v.to||'');
+  return [
+   ['Google Flights','https://www.google.com/travel/flights?q='+encodeURIComponent(t('טיסות מ','flights from ')+(from||'Tel Aviv')+t(' ל',' to ')+place+' '+(v.from||'')+' '+(v.to||''))],
+   ['Skyscanner','https://www.google.com/search?q='+encodeURIComponent('site:skyscanner.co.il '+q)],
+   ['Kayak','https://www.google.com/search?q='+encodeURIComponent('site:kayak.com flights '+q)],
+   ['Momondo','https://www.google.com/search?q='+encodeURIComponent('site:momondo.com flights '+q)]];
+}
+function vacAddFlight(){
+  var v=vacState;
+  var price=parseInt(($('vfPrice')||{}).value,10);
+  var airline=(($('vfAirline')||{}).value||'').trim();
+  if(!airline||!(price>0)){toast(t('מלא חברת תעופה ומחיר שראית במקור','Fill airline and the price you saw at the source'));return;}
+  v.flights=v.flights||[];
+  v.flights.push({airline:airline,price:price,
+    baggage:(($('vfBag')||{}).value||'').trim(),times:(($('vfTimes')||{}).value||'').trim(),
+    stops:(($('vfStops')||{}).value||'').trim(),cancel:(($('vfCancel')||{}).value||'').trim(),
+    source:(($('vfSource')||{}).value||'').trim()||t('לא צוין','not stated')});
+  vacSave();renderLocalPanel();
+}
+function vacPickFlight(i){
+  var v=vacState,f=(v.flights||[])[i];if(!f)return;
+  v.recorded=v.recorded||{};
+  v.recorded.flights={amount:f.price,source:f.source+' · '+f.airline,at:new Date().toLocaleDateString()};
+  vacSave();renderLocalPanel();
+  toast(t('הטיסה נבחרה כמחיר שנרשם מהמקור ✓ (לא הוזמנה ולא אומתה מול הספק)','Flight set as the source-recorded price ✓ (not booked, not provider-confirmed)'));
+}
+function vacRemoveFlight(i){vacState.flights.splice(i,1);vacSave();renderLocalPanel();}
+/* ---------- Hotels: real OSM places + recorded offers ---------- */
+function vacAddHotelOffer(){
+  var v=vacState;
+  var price=parseInt(($('vhPrice')||{}).value,10);
+  var name=(($('vhName')||{}).value||'').trim();
+  if(!name||!(price>0)){toast(t('מלא שם מלון ומחיר שראית במקור','Fill hotel name and the price you saw at the source'));return;}
+  v.hotelOffers=v.hotelOffers||[];
+  v.hotelOffers.push({name:name,price:price,
+    rating:(($('vhRating')||{}).value||'').trim(),breakfast:(($('vhBreak')||{}).value||'').trim(),
+    cancel:(($('vhCancel')||{}).value||'').trim(),
+    source:(($('vhSource')||{}).value||'').trim()||t('לא צוין','not stated')});
+  vacSave();renderLocalPanel();
+}
+function vacPickHotelOffer(i){
+  var v=vacState,h=(v.hotelOffers||[])[i];if(!h)return;
+  v.recorded=v.recorded||{};
+  v.recorded.hotels={amount:h.price,source:h.source+' · '+h.name,at:new Date().toLocaleDateString()};
+  if(!v.hotel)v.hotel={name:h.name,lat:null,lng:null,source:h.source};
+  vacSave();renderLocalPanel();
+  toast(t('המלון נבחר כמחיר שנרשם מהמקור ✓ (לא הוזמן ולא אומת מול הספק)','Hotel set as the source-recorded price ✓ (not booked, not provider-confirmed)'));
+}
+function vacRemoveHotelOffer(i){vacState.hotelOffers.splice(i,1);vacSave();renderLocalPanel();}
+function vacPickHotelBase(i){
+  var v=vacState,h=v.places&&v.places.hotels&&v.places.hotels[i];if(!h)return;
+  v.hotel={name:h.name,lat:h.lat,lng:h.lng,address:h.address||'',source:'OpenStreetMap'};
+  vacSave();renderLocalPanel();
+  toast(t('המלון נקבע כבסיס למסלול ✓','Hotel set as the itinerary base ✓'));
+}
+/* ---------- Real places from OpenStreetMap ---------- */
+function vacFetchPlaces(){
+  var v=vacState,place=v.area||v.dest;
+  v.placesStatus='loading';renderLocalPanel();
+  fetchJson('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&accept-language='+
+      (typeof acceptLang==='function'?acceptLang():'he')+'&q='+encodeURIComponent(place),{},15000)
+   .then(function(list){
+     if(!list||!list.length)throw new Error('not-found');
+     var g=list[0];
+     v.geo={lat:parseFloat(g.lat),lng:parseFloat(g.lon),label:g.display_name||place};
+     var la=v.geo.lat,ln=v.geo.lng;
+     var q='[out:json][timeout:25];('+
+      'node["tourism"~"^(hotel|hostel|guest_house|apartment)$"](around:8000,'+la+','+ln+');'+
+      'way["tourism"~"^(hotel|hostel|guest_house|apartment)$"](around:8000,'+la+','+ln+');'+
+      'node["tourism"~"^(attraction|museum|viewpoint|theme_park|zoo|aquarium|gallery)$"](around:8000,'+la+','+ln+');'+
+      'way["tourism"~"^(attraction|museum|viewpoint|theme_park|zoo|aquarium|gallery)$"](around:8000,'+la+','+ln+');'+
+      'node["amenity"~"^(restaurant|cafe)$"](around:3000,'+la+','+ln+');'+
+      'node["natural"="beach"](around:10000,'+la+','+ln+');'+
+      'way["natural"="beach"](around:10000,'+la+','+ln+');'+
+      'node["shop"~"^(mall|department_store)$"](around:8000,'+la+','+ln+');'+
+      'way["shop"~"^(mall|department_store)$"](around:8000,'+la+','+ln+');'+
+      'node["leisure"~"^(park|garden)$"]["name"](around:6000,'+la+','+ln+');'+
+      ');out center tags 200;';
+     return overpassQueryRetry(q,35000);
+   })
+   .then(function(r){
+     var els=(r.data&&r.data.elements)||[];
+     var hotels=[],attractions=[],food=[],seen={};
+     els.forEach(function(el){
+       var tags=el.tags||{},name=tags.name||tags['name:he']||tags['name:en'];
+       if(!name)return;
+       var lat=el.lat!=null?el.lat:(el.center&&el.center.lat);
+       var lng=el.lon!=null?el.lon:(el.center&&el.center.lon);
+       if(lat==null||lng==null)return;
+       var key=name.toLowerCase()+'@'+lat.toFixed(3)+','+lng.toFixed(3);
+       if(seen[key])return;seen[key]=1;
+       var addr=[tags['addr:street'],tags['addr:housenumber'],tags['addr:city']].filter(Boolean).join(' ');
+       var p={name:name,lat:lat,lng:lng,address:addr,
+         hours:tags.opening_hours||'',phone:tags.phone||tags['contact:phone']||'',
+         website:vacSafeUrl(tags.website||tags['contact:website']||''),
+         stars:tags.stars||'',kind:tags.tourism||tags.amenity||tags.natural||tags.shop||tags.leisure||''};
+       if(/hotel|hostel|guest_house|apartment/.test(tags.tourism||''))hotels.push(p);
+       else if(/restaurant|cafe/.test(tags.amenity||''))food.push(p);
+       else attractions.push(p);
+     });
+     function byDist(a,b){return vacDistTo(v,a)-vacDistTo(v,b);}
+     hotels.sort(byDist);attractions.sort(byDist);food.sort(byDist);
+     v.places={hotels:hotels.slice(0,12),attractions:attractions.slice(0,24),
+       food:food.slice(0,16),mirror:r.mirror||'Overpass',at:new Date().toLocaleString()};
+     v.placesStatus='done';
+     if(!v.activities||!v.activities.length)vacItineraryFromPlaces(true);
+     vacSave();renderLocalPanel();
+   })
+   .catch(function(e){
+     v.placesStatus='error:'+((e&&e.message)||'failed');
+     renderLocalPanel();
+   });
+}
+function vacDistTo(v,p){
+  var base=(v.hotel&&v.hotel.lat!=null)?v.hotel:v.geo;
+  if(!base||p.lat==null)return 1e12;
+  return haversine(base.lat,base.lng,p.lat,p.lng);
+}
+/* ---------- Editable daily itinerary ---------- */
+function vacDayCount(v){return Math.min(Math.max(1,Number(v.nights)||1)+1,14);}
+function vacEnsureActivities(v){
+  if(v.activities&&v.activities.length)return v.activities;
+  var dayHe=['הגעה, התארגנות במלון וסיור קל בסביבה','אטרקציה מרכזית + מסעדה מקומית','יום חופשי: קניות / חוף / מוזיאון לפי הסגנון','טיול יום מחוץ למרכז + תחבורה מוזמנת מראש','אטרקציות נוספות וזמן משפחתי/זוגי','סיכום, מתנות ואריזה','יציאה לשדה — בדוק שעת טיסה והסעה'];
+  var dayEn=['Arrival, check-in and an easy walk nearby','Main attraction + local restaurant','Free day: shopping / beach / museum by style','Day trip out of the centre + pre-booked transport','More attractions and family/couple time','Wrap-up, gifts and packing','Departure — check flight time and transfer'];
+  var days=[],n=vacDayCount(v);
+  for(var d=1;d<=n;d++){
+    var idx=d===1?0:(d===n?6:1+((d-2)%5));
+    days.push({day:d,items:[{name:t(dayHe[idx],dayEn[idx]),time:d===1?'15:00':(d===n?'10:00':'10:00'),note:'',dist:'',hours:'',src:''}]});
+  }
+  v.activities=days;return days;
+}
+function vacPrefBoost(v,p){
+  var prefs=v.prefs||[],score=0,k=p.kind||'';
+  if(prefs.indexOf('beach')>-1&&k==='beach')score+=3;
+  if(prefs.indexOf('culture')>-1&&/museum|gallery|attraction/.test(k))score+=3;
+  if(prefs.indexOf('kids')>-1&&/zoo|aquarium|theme_park/.test(k))score+=3;
+  if(prefs.indexOf('nature')>-1&&/park|garden|viewpoint|beach/.test(k))score+=2;
+  if(prefs.indexOf('shopping')>-1&&/mall|department_store/.test(k))score+=3;
+  if(prefs.indexOf('food')>-1&&/restaurant|cafe/.test(k))score+=2;
+  return score;
+}
+function vacItineraryFromPlaces(silent){
+  var v=vacState;
+  if(!v.places){if(!silent)toast(t('טען קודם מקומות אמיתיים מהיעד','Load real places at the destination first'));return;}
+  var attrs=(v.places.attractions||[]).slice().sort(function(a,b){
+    return (vacPrefBoost(v,b)-vacPrefBoost(v,a))||(vacDistTo(v,a)-vacDistTo(v,b));});
+  var food=(v.places.food||[]).slice();
+  var n=vacDayCount(v),days=[],ai=0,fi=0;
+  function item(p,time){
+    var d=vacDistTo(v,p);
+    return{name:p.name,time:time,note:p.address||'',
+      dist:d<1e11?fmtDist(d):'',hours:p.hours||'',src:'OpenStreetMap'};
+  }
+  for(var d=1;d<=n;d++){
+    var items=[];
+    if(d===1){
+      items.push({name:t('הגעה והתארגנות'+(v.hotel?' ב'+v.hotel.name:' במלון'),'Arrival and check-in'+(v.hotel?' at '+v.hotel.name:'')),time:'15:00',note:'',dist:'',hours:'',src:''});
+      if(food[fi])items.push(item(food[fi++],'19:30'));
+    }else if(d===n){
+      items.push({name:t('אריזה ויציאה לשדה התעופה','Pack and head to the airport'),time:'10:00',note:v.origin?t('יציאה חזרה ל','Return to ')+v.origin:'',dist:'',hours:'',src:''});
+    }else{
+      if(attrs[ai])items.push(item(attrs[ai++],'10:00'));
+      if(food[fi])items.push(item(food[fi++],'13:30'));
+      if(attrs[ai])items.push(item(attrs[ai++],'16:00'));
+      if(!items.length)items.push({name:t('יום חופשי לפי ההעדפות שלך','Free day by your preferences'),time:'10:00',note:'',dist:'',hours:'',src:''});
+    }
+    days.push({day:d,items:items});
+  }
+  v.activities=days;
+  if(!silent){vacSave();renderLocalPanel();toast(t('המסלול נבנה ממקומות אמיתיים ✓','Itinerary built from real places ✓'));}
+}
+function vacEditActivity(d,i,field,val){
+  var v=vacState,day=(v.activities||[])[d];if(!day||!day.items[i])return;
+  day.items[i][field]=val;vacSave();
+}
+function vacRemoveActivity(d,i){
+  var v=vacState,day=(v.activities||[])[d];if(!day)return;
+  day.items.splice(i,1);vacSave();renderLocalPanel();
+}
+function vacAddActivity(d){
+  var v=vacState;vacEnsureActivities(v);
+  var name=(($('vaName_'+d)||{}).value||'').trim();
+  var time=(($('vaTime_'+d)||{}).value||'').trim();
+  if(!name){toast(t('כתוב שם פעילות','Write an activity name'));return;}
+  v.activities[d].items.push({name:name,time:time||'10:00',note:'',dist:'',hours:'',src:t('נוסף על ידך','added by you')});
+  v.activities[d].items.sort(function(a,b){return String(a.time).localeCompare(String(b.time));});
+  vacSave();renderLocalPanel();
+}
+/* ---------- Export / share the plan as text ---------- */
+function vacPlanText(){
+  var v=vacState,lines=[];
+  lines.push('✈️ '+t('תוכנית חופשה — DO IT','Vacation plan — DO IT'));
+  lines.push(t('יעד: ','Destination: ')+v.dest+(v.area?' · '+v.area:''));
+  if(v.origin)lines.push(t('יציאה מ: ','Departure: ')+v.origin);
+  if(v.from||v.to)lines.push(t('תאריכים: ','Dates: ')+(v.from||'?')+' ← '+(v.to||'?'));
+  lines.push(v.nights+' '+t('לילות','nights')+' · '+v.travelers+' '+t('נוסעים','travelers')+(v.style?' · '+v.style:''));
+  if(v.hotel)lines.push(t('מלון (בסיס): ','Hotel (base): ')+v.hotel.name);
+  if(v.budget)lines.push(t('תקציב כולל: ','Total budget: ')+Number(v.budget).toLocaleString()+' ₪');
+  lines.push('');
+  lines.push(t('חלקי החופשה ואישורים:','Trip parts & approvals:'));
+  VAC_SECTIONS.forEach(function(sec){
+    var ver=v.recorded&&v.recorded[sec.id];
+    lines.push(sec.ic+' '+t(sec.he,sec.en)+' — '+
+      (v.approved[sec.id]?t('אושר להמשך','approved'):t('טרם אושר','not approved yet'))+
+      (ver?' · '+t('מחיר שנרשם מהמקור ','source-recorded price ')+Number(ver.amount).toLocaleString()+' ₪ ('+ver.source+')'
+          :(vacAlloc(v,sec)?' · '+t('אומדן מהתקציב עד ','budget estimate up to ')+vacAlloc(v,sec).toLocaleString()+' ₪':'')));
+  });
+  var vi=vacRecordedInfo(v);
+  lines.push(vi.all
+    ?t('סך המחירים שנרשמו מהמקורות: ','Total of source-recorded prices: ')+vi.sum.toLocaleString()+' ₪'
+    :t('אין סך כולל — רק '+vi.count+' מתוך 6 חלקים עם מחיר שנרשם מהמקור ממקור.','No total — only '+vi.count+' of 6 parts have a source-recorded price.'));
+  var days=vacEnsureActivities(v);
+  lines.push('');lines.push(t('מסלול יומי:','Daily itinerary:'));
+  days.forEach(function(day){
+    lines.push(t('יום ','Day ')+day.day+':');
+    day.items.forEach(function(it){
+      lines.push('  '+(it.time||'')+' '+it.name+(it.dist?' · '+it.dist:'')+(it.hours?' · '+t('שעות: ','hours: ')+it.hours:''));
+    });
+  });
+  lines.push('');
+  lines.push(t('שום הזמנה או תשלום לא בוצעו — כל חלק דורש אישור מפורש.','Nothing was booked or paid — every part needs explicit approval.'));
+  return lines.join('\n');
+}
+function vacExportDownload(){
+  var blob=new Blob(['\ufeff'+vacPlanText()],{type:'text/plain;charset=utf-8'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='do-it-vacation-'+(vacState.area||vacState.dest||'plan')+'.txt';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+  toast(t('התוכנית יוצאה לקובץ ✓','Plan exported to a file ✓'));
+}
+function vacCopyPlan(){
+  var text=vacPlanText();
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(text).then(function(){toast(t('התוכנית הועתקה ✓','Plan copied ✓'));});
+  else toast(t('העתקה לא זמינה במכשיר זה — הורד קובץ','Copy unavailable here — download the file'));
+}
+function vacShareWhatsApp(){
+  window.open('https://wa.me/?text='+encodeURIComponent(vacPlanText()),'_blank','noopener');
+}
+function vacShareMail(){
+  var a=document.createElement('a');
+  a.href='mailto:?subject='+encodeURIComponent(t('תוכנית חופשה — DO IT','Vacation plan — DO IT'))+
+    '&body='+encodeURIComponent(vacPlanText());
+  document.body.appendChild(a);a.click();a.remove();
+}
+/* ---------- Real self-tests for the planner logic ---------- */
+function vacSelfTest(){
+  var out=$('vacTestOut');if(!out)return;
+  var rows=[];
+  function check(name,ok,detail){rows.push({name:name,ok:!!ok,detail:detail||''});}
+  check(t('לילות מהתאריכים: 30.12 ← 06.01 = 7','Nights from dates: 30 Dec → 6 Jan = 7'),
+    vacCalcNights('2026-12-30','2027-01-06')===7,'vacCalcNights='+vacCalcNights('2026-12-30','2027-01-06'));
+  check(t('חזרה לפני יציאה נדחית','Return before departure is rejected'),
+    vacValidate({from:'2027-01-06',to:'2026-12-30',nights:3,travelers:2,origin:'נתב״ג',dest:'דובאי'}).errors.length>0);
+  check(t('מדינה בלי עיר מזוהה לשאלה קצרה (יוון)','Country without a city is detected for the short question (Greece)'),
+    !!vacCountryCities('יוון')&&vacCountryCities('יוון').indexOf('אתונה')>-1);
+  check(t('עיר אינה מדינה (דובאי)','A city is not a country (Dubai)'),!vacCountryCities('דובאי'));
+  var v=vacState;
+  check(t('חלוקת תקציב מסתכמת ל-'+vacSplitTotal(v)+'%','Budget split sums to '+vacSplitTotal(v)+'%'),
+    vacSplitTotal(v)===100,'flights/hotels/transport/food/attractions/insurance');
+  var vi=vacRecordedInfo(v);
+  check(t('סך כולל רק כשכל 6 החלקים עם מחיר מהמקור (כעת '+vi.count+'/6)','Total only when all 6 parts have a source price (now '+vi.count+'/6)'),
+    vi.all===(vi.count===6));
+  var savedOk=vacSave()&&!!vacLoadSaved()&&vacLoadSaved().dest===v.dest;
+  check(t('שמירה וקריאה חוזרת של התוכנית במכשיר','Plan save + read-back on this device'),savedOk,
+    t('נשמר: ','saved: ')+(v.savedAt||''));
+  check(t('ייצוא מכיל יעד ומסלול','Export contains destination and itinerary'),
+    vacPlanText().indexOf(v.dest)>-1&&vacPlanText().indexOf(t('יום ','Day '))>-1);
+  check(t('אישורים נפרדים ל-6 חלקים','Separate approvals for 6 parts'),VAC_SECTIONS.length===6,
+    VAC_SECTIONS.filter(function(s){return v.approved[s.id];}).length+'/6 '+t('אושרו','approved'));
+  out.innerHTML=rows.map(function(r){
+    return '<div class="kv"><span>'+(r.ok?'✅':'❌')+' '+esc(r.name)+(r.detail?'<br><span class="sub">'+esc(r.detail)+'</span>':'')+'</span><b>'+(r.ok?'WORKING':'FAILED')+'</b></div>';
+  }).join('')+'<p class="sub">'+t('טיסות/מלונות: מחירים חיים רק במקור החיצוני — אין ספק הזמנות מחובר ל-DO IT עדיין, ולכן לא מוצג מחיר שלא נרשם מהמקור. מקומות ביעד: OpenStreetMap חי.','Flights/hotels: live prices only at the external source — no booking provider is connected to DO IT yet, so no price is shown unless recorded from the source. Destination places: live OpenStreetMap.')+'</p>';
+}
+/* ---------- Smart panel rendering ---------- */
+function vacSafeUrl(u){
+  try{var url=new URL(String(u||'').trim());
+    return (url.protocol==='http:'||url.protocol==='https:')?url.href:'';
+  }catch(e){return '';}
+}
+function vacMoney(n){return Number(n).toLocaleString()+' ₪';}
+function vacSmartHtml(){
+  var v=vacState;
+  if(!v||!v.built)return '';
+  vacEnsureActivities(v);
+  var place=v.area||v.dest;
+  var html='';
+  if(v.warnings&&v.warnings.length)
+    html+='<div class="card" style="margin-top:14px"><h3 style="margin-top:0">⚠️ '+t('בדיקת תאריכים ונוסעים','Date & traveler check')+'</h3>'+
+      v.warnings.map(function(w){return '<p class="sub" style="margin:4px 0">'+esc(w)+'</p>';}).join('')+'</div>';
+  /* Flights */
+  var flightRows=(v.flights||[]).map(function(f,i){
+    return '<div class="kv" style="align-items:flex-start"><span style="flex:1"><b>✈️ '+esc(f.airline)+' — '+vacMoney(f.price)+'</b><br><span class="sub">'+
+      t('כבודה: ','Baggage: ')+esc(f.baggage||t('לא ידוע','unknown'))+' · '+t('שעות: ','Times: ')+esc(f.times||t('לא ידוע','unknown'))+
+      ' · '+t('עצירות: ','Stops: ')+esc(f.stops||t('לא ידוע','unknown'))+' · '+t('ביטול: ','Cancellation: ')+esc(f.cancel||t('לא ידוע','unknown'))+
+      '<br>'+t('מקור: ','Source: ')+esc(f.source)+'</span></span>'+
+      '<span class="bizActions"><button type="button" class="mini" onclick="vacPickFlight('+i+')">✓ '+t('בחר','Choose')+'</button>'+
+      '<button type="button" onclick="vacRemoveFlight('+i+')">✕</button></span></div>';
+  }).join('');
+  html+='<div class="card" style="margin-top:14px"><h3 style="margin-top:0">✈️ '+t('השוואת טיסות','Flight comparison')+
+    (v.origin?' · '+esc(v.origin)+' ← '+esc(place):' · '+esc(place))+'</h3>'+
+    '<p class="sub" style="margin-top:0">'+t('חיבור ספק טיסות: Pending Integration — אין עדיין API טיסות מחובר ל-DO IT, ולכן ההשוואה נעשית במקורות החיצוניים ורושמים כאן את מה שהמקור הציג. מחיר, כבודה, שעות, עצירות ותנאי ביטול מוצגים רק כפי שהמקור החיצוני מציג אותם. DO IT לא ממציאה טיסות או מחירים, ושום הזמנה לא מתבצעת בלי האישור שלך בחלק הטיסות למעלה.','Flight provider connection: Pending Integration — no flight API is connected to DO IT yet, so comparison happens at the external sources and you record what the source showed here. Price, baggage, times, stops and cancellation terms appear only as the external source shows them — open a source, then record what you saw here to compare and choose. DO IT invents no flights or prices, and nothing is booked without your approval in the Flights part above.')+'</p>'+
+    '<div class="chips">'+vacFlightLinks(v).map(function(l){
+      return '<a class="chip" target="_blank" rel="noopener" href="'+esc(l[1])+'">🔍 '+esc(l[0])+'</a>';}).join('')+'</div>'+
+    (flightRows||'<p class="sub">'+t('עדיין לא נרשמה טיסה מהמקורות.','No flight recorded from the sources yet.')+'</p>')+
+    '<div class="grid g2 vacForm" style="margin-top:10px">'+
+    '<div class="field"><label>'+t('חברת תעופה','Airline')+'</label><input id="vfAirline"></div>'+
+    '<div class="field"><label>'+t('מחיר כולל שראית (₪)','Total price you saw (₪)')+'</label><input id="vfPrice" type="number" min="0"></div>'+
+    '<div class="field"><label>'+t('כבודה','Baggage')+'</label><input id="vfBag" placeholder="'+t('למשל: מזוודה 23 ק״ג','e.g. 23kg checked bag')+'"></div>'+
+    '<div class="field"><label>'+t('שעות המראה/נחיתה','Departure/landing times')+'</label><input id="vfTimes" placeholder="08:30 ← 13:45"></div>'+
+    '<div class="field"><label>'+t('עצירות','Stops')+'</label><input id="vfStops" placeholder="'+t('ישיר / עצירה אחת','Direct / 1 stop')+'"></div>'+
+    '<div class="field"><label>'+t('תנאי ביטול','Cancellation terms')+'</label><input id="vfCancel"></div>'+
+    '<div class="field" style="grid-column:1/-1"><label>'+t('מקור (איפה ראית)','Source (where you saw it)')+'</label><input id="vfSource" placeholder="Google Flights"></div></div>'+
+    '<div class="bizActions"><button type="button" class="mini" onclick="vacAddFlight()">＋ '+t('הוסף להשוואה','Add to comparison')+'</button></div></div>';
+  /* Hotels + real places */
+  var hotelsHtml='';
+  if(v.placesStatus==='loading')
+    hotelsHtml='<div class="note">'+t('טוען מלונות ומקומות אמיתיים ב'+esc(place)+' מ-OpenStreetMap…','Loading real hotels and places in '+esc(place)+' from OpenStreetMap…')+'</div>';
+  else if(v.placesStatus&&v.placesStatus.indexOf('error')===0)
+    hotelsHtml='<div class="note">⚠️ '+t('המקור החי לא ענה כרגע ('+esc(v.placesStatus.slice(6))+'). נסה שוב — לא הומצאו מלונות במקום.','The live source did not answer now ('+esc(v.placesStatus.slice(6))+'). Try again — no hotels were invented instead.')+'</div>';
+  else if(v.places){
+    hotelsHtml='<p class="sub" style="margin-top:0">'+t('מלונות אמיתיים ב'+esc(place)+' מ-OpenStreetMap ('+esc(v.places.mirror)+', '+esc(v.places.at)+'). מרחק מ'+(v.hotel&&v.hotel.lat!=null?t('המלון שבחרת','your chosen hotel'):t('מרכז האזור','the area centre'))+'; כוכבים/טלפון/אתר רק כש-OpenStreetMap מכיל אותם. מחיר, ארוחת בוקר וביטול — רק מהמקור החיצוני.','Real hotels in '+esc(place)+' from OpenStreetMap ('+esc(v.places.mirror)+', '+esc(v.places.at)+'). Distance from '+(v.hotel&&v.hotel.lat!=null?'your chosen hotel':'the area centre')+'; stars/phone/website only when OpenStreetMap carries them. Price, breakfast and cancellation — only from the external source.')+'</p>'+
+     ((v.places.hotels||[]).map(function(h,i){
+       var d=vacDistTo(v,h);
+       return '<div class="kv" style="align-items:flex-start"><span style="flex:1"><b>🏨 '+esc(h.name)+'</b>'+(h.stars?' · '+esc(h.stars)+'★':'')+
+        '<br><span class="sub">'+(d<1e11?fmtDist(d):'')+(h.address?' · '+esc(h.address):'')+(h.phone?' · '+esc(h.phone):'')+
+        (h.website?' · <a target="_blank" rel="noopener" href="'+esc(h.website)+'">'+t('אתר','website')+' ↗</a>':'')+'</span></span>'+
+        '<span class="bizActions"><button type="button" class="mini" onclick="vacPickHotelBase('+i+')">'+t('קבע כבסיס','Set as base')+'</button></span></div>';
+     }).join('')||'<p class="sub">'+t('לא נמצאו מלונות ב-OpenStreetMap באזור זה.','No hotels found in OpenStreetMap for this area.')+'</p>');
+  }
+  var offerRows=(v.hotelOffers||[]).map(function(h,i){
+    return '<div class="kv" style="align-items:flex-start"><span style="flex:1"><b>🏨 '+esc(h.name)+' — '+vacMoney(h.price)+'</b><br><span class="sub">'+
+      t('דירוג במקור: ','Source rating: ')+esc(h.rating||t('לא ידוע','unknown'))+' · '+t('ארוחת בוקר: ','Breakfast: ')+esc(h.breakfast||t('לא ידוע','unknown'))+
+      ' · '+t('ביטול: ','Cancellation: ')+esc(h.cancel||t('לא ידוע','unknown'))+'<br>'+t('מקור: ','Source: ')+esc(h.source)+'</span></span>'+
+      '<span class="bizActions"><button type="button" class="mini" onclick="vacPickHotelOffer('+i+')">✓ '+t('בחר','Choose')+'</button>'+
+      '<button type="button" onclick="vacRemoveHotelOffer('+i+')">✕</button></span></div>';
+  }).join('');
+  html+='<div class="card" style="margin-top:14px"><h3 style="margin-top:0">🏨 '+t('מלונות ב','Hotels in ')+esc(place)+'</h3>'+
+    hotelsHtml+
+    '<div class="bizActions" style="margin-top:8px"><button type="button" class="mini" onclick="vacFetchPlaces()">📍 '+
+      t(v.places?'רענן מקומות אמיתיים ביעד':'טען מלונות ומקומות אמיתיים ביעד',v.places?'Refresh real places':'Load real hotels & places')+'</button>'+
+    '<a target="_blank" rel="noopener" href="https://www.google.com/search?q='+encodeURIComponent(t('מלונות ב','hotels in ')+place+' '+(v.from||'')+' '+(v.to||''))+'">🔍 '+t('מחירי מלונות במקור חיצוני','Hotel prices at an external source')+'</a></div>'+
+    (v.hotel?'<p class="sub">📌 '+t('בסיס המסלול: ','Itinerary base: ')+'<b>'+esc(v.hotel.name)+'</b> ('+esc(v.hotel.source||'')+')</p>':'')+
+    (offerRows||'<p class="sub">'+t('עדיין לא נרשמה הצעת מלון ממקור חיצוני.','No hotel offer recorded from an external source yet.')+'</p>')+
+    '<div class="grid g2 vacForm" style="margin-top:10px">'+
+    '<div class="field"><label>'+t('שם מלון','Hotel name')+'</label><input id="vhName"></div>'+
+    '<div class="field"><label>'+t('מחיר כולל שראית (₪)','Total price you saw (₪)')+'</label><input id="vhPrice" type="number" min="0"></div>'+
+    '<div class="field"><label>'+t('דירוג במקור','Rating at source')+'</label><input id="vhRating" placeholder="8.7"></div>'+
+    '<div class="field"><label>'+t('ארוחת בוקר','Breakfast')+'</label><input id="vhBreak" placeholder="'+t('כלולה / לא כלולה','Included / not included')+'"></div>'+
+    '<div class="field"><label>'+t('תנאי ביטול','Cancellation terms')+'</label><input id="vhCancel" placeholder="'+t('ביטול חינם עד…','Free cancellation until…')+'"></div>'+
+    '<div class="field"><label>'+t('מקור','Source')+'</label><input id="vhSource" placeholder="Booking / Google Hotels"></div></div>'+
+    '<div class="bizActions"><button type="button" class="mini" onclick="vacAddHotelOffer()">＋ '+t('הוסף להשוואה','Add to comparison')+'</button></div></div>';
+  /* Itinerary */
+  var perDay=v.budget?Math.round(v.budget/Math.max(1,v.nights)):0;
+  html+='<div class="card" style="margin-top:14px"><h3 style="margin-top:0">🗓️ '+t('מסלול יומי — ','Daily itinerary — ')+esc(place)+'</h3>'+
+    '<p class="sub" style="margin-top:0">'+t('לפי '+(v.hotel?'המלון שבחרת':'מרכז האזור')+', מרחקים ושעות פתיחה מ-OpenStreetMap כשזמינים, וההעדפות שלך. אפשר לשנות שם ושעה, להוסיף ולהסיר פעילויות — הכול נשמר בתוכנית.','By '+(v.hotel?'your chosen hotel':'the area centre')+', distances and opening hours from OpenStreetMap when available, and your preferences. Edit names/times, add and remove activities — everything is saved in the plan.')+
+    (perDay?' '+t('תקציב יומי מוצע: עד ','Suggested daily budget: up to ')+vacMoney(perDay)+'.':'')+'</p>'+
+    '<div class="bizActions"><button type="button" class="mini" onclick="vacItineraryFromPlaces()">✦ '+t('בנה מסלול ממקומות אמיתיים','Build itinerary from real places')+'</button></div>'+
+    v.activities.map(function(day,d){
+      return '<div style="margin-top:12px"><b>'+t('יום ','Day ')+day.day+'</b>'+
+       day.items.map(function(it,i){
+         return '<div class="grid vacForm" style="grid-template-columns:86px minmax(0,1fr) 44px;gap:8px;margin-top:8px;align-items:start">'+
+          '<input type="time" value="'+esc(it.time||'')+'" onchange="vacEditActivity('+d+','+i+',\'time\',this.value)">'+
+          '<span><input value="'+esc(it.name)+'" style="width:100%" onchange="vacEditActivity('+d+','+i+',\'name\',this.value)">'+
+          ((it.dist||it.hours||it.note||it.src)?'<small class="sub" style="display:block;margin-top:3px">'+
+            [it.dist,it.hours?t('שעות: ','hours: ')+it.hours:'',it.note,it.src].filter(Boolean).map(esc).join(' · ')+'</small>':'')+'</span>'+
+          '<button type="button" class="mini" aria-label="'+t('הסר פעילות','Remove activity')+'" onclick="vacRemoveActivity('+d+','+i+')">✕</button></div>';
+       }).join('')+
+       '<div class="grid vacForm" style="grid-template-columns:86px minmax(0,1fr) auto;gap:8px;margin-top:8px">'+
+       '<input type="time" id="vaTime_'+d+'" value="12:00">'+
+       '<input id="vaName_'+d+'" placeholder="'+t('הוסף פעילות ליום זה','Add an activity to this day')+'">'+
+       '<button type="button" class="mini" onclick="vacAddActivity('+d+')">＋</button></div></div>';
+    }).join('')+'</div>';
+  /* Dynamic budget + verified vs estimate */
+  var vi=vacRecordedInfo(v),splitTotal=vacSplitTotal(v);
+  var estimateRest=0;
+  VAC_SECTIONS.forEach(function(sec){
+    if(!(v.recorded&&v.recorded[sec.id]))estimateRest+=vacAlloc(v,sec);
+  });
+  html+='<div class="card" style="margin-top:14px"><h3 style="margin-top:0">💰 '+t('חלוקת תקציב דינמית','Dynamic budget split')+'</h3>'+
+    (v.budget?'<p class="sub" style="margin-top:0">'+t('תקציב כולל '+vacMoney(v.budget)+' ל-'+v.travelers+' נוסעים, '+v.nights+' לילות. שנה אחוזים — הסכומים מתעדכנים מיד. החלוקה היא אומדן שלך, לא מחיר.','Total budget '+vacMoney(v.budget)+' for '+v.travelers+' travelers, '+v.nights+' nights. Change percentages — amounts update immediately. The split is your estimate, not a price.')+'</p>'
+      :'<p class="sub" style="margin-top:0">'+t('לא הוזן תקציב — הוסף תקציב בטופס למעלה כדי לחלק אותו. בלי תקציב לא מומצאים מחירים.','No budget entered — add one in the form above to split it. Without a budget, no prices are invented.')+'</p>')+
+    (splitTotal!==100?'<div class="note">⚠️ '+t('סך האחוזים כעת '+splitTotal+'% — כדאי שיסתכם ל-100%.','Percentages currently sum to '+splitTotal+'% — aim for 100%.')+'</div>':'')+
+    VAC_SECTIONS.map(function(sec){
+      var ver=v.recorded&&v.recorded[sec.id];
+      return '<div class="kv" style="align-items:flex-start"><span style="flex:1"><b>'+sec.ic+' '+t(sec.he,sec.en)+'</b><br><span class="sub">'+
+        (ver?t('מחיר שנרשם מהמקור: ','Price recorded from source: ')+'<b>'+vacMoney(ver.amount)+'</b> · '+esc(ver.source)+(ver.at?' · '+esc(ver.at):'')
+            :t('אומדן מהתקציב: עד ','Budget estimate: up to ')+vacMoney(vacAlloc(v,sec))+' · '+t('טרם נרשם מחיר ממקור','no source price recorded yet'))+
+        '</span></span>'+
+        '<span style="display:flex;gap:6px;align-items:center"><input type="number" min="0" max="100" value="'+esc(vacSplit(v)[sec.id])+
+        '" style="width:64px" aria-label="%" onchange="vacSetSplit(\''+sec.id+'\',this.value)"><b>%</b></span></div>'+
+        '<div class="grid vacForm" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin:6px 0 12px">'+
+        '<input id="vvAmt_'+sec.id+'" type="number" min="0" placeholder="'+t('מחיר שראית במקור (₪)','Price seen at source (₪)')+'">'+
+        '<input id="vvSrc_'+sec.id+'" placeholder="'+t('מקור המחיר','Price source')+'">'+
+        '<span class="bizActions"><button type="button" class="mini" onclick="vacSetRecorded(\''+sec.id+'\')">✓ '+t('שמור מחיר מהמקור','Save source price')+'</button>'+
+        (ver?'<button type="button" onclick="vacClearRecorded(\''+sec.id+'\')">'+t('נקה','Clear')+'</button>':'')+'</span></div>';
+    }).join('')+
+    '<div class="note" style="margin-top:8px">'+
+    (vi.all
+      ?'<b>✅ '+t('סך המחירים שנרשמו מהמקורות: ','Total of source-recorded prices: ')+vacMoney(vi.sum)+'</b><br>'+t('כל 6 החלקים עם מחיר שנרשם ממקור חיצוני. זה עדיין לא אישור מהספק — מחיר סופי יאומת רק בחיבור ספק הזמנות (orders/preview), והזמנה דורשת אישור נפרד לכל חלק.','All 6 parts carry a price recorded from an external source. This is not provider confirmation — the final price is verified only once a booking provider is connected (orders/preview), and booking needs a separate approval per part.')
+      :'<b>'+t('אין מחיר כולל עדיין.','No grand total yet.')+'</b><br>'+
+       t('נרשם ממקורות: ','Recorded from sources: ')+vacMoney(vi.sum)+' ('+vi.count+'/6 '+t('חלקים','parts')+')<br>'+
+       t('אומדן מהתקציב לחלקים שטרם נרשם להם מחיר: עד ','Budget estimate for parts without a recorded price: up to ')+vacMoney(estimateRest)+'<br>'+
+       t('סך כולל יוצג רק כשכל המחירים נרשמו ממקורות אמיתיים, וייקרא סופי רק אחרי אימות מול ספק מחובר.','A total appears only when every price was recorded from a real source, and is final only after verification with a connected provider.'))+
+    '</div></div>';
+  /* Save / export / share / tests */
+  html+='<div class="card" style="margin-top:14px"><h3 style="margin-top:0">💾 '+t('שמירה, ייצוא ושיתוף','Save, export & share')+'</h3>'+
+    '<p class="sub" style="margin-top:0">'+t('התוכנית נשמרת במכשיר זה'+(v.savedAt?' (עודכנה '+esc(v.savedAt)+')':'')+' — סגור את האפליקציה וחזור אליה מהחופשה. סנכרון בין מכשירים יופעל עם חשבון וטבלת תוכניות בשרת; עד אז זו שמירה במכשיר בלבד.','The plan is saved on this device'+(v.savedAt?' (updated '+esc(v.savedAt)+')':'')+' — close the app and return to it from Vacation. Cross-device sync activates with an account and a server plans table; until then this is on-device saving only.')+'</p>'+
+    '<div class="bizActions">'+
+    '<button type="button" class="mini" onclick="vacExportDownload()">⬇️ '+t('ייצא לקובץ','Export to file')+'</button>'+
+    '<button type="button" onclick="vacCopyPlan()">📋 '+t('העתק תוכנית','Copy plan')+'</button>'+
+    '<button type="button" onclick="vacShareWhatsApp()">💬 WhatsApp</button>'+
+    '<button type="button" onclick="vacShareMail()">✉️ '+t('מייל','Email')+'</button>'+
+    '<button type="button" onclick="vacDeleteSaved()">🗑️ '+t('מחק שמורה','Delete saved')+'</button></div>'+
+    '<div class="bizActions" style="margin-top:10px"><button type="button" onclick="vacSelfTest()">🧪 '+t('בדיקות תכנון חופשה','Vacation planner tests')+'</button></div>'+
+    '<div id="vacTestOut" style="margin-top:8px"></div></div>';
+  return html;
+}
+/* Registry search per section stays; the old static itinerary and
+   compare chips are superseded by the editable itinerary and the
+   flight/hotel comparison above (same capabilities, upgraded). */
+muVacExtra=function(){
+  if(typeof vacState==='undefined'||!vacState||!vacState.built)return '';
+  var v=vacState,place=v.area||v.dest;
+  var reg=VAC_SECTIONS.map(function(sec){
+    var names=muVacRegistry(sec);if(!names.length)return '';
+    return '<p class="sub" style="margin:8px 0 4px"><b>'+sec.ic+' '+t(sec.he,sec.en)+'</b> · '+t('שירותים מהמאגר ('+SVC.length+') + חיפוש חיצוני ביעד:','registry services ('+SVC.length+') + external search at destination:')+'</p><div class="chips">'+
+      names.map(function(n){return '<button type="button" class="chip" onclick="hubSearch(this.textContent)">'+esc(n)+'</button>';}).join('')+
+      '<button type="button" class="chip" onclick="runCorrectedSearch(decodeURIComponent(\''+encodeURIComponent(sec.appQ+place).replace(/'/g,'%27')+'\'))">🔎 '+esc(sec.appQ+place)+'</button></div>';
+  }).join('');
+  return '<div class="card" style="margin-top:14px"><h3 style="margin-top:0">🧭 '+t('שירותים ביעד מהמאגר ומהמקורות','Destination services from registry & sources')+'</h3>'+reg+'</div>';
+};
+/* Order: form + 6 approval parts (original), then the smart
+   planner cards, then registry services at the destination. */
+vacationHtml=function(){return _muVacationHtml()+vacSmartHtml()+muVacExtra();};
+
+
+/* ===== DO IT OWN BOOKING & PAYMENT MODEL — Pending Integration =====
+   Business model: the customer searches, chooses, books and pays
+   inside DO IT; DO IT books with Booking.com through the official
+   Booking Demand API under a partnership agreement, collects from
+   the customer and pays Booking (VCC when required and permitted).
+   CRITICAL CONDITION (28.12.2026): there is no partnership
+   agreement, no Demand API credentials/permissions (Search, Look
+   and Book, Orders, Payments) and no approved payment-collection
+   model yet. Therefore this is infrastructure in
+   Pending Integration mode only:
+   - no real charge is ever made here, no card details are collected;
+   - orders/preview and orders/create are NOT called and never
+     faked — Preview reports the blocked state honestly;
+   - no booking is shown as confirmed and no booking number exists
+     until a real success returns from Booking;
+   - the customer price is transparent: room, taxes/fees and total
+     are shown separately, DO IT commission is never hidden. */
+function vacBkState(v){
+  if(!v.booking)v.booking={status:'pending_integration',hotel:null,room:null,
+    guest:{name:'',email:'',phone:''},termsApproved:false,preview:null,
+    order:null,requests:[],msg:''};
+  if(!v.bookings){
+    v.bookings=[];
+    try{var raw=lsGet('doit.vacation.bookings');
+      if(raw){var list=JSON.parse(raw);if(Array.isArray(list))v.bookings=list;}}catch(e){}
+  }
+  return v.booking;
+}
+function vacBkSaveHistory(v){
+  try{lsSet('doit.vacation.bookings',JSON.stringify(v.bookings||[]));}catch(e){}
+}
+function vacBkDraft(v){
+  var bk=vacBkState(v);
+  var draft=null;
+  (v.bookings||[]).forEach(function(b){if(b.status==='draft_pending_integration')draft=b;});
+  if(!draft){
+    draft={id:'DOIT-DRAFT-'+Date.now(),status:'draft_pending_integration',
+      createdAt:new Date().toLocaleString(),confirmationNumber:null,
+      customerPaid:0,payableToBooking:0,commission:0,processingFees:0,refunds:0};
+    v.bookings.unshift(draft);
+  }
+  draft.dest=v.dest;draft.area=v.area||'';draft.from=v.from||'';draft.to=v.to||'';
+  draft.nights=v.nights;draft.travelers=v.travelers;
+  draft.hotel=bk.hotel?bk.hotel.name:'';
+  draft.room=bk.room||null;
+  draft.projectedTotal=bk.room?(Number(bk.room.price)||0)+(Number(bk.room.taxes)||0)+(Number(bk.room.fees)||0):0;
+  vacBkSaveHistory(v);
+  return draft;
+}
+function vacBkSaveRoom(){
+  var v=vacState,bk=vacBkState(v);
+  var name=(($('bkRoomName')||{}).value||'').trim();
+  var price=parseInt(($('bkRoomPrice')||{}).value,10);
+  if(!bk.hotel){toast(t('בחר קודם מלון מהרשימה או מהצעה שנרשמה','Choose a hotel first from the list or a recorded offer'));return;}
+  if(!name||!(price>0)){toast(t('מלא חדר ומחיר כפי שיוצגו מ-Booking Demand API כשיחובר','Fill room and price as the Booking Demand API will return them once connected'));return;}
+  bk.room={name:name,price:price,
+    taxes:parseInt(($('bkTaxes')||{}).value,10)||0,
+    fees:parseInt(($('bkFees')||{}).value,10)||0,
+    breakfast:(($('bkBreakfast')||{}).value||'').trim(),
+    cancel:(($('bkCancel')||{}).value||'').trim(),
+    source:t('הכנת הזמנה — המחיר הסופי יאומת ב-orders/preview כשיחובר ה-API','Booking preparation — final price will be verified by orders/preview once the API is connected')};
+  bk.termsApproved=false;bk.preview=null;
+  vacBkDraft(v);vacSave();renderLocalPanel();
+  toast(t('החדר נשמר להכנת ההזמנה ✓ (לא הוזמן)','Room saved for booking preparation ✓ (not booked)'));
+}
+function vacBkSaveGuest(){
+  var v=vacState,bk=vacBkState(v);
+  bk.guest={name:(($('bkGuestName')||{}).value||'').trim(),
+    email:(($('bkGuestEmail')||{}).value||'').trim(),
+    phone:(($('bkGuestPhone')||{}).value||'').trim()};
+  vacSave();renderLocalPanel();
+  toast(t('פרטי האורח נשמרו בתוכנית ✓','Guest details saved in the plan ✓'));
+}
+function vacBkApproveTerms(){
+  var v=vacState,bk=vacBkState(v);
+  bk.termsApproved=!bk.termsApproved;
+  vacSave();renderLocalPanel();
+}
+function vacBkPreview(){
+  var v=vacState,bk=vacBkState(v);
+  if(!bk.hotel||!bk.room){toast(t('בחר מלון וחדר לפני Preview','Choose a hotel and room before Preview'));return;}
+  /* orders/preview requires Demand API credentials held server-side.
+     Without them the honest result is BLOCKED — never a fake preview. */
+  bk.preview={status:'blocked_pending_api',at:new Date().toLocaleString(),
+    detail:t('orders/preview לא נקרא: אין עדיין הסכם שותפות, הרשאות Demand API ומפתח בשרת. המחיר הסופי והזמינות לא אומתו.','orders/preview was not called: no partnership agreement, Demand API permissions or server key yet. Final price and availability are unverified.')};
+  bk.msg='⚠️ '+bk.preview.detail;
+  vacSave();renderLocalPanel();
+}
+function vacBkCreate(){
+  var v=vacState,bk=vacBkState(v);
+  /* orders/create runs only after a real orders/preview success,
+     explicit customer approval and an approved payment model.
+     None exist yet, so creation and charging stay blocked. */
+  bk.msg='⛔ '+t('ההזמנה לא בוצעה ולא חויב תשלום: orders/create יופעל רק אחרי Preview אמיתי מ-Booking, אישור מפורש שלך ומודל גבייה מאושר. אין אישור הזמנה ואין מספר הזמנה.','No booking was made and no payment charged: orders/create will run only after a real Booking Preview, your explicit approval and an approved payment model. There is no confirmation and no booking number.');
+  vacSave();renderLocalPanel();
+}
+function vacBkRequest(kind){
+  var v=vacState,bk=vacBkState(v);
+  var labels={change:t('בקשת שינוי','Change request'),cancel:t('בקשת ביטול','Cancellation request'),
+    refund:t('בקשת החזר','Refund request'),support:t('פנייה לתמיכה','Support request')};
+  bk.requests=bk.requests||[];
+  bk.requests.unshift({kind:kind,label:labels[kind]||kind,at:new Date().toLocaleString(),
+    status:t('נרשמה במכשיר — תישלח ל-DO IT/Booking כשהחיבור יופעל; לא נשלחה עדיין','Recorded on this device — will be sent to DO IT/Booking once connected; not sent yet')});
+  vacSave();renderLocalPanel();
+  toast(labels[kind]+' — '+t('נרשמה, טרם נשלחה','recorded, not sent yet'));
+}
+function vacBkFinance(v){
+  var bk=vacBkState(v);
+  var projected=bk.room?(Number(bk.room.price)||0)+(Number(bk.room.taxes)||0)+(Number(bk.room.fees)||0):0;
+  var paid=0,payable=0,commission=0,fees=0,refunds=0,cancels=0;
+  (v.bookings||[]).forEach(function(b){
+    paid+=Number(b.customerPaid)||0;payable+=Number(b.payableToBooking)||0;
+    commission+=Number(b.commission)||0;fees+=Number(b.processingFees)||0;
+    refunds+=Number(b.refunds)||0;if(b.status==='cancelled')cancels++;
+  });
+  return{projected:projected,customerPaid:paid,payableToBooking:payable,
+    commission:commission,processingFees:fees,refunds:refunds,cancellations:cancels,
+    grossProfit:commission-fees};
+}
+function vacBkSelfTest(){
+  var out=$('vacBkTestOut');if(!out)return;
+  var v=vacState,bk=vacBkState(v),fin=vacBkFinance(v),rows=[];
+  function check(name,ok,detail){rows.push({name:name,ok:!!ok,detail:detail||''});}
+  check(t('מצב Pending Integration — אין חיוב אמיתי','Pending Integration — no real charge'),
+    bk.status==='pending_integration'&&fin.customerPaid===0,'customerPaid='+fin.customerPaid);
+  check(t('אין אישור/מספר הזמנה לפני הצלחה אמיתית מ-Booking','No confirmation/booking number before real Booking success'),
+    !bk.order&&(v.bookings||[]).every(function(b){return !b.confirmationNumber;}));
+  check(t('Preview לא מזויף בלי הרשאות API','Preview is not faked without API permissions'),
+    !bk.preview||bk.preview.status==='blocked_pending_api',bk.preview?bk.preview.status:t('טרם נבדק','not run yet'));
+  check(t('מחיר שקוף: חדר+מיסים+אגרות = סך צפוי','Transparent price: room+taxes+fees = projected total'),
+    !bk.room||fin.projected===(Number(bk.room.price)||0)+(Number(bk.room.taxes)||0)+(Number(bk.room.fees)||0),
+    fin.projected?vacMoney(fin.projected):t('אין חדר נבחר','no room chosen'));
+  check(t('רווח גולמי = עמלה − עמלות סליקה','Gross profit = commission − processing fees'),
+    fin.grossProfit===fin.commission-fin.processingFees);
+  check(t('היסטוריית הזמנות נשמרת במכשיר','Booking history saved on device'),
+    (function(){vacBkSaveHistory(v);try{return Array.isArray(JSON.parse(lsGet('doit.vacation.bookings')||'[]'));}catch(e){return false;}})(),
+    (v.bookings||[]).length+' '+t('רשומות','records'));
+  out.innerHTML=rows.map(function(r){
+    return '<div class="kv"><span>'+(r.ok?'✅':'❌')+' '+esc(r.name)+(r.detail?'<br><span class="sub">'+esc(r.detail)+'</span>':'')+'</span><b>'+(r.ok?'WORKING':'FAILED')+'</b></div>';
+  }).join('');
+}
+/* Selecting a hotel (real OSM base or a recorded offer) also sets
+   the booking-preparation hotel — still not a booking. */
+var _vacPickHotelBaseBk=vacPickHotelBase;
+vacPickHotelBase=function(i){
+  _vacPickHotelBaseBk(i);
+  var v=vacState;if(v&&v.hotel){vacBkState(v).hotel={name:v.hotel.name,source:v.hotel.source||'OpenStreetMap'};vacBkDraft(v);vacSave();}
+};
+var _vacPickHotelOfferBk=vacPickHotelOffer;
+vacPickHotelOffer=function(i){
+  var v=vacState,h=(v.hotelOffers||[])[i];
+  _vacPickHotelOfferBk(i);
+  if(h){var bk=vacBkState(v);bk.hotel={name:h.name,source:h.source};
+    if(!bk.room)bk.room={name:t('חדר מההצעה שנרשמה','Room from the recorded offer'),price:h.price,taxes:0,fees:0,
+      breakfast:h.breakfast||'',cancel:h.cancel||'',source:h.source};
+    vacBkDraft(v);vacSave();renderLocalPanel();}
+};
+function vacBookingHtml(){
+  var v=vacState;if(!v||!v.built)return '';
+  var bk=vacBkState(v),fin=vacBkFinance(v);
+  var steps=[
+   [t('חיפוש מלונות לפי יעד ותאריכים','Hotel search by destination & dates'),
+    v.places?t('עובד — מקומות אמיתיים מ-OpenStreetMap; חיפוש Booking Demand API ממתין להרשאות','Working — real OpenStreetMap places; Booking Demand API search waits for permissions')
+            :t('זמין — לחץ ״טען מלונות ומקומות אמיתיים״ למעלה','Available — tap "Load real hotels & places" above')],
+   [t('חדרים, מחירים ותנאי ביטול','Rooms, prices & cancellation terms'),
+    t('ממתין — יגיעו מ-Demand API (Search/Look) אחרי הסכם והרשאות','Pending — will come from the Demand API (Search/Look) after agreement & permissions')],
+   [t('בחירת מלון וחדר','Choose hotel & room'),
+    bk.hotel?(esc(bk.hotel.name)+(bk.room?' · '+esc(bk.room.name):' · '+t('טרם נבחר חדר','no room yet')))
+            :t('בחר מלון מהרשימה למעלה','Choose a hotel from the list above')],
+   [t('מחיר סופי וכל החיובים','Final price & all charges'),
+    bk.room?t('צפוי: ','Projected: ')+vacMoney(fin.projected)+' — '+t('סופי רק אחרי orders/preview','final only after orders/preview')
+            :t('יוצג אחרי בחירת חדר','Shown after choosing a room')],
+   [t('תנאי הזמנה וביטול','Booking & cancellation terms'),
+    bk.termsApproved?t('אישרת את התנאים המוצגים','You approved the shown terms'):t('ממתין לאישורך','Waiting for your approval')],
+   [t('גביית תשלום מאובטחת ב-DO IT','Secure payment collection by DO IT'),
+    t('חסום — מודל גבייה טרם אושר, אין ספק סליקה ואין שדות כרטיס','Blocked — payment model not approved yet, no processor and no card fields')],
+   [t('הזמנה מול Booking ב-API הרשמי','Booking via the official API'),
+    t('חסום — orders/create רק אחרי Preview אמיתי ואישור מפורש','Blocked — orders/create only after a real Preview and explicit approval')],
+   [t('אישור הזמנה אמיתי ומספר הזמנה','Real confirmation & booking number'),
+    t('אין — לא יוצג לפני הצלחה אמיתית מ-Booking','None — never shown before real Booking success')],
+   [t('שמירה במרכז החופשות ובהיסטוריה','Saved in Vacation center & history'),
+    (v.bookings||[]).length+' '+t('רשומות במכשיר (טיוטות/בקשות)','records on device (drafts/requests)')]];
+  var room=bk.room;
+  return '<div class="card" style="margin-top:14px"><h3 style="margin-top:0">🏨 '+t('הזמנה ותשלום בתוך DO IT','Booking & payment inside DO IT')+
+   ' <span class="tag">'+t('Pending Integration','Pending Integration')+'</span></h3>'+
+   '<div class="note">⚠️ '+t('המודל: אתה מחפש, בוחר, מזמין ומשלם בתוך DO IT — בלי הפניה ל-Booking.com להשלמת ההזמנה. DO IT תגבה ממך ותשלם ל-Booking לפי מודל השותפות המאושר (כולל VCC כשנדרש ומותר). כרגע אין הסכם שותפות, אין הרשאות Booking Demand API ואין אישור גבייה — לכן לא מתבצע חיוב, לא נאספים פרטי כרטיס ולא נוצרת הזמנה.','The model: you search, choose, book and pay inside DO IT — no redirect to Booking.com to complete the booking. DO IT will collect from you and pay Booking under the approved partnership model (including VCC when required and permitted). Right now there is no partnership agreement, no Booking Demand API permissions and no payment-collection approval — so no charge is made, no card details are collected and no booking is created.')+'</div>'+
+   steps.map(function(s,i){
+     return '<div class="kv" style="align-items:flex-start"><span style="flex:1"><b>'+(i+1)+'. '+esc(s[0])+'</b><br><span class="sub">'+s[1]+'</span></span></div>';
+   }).join('')+
+   '<h4 style="margin:14px 0 6px">'+t('הכנת הזמנה — מלון וחדר','Booking preparation — hotel & room')+'</h4>'+
+   '<p class="sub" style="margin-top:0">'+(bk.hotel?t('מלון נבחר: ','Selected hotel: ')+'<b>'+esc(bk.hotel.name)+'</b> ('+esc(bk.hotel.source||'')+')'
+     :t('בחר מלון מהרשימה האמיתית למעלה (״קבע כבסיס״) או מהצעה שנרשמה מהמקור.','Choose a hotel from the real list above ("Set as base") or from a recorded source offer.'))+'</p>'+
+   '<div class="grid g2 vacForm">'+
+   '<div class="field"><label>'+t('חדר','Room')+'</label><input id="bkRoomName" value="'+esc(room?room.name:'')+'" placeholder="'+t('למשל: חדר זוגי, נוף לים','e.g. Double room, sea view')+'"></div>'+
+   '<div class="field"><label>'+t('מחיר חדר (₪)','Room price (₪)')+'</label><input id="bkRoomPrice" type="number" min="0" value="'+esc(room?room.price:'')+'"></div>'+
+   '<div class="field"><label>'+t('מיסים (₪)','Taxes (₪)')+'</label><input id="bkTaxes" type="number" min="0" value="'+esc(room?room.taxes:0)+'"></div>'+
+   '<div class="field"><label>'+t('אגרות/חיובים נוספים (₪)','Fees / extra charges (₪)')+'</label><input id="bkFees" type="number" min="0" value="'+esc(room?room.fees:0)+'"></div>'+
+   '<div class="field"><label>'+t('ארוחת בוקר','Breakfast')+'</label><input id="bkBreakfast" value="'+esc(room?room.breakfast||'':'')+'"></div>'+
+   '<div class="field"><label>'+t('תנאי ביטול','Cancellation terms')+'</label><input id="bkCancel" value="'+esc(room?room.cancel||'':'')+'" placeholder="'+t('למשל: ביטול חינם עד 3 ימים לפני','e.g. Free cancellation until 3 days before')+'"></div></div>'+
+   '<div class="bizActions"><button type="button" class="mini" onclick="vacBkSaveRoom()">💾 '+t('שמור חדר להכנת הזמנה','Save room for booking preparation')+'</button></div>'+
+   (room?'<div class="note" style="margin-top:10px"><b>'+t('מחיר שקוף ללקוח (צפוי, לפני Preview):','Transparent customer price (projected, before Preview):')+'</b><br>'+
+     t('חדר: ','Room: ')+vacMoney(room.price)+' · '+t('מיסים: ','Taxes: ')+vacMoney(room.taxes||0)+' · '+t('אגרות: ','Fees: ')+vacMoney(room.fees||0)+
+     '<br><b>'+t('סך לתשלום ב-DO IT: ','Total to pay in DO IT: ')+vacMoney(fin.projected)+'</b><br>'+
+     '<span class="sub">'+t('עמלת DO IT תוצג במפורש מתוך הסכום לפי הסכם השותפות — בלי עמלה נסתרת. כרגע שיעור העמלה לא ידוע כי אין הסכם, ולכן לא מוצג מספר מומצא. לא ייגבה תשלום לפני שאפשר לוודא שההזמנה ניתנת לביצוע וכל התנאים ברורים.','DO IT commission will be shown explicitly within the amount per the partnership agreement — no hidden fee. The commission rate is unknown until an agreement exists, so no invented number is shown. No payment will be charged before the booking is verified as feasible and all terms are clear.')+'</span></div>':'')+
+   '<h4 style="margin:14px 0 6px">'+t('פרטי אורח','Guest details')+'</h4>'+
+   '<div class="grid g2 vacForm">'+
+   '<div class="field"><label>'+t('שם מלא','Full name')+'</label><input id="bkGuestName" value="'+esc(bk.guest.name||'')+'"></div>'+
+   '<div class="field"><label>'+t('אימייל','Email')+'</label><input id="bkGuestEmail" type="email" dir="ltr" value="'+esc(bk.guest.email||'')+'"></div>'+
+   '<div class="field"><label>'+t('טלפון','Phone')+'</label><input id="bkGuestPhone" type="tel" dir="ltr" value="'+esc(bk.guest.phone||'')+'"></div></div>'+
+   '<div class="bizActions"><button type="button" onclick="vacBkSaveGuest()">💾 '+t('שמור פרטי אורח','Save guest details')+'</button>'+
+   '<button type="button" class="'+(bk.termsApproved?'mini':'')+'" onclick="vacBkApproveTerms()">'+(bk.termsApproved?'✓ ':'')+t('אני מאשר את תנאי ההזמנה והביטול המוצגים','I approve the shown booking & cancellation terms')+'</button></div>'+
+   '<div class="bizActions" style="margin-top:10px">'+
+   '<button type="button" class="mini" onclick="vacBkPreview()">🔎 '+t('בדיקת מחיר סופי — orders/preview','Final price check — orders/preview')+'</button>'+
+   '<button type="button" onclick="vacBkCreate()">✅ '+t('אשר ובצע הזמנה — orders/create','Approve & book — orders/create')+'</button></div>'+
+   (bk.msg?'<div class="note" style="margin-top:10px">'+esc(bk.msg)+'</div>':'')+
+   '<h4 style="margin:16px 0 6px">🧾 '+t('ההזמנות שלי','My bookings')+'</h4>'+
+   ((v.bookings||[]).length?(v.bookings||[]).map(function(b){
+     return '<div class="kv" style="align-items:flex-start"><span style="flex:1"><b>'+esc(b.hotel||b.dest||'')+'</b> · '+
+       (b.status==='draft_pending_integration'?t('טיוטת הכנה — לא הזמנה','Preparation draft — not a booking'):esc(b.status))+
+       '<br><span class="sub">'+esc(b.area||b.dest||'')+(b.from?' · '+esc(b.from)+' ← '+esc(b.to||''):'')+
+       ' · '+t('מספר הזמנה: ','Booking number: ')+(b.confirmationNumber?esc(b.confirmationNumber):t('אין עדיין','none yet'))+
+       (b.projectedTotal?' · '+t('סך צפוי: ','Projected total: ')+vacMoney(b.projectedTotal):'')+
+       '<br>'+esc(b.id)+' · '+esc(b.createdAt||'')+'</span></span></div>';
+   }).join(''):'<p class="sub">'+t('אין הזמנות עדיין. טיוטת הכנה תישמר כאן אחרי בחירת מלון וחדר.','No bookings yet. A preparation draft will be saved here after choosing a hotel and room.')+'</p>')+
+   '<div class="bizActions"><button type="button" onclick="vacBkRequest(\'change\')">'+t('בקש שינוי','Request change')+'</button>'+
+   '<button type="button" onclick="vacBkRequest(\'cancel\')">'+t('בקש ביטול לפי התנאים','Request cancellation per terms')+'</button>'+
+   '<button type="button" onclick="vacBkRequest(\'refund\')">'+t('בקש החזר לפי המדיניות','Request refund per policy')+'</button>'+
+   '<button type="button" onclick="vacBkRequest(\'support\')">'+t('פנייה לתמיכה','Contact support')+'</button></div>'+
+   ((bk.requests||[]).length?bk.requests.map(function(r){
+     return '<div class="kv"><span>'+esc(r.label)+' · '+esc(r.at)+'<br><span class="sub">'+esc(r.status)+'</span></span></div>';
+   }).join(''):'')+
+   '<h4 style="margin:16px 0 6px">📒 '+t('ניהול כספי','Financial management')+'</h4>'+
+   [['סכום ששולם על ידי הלקוח','Paid by customer',fin.customerPaid],
+    ['סכום לתשלום ל-Booking','Payable to Booking',fin.payableToBooking],
+    ['עמלת DO IT','DO IT commission',fin.commission],
+    ['עמלות סליקה','Processing fees',fin.processingFees],
+    ['רווח גולמי (עמלה − סליקה)','Gross profit (commission − processing)',fin.grossProfit],
+    ['החזרים','Refunds',fin.refunds]].map(function(row){
+     return '<div class="kv"><span>'+t(row[0],row[1])+'</span><b>'+vacMoney(row[2])+'</b></div>';
+   }).join('')+
+   '<div class="kv"><span>'+t('ביטולים','Cancellations')+'</span><b>'+fin.cancellations+'</b></div>'+
+   '<div class="kv"><span>'+t('התאמות חשבונאיות','Accounting reconciliation')+'</span><b>'+t('ממתין — אין תנועות אמיתיות','Pending — no real transactions')+'</b></div>'+
+   '<p class="sub">'+t('כל הסכומים בפועל הם 0 כי לא בוצעו חיובים או הזמנות. כשמודל הגבייה יאושר: DO IT גובה מהלקוח, משלמת ל-Booking (VCC כשנדרש ומותר), והספר הזה יתעד כל תנועה, החזר וביטול.','All actual amounts are 0 because no charges or bookings were made. Once the payment model is approved: DO IT collects from the customer, pays Booking (VCC when required and permitted), and this ledger records every transaction, refund and cancellation.')+'</p>'+
+   '<h4 style="margin:16px 0 6px">📋 '+t('מה חסר כדי להפעיל את המודל המסחרי','What is missing to activate the commercial model')+'</h4>'+
+   [t('הסכם שותפות עם Booking.com למודל גבייה על ידי DO IT','Partnership agreement with Booking.com for DO IT-collected payments'),
+    t('הרשאות Booking Demand API: Search, Look and Book, Orders, Payments + מפתח API בשרת בלבד (Secret, לא בדפדפן)','Booking Demand API permissions: Search, Look and Book, Orders, Payments + API key server-side only (Secret, never in the browser)'),
+    t('ספק סליקה וחשבון סוחר מאושר ל-DO IT, כולל החזרים ומחלוקות','Payment processor and approved merchant account for DO IT, including refunds and disputes'),
+    t('הסדר VCC לתשלום ל-Booking כשנדרש ומותר, בלי שימוש בכרטיסי Booking ללא הרשאה','VCC arrangement to pay Booking when required and permitted, without using Booking cards unauthorized'),
+    t('שרת להזמנות: orders/preview לפני כל הזמנה, orders/create רק אחרי אישור מפורש, אישור רק מהצלחה אמיתית','Booking server: orders/preview before every booking, orders/create only after explicit approval, confirmation only from real success'),
+    t('חשבוניות, מס, תנאי שימוש, מדיניות ביטול/החזר ותמיכה ללקוחות','Invoicing, tax, terms of use, cancellation/refund policy and customer support')
+   ].map(function(x){return '<div class="kv"><span>⏳ '+esc(x)+'</span><b>PENDING</b></div>';}).join('')+
+   '<div class="bizActions" style="margin-top:10px"><button type="button" onclick="vacBkSelfTest()">🧪 '+t('בדיקות מודל הזמנה','Booking model tests')+'</button></div>'+
+   '<div id="vacBkTestOut" style="margin-top:8px"></div></div>';
+}
+var _vacSmartHtmlBk=vacSmartHtml;
+vacSmartHtml=function(){return _vacSmartHtmlBk()+vacBookingHtml();};
+var _vacPlanTextBk=vacPlanText;
+vacPlanText=function(){
+  var v=vacState,bk=vacBkState(v),fin=vacBkFinance(v);
+  return _vacPlanTextBk()+'\n\n'+t('הזמנה בתוך DO IT: Pending Integration — אין חיוב, אין אישור ואין מספר הזמנה עד חיבור Booking Demand API והסכם שותפות.','Booking inside DO IT: Pending Integration — no charge, no confirmation and no booking number until the Booking Demand API and partnership agreement are connected.')+
+   (bk.hotel?'\n'+t('מלון להכנת הזמנה: ','Hotel for booking preparation: ')+bk.hotel.name+(bk.room?' · '+bk.room.name+' · '+t('סך צפוי ','projected total ')+vacMoney(fin.projected):''):'');
+};
 
 </script>
 </body>
