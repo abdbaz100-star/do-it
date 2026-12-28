@@ -1453,7 +1453,7 @@ body{background:
        menu (the areas themselves stay reachable by search and by
        the quick categories above). -->
   <nav class="hpNav" aria-label="DO IT">
-    <button type="button" class="on" onclick="splashGo('home')"><span class="bi">🏠</span><span data-he="בית" data-en="Home">בית</span></button>
+    <button type="button" class="on" onclick="goHome()" aria-label="חזרה למסך הבית"><span class="bi">🏠</span><span data-he="בית" data-en="Home">בית</span></button>
     <button type="button" class="aiCenter" onclick="aiCenterTap()" aria-label="DO IT AI">Ai</button>
   </nav>
 </div>
@@ -3176,9 +3176,9 @@ function renderNav(){
      the bottom menu. The desktop top menu below keeps every area. */
   var home=NAV[0];
   $('bnav').innerHTML=
-    '<button class="'+(curView===home[0]?'on':'')+'" onclick="go(\''+home[0]+'\')"><span class="bi">'+home[1]+'</span>'+t(home[2],home[3])+'</button>'+
+    '<button type="button" class="'+(curView===home[0]?'on':'')+'" onclick="goHome()" aria-label="'+t('חזרה למסך הבית','Back to home screen','العودة إلى الشاشة الرئيسية')+'"><span class="bi">'+home[1]+'</span>'+t(home[2],home[3])+'</button>'+
     '<button type="button" class="aiCenter" onclick="aiCenterTap()" aria-label="DO IT AI">Ai</button>';
-  $('topnav').innerHTML=NAV.concat([['hubs','','מרכזים','Centers'],['orders','','הזמנות/הצעות','Orders / Quotes'],['business','','עסקים','Business'],['bizdb','','מאגר עסקים','Business DB'],['admin','','ניהול','Admin'],['profile','','פרופיל','Profile']]).map(function(n){return '<button class="'+(curView===n[0]?'on':'')+'" onclick="go(\''+n[0]+'\')">'+t(n[2],n[3])+'</button>'}).join('');
+  $('topnav').innerHTML=NAV.concat([['hubs','','מרכזים','Centers'],['orders','','הזמנות/הצעות','Orders / Quotes'],['business','','עסקים','Business'],['bizdb','','מאגר עסקים','Business DB'],['admin','','ניהול','Admin'],['profile','','פרופיל','Profile']]).map(function(n){return '<button class="'+(curView===n[0]?'on':'')+'" onclick="'+(n[0]==='home'?'goHome()':'go(\''+n[0]+'\')')+'">'+t(n[2],n[3])+'</button>'}).join('');
 }
 function aiCenterTap(){
   if(curView==='results'&&typeof openAiPanel==='function'&&lastShownBiz&&lastShownBiz.length){openAiPanel();return}
@@ -14573,7 +14573,7 @@ function renderResultsHead(preserveTyped){
     /* no bottom menu on this page, so a clear Home button stays
        next to Back (28.12.2026) */
     '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+
-    '<button class="backBtn" onclick="go(\'home\')" aria-label="'+t('חזרה למסך הבית','Back to home screen','العودة إلى الشاشة الرئيسية')+'">🏠 '+t('בית','Home','الرئيسية')+'</button>'+
+    '<button class="backBtn" onclick="goHome()" aria-label="'+t('חזרה למסך הבית','Back to home screen','العودة إلى الشاشة الرئيسية')+'">🏠 '+t('בית','Home','الرئيسية')+'</button>'+
     '<button class="backBtn" onclick="goBackSearch()">'+(document.documentElement.dir==='rtl'?'→ ':'← ')+esc(backLabel)+'</button></div>';
   var input=$('resultsAsk');
   if(input){input.value=(preserveTyped!==false&&typed!==null&&typed.trim()&&typed.trim()!==plan.q&&!isBookingRequestText(typed))?typed:plan.q;
@@ -16689,7 +16689,7 @@ function renderOrdersPage(saved){
   }
   page.innerHTML='<section class="ordersPage">'+
     '<div class="ordersTop">'+backBtn+
-    '<button class="backBtn" onclick="go(\'home\')" aria-label="'+t('חזרה למסך הבית','Back to home screen','العودة إلى الشاشة الرئيسية')+'">🏠 '+t('בית','Home','الرئيسية')+'</button></div>'+
+    '<button class="backBtn" onclick="goHome()" aria-label="'+t('חזרה למסך הבית','Back to home screen','العودة إلى الشاشة الرئيسية')+'">🏠 '+t('בית','Home','الرئيسية')+'</button></div>'+
     '<h2>📩 '+t('הזמנות / הצעות מחיר','Orders / Quotes','الطلبات / عروض الأسعار')+'</h2>'+
     '<p class="sub">'+t('כאן נמצאת בקשת ההזמנה/הצעת המחיר: פרטי העסק, הבקשה, שליחה בוואטסאפ או בהעתקה, ומעקב סטטוס — לא בשורת החיפוש.',
       'Your booking/quote request lives here: business details, the request, sending by WhatsApp or copy, and status tracking — not in the search bar.',
@@ -17054,7 +17054,7 @@ function closeSplash(){
   if(!s||s.classList.contains('gone'))return false;
   s.classList.add('gone');
   document.body.classList.remove('splash-open');
-  setTimeout(function(){s.style.display='none'},480);
+  setTimeout(function(){if(s.classList.contains('gone'))s.style.display='none'},480);
   return true;
 }
 /* PREMIUM home actions: a quick-category / AI-example tap runs that
@@ -17068,6 +17068,24 @@ function splashQuick(q){
 function splashGo(v){
   closeSplash();
   go(v);
+}
+/* בית (28.12.2026): pressing Home always returns to the opening
+   home screen itself — from results, orders, or any other area —
+   instead of the long inner home page. Typed search text is kept. */
+function goHome(){
+  if(typeof closeAiPanel==='function')closeAiPanel();
+  if(typeof closeSheet==='function')closeSheet();
+  if(typeof closeLangMenu==='function')closeLangMenu();
+  curView='home';
+  document.querySelectorAll('.view').forEach(function(el){el.classList.remove('on')});
+  var hv=$('view-home');if(hv)hv.classList.add('on');
+  document.body.classList.remove('on-results');
+  renderNav();
+  var s=$('splash');
+  if(s){s.style.display='';s.classList.remove('gone');s.scrollTop=0}
+  document.body.classList.add('splash-open');
+  window.scrollTo(0,0);
+  if(typeof renderAiFab==='function')renderAiFab();
 }
 function resetSplashPlaceholder(){
   var input=$('splashAsk');
