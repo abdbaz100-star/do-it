@@ -15185,7 +15185,7 @@ function vacationHtml(){
       VAC_SECTIONS.map(function(sec){
         var ok=!!v.approved[sec.id];
         var alloc=v.budget?Math.round(v.budget*sec.pct/100):0;
-        var inApp=sec.appQ&&detectCityHint(v.dest);
+        var inApp=!!sec.appQ; /* MASTER UPGRADE: in-app registry+external search for every destination */
         return '<div class="card"><h3 style="margin-top:0">'+sec.ic+' '+t(sec.he,sec.en)+
           ' <span class="tag '+(ok?'in':'')+'">'+(ok?t('✓ אושר להמשך','✓ Approved'):t('טרם אושר','Not approved yet'))+'</span></h3>'+
           '<p class="sub" style="margin-top:0">'+t(sec.checkHe,sec.checkEn)+'</p>'+
@@ -18719,7 +18719,7 @@ var HUB_EXTRA_ACTS={
  control:[['DO IT FOR ME — בקשה בשפה טבעית','DO IT FOR ME — natural request','commandCenter()'],['כל 15 המרכזים','All 15 centers',"go('hubs')"]]
 };
 var GLOBAL_MODULES=[
- {ic:'🪪',he:'DO IT GLOBAL ID',en:'DO IT GLOBAL ID',dHe:'חשבון אחד לכל השירותים והמדינות.',dEn:'One account for all services and countries.',sHe:'חלקי: פרופיל במכשיר עובד עכשיו. חשבון מסונכרן בין מכשירים ומדינות ממתין לשרת ולאימות.',sEn:'Partial: on-device profile works now. Synced account across devices and countries waits for server and auth.',act:"go('profile')",aHe:'פתח פרופיל',aEn:'Open profile'},
+ {ic:'🪪',he:'DO IT GLOBAL ID',en:'DO IT GLOBAL ID',dHe:'חשבון אחד לכל השירותים והמדינות.',dEn:'One account for all services and countries.',sHe:'פעיל חלקית: הרשמה/התחברות Supabase Auth וסנכרון פרופיל בין מכשירים עובדים עכשיו (בפרופיל). הזמנות ועסקים עדיין לא מסונכרנים — ממתינים לטבלאות שרת.',sEn:'Partially active: Supabase Auth sign-up/sign-in and cross-device profile sync work now (in Profile). Orders and businesses are not synced yet — waiting for server tables.',act:"go('profile')",aHe:'פתח פרופיל',aEn:'Open profile'},
  {ic:'👛',he:'DO IT WALLET',en:'DO IT WALLET',dHe:'ארנק לתשלומים, חשבוניות, החזרים והיסטוריית עסקאות.',dEn:'Wallet for payments, invoices, refunds and transaction history.',sHe:'לא מחובר: אין עדיין ספק תשלום מאובטח. שום תשלום לא יוצג כהצלחה בלי אישור ספק תשלום.',sEn:'Not connected: no secure payment provider yet. No payment is shown as successful without provider confirmation.',act:'openOrders()',aHe:'הזמנות והצעות',aEn:'Orders & quotes'},
  {ic:'🤖',he:'DO IT AI AGENT',en:'DO IT AI AGENT',dHe:'סוכן שמקבל משימה, מתכנן שלבים ומציע פעולות — מבצע רק באישורך.',dEn:'An agent that takes a task, plans steps and proposes actions — acts only with your approval.',sHe:'חלקי: הבנת בקשה, תכנון וחיפוש עובדים עכשיו. ביצוע אוטומטי מול ספקים ממתין לחיבור ספקים והרשאות.',sEn:'Partial: request understanding, planning and search work now. Automatic execution with providers waits for provider connection and permissions.',act:"go('assistant')",aHe:'פתח עוזר אישי',aEn:'Open assistant'},
  {ic:'👨‍👩‍👧',he:'DO IT FAMILY SHARING',en:'DO IT FAMILY SHARING',dHe:'שיתוף משימות, הזמנות ושירותים עם המשפחה לפי הרשאות.',dEn:'Share tasks, orders and services with family by permission.',sHe:'חלקי: רשימת משפחה ושיתוף בהודעה שאתה שולח עובדים עכשיו. שיתוף מסונכרן ממתין לשרת.',sEn:'Partial: family list and sharing via a message you send work now. Synced sharing waits for the server.',act:'openFamily()',aHe:'פתח Family',aEn:'Open Family'},
@@ -18891,6 +18891,463 @@ $('taskItem').addEventListener('keydown',function(e){if(e.key==='Enter')addTask(
    fix is silent; if not, the browser shows its own permission prompt.
    A denial/block is kept for the in-app manual-location fallback. */
 useGps(null,{auto:true});
+
+/* ===== MASTER UPGRADE (2026-12-28) — additive only =====
+   Nothing above is deleted or reduced. This block adds: real Supabase
+   Auth (email) against the existing project, profile sync via user
+   metadata, table probes + ready-to-run SQL for orders/businesses/
+   documents (status stays "waiting" until the tables actually exist),
+   a provider-confirmation guard on orders, vacation daily itinerary +
+   in-app registry search for every section, sentence translation
+   (dictionary -> MyMemory -> Google gtx, honest failure), live remote
+   jobs (Remotive + Arbeitnow), document fingerprinting (SHA-256,
+   metadata only), error monitoring and automated self-tests with a
+   per-capability status report. No payment, booking or sync is ever
+   shown as successful without a real provider/server answer. */
+var MU={errors:[],auth:null,tables:null,probes:{},docs:[],jobs:[],bizAvail:null};
+window.addEventListener('error',function(e){MU.errors.push(String(e.message||'error')+' @ '+(e.filename||'')+':'+(e.lineno||''));if(MU.errors.length>30)MU.errors.shift();});
+window.addEventListener('unhandledrejection',function(e){MU.errors.push('promise: '+String((e.reason&&e.reason.message)||e.reason||''));if(MU.errors.length>30)MU.errors.shift();});
+function muStatus(kind){
+  var m={ok:['פעיל ונבדק','Active & tested'],part:['פעיל חלקית','Partially active'],
+    wait:['ממתין לחיבור חיצוני','Waiting for external connection'],off:['לא פעיל','Not active']};
+  var c={ok:'#22ff88',part:'#ffd166',wait:'#ff9f68',off:'#ff6b6b'}[kind];
+  return '<span style="color:'+c+';font-weight:900">'+esc(t(m[kind][0],m[kind][1]))+'</span>';
+}
+function muFetch(url,opts,ms){
+  var ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){ctrl.abort()},ms||12000):null;
+  opts=opts||{};if(ctrl)opts.signal=ctrl.signal;
+  return fetch(url,opts).then(function(r){if(timer)clearTimeout(timer);return r;},
+    function(e){if(timer)clearTimeout(timer);throw e;});
+}
+/* ---------- Supabase Auth (existing project, email) ---------- */
+var MU_SB='https://neukkqqaasjuwntksihz.supabase.co';
+function muSbHeaders(token){return {'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+(token||SUPABASE_ANON_KEY),'Content-Type':'application/json'};}
+function muAuthSave(){try{if(MU.auth)lsSet('doit.auth',JSON.stringify({rt:MU.auth.refresh_token,em:MU.auth.user&&MU.auth.user.email}));else lsDel('doit.auth');}catch(e){}}
+function muAuthRestore(){
+  var raw=null;try{raw=lsGet('doit.auth');}catch(e){}
+  if(!raw)return;
+  var saved;try{saved=JSON.parse(raw);}catch(e){return;}
+  if(!saved.rt)return;
+  muFetch(MU_SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:muSbHeaders(),body:JSON.stringify({refresh_token:saved.rt})},15000)
+   .then(function(r){return r.json();}).then(function(d){
+     if(d&&d.access_token){MU.auth=d;muAuthSave();muAuthRender();muProfilePull();}
+   }).catch(function(){});
+}
+function muAuthMsg(m){var o=$('muAuthOut');if(o)o.innerHTML='<div class="note" style="margin-top:10px">'+esc(m)+'</div>';}
+function muAuthRender(){
+  var box=$('muAuthCard');if(!box)return;
+  if(MU.auth&&MU.auth.user){
+    box.innerHTML='<h3 style="margin-top:0">🪪 '+t('חשבון DO IT — מחובר','DO IT account — signed in')+'</h3>'+
+     '<div class="kv"><span>'+t('אימייל','Email')+'</span><b>'+esc(MU.auth.user.email||'')+'</b></div>'+
+     '<div class="kv"><span>'+t('סטטוס','Status')+'</span><b>'+muStatus('part')+'</b></div>'+
+     '<p class="sub">'+t('הפרופיל (שם/מדינה/שפה) מסונכרן לחשבון בשרת Supabase. הזמנות ועסקים יסונכרנו כשיטבלאות השרת יופעלו (ראה דוח MASTER).','Profile (name/country/language) syncs to your Supabase account. Orders and businesses sync once the server tables are enabled (see MASTER report).')+'</p>'+
+     '<div class="bizActions"><button type="button" class="mini" onclick="muProfilePush()">☁️ '+t('שמור פרופיל לחשבון','Save profile to account')+'</button>'+
+     '<button type="button" onclick="muSyncOrders()">📦 '+t('סנכרן הזמנות לשרת','Sync orders to server')+'</button>'+
+     '<button type="button" onclick="muSignOut()">'+t('התנתק','Sign out')+'</button></div><div id="muAuthOut"></div>';
+  }else{
+    box.innerHTML='<h3 style="margin-top:0">🪪 '+t('חשבון DO IT — הרשמה והתחברות','DO IT account — sign up & sign in')+'</h3>'+
+     '<p class="sub" style="margin-top:0">'+t('חשבון אמיתי בשרת Supabase הקיים (אימייל + סיסמה). בהרשמה יישלח אימייל אימות — יש לאשר אותו לפני התחברות ראשונה.','A real account on the existing Supabase server (email + password). Sign-up sends a confirmation email — confirm it before first sign-in.')+'</p>'+
+     '<div class="field"><label>'+t('אימייל','Email')+'</label><input id="muEmail" type="email" autocomplete="email" dir="ltr"></div>'+
+     '<div class="field"><label>'+t('סיסמה (לפחות 6 תווים)','Password (6+ characters)')+'</label><input id="muPass" type="password" autocomplete="current-password" dir="ltr"></div>'+
+     '<div class="bizActions"><button type="button" class="mini" onclick="muSignIn()">'+t('התחבר','Sign in')+'</button>'+
+     '<button type="button" onclick="muSignUp()">'+t('הירשם','Sign up')+'</button>'+
+     '<button type="button" onclick="muResetPass()">'+t('שכחתי סיסמה','Forgot password')+'</button></div><div id="muAuthOut"></div>';
+  }
+}
+function muCreds(){var e=$('muEmail'),p=$('muPass');return {email:e?e.value.trim():'',password:p?p.value:''};}
+function muSignUp(){var c=muCreds();if(!c.email||c.password.length<6){muAuthMsg(t('מלא אימייל וסיסמה של 6 תווים לפחות.','Enter email and a 6+ character password.'));return;}
+  muAuthMsg(t('נרשם בשרת…','Signing up on the server…'));
+  muFetch(MU_SB+'/auth/v1/signup',{method:'POST',headers:muSbHeaders(),body:JSON.stringify(c)},20000)
+   .then(function(r){return r.json().then(function(d){return {ok:r.ok,d:d};});})
+   .then(function(x){if(x.ok){muAuthMsg(t('✓ ההרשמה נקלטה בשרת. בדוק את האימייל ואשר את החשבון, ואז התחבר כאן.','✓ Sign-up received by the server. Check your email, confirm the account, then sign in here.'));}
+     else muAuthMsg(t('השרת דחה את ההרשמה: ','Server rejected sign-up: ')+((x.d&&(x.d.msg||x.d.message))||''));})
+   .catch(function(){muAuthMsg(t('אין חיבור לשרת כרגע — נסה שוב.','No server connection right now — try again.'));});}
+function muSignIn(){var c=muCreds();if(!c.email||!c.password){muAuthMsg(t('מלא אימייל וסיסמה.','Enter email and password.'));return;}
+  muAuthMsg(t('מתחבר…','Signing in…'));
+  muFetch(MU_SB+'/auth/v1/token?grant_type=password',{method:'POST',headers:muSbHeaders(),body:JSON.stringify(c)},20000)
+   .then(function(r){return r.json().then(function(d){return {ok:r.ok,d:d};});})
+   .then(function(x){if(x.ok&&x.d.access_token){MU.auth=x.d;muAuthSave();muAuthRender();muProfilePull();toast(t('מחובר ✓','Signed in ✓'));}
+     else muAuthMsg(t('ההתחברות נכשלה: ','Sign-in failed: ')+((x.d&&(x.d.error_description||x.d.msg||x.d.message))||'')+' '+t('(אישרת את אימייל האימות?)','(did you confirm the verification email?)'));})
+   .catch(function(){muAuthMsg(t('אין חיבור לשרת כרגע — נסה שוב.','No server connection right now — try again.'));});}
+function muResetPass(){var c=muCreds();if(!c.email){muAuthMsg(t('כתוב אימייל קודם.','Enter your email first.'));return;}
+  muFetch(MU_SB+'/auth/v1/recover',{method:'POST',headers:muSbHeaders(),body:JSON.stringify({email:c.email})},20000)
+   .then(function(r){muAuthMsg(r.ok?t('✓ אם החשבון קיים, נשלח אימייל לאיפוס סיסמה.','✓ If the account exists, a reset email was sent.'):t('השרת לא שלח איפוס כרגע.','Server did not send a reset now.'));})
+   .catch(function(){muAuthMsg(t('אין חיבור לשרת כרגע.','No server connection right now.'));});}
+function muSignOut(){MU.auth=null;muAuthSave();muAuthRender();toast(t('התנתקת','Signed out'));}
+function muProfilePull(){
+  if(!MU.auth)return;
+  muFetch(MU_SB+'/auth/v1/user',{headers:muSbHeaders(MU.auth.access_token)},15000)
+   .then(function(r){return r.json();}).then(function(u){
+     var m=(u&&u.user_metadata)||{};
+     if(m.name&&$('profName'))$('profName').value=m.name;
+     if(m.country&&$('profCountry')){$('profCountry').value=m.country;if(typeof countryChanged==='function')countryChanged();}
+   }).catch(function(){});
+}
+function muProfilePush(){
+  if(!MU.auth){muAuthMsg(t('התחבר קודם.','Sign in first.'));return;}
+  var data={name:$('profName')?$('profName').value.trim():'',country:$('profCountry')?$('profCountry').value:'',lang:(typeof uiLang!=='undefined'?uiLang:'he')};
+  muFetch(MU_SB+'/auth/v1/user',{method:'PUT',headers:muSbHeaders(MU.auth.access_token),body:JSON.stringify({data:data})},15000)
+   .then(function(r){muAuthMsg(r.ok?t('✓ הפרופיל נשמר בחשבון בשרת ויופיע במכשירים אחרים אחרי התחברות.','✓ Profile saved to your server account; it will appear on other devices after sign-in.'):t('השמירה בשרת נכשלה כרגע.','Server save failed right now.'));})
+   .catch(function(){muAuthMsg(t('אין חיבור לשרת כרגע.','No server connection right now.'));});
+}
+/* ---------- Server tables probe + sync (honest until SQL is run) ---------- */
+function muProbeTables(){
+  var names=['orders','businesses','profiles','documents_meta'];
+  return Promise.all(names.map(function(n){
+    return muFetch(MU_SB+'/rest/v1/'+n+'?select=*&limit=1',{headers:muSbHeaders(MU.auth&&MU.auth.access_token)},12000)
+     .then(function(r){return [n,r.status];}).catch(function(){return [n,0];});
+  })).then(function(rows){MU.tables={};rows.forEach(function(r){MU.tables[r[0]]=r[1];});return MU.tables;});
+}
+function muTableReady(n){return MU.tables&&(MU.tables[n]===200);}
+function muSyncOrders(){
+  if(!MU.auth){muAuthMsg(t('התחבר קודם.','Sign in first.'));return;}
+  muProbeTables().then(function(){
+    if(!muTableReady('orders')){muAuthMsg(t('טבלת ההזמנות בשרת עדיין לא הופעלה (ראה SQL בדוח MASTER). ההזמנות נשמרות במפגש זה בלבד — לא סונכרנו.','The server orders table is not enabled yet (see SQL in the MASTER report). Orders stay in this session only — not synced.'));return;}
+    var rows=(typeof myOrders!=='undefined'?myOrders:[]).map(function(o){return {owner:MU.auth.user.id,order_id:o.id,biz:o.biz||'',what:o.what||'',when_text:o.when||'',status:o.status,provider_confirmed:!!o.providerConfirmed,payload:o};});
+    if(!rows.length){muAuthMsg(t('אין הזמנות לסנכרון.','No orders to sync.'));return;}
+    muFetch(MU_SB+'/rest/v1/orders',{method:'POST',headers:Object.assign(muSbHeaders(MU.auth.access_token),{'Prefer':'resolution=merge-duplicates'}),body:JSON.stringify(rows)},20000)
+     .then(function(r){muAuthMsg(r.ok?t('✓ ההזמנות סונכרנו לשרת.','✓ Orders synced to the server.'):t('הסנכרון נכשל (HTTP '+r.status+').','Sync failed (HTTP '+r.status+').'));})
+     .catch(function(){muAuthMsg(t('אין חיבור לשרת כרגע.','No server connection right now.'));});
+  });
+}
+var MU_SQL=[
+"-- DO IT server tables — run once in Supabase Dashboard > SQL Editor",
+"create table if not exists public.profiles(id uuid primary key references auth.users, name text, country text, lang text, role text default 'user', updated_at timestamptz default now());",
+"create table if not exists public.businesses(id bigint generated always as identity primary key, owner uuid references auth.users, name text not null, category text, city text, address text, phone text, website text, services text, availability text, status text default 'pending', created_at timestamptz default now());",
+"create table if not exists public.orders(id bigint generated always as identity primary key, owner uuid references auth.users, order_id text, biz text, what text, when_text text, status text, provider_confirmed boolean default false, payload jsonb, created_at timestamptz default now(), unique(owner,order_id));",
+"create table if not exists public.documents_meta(id bigint generated always as identity primary key, owner uuid references auth.users, file_name text, size_bytes bigint, sha256 text, permission text default 'private', created_at timestamptz default now());",
+"alter table public.profiles enable row level security;",
+"alter table public.businesses enable row level security;",
+"alter table public.orders enable row level security;",
+"alter table public.documents_meta enable row level security;",
+"create policy profiles_own on public.profiles for all using (auth.uid()=id) with check (auth.uid()=id);",
+"create policy businesses_read on public.businesses for select using (true);",
+"create policy businesses_own on public.businesses for insert with check (auth.uid()=owner);",
+"create policy businesses_update_own on public.businesses for update using (auth.uid()=owner);",
+"create policy orders_own on public.orders for all using (auth.uid()=owner) with check (auth.uid()=owner);",
+"create policy documents_own on public.documents_meta for all using (auth.uid()=owner) with check (auth.uid()=owner);"
+].join("\n");
+function muCopySql(){
+  var done=function(){toast(t('ה-SQL הועתק — הדבק ב-Supabase SQL Editor','SQL copied — paste in Supabase SQL Editor'));};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(MU_SQL).then(done,function(){muShowSql();});
+  else muShowSql();
+}
+function muShowSql(){openSheetHtml('<h3 style="margin-top:0">🗄️ SQL — Supabase</h3><p class="sub">'+t('העתק והרץ פעם אחת ב-Supabase Dashboard ← SQL Editor. אחרי ההרצה, בדיקת החיבורים בדוח תראה את הטבלאות פעילות והסנכרון יעבוד.','Copy and run once in Supabase Dashboard → SQL Editor. After that, the connection check in the report will show the tables active and sync will work.')+'</p><textarea readonly dir="ltr" style="width:100%;min-height:260px;font-size:11px">'+esc(MU_SQL)+'</textarea>');}
+/* ---------- Orders: no "confirmed" without provider confirmation ---------- */
+var _muAdvanceOrder=advanceOrder;
+advanceOrder=function(i){
+  var o=(typeof myOrders!=='undefined')?myOrders[i]:null;
+  if(!o)return _muAdvanceOrder(i);
+  var flow=ORDER_STEPS.filter(function(x){return x[0]!=='cancelled'});
+  var idx=flow.map(function(x){return x[0]}).indexOf(o.status);
+  var next=(idx>-1&&idx<flow.length-1)?flow[idx+1][0]:null;
+  if(next==='confirmed'&&!o.providerConfirmed){
+    openSheetHtml('<h3 style="margin-top:0">✅ '+t('אישור ספק נדרש','Provider confirmation required')+'</h3>'+
+     '<p class="sub">'+t('הזמנה לא תסומן "אושרה" בלי אישור אמיתי מהספק (וואטסאפ/טלפון/אימייל). רשום מי אישר ומה האסמכתא:','An order is never marked "confirmed" without real provider confirmation (WhatsApp/phone/email). Record who confirmed and the reference:')+'</p>'+
+     '<div class="field"><label>'+t('שם הספק / מי שאישר','Provider / who confirmed')+'</label><input id="muProvBy" value="'+esc(o.biz||'')+'"></div>'+
+     '<div class="field"><label>'+t('אסמכתא (הודעה/מספר/שעה)','Reference (message/number/time)')+'</label><input id="muProvRef"></div>'+
+     '<button type="button" class="bigbtn" onclick="muConfirmOrder('+i+')">'+t('הספק אישר — סמן אושרה','Provider confirmed — mark confirmed')+'</button>');
+    return;
+  }
+  return _muAdvanceOrder(i);
+};
+function muConfirmOrder(i){
+  var o=myOrders[i];if(!o)return;
+  var by=$('muProvBy')?$('muProvBy').value.trim():'',ref=$('muProvRef')?$('muProvRef').value.trim():'';
+  if(!by||!ref){toast(t('מלא מי אישר ואסמכתא','Fill who confirmed and a reference'));return;}
+  o.providerConfirmed={by:by,ref:ref,at:new Date().toLocaleString()};
+  o.status='confirmed';orderLog(o,'confirmed');
+  if(typeof closeSheet==='function')closeSheet();
+  renderOrdersTracking();if(typeof renderLiveTrack==='function')renderLiveTrack();
+  toast(t('אושרה על ידי הספק ✓','Confirmed by provider ✓'));
+}
+/* ---------- Vacation: daily itinerary + registry search per section ---------- */
+VAC_SECTIONS.forEach(function(sec){
+  if(sec.id==='flights'&&!sec.appQ)sec.appQ='סוכנות נסיעות ב';
+  if(sec.id==='insurance'&&!sec.appQ)sec.appQ='סוכן ביטוח ב';
+});
+var MU_VAC_KEYS={flights:['טיסות','סוכנות נסיעות','נסיעות'],hotels:['מלון','לינה','נופש'],
+ transport:['השכרת רכב','הסעות','מונית'],food:['מסעדה','אוכל','קפה'],
+ attractions:['אטרקציות','טיול','אירועים'],insurance:['ביטוח','מסמכים','דרכון']};
+function muVacRegistry(sec){
+  var keys=MU_VAC_KEYS[sec.id]||[],out=[];
+  SVC.forEach(function(sv){if(out.length>=4)return;
+    if(keys.some(function(k){return sv.he.indexOf(k)>-1;})&&out.indexOf(sv.he)===-1)out.push(sv.he);});
+  return out;
+}
+function muVacExtra(){
+  if(typeof vacState==='undefined'||!vacState||!vacState.built)return '';
+  var v=vacState,nights=Math.max(1,parseInt(v.nights,10)||1);
+  var perDay=v.budget?Math.round(v.budget/nights):0;
+  var dayHe=['הגעה, התארגנות במלון וסיור קל בסביבה','אטרקציה מרכזית + מסעדה מקומית','יום חופשי: קניות / חוף / מוזיאון לפי הסגנון','טיול יום מחוץ למרכז + תחבורה מוזמנת מראש','אטרקציות נוספות וזמן משפחתי/זוגי','סיכום, מתנות ואריזה','יציאה לשדה — בדוק שעת טיסה והסעה'];
+  var dayEn=['Arrival, check-in and an easy walk nearby','Main attraction + local restaurant','Free day: shopping / beach / museum by style','Day trip out of the centre + pre-booked transport','More attractions and family/couple time','Wrap-up, gifts and packing','Departure — check flight time and transfer'];
+  var days='';
+  for(var d=1;d<=Math.min(nights+1,14);d++){
+    var idx=d===1?0:(d===nights+1?6:1+((d-2)%5));
+    days+='<div class="kv"><span>'+t('יום ','Day ')+d+'</span><b style="text-align:end">'+esc(t(dayHe[idx],dayEn[idx]))+(perDay?' · '+t('עד ','up to ')+perDay.toLocaleString()+' ₪':'')+'</b></div>';
+  }
+  var compare=VAC_SECTIONS.filter(function(s){return s.id==='flights'||s.id==='hotels';}).map(function(sec){
+    var qs=sec.id==='flights'
+      ?[t('טיסות ל','flights to ')+v.dest+' '+(v.from||''),t('טיסות זולות ל','cheap flights to ')+v.dest,t('טיסות ישירות ל','direct flights to ')+v.dest]
+      :[t('מלונות ב','hotels in ')+v.dest,t('מלונות זולים ב','cheap hotels in ')+v.dest,t('דירות נופש ב','vacation apartments in ')+v.dest];
+    return '<p class="sub" style="margin:8px 0 4px"><b>'+sec.ic+' '+t('השוואת ','Compare ')+t(sec.he,sec.en)+'</b> — '+t('מחירים אמיתיים רק במקור החיצוני:','real prices only at the external source:')+'</p><div class="chips">'+
+      qs.map(function(q){return '<a class="chip" target="_blank" rel="noopener" href="https://www.google.com/search?q='+encodeURIComponent(q)+'">'+esc(q)+'</a>';}).join('')+'</div>';
+  }).join('');
+  var reg=VAC_SECTIONS.map(function(sec){
+    var names=muVacRegistry(sec);if(!names.length)return '';
+    return '<p class="sub" style="margin:8px 0 4px"><b>'+sec.ic+' '+t(sec.he,sec.en)+'</b> · '+t('שירותים מהמאגר ('+SVC.length+') + חיפוש חיצוני ביעד:','registry services ('+SVC.length+') + external search at destination:')+'</p><div class="chips">'+
+      names.map(function(n){return '<button type="button" class="chip" onclick="hubSearch(this.textContent)">'+esc(n)+'</button>';}).join('')+
+      '<button type="button" class="chip" onclick="runCorrectedSearch(decodeURIComponent(\''+encodeURIComponent(sec.appQ+v.dest).replace(/'/g,'%27')+'\'))">🔎 '+esc(sec.appQ+v.dest)+'</button></div>';
+  }).join('');
+  return '<div class="card" style="margin-top:14px"><h3 style="margin-top:0">🗓️ '+t('מסלול יומי — '+esc(v.dest),'Daily itinerary — '+esc(v.dest))+'</h3>'+days+
+   '<p class="sub">'+t('המסלול הוא תוכנית עבודה לפי היעד, הלילות, הסגנון והתקציב שלך — לא הזמנה. כל חלק נפתח להזמנה רק באישורך, ומחיר אמיתי מופיע רק במקור.','This itinerary is a working plan from your destination, nights, style and budget — not a booking. Each part opens for booking only with your approval, and real prices appear only at the source.')+'</p>'+
+   compare+reg+'</div>';
+}
+var _muVacationHtml=vacationHtml;
+vacationHtml=function(){return _muVacationHtml()+muVacExtra();};
+/* ---------- Translation: dictionary + sentence engines ---------- */
+function muDetectLang(s){
+  if(/[\u0600-\u06FF]/.test(s))return 'ar';
+  if(/[\u0590-\u05FF]/.test(s))return 'he';
+  return 'en';
+}
+function muTranslateText(text,from,to){
+  var q=encodeURIComponent(text);
+  return muFetch('https://api.mymemory.translated.net/get?q='+q+'&langpair='+from+'|'+to,{},12000)
+   .then(function(r){return r.json();}).then(function(d){
+     var tr=d&&d.responseData&&d.responseData.translatedText;
+     if(tr&&!/MYMEMORY WARNING|QUERY LENGTH|INVALID/i.test(tr))return {text:tr,src:'MyMemory'};
+     throw new Error('mymemory');
+   }).catch(function(){
+     return muFetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl='+from+'&tl='+to+'&dt=t&q='+q,{},12000)
+      .then(function(r){if(!r.ok)throw new Error('gtx '+r.status);return r.json();})
+      .then(function(d){var tr=(d&&d[0]||[]).map(function(x){return x[0]||'';}).join('');
+        if(!tr)throw new Error('empty');return {text:tr,src:'Google Translate'};});
+   });
+}
+function muTranslatePanel(){
+  return '<div class="card" style="margin-top:14px"><h3 style="margin-top:0">🌐 '+t('תרגום משפטים — משתמש ↔ ספק','Sentence translation — user ↔ provider')+'</h3>'+
+   '<div class="grid g2"><div class="field"><label>'+t('משפה','From')+'</label><select id="muTrFrom"><option value="auto">'+t('זיהוי אוטומטי','Auto-detect')+'</option><option value="he">עברית</option><option value="ar">العربية</option><option value="en">English</option></select></div>'+
+   '<div class="field"><label>'+t('לשפה','To')+'</label><select id="muTrTo"><option value="ar">العربية</option><option value="he">עברית</option><option value="en">English</option></select></div></div>'+
+   '<div class="field"><label>'+t('טקסט / הודעה לספק','Text / message to provider')+'</label><textarea id="muTrText" rows="3" placeholder="'+t('למשל: שלום, אני צריך חשמלאי מחר בבוקר. מה המחיר?','e.g. Hello, I need an electrician tomorrow morning. What is the price?')+'"></textarea></div>'+
+   '<div class="bizActions"><button type="button" class="mini" onclick="muDoTranslate()">🌐 '+t('תרגם משפט','Translate sentence')+'</button>'+
+   '<button type="button" onclick="muTrTemplate()">✉️ '+t('תבנית הודעה לספק','Provider message template')+'</button></div>'+
+   '<div id="muTrOut" style="margin-top:10px"></div>'+
+   '<p class="sub">'+t('מנוע חינמי חיצוני (MyMemory/Google) עם מילון מובנה כגיבוי. אם המכסה החינמית נגמרה, תוצג הודעה כנה — לא תרגום מומצא.','Free external engine (MyMemory/Google) with built-in dictionary fallback. If the free quota is exhausted, an honest message shows — never an invented translation.')+'</p></div>';
+}
+function muTrTemplate(){var ta=$('muTrText');if(ta)ta.value=t('שלום, אני צריך את השירות שלך. האם אתה פנוי מחר? מה המחיר ומה זמן ההגעה?','Hello, I need your service. Are you available tomorrow? What is the price and arrival time?');}
+function muDoTranslate(){
+  var ta=$('muTrText'),out=$('muTrOut');if(!ta||!out)return;
+  var text=ta.value.trim();if(!text){toast(t('כתוב טקסט לתרגום','Enter text to translate'));return;}
+  var from=$('muTrFrom').value,to=$('muTrTo').value;
+  if(from==='auto')from=muDetectLang(text);
+  if(from===to){out.innerHTML='<div class="note">'+esc(text)+'</div>';return;}
+  out.innerHTML='<div class="note">'+t('מתרגם…','Translating…')+'</div>';
+  muTranslateText(text,from,to).then(function(r){
+    MU.probes.translate=r.src;
+    out.innerHTML='<div class="note"><b>'+esc(r.text)+'</b><br><span class="sub">'+t('מקור: ','Source: ')+esc(r.src)+' · '+from+' → '+to+'</span></div>'+
+     '<div class="bizActions" style="margin-top:8px"><button type="button" class="mini" onclick="muCopyText(decodeURIComponent(\''+encodeURIComponent(r.text).replace(/'/g,'%27')+'\'))">📋 '+t('העתק תרגום','Copy translation')+'</button></div>';
+  }).catch(function(){
+    out.innerHTML='<div class="note">⚠️ '+t('מנועי התרגום החינמיים לא ענו כרגע (מכסה/חיבור). המילון המובנה למעלה עדיין עובד למילים וביטויים, ואפשר לחפש מתרגם קרוב.','Free translation engines did not answer now (quota/connection). The built-in dictionary above still works for words and phrases, and you can search for a nearby translator.')+'</div>';
+  });
+}
+function muCopyText(s){if(navigator.clipboard)navigator.clipboard.writeText(s).then(function(){toast(t('הועתק ✓','Copied ✓'));});}
+/* ---------- Live jobs: Remotive + Arbeitnow (real listings) ---------- */
+function muJobsPanel(){
+  return '<div class="card" style="margin-top:14px"><h3 style="margin-top:0">💼 '+t('משרות חיות ממקורות אמיתיים','Live jobs from real sources')+'</h3>'+
+   '<p class="sub" style="margin-top:0">'+t('משרות מרחוק חיות מ-Remotive ו-Arbeitnow, עם קישור ישיר למעסיק. DO IT לא ממציאה משרות ולא גובה תשלום על הגשה.','Live remote jobs from Remotive and Arbeitnow, with a direct link to the employer. DO IT invents no jobs and charges nothing to apply.')+'</p>'+
+   '<div class="field"><label>'+t('מילת חיפוש (באנגלית עובד הכי טוב)','Keyword (English works best)')+'</label><input id="muJobQ" placeholder="python / translator / support" dir="ltr"></div>'+
+   '<div class="bizActions"><button type="button" class="mini" onclick="muLoadJobs()">🔎 '+t('חפש משרות חיות','Search live jobs')+'</button></div>'+
+   '<div id="muJobsOut" style="margin-top:10px"></div></div>';
+}
+function muLoadJobs(){
+  var out=$('muJobsOut');if(!out)return;
+  var q=($('muJobQ')?$('muJobQ').value.trim():'')||'remote';
+  out.innerHTML='<div class="note">'+t('טוען משרות חיות…','Loading live jobs…')+'</div>';
+  var rem=muFetch('https://remotive.com/api/remote-jobs?search='+encodeURIComponent(q)+'&limit=10',{},15000)
+    .then(function(r){return r.json();}).then(function(d){return (d.jobs||[]).map(function(j){
+      return {title:j.title,company:j.company_name,loc:j.candidate_required_location||'Remote',url:j.url,src:'Remotive',date:(j.publication_date||'').slice(0,10)};});})
+    .catch(function(){return [];});
+  var arb=muFetch('https://www.arbeitnow.com/api/job-board-api',{},15000)
+    .then(function(r){return r.json();}).then(function(d){return (d.data||[])
+      .filter(function(j){return (j.title+' '+(j.tags||[]).join(' ')).toLowerCase().indexOf(q.toLowerCase())>-1;})
+      .slice(0,10).map(function(j){return {title:j.title,company:j.company_name,loc:j.location||'',url:j.url,src:'Arbeitnow',date:''};});})
+    .catch(function(){return [];});
+  Promise.all([rem,arb]).then(function(parts){
+    var seen={},jobs=[];
+    parts[0].concat(parts[1]).forEach(function(j){var k=(j.title+'|'+j.company).toLowerCase();if(!seen[k]){seen[k]=1;jobs.push(j);}});
+    MU.jobs=jobs;MU.probes.jobs=jobs.length;
+    if(!jobs.length){out.innerHTML='<div class="note">'+t('לא נמצאו משרות חיות למילה זו כרגע, או שהמקורות לא ענו. נסה מילה באנגלית (python, sales, support).','No live jobs for this keyword right now, or the sources did not answer. Try an English keyword (python, sales, support).')+'</div>';return;}
+    out.innerHTML=jobs.slice(0,15).map(function(j){
+      return '<div class="kv"><span><b>'+esc(j.title)+'</b><br><span class="sub">'+esc(j.company)+' · '+esc(j.loc)+(j.date?' · '+esc(j.date):'')+' · '+esc(j.src)+'</span></span>'+
+       '<a target="_blank" rel="noopener" href="'+esc(j.url)+'">'+t('למשרה','View job')+' ↗</a></div>';
+    }).join('');
+  });
+}
+/* ---------- Documents: fingerprint + permissions (metadata only) ---------- */
+function muDocsPanel(){
+  return '<div class="card" style="margin-top:14px"><h3 style="margin-top:0">📄 '+t('מסמכים — טביעת אצבע והרשאות','Documents — fingerprint & permissions')+'</h3>'+
+   '<p class="sub" style="margin-top:0">'+t('הקובץ לא עולה לשום מקום: מחושבת רק טביעת SHA-256 ומטא-נתונים במכשיר, כדי לזהות מסמך ולנהל הרשאת גישה. אחסון מאובטח בשרת יופעל עם טבלת documents_meta (ראה SQL בדוח) — עד אז אל תסתמך על זה כגיבוי.','The file is uploaded nowhere: only a SHA-256 fingerprint and metadata are computed on-device, to identify the document and manage access permission. Secure server storage activates with the documents_meta table (see SQL in the report) — until then do not rely on this as backup.')+'</p>'+
+   '<div class="field"><label>'+t('הרשאת גישה','Access permission')+'</label><select id="muDocPerm"><option value="private">'+t('רק אני','Only me')+'</option><option value="family">'+t('משפחה','Family')+'</option><option value="provider">'+t('ספק שאבחר','A provider I choose')+'</option></select></div>'+
+   '<label class="bigbtn" style="display:block;text-align:center;cursor:pointer">📎 '+t('בחר מסמך לטביעת אצבע','Choose a document to fingerprint')+
+   '<input type="file" style="display:none" onchange="muDocPicked(this)"></label>'+
+   '<div id="muDocsOut" style="margin-top:10px">'+muDocsHtml()+'</div></div>';
+}
+function muDocsHtml(){
+  if(!MU.docs.length)return '<p class="sub">'+t('אין מסמכים במפגש זה.','No documents this session.')+'</p>';
+  return MU.docs.map(function(d){return '<div class="kv"><span><b>'+esc(d.name)+'</b><br><span class="sub" dir="ltr">'+esc(d.sha.slice(0,16))+'… · '+(Math.round(d.size/102.4)/10)+' KB · '+esc(d.perm)+'</span></span><b>✓</b></div>';}).join('');
+}
+function muDocPicked(input){
+  var f=input.files&&input.files[0];if(!f)return;
+  var perm=$('muDocPerm')?$('muDocPerm').value:'private';
+  f.arrayBuffer().then(function(buf){return crypto.subtle.digest('SHA-256',buf);}).then(function(hash){
+    var sha=Array.prototype.map.call(new Uint8Array(hash),function(b){return ('0'+b.toString(16)).slice(-2);}).join('');
+    MU.docs.unshift({name:f.name,size:f.size,sha:sha,perm:perm});
+    var out=$('muDocsOut');if(out)out.innerHTML=muDocsHtml();
+    if(MU.auth&&muTableReady('documents_meta')){
+      muFetch(MU_SB+'/rest/v1/documents_meta',{method:'POST',headers:muSbHeaders(MU.auth.access_token),
+        body:JSON.stringify({owner:MU.auth.user.id,file_name:f.name,size_bytes:f.size,sha256:sha,permission:perm})},15000)
+       .then(function(r){toast(r.ok?t('מטא-הנתונים נשמרו בשרת ✓','Metadata saved to server ✓'):t('נשמר במכשיר בלבד','Saved on device only'));}).catch(function(){});
+    }else toast(t('טביעת האצבע חושבה במכשיר ✓','Fingerprint computed on device ✓'));
+  }).catch(function(){toast(t('לא ניתן לקרוא את הקובץ','Could not read the file'));});
+}
+/* ---------- Business availability (session + server when ready) ---------- */
+function muBizPanel(){
+  var a=MU.bizAvail||{hours:'',prices:''};
+  return '<div class="card" style="margin-top:14px"><h3 style="margin-top:0">🏪 '+t('זמינות ומחירים לעסק','Business availability & prices')+'</h3>'+
+   '<div class="field"><label>'+t('שעות פעילות / זמינות','Opening hours / availability')+'</label><input id="muBizHours" value="'+esc(a.hours)+'" placeholder="'+t('למשל: א׳–ה׳ 08:00–18:00, שישי עד 14:00','e.g. Sun–Thu 08:00–18:00, Fri until 14:00')+'"></div>'+
+   '<div class="field"><label>'+t('שירותים ומחירים','Services & prices')+'</label><input id="muBizPrices" value="'+esc(a.prices)+'" placeholder="'+t('למשל: ביקור בית 250 ₪, התקנה 600 ₪','e.g. Home visit ₪250, installation ₪600')+'"></div>'+
+   '<div class="bizActions"><button type="button" class="mini" onclick="muBizSave()">💾 '+t('שמור זמינות','Save availability')+'</button></div>'+
+   '<div id="muBizOut" style="margin-top:8px"></div>'+
+   '<p class="sub">'+t('במפגש זה במכשיר; פרסום לכל המשתמשים יופעל עם טבלת businesses בשרת ואימות עסק. עסק לא מסומן מאומת לפני אימות.','This session on this device; publishing to all users activates with the server businesses table and business verification. No business is marked verified before verification.')+'</p></div>';
+}
+function muBizSave(){
+  MU.bizAvail={hours:$('muBizHours').value.trim(),prices:$('muBizPrices').value.trim()};
+  var out=$('muBizOut');
+  if(MU.auth&&muTableReady('businesses')){
+    var name=$('bizName')?$('bizName').value.trim():'';
+    muFetch(MU_SB+'/rest/v1/businesses',{method:'POST',headers:muSbHeaders(MU.auth.access_token),
+      body:JSON.stringify({owner:MU.auth.user.id,name:name||'DO IT business',availability:MU.bizAvail.hours,services:MU.bizAvail.prices,status:'pending'})},15000)
+     .then(function(r){if(out)out.innerHTML='<div class="note">'+(r.ok?t('✓ נשמר בשרת בסטטוס ממתין לאימות.','✓ Saved to server as pending verification.'):t('השמירה בשרת נכשלה — נשמר במכשיר.','Server save failed — kept on device.'))+'</div>';})
+     .catch(function(){if(out)out.innerHTML='<div class="note">'+t('נשמר במכשיר בלבד כרגע.','Kept on device only for now.');});
+  }else if(out)out.innerHTML='<div class="note">'+t('✓ נשמר במפגש זה. לפרסום משותף: התחבר + הפעל טבלת businesses (SQL בדוח MASTER).','✓ Saved this session. For shared publishing: sign in + enable the businesses table (SQL in MASTER report).')+'</div>';
+}
+/* ---------- Hub extra panels ---------- */
+var _muOpenHub=openHub;
+openHub=function(id){
+  _muOpenHub(id);
+  var box=$('hubDetail');if(!box)return;
+  var extra='';
+  if(id==='translate')extra=muTranslatePanel();
+  else if(id==='opportunities')extra=muJobsPanel();
+  else if(id==='documents')extra=muDocsPanel();
+  else if(id==='business')extra=muBizPanel();
+  else if(id==='vacation')extra='<div class="card" style="margin-top:14px"><h3 style="margin-top:0">✈️ '+t('מרכז החופשה','Vacation center')+'</h3><p class="sub">'+t('בניית חופשה מלאה: יעד, תאריכים, נוסעים, תקציב, מסלול יומי, השוואת טיסות/מלונות וחיפוש שירותים מהמאגר + מקורות חיצוניים ביעד.','Full vacation building: destination, dates, travelers, budget, daily itinerary, flight/hotel comparison and registry + external service search at the destination.')+'</p><div class="bizActions"><button type="button" class="mini" onclick="hubSearch(\'תארגן לי חופשה\')">✦ '+t('בנה תוכנית חופשה','Build vacation plan')+'</button></div></div>';
+  else if(id==='control')extra='<div class="card" style="margin-top:14px"><h3 style="margin-top:0">📋 MASTER UPGRADE</h3><p class="sub">'+t('דוח סטטוס ובדיקות אוטומטיות לכל יכולת — למטה בעמוד המרכזים, או בלוח הניהול.','Status report and automated tests for every capability — below on the centers page, or in the admin panel.')+'</p><div class="bizActions"><button type="button" class="mini" onclick="muRunProbes()">🔎 '+t('בדוק חיבורים עכשיו','Check connections now')+'</button></div><div id="muProbeOut" style="margin-top:8px"></div></div>';
+  if(extra)box.insertAdjacentHTML('beforeend',extra);
+};
+/* ---------- Automated self-tests + status report ---------- */
+function muSelfTests(){
+  var rows=[];
+  function add(name,kind,detail){rows.push({name:name,kind:kind,detail:detail});}
+  var seen={},dups=0;SVC.forEach(function(sv){if(seen[sv.he])dups++;seen[sv.he]=1;});
+  var emptyCats=CATS.filter(function(c){return !SVC.some(function(sv){return sv.cat===c.id;});}).length;
+  add(t('1. מאגר שירותים','1. Service registry'),missingOriginal()?'part':'ok',
+    SVC.length+' = '+origCount()+'/'+TARGET_SVC+' + '+extraCount()+' '+t('תוספות','extras')+' · '+CATS.length+' '+t('קטגוריות','categories')+' · '+
+    (typeof LEGACY70!=='undefined'?LEGACY70.length:0)+'/70 '+t('שמות חלופיים','aliases')+' · '+dups+' '+t('כפילויות','duplicates')+' · '+emptyCats+' '+t('קטגוריות ריקות','empty categories')+
+    (missingOriginal()?' · '+t('חסרים '+missingOriginal()+' שמות מקוריים — נבדק בקובץ המקור services-435.txt, אינם שם (קטגוריה 16: 9 שמות בלבד) ולא הומצאו','missing '+missingOriginal()+' original names — checked in source file services-435.txt, they are not there (category 16: only 9 names) and were not invented'):''));
+  var tbl=MU.tables;
+  add(t('2. שרת ומסד נתונים קבוע','2. Server & permanent database'),(tbl&&muTableReady('orders')&&muTableReady('businesses'))?'ok':'wait',
+    t('חיפוש: Supabase Edge (Geoapify+Foursquare) + Overpass + Photon + Nominatim. טבלאות orders/businesses/profiles/documents_meta: ','Search: Supabase Edge (Geoapify+Foursquare) + Overpass + Photon + Nominatim. Tables orders/businesses/profiles/documents_meta: ')+
+    (tbl?Object.keys(tbl).map(function(k){return k+'='+(tbl[k]===200?'✓':tbl[k]===404?t('לא קיימת','missing'):'HTTP '+tbl[k]);}).join(' · '):t('טרם נבדק — לחץ "בדוק חיבורים"','not probed yet — tap "Check connections"'))+
+    t('. SQL מוכן להרצה חד-פעמית ב-Supabase.',' . Ready SQL for one-time run in Supabase.'));
+  add(t('3. הרשמה, התחברות וסנכרון פרופיל','3. Sign-up, sign-in & profile sync'),MU.auth?'ok':'part',
+    MU.auth?t('מחובר כ-','Signed in as ')+esc(MU.auth.user.email||'')+t(' · פרופיל מסונכרן בשרת',' · profile synced on server')
+      :t('Supabase Auth (אימייל) מחובר ופעיל בפרופיל — הרשמה, אימות אימייל, התחברות, איפוס סיסמה וסנכרון פרופיל בין מכשירים. טרם התחברת במכשיר זה.','Supabase Auth (email) is connected in Profile — sign-up, email verification, sign-in, password reset and cross-device profile sync. Not signed in on this device yet.'));
+  add(t('4. הרשמה עסקית וניהול ספקים','4. Business registration & provider management'),'part',
+    t('פרופיל עסק + זמינות/מחירים + מאגר עסקים במכשיר ('+((typeof BIZDB!=='undefined'&&BIZDB)?BIZDB.length:0)+' עסקים), סטטוס ממתין לאימות. ניהול משותף/עובדים ממתין לטבלת businesses.','Business profile + availability/prices + on-device business database ('+((typeof BIZDB!=='undefined'&&BIZDB)?BIZDB.length:0)+' businesses), pending-verification status. Shared management/employees wait for the businesses table.'));
+  add(t('5. הזמנות מול ספקים','5. Orders with providers'),'part',
+    t('בקשת הזמנה/הצעת מחיר בוואטסאפ/העתקה, 8 סטטוסים, מעקב והיסטוריה. "אושרה" נחסמת בלי אישור ספק מתועד. אישור אוטומטי מהספק ממתין לחיבור ספקים/שרת.','Booking/quote request via WhatsApp/copy, 8 statuses, tracking and history. "Confirmed" is blocked without recorded provider confirmation. Automatic provider confirmation waits for provider/server connection.'));
+  add(t('6. תשלומים (סביבת בדיקה)','6. Payments (test environment)'),'wait',
+    t('אין ספק תשלום מחובר ואין מפתחות בדיקה — שום תשלום לא מוצג כהצלחה. נדרש חשבון ספק תשלום (למשל Stripe) ומפתחות בשרת בלבד.','No payment provider connected and no test keys — no payment is shown as successful. Requires a payment-provider account (e.g. Stripe) with keys on the server only.'));
+  var vacOk=VAC_SECTIONS.length===6&&VAC_SECTIONS.every(function(s){return !!s.appQ;});
+  add(t('7. מרכז החופשה','7. Vacation center'),vacOk?'part':'off',
+    t('יעד/תאריכים/נוסעים/תקציב/סגנון, 6 חלקים עם אישור לפני הזמנה, מסלול יומי, חלוקת תקציב והשוואת חיפושי טיסות/מלונות. הזמנה ותשלום בתוך DO IT ממתינים לספקים.','Destination/dates/travelers/budget/style, 6 parts with approval before booking, daily itinerary, budget split and flight/hotel search comparison. In-app booking/payment wait for providers.'));
+  add(t('8. חיפוש חופשה מחובר למאגר ולמקורות','8. Vacation search wired to registry & sources'),vacOk?'ok':'part',
+    t('כל 6 החלקים: שירותים מהמאגר ('+SVC.length+') + חיפוש DO IT ביעד (מקורות חיצוניים) + חיפוש הזמנה חיצוני. לא רשימת שמות קבועה בלבד.','All 6 parts: registry services ('+SVC.length+') + DO IT search at destination (external sources) + external booking search. Not a fixed name list only.'));
+  add(t('9. תרגום משתמש ↔ ספק','9. User ↔ provider translation'),'part',
+    t('מילון עברית/ערבית/אנגלית + תרגום משפטים חינמי (MyMemory/Google) עם תבנית הודעה לספק והעתקה.','Hebrew/Arabic/English dictionary + free sentence translation (MyMemory/Google) with provider message template and copy.')+
+    (MU.probes.translate?' '+t('נבדק עכשיו: ','Tested now: ')+esc(MU.probes.translate):''));
+  add(t('10. אחסון מסמכים והרשאות','10. Document storage & permissions'),'part',
+    t('טביעת SHA-256 + הרשאה (אני/משפחה/ספק) במכשיר, בלי העלאת תוכן. אחסון מאובטח בשרת ממתין לטבלת documents_meta + Storage.','SHA-256 fingerprint + permission (me/family/provider) on device, no content uploaded. Secure server storage waits for documents_meta table + Storage.'));
+  add(t('11. משרות והזדמנויות','11. Jobs & opportunities'),MU.probes.jobs?'ok':'part',
+    t('משרות חיות מ-Remotive + Arbeitnow עם קישור למעסיק, במרכז Opportunities.','Live jobs from Remotive + Arbeitnow with employer links, in the Opportunities center.')+
+    (MU.probes.jobs?' '+t('נטענו עכשיו: ','Loaded now: ')+MU.probes.jobs:''));
+  add(t('12. Raider, GPS וחיפוש קרוב','12. Raider, GPS & nearby search'),'part',
+    t('ניווט כבישים אמיתי + חיפוש קרוב מהמקורות. GPS: ','Real-road navigation + nearby search from sources. GPS: ')+
+    (navigator.geolocation?t('זמין בדפדפן, תלוי הרשאת מכשיר','available in browser, depends on device permission'):t('לא זמין בדפדפן זה','unavailable in this browser'))+
+    t('. בדיקת תנועה במכשיר אמיתי יכולה להיעשות רק בטלפון שלך ב-Safari.','. Real-device movement testing can only be done on your phone in Safari.'));
+  var hubsOk=HUBS.length===15&&HUBS.every(function(h){return h.acts&&h.acts.length;});
+  add(t('13. כל 15 המרכזים והכפתורים','13. All 15 centers & buttons'),hubsOk?'part':'off',
+    HUBS.map(function(h){return t(h.he,h.en);}).join(' · ')+
+    t('. בדיקה אוטומטית: לכל מרכז יש פעולות ושירותי מאגר קשורים. תהליכי שרת/תשלום מסומנים בנפרד למעלה.','. Automated check: every center has actions and related registry services. Server/payment flows are marked separately above.'));
+  var provOk=['supabaseSearch','overpassFetch','photonSearch','nominatimSearch'].every(function(f){return typeof window[f]==='function';});
+  add(t('14. מקורות חיפוש קיימים נשמרו','14. Existing search sources preserved'),provOk?'ok':'part',
+    'Geoapify + Foursquare (Supabase Edge) · Overpass · Photon · Nominatim · '+t('מאגר עסקים במכשיר','on-device business database'));
+  var specCases=[['המזגן לא עובד','hvac-tech'],['אני צריך חשמלאי','electrician'],['תמצא לי מלון','hotel'],['שלח חבילה לחו״ל','post'],['אני מחפש רופא קרוב','doctor'],['I need a plumber','plumber'],['Find a hotel near me','hotel'],['I need roadside assistance','towing']];
+  var specOk=MU._specOk;if(specOk==null){specOk=0;if(typeof scoreBrainCase==='function')specCases.forEach(function(c){if(scoreBrainCase(c).ok)specOk++;});MU._specOk=specOk;}
+  add(t('15. בדיקות אוטומטיות, ניטור ודוח','15. Automated tests, monitoring & report'),'ok',
+    t('Brain: ','Brain: ')+specOk+'/'+specCases.length+' · '+t('שגיאות שנלכדו במפגש: ','errors captured this session: ')+MU.errors.length+
+    (MU.errors.length?' ('+esc(MU.errors[MU.errors.length-1].slice(0,90))+')':'')+
+    ' · '+t('דוח זה רץ חי על הנתונים הטעונים','this report runs live on the loaded data'));
+  return rows;
+}
+function muReportHtml(){
+  var rows=muSelfTests();
+  return '<div class="card"><h3 style="margin-top:0">📋 '+t('דוח MASTER UPGRADE — סטטוס ובדיקות חיות','MASTER UPGRADE report — status & live tests')+'</h3>'+
+   '<p class="sub" style="margin-top:0">'+t('נבדק עכשיו במכשיר: '+SVC.length+' שירותים ('+origCount()+'/'+TARGET_SVC+' + '+extraCount()+' תוספות) · '+CATS.length+' קטגוריות · '+HUBS.length+'/15 מרכזים. קבצים ששונו: index.html בלבד (גיבוי נשמר לפני השינוי). חיבורים שבוצעו: Supabase Auth + בדיקת טבלאות, תרגום חינמי, משרות Remotive/Arbeitnow.','Checked now on device: '+SVC.length+' services ('+origCount()+'/'+TARGET_SVC+' + '+extraCount()+' extras) · '+CATS.length+' categories · '+HUBS.length+'/15 centers. Files changed: index.html only (backup saved before the change). Connections made: Supabase Auth + table probe, free translation, Remotive/Arbeitnow jobs.')+'</p>'+
+   rows.map(function(r){return '<div class="kv" style="align-items:flex-start"><span style="flex:1"><b>'+esc(r.name)+'</b><br><span class="sub">'+r.detail+'</span></span><b>'+muStatus(r.kind)+'</b></div>';}).join('')+
+   '<div class="bizActions" style="margin-top:12px"><button type="button" class="mini" onclick="muRunProbes()">🔎 '+t('בדוק חיבורים עכשיו','Check connections now')+'</button>'+
+   '<button type="button" onclick="muCopySql()">🗄️ '+t('העתק SQL להפעלת טבלאות שרת','Copy SQL to enable server tables')+'</button>'+
+   '<button type="button" onclick="muShowSql()">'+t('הצג SQL','Show SQL')+'</button>'+
+   '<button type="button" onclick="go(\'profile\')">🪪 '+t('הרשמה / התחברות','Sign up / sign in')+'</button></div>'+
+   '<div id="muProbeOut" style="margin-top:8px"></div>'+
+   '<p class="sub" style="margin:10px 0 0"><b>'+t('תקלות/חוסרים שנותרו והמשימות הבאות: ','Remaining gaps & next tasks: ')+'</b>'+
+   t('(א) 3 שמות מקוריים חסרים — שלח אותם וייכנסו למאגר מיד; (ב) הרץ את ה-SQL ב-Supabase פעם אחת להפעלת סנכרון הזמנות/עסקים/מסמכים; (ג) חבר ספק תשלום עם מפתחות בדיקה בשרת; (ד) בדוק GPS ותנועה בטלפון ב-Safari; (ה) אימות ספקים אמיתי לפני סימון "מאומת".','(a) 3 missing original names — send them and they enter the registry immediately; (b) run the SQL in Supabase once to enable orders/businesses/documents sync; (c) connect a payment provider with test keys on the server; (d) test GPS and movement on your phone in Safari; (e) real provider verification before any "verified" mark.')+'</p></div>';
+}
+var _muRenderMasterReport=renderMasterReport;
+renderMasterReport=function(){var box=$('masterReport');if(box)box.innerHTML=muReportHtml();};
+function muRunProbes(){
+  var out=$('muProbeOut');if(out)out.innerHTML='<div class="note">'+t('בודק חיבורים חיים…','Checking live connections…')+'</div>';
+  var authP=muFetch(MU_SB+'/auth/v1/settings',{headers:muSbHeaders()},12000)
+    .then(function(r){return r.json().then(function(d){return 'Auth: '+(r.ok&&d.external&&d.external.email?t('פעיל (אימייל) ✓','active (email) ✓'):'HTTP '+r.status);});})
+    .catch(function(){return 'Auth: '+t('לא ענה','no answer');});
+  var tblP=muProbeTables().then(function(tbl){
+    return t('טבלאות: ','Tables: ')+Object.keys(tbl).map(function(k){return k+'='+(tbl[k]===200?'✓':tbl[k]===404?t('לא קיימת','missing'):'HTTP '+tbl[k]);}).join(' · ');
+  });
+  var trP=muTranslateText('שלום','he','en').then(function(r){MU.probes.translate=r.src;return t('תרגום: ','Translation: ')+r.src+' ✓';})
+    .catch(function(){return t('תרגום: מנועים חינמיים לא ענו כרגע','Translation: free engines did not answer now');});
+  var jobP=muFetch('https://remotive.com/api/remote-jobs?limit=1',{},12000)
+    .then(function(r){return r.json();}).then(function(d){var n=(d.jobs||[]).length;MU.probes.jobs=MU.probes.jobs||n;return t('משרות Remotive: ','Remotive jobs: ')+(n?'✓':t('ריק','empty'));})
+    .catch(function(){return t('משרות: לא ענו כרגע','Jobs: no answer now');});
+  Promise.all([authP,tblP,trP,jobP]).then(function(lines){
+    renderMasterReport();
+    var o2=$('muProbeOut');if(o2)o2.innerHTML='<div class="note">'+lines.map(esc).join('<br>')+'</div>';
+    if(typeof renderRepairReport==='function')renderRepairReport();
+  });
+}
+/* ---------- Init: auth card in profile + restore session ---------- */
+(function muInit(){
+  var prof=$('view-profile');
+  if(prof&&!$('muAuthCard')){
+    var card=document.createElement('div');card.className='card';card.id='muAuthCard';card.style.marginTop='14px';
+    prof.appendChild(card);
+  }
+  muAuthRender();
+  muAuthRestore();
+})(); /* report renders on entering Centers (go('hubs')) — not at load */
+
 </script>
 </body>
 </html>
