@@ -638,6 +638,11 @@ body.splash-open #aiFab{display:none!important}
 #aiPanel .aiHead h3{margin:0;font-size:19px;flex:1;min-width:0}
 #aiClose{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:17px;font-weight:900}
 #aiContext{color:var(--muted);font-weight:700;font-size:13.5px;line-height:1.55;margin:6px 0 0;overflow-wrap:anywhere}
+#aiBrainFb{font-size:13.5px;line-height:1.5;margin-top:8px;overflow-wrap:anywhere}
+#aiBrainFb:empty{display:none}
+#aiBrainFb b{color:var(--violet)}
+#aiBrainFb .aiFbBtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+#aiBrainFb .aiFbBtns button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;font-weight:800;font-size:12.5px;padding:6px 12px;min-height:36px}
 #aiChips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
 #aiChips button{border:1.5px solid color-mix(in srgb,var(--violet) 45%,var(--line));background:var(--card);color:var(--violet);border-radius:999px;font-weight:800;font-size:13.5px;padding:8px 13px;min-height:40px}
 @media(hover:hover){#aiChips button:hover{background:var(--violet);color:#fff}}
@@ -733,6 +738,228 @@ body.splash-open #aiFab{display:none!important}
 #view-results .skelCard{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12)}
 #view-results .skelCard i{background:linear-gradient(90deg,rgba(255,255,255,.09) 25%,rgba(255,255,255,.2) 50%,rgba(255,255,255,.09) 75%);background-size:200% 100%}
 #view-results #localMap{border-color:rgba(255,255,255,.18)}
+/* ===== COMPACT ONE-PAGE RESULTS (user request 28.12.2026) =====
+   Smaller business cards and tighter spacing everywhere on the
+   results page, so the main results fit one phone screen with
+   as little scrolling as possible: compact brand/search header,
+   compact AI recommendation and filter bar, and short cards
+   (less padding, slightly smaller type, dense rows). Readability
+   and tap targets stay: card links keep a 40px touch height,
+   the floating DO IT AI shrinks a little so it covers less. */
+#view-results{padding:14px 12px 18px;margin:10px 0 8px;border-radius:24px}
+@media(min-width:760px){#view-results{padding:18px 22px 22px}}
+#view-results .resBrandName{font-size:23px}
+#view-results .liveTag{padding:4px 10px;font-size:11px}
+#view-results .resSearchCard{padding:10px 14px;margin-top:10px;border-radius:16px}
+#view-results .resSearchKicker{font-size:12px}
+#view-results .resSearchQ{font-size:clamp(20px,5.5vw,25px);margin:1px 0 2px;line-height:1.2}
+#view-results .resSearchLoc{font-size:13px;line-height:1.4}
+#view-results .resultsBar{margin:8px 0 0}
+#view-results .resultsBar input{font-size:15px;padding:6px 10px}
+#view-results .resultsBar button{padding:7px 14px;font-size:14.5px}
+#view-results .resultsBar .rbIcon{width:38px;padding:0}
+#view-results .backBtn{margin-top:8px;padding:5px 12px;min-height:34px;font-size:13.5px}
+#view-results .resTitleRow{margin:12px 2px 0}
+#view-results #localCard .resTitleRow h3{font-size:20px!important;margin:0!important}
+#view-results .resSortNote{font-size:12.5px}
+#view-results .aiRecStrip{margin-top:8px;padding:9px 12px;font-size:13.5px;line-height:1.45;border-radius:14px}
+#view-results .aiRecStrip .aiAskBtn{margin-top:6px;min-height:38px;padding:7px 14px;font-size:14px}
+#view-results .filterBar{margin:8px 0 0;padding:7px 9px;border-radius:14px}
+#view-results .filterBar .fbRow{gap:5px}
+#view-results .filterBar .fbRow+.fbRow{margin-top:6px;padding-top:6px}
+#view-results .filterBar .vlabel{font-size:12px}
+#view-results .filterBar .radiusChip{min-height:32px;padding:4px 10px;font-size:12.5px}
+#view-results .radiusRow{margin:8px 0;gap:5px}
+#view-results .bizGrid{gap:8px;margin:8px 0 2px}
+#view-results .modernCard{padding:10px 12px;gap:5px;border-radius:16px;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+#view-results .mcTop{gap:9px}
+#view-results .mcIcon{width:40px;height:40px;border-radius:12px;font-size:21px}
+#view-results #localCard .mcName,#view-results #resultsRegistry .mcName{font-size:16.5px!important;margin:0!important;line-height:1.2}
+#view-results .mcMeta{margin-top:2px;gap:4px}
+#view-results .mcTypeDist{font-size:12.5px}
+#view-results .mcBadge{font-size:11px;padding:2px 8px}
+#view-results .mcSide{gap:3px}
+#view-results .nearBadge{font-size:11.5px;padding:2px 9px}
+#view-results .mcFav{width:30px;height:30px;font-size:16px}
+#view-results .mcRows{gap:2px;font-size:13px;line-height:1.4}
+#view-results .mcRow{gap:6px}
+#view-results .mcRow .ic{width:16px;font-size:12px}
+#view-results .mcSrc{font-size:11px;line-height:1.35}
+@media(max-width:759px){#view-results .mcSrc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+#view-results .mcLinks{padding-top:2px}
+#view-results .mcLink{font-size:14.5px;min-height:40px;padding:5px 4px}
+#view-results .skelCard{padding:10px 12px;min-height:104px;border-radius:16px}
+#aiFab{width:52px;height:52px}
+/* one-line search card + collapsed filter summary row */
+#view-results .resSearchCard{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:0}
+#view-results .resSearchQ{margin:0}
+#view-results .backBtn{margin-top:6px;min-height:32px;padding:4px 12px}
+#view-results .resTitleRow{margin-top:10px}
+#view-results .aiRecStrip .aiAskBtn{display:inline-flex;align-items:center;margin-top:4px;margin-inline-start:6px;min-height:36px;padding:6px 13px}
+#view-results .filterBar .fbToggle{width:100%;text-align:start;background:none;border:0;color:#eef1ff;font-weight:900;font-size:13px;min-height:36px;padding:4px 2px;cursor:pointer}
+#view-results .filterBar .fbRow{margin-top:6px}
+#view-results .mcFav{min-height:30px}
+/* phone: two compact business cards per row, so 4–6 results are
+   visible in one screen together with the header and search */
+@media(max-width:759px){
+  #view-results #localCard .bizGrid{grid-template-columns:1fr 1fr;gap:8px}
+  #view-results #localCard .modernCard{padding:9px 10px;gap:4px}
+  #view-results #localCard .mcTop{gap:4px 7px;flex-wrap:wrap;align-items:center}
+  #view-results #localCard .mcIcon{width:28px;height:28px;border-radius:9px;font-size:16px;order:1}
+  #view-results #localCard .mcSide{order:2;margin-inline-start:auto}
+  #view-results #localCard .mcMain{order:3;flex:1 0 100%}
+  #view-results #localCard .mcName{font-size:15px!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #view-results #localCard .mcMeta{margin-top:1px}
+  #view-results #localCard .mcTypeDist{font-size:11.5px;white-space:nowrap}
+  #view-results #localCard .mcBadge,#view-results #localCard .nearBadge{font-size:10.5px;padding:1px 6px;white-space:nowrap}
+  #view-results #localCard .mcFav{width:28px;height:28px;min-height:28px;font-size:15px}
+  #view-results #localCard .mcRows{font-size:12.5px;gap:1px}
+  #view-results #localCard .mcRow .val{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #view-results #localCard .mcLinks{gap:2px}
+  #view-results #localCard .mcLink{flex:1;justify-content:center;text-align:center;font-size:12.5px;padding:4px 1px;white-space:nowrap}
+  #view-results #localCard .skelCard{min-height:132px}
+}
+/* ===== DO IT PREMIUM design language (28.12.2026) =====
+   Modern, clean, premium: deep blue + turquoise, rounded cards,
+   soft shadows, uniform icon tiles, smooth motion, clear type.
+   Presentation layer only — every function, service, API and
+   data source is untouched. The approved navy results panel and
+   the compact one-page cards stay; the green opening sphere
+   stays as the brand mark. */
+:root{--deep:#0a1e4a;--blue:#2456e6;--turq:#14b8a6;--turq2:#2dd4bf;
+  --shadow:0 14px 36px rgba(10,30,74,.12)}
+@media(prefers-color-scheme:dark){:root{--shadow:0 14px 36px rgba(0,0,0,.42)}}
+body{background:
+  radial-gradient(900px 480px at 85% -120px,color-mix(in srgb,var(--turq) 13%,transparent),transparent 60%),
+  radial-gradient(900px 520px at 8% -160px,color-mix(in srgb,var(--blue) 12%,transparent),transparent 60%),
+  var(--bg)}
+.view.on{animation:viewIn .32s ease both}
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+button{transition:transform .16s ease,background .2s ease,color .2s ease,border-color .2s ease,box-shadow .2s ease}
+button:active{transform:scale(.98)}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--turq) 65%,transparent);outline-offset:2px}
+input,select,textarea{transition:border-color .2s ease,box-shadow .2s ease}
+input:focus,select:focus,textarea:focus{border-color:var(--turq)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--turq) 18%,transparent)}
+/* top bar + logo */
+.top{background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(18px) saturate(1.4)}
+.logo{letter-spacing:.8px}
+.logoMark{background:linear-gradient(145deg,var(--blue),var(--turq));border-radius:14px;box-shadow:0 10px 24px rgba(20,120,200,.38)}
+.pillbtn,.iconbtn{box-shadow:0 4px 14px rgba(10,30,74,.08)}
+@media(hover:hover){.pillbtn:hover,.iconbtn:hover{border-color:var(--turq);color:var(--blue)}}
+.topnav button.on{background:color-mix(in srgb,var(--turq) 16%,transparent);color:var(--blue)}
+/* home hero */
+.hero{background:linear-gradient(150deg,#081638 0%,var(--deep) 46%,#0b3b5e 100%);border-radius:32px;box-shadow:0 30px 70px rgba(8,22,56,.38)}
+.hero:before{border-color:rgba(45,212,191,.20)}
+.hero:after{background:var(--turq2);opacity:.14}
+.heroBrand{font-size:15px;font-weight:900;letter-spacing:3.5px;color:#fff;margin-bottom:14px}
+html[dir=rtl] .heroBrand{text-align:right}
+.heroBrand span{color:var(--turq2);letter-spacing:4.5px}
+.eyebrow{background:rgba(45,212,191,.14);color:var(--turq2);border-color:rgba(45,212,191,.42)}
+.hero h1{letter-spacing:-.5px}
+.hero h1 .hl{color:var(--turq2)}
+.hero p{color:#c3d4f2}
+.askbox{border-radius:24px;box-shadow:0 26px 54px rgba(4,14,40,.42)}
+#ask{font-size:18px;font-weight:600}
+.voicebtn{background:color-mix(in srgb,var(--turq) 14%,#fff);color:#0f766e;border-radius:16px}
+.doitbtn,.bigbtn{background:linear-gradient(120deg,var(--blue),#0e7fd6 55%,var(--turq));box-shadow:0 14px 30px rgba(20,110,220,.34);border-radius:16px}
+.chip{backdrop-filter:blur(6px)}
+@media(hover:hover){.chip:hover{background:rgba(45,212,191,.20);border-color:rgba(45,212,191,.55)}}
+.locbar{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16);border-radius:22px;backdrop-filter:blur(8px)}
+.locbar p{color:#c3d4f2}
+.locbtn{background:linear-gradient(120deg,var(--turq),#0ea5a4);color:#fff;box-shadow:0 10px 24px rgba(20,184,166,.32)}
+.stat{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.13);border-radius:20px}
+.stat b{color:var(--turq2)}
+.stat span{color:#c3d4f2}
+/* cards, categories, services — every screen */
+.card{border-radius:24px;box-shadow:var(--shadow)}
+@media(hover:hover){.card.catcard:hover,.modernCard[onclick]:hover{transform:translateY(-2px)}}
+.catcard{transition:transform .18s ease,border-color .2s ease,box-shadow .2s ease}
+.catcard .ic{background:linear-gradient(145deg,color-mix(in srgb,var(--blue) 13%,var(--card)),color-mix(in srgb,var(--turq) 16%,var(--card)))!important;border:1px solid color-mix(in srgb,var(--turq) 28%,var(--line));border-radius:17px}
+.mini{background:linear-gradient(120deg,var(--blue),#0e7fd6);color:#fff;border-radius:13px;box-shadow:0 8px 20px rgba(20,110,220,.26)}
+.ghost{border-radius:13px}
+@media(hover:hover){.ghost:hover{border-color:var(--turq);color:var(--blue)}}
+.searchrow input,.searchrow select,.field input,.field select,.field textarea{border-radius:16px}
+.fchip.on{background:linear-gradient(120deg,var(--blue),var(--turq));border-color:transparent;color:#fff}
+.progress i{background:linear-gradient(90deg,var(--blue),var(--turq2))}
+.note{border-radius:18px}
+.recent button{box-shadow:0 4px 14px rgba(10,30,74,.07)}
+@media(hover:hover){.recent button:hover{border-color:var(--turq);color:var(--blue)}}
+.empty{border-radius:20px}
+h2{letter-spacing:-.3px}
+/* Raider + marketplace + profile/admin inherit the same language */
+.raiderHero{background:linear-gradient(145deg,#081638,var(--deep) 55%,#0b3b5e);border-radius:32px;box-shadow:0 30px 70px rgba(8,22,56,.34)}
+.raiderHero .sub{color:#c3d4f2}
+.routebox button{background:linear-gradient(120deg,var(--turq),#0ea5a4);color:#fff;box-shadow:0 12px 26px rgba(20,184,166,.32)}
+.tgl.on{background:var(--turq)}
+.task.done .box{background:var(--turq);border-color:var(--turq)}
+.kv b{color:var(--blue)}
+@media(prefers-color-scheme:dark){.kv b{color:#7dd3fc}}
+/* floating bottom navigation (mobile first) */
+.bnav{left:10px;right:10px;bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  border:1px solid var(--line);border-radius:26px;box-shadow:0 18px 44px rgba(10,30,74,.22);padding-bottom:0;overflow:hidden}
+.bnav button{border-radius:18px;margin:5px 3px;min-height:54px}
+.bnav button.on{color:var(--blue);background:color-mix(in srgb,var(--turq) 15%,transparent)}
+@media(prefers-color-scheme:dark){.bnav button.on{color:var(--turq2)}}
+body{padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+/* floating DO IT AI + chat panel */
+#aiFab{width:46px;height:46px;inset-inline-end:10px;background:linear-gradient(145deg,var(--blue),#0e7fd6 55%,var(--turq));box-shadow:0 14px 30px rgba(20,110,220,.42),0 0 0 3px rgba(255,255,255,.35);
+  bottom:calc(86px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#aiPanel{border-radius:26px;box-shadow:0 30px 70px rgba(8,22,56,.40);
+  bottom:calc(86px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+/* room to scroll the last cards fully clear of the floating AI */
+#view-results{padding-bottom:86px}
+#aiAskBtn{background:linear-gradient(120deg,var(--blue),var(--turq))}
+#aiChips button{border-color:color-mix(in srgb,var(--turq) 45%,var(--line));color:var(--blue)}
+@media(prefers-color-scheme:dark){#aiChips button{color:var(--turq2)}}
+@media(hover:hover){#aiChips button:hover{background:var(--blue);color:#fff}}
+/* results: approved navy panel, premium blue/turquoise accents,
+   compact cards unchanged in size */
+#view-results{background:linear-gradient(180deg,#0c1c48 0%,#081638 100%);box-shadow:0 28px 64px rgba(8,22,56,.42)}
+#view-results .liveTag{background:rgba(45,212,191,.15);color:var(--turq2);border-color:rgba(45,212,191,.45)}
+#view-results .liveTag i{background:var(--turq2)}
+#view-results .resSearchCard{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12)}
+#view-results .resSearchKicker{color:#93b8e8}
+#view-results .resSearchLoc{color:#c3d4f2}
+#view-results .resSortNote{color:#93b8e8}
+#view-results .mcIcon{background:linear-gradient(145deg,#e3ecfd,#d9f5ef);border-color:#cfe3f5}
+.mcPhoto{overflow:hidden;padding:0}
+.mcPhoto img{width:100%;height:100%;object-fit:cover;display:block}
+#view-results .nearBadge{background:#d9f5ef;color:#0f766e}
+#view-results .mcLink{color:var(--blue)}
+#view-results .aiRecStrip{background:rgba(36,86,230,.20);border-color:rgba(45,212,191,.42)}
+#view-results .aiRecStrip .mini{background:rgba(255,255,255,.14);color:#fff;box-shadow:none;padding:3px 10px;min-height:30px;border-radius:999px}
+#view-results .aiRecStrip .aiAskBtn{background:linear-gradient(120deg,var(--blue),var(--turq));box-shadow:0 10px 24px rgba(20,150,220,.36)}
+#view-results .radiusChip.on{background:linear-gradient(120deg,var(--blue),var(--turq));border-color:transparent}
+#view-results .resultsBar .rbSearch{background:linear-gradient(120deg,#16a34a,#0ea5a4)}
+/* sheets, toast, loading */
+.sheet{border-radius:30px 30px 0 0}
+@media(min-width:700px){.sheet{border-radius:30px}}
+.toast{background:var(--deep);color:#fff;box-shadow:0 18px 44px rgba(8,22,56,.40)}
+/* phone results fit: header + search + 4 compact cards in one screen */
+@media(max-width:759px){
+  #view-results{padding-top:10px}
+  #view-results .resBrandName{font-size:19px}
+  #view-results .liveTag{padding:3px 9px;font-size:10.5px}
+  #view-results .resSearchCard{margin-top:8px;padding:8px 12px}
+  #view-results .resSearchKicker{display:none}
+  #view-results .resSearchQ{font-size:20px}
+  #view-results .resSearchLoc{font-size:12.5px}
+  #view-results .resultsBar{margin-top:7px}
+  #view-results .backBtn{margin-top:5px;min-height:30px}
+  #view-results .resTitleRow{margin-top:8px}
+  #view-results #localCard .resTitleRow h3{font-size:19px!important}
+  #view-results .aiRecStrip{margin-top:7px;padding:8px 11px;font-size:13px;line-height:1.4}
+  #view-results .filterBar{margin-top:7px;padding:5px 9px}
+  #view-results .filterBar .fbToggle{min-height:34px}
+  #view-results #localCard .modernCard{padding:8px 9px;gap:3px}
+  #view-results #localCard .mcMeta{flex-wrap:nowrap;overflow:hidden}
+  #view-results #localCard .mcLink{min-height:38px}
+}
+@media(prefers-reduced-motion:reduce){
+  .view.on{animation:none}
+  button,.card,.catcard,input,select,textarea{transition:none}
+  button:active{transform:none}
+}
 </style>
 </head>
 <body class="splash-open">
@@ -770,12 +997,13 @@ body.splash-open #aiFab{display:none!important}
 <!-- ===== HOME ===== -->
 <div class="view on" id="view-home">
   <div class="hero">
-    <span class="eyebrow" data-he="עוזר AI אישי לכל שירות" data-en="Your AI assistant for every service">עוזר AI אישי לכל שירות</span>
+    <div class="heroBrand" dir="ltr">DO IT <span>PREMIUM</span></div>
+    <span class="eyebrow" data-he="✦ עוזר AI אישי לכל שירות" data-en="✦ Your AI assistant for every service">✦ עוזר AI אישי לכל שירות</span>
     <h1><span data-he="מה אתה צריך" data-en="What do you need">מה אתה צריך</span> <span class="hl" data-he="היום?" data-en="today?">היום?</span></h1>
-    <p data-he="כתוב או דבר בשפה טבעית — מילה אחת, משפט מלא, שגיאת כתיב או תיאור בעיה כמו ״הרכב לא מניע״. DO IT מבין את הכוונה ופותח דף תוצאות אחד עם העסקים והשירותים הרלוונטיים בדיוק." data-en="Type or speak naturally — one word, a full sentence, a typo, or a problem like “my car won't start”. DO IT understands the intent and opens one results page with exactly the relevant businesses and services.">כתוב או דבר בשפה טבעית — מילה אחת, משפט מלא, שגיאת כתיב או תיאור בעיה כמו ״הרכב לא מניע״. DO IT מבין את הכוונה ופותח דף תוצאות אחד עם העסקים והשירותים הרלוונטיים בדיוק.</p>
+    <p data-he="כל השירותים, העסקים והפתרונות במקום אחד. כתוב או דבר בשפה טבעית — DO IT מבין את הכוונה ומציג רק תוצאות רלוונטיות בדיוק." data-en="All services, businesses and solutions in one place. Type or speak naturally — DO IT understands your intent and shows only exactly relevant results.">כל השירותים, העסקים והפתרונות במקום אחד. כתוב או דבר בשפה טבעית — DO IT מבין את הכוונה ומציג רק תוצאות רלוונטיות בדיוק.</p>
     <div class="askbox">
       <div class="askrow">
-        <textarea id="ask" rows="2" placeholder="למשל: תמצא לי אינסטלטור ותשווה מחירים…" oninput="updateSuggest('ask','askSuggest')"></textarea>
+        <textarea id="ask" rows="2" placeholder="מה אתה צריך? למשל: אוכל מהיר, מוסך, מזגן לא עובד…" aria-label="חיפוש שירות או עסק" oninput="updateSuggest('ask','askSuggest')"></textarea>
         <button class="voicebtn" id="voiceBtn" onclick="voice()" aria-label="Voice input">🎙</button>
       </div>
       <div id="askSuggest" class="suggestRow" aria-live="polite"></div>
@@ -1149,6 +1377,7 @@ body.splash-open #aiFab{display:none!important}
 <div id="aiPanel" role="dialog" aria-label="DO IT AI">
   <div class="aiHead"><h3>✦ DO IT AI</h3><button type="button" id="aiClose" onclick="closeAiPanel()" aria-label="סגור">✕</button></div>
   <p id="aiContext"></p>
+  <div id="aiBrainFb"></div>
   <div id="aiChips"></div>
   <div id="aiAnswer" aria-live="polite"></div>
   <div class="locrow">
@@ -1370,7 +1599,8 @@ function toggleLang(){
   document.documentElement.lang=lang;document.documentElement.dir=lang==='he'?'rtl':'ltr';
   $('langBtn').textContent=lang==='he'?'EN':'עב';
   document.querySelectorAll('[data-he]').forEach(function(el){el.textContent=el.getAttribute('data-'+lang)});
-  $('ask').placeholder=t('למשל: תמצא לי אינסטלטור ותשווה מחירים…','e.g. Find me a plumber and compare prices…');
+  $('ask').placeholder=t('מה אתה צריך? למשל: אוכל מהיר, מוסך, מזגן לא עובד…','What do you need? e.g. fast food, a garage, AC not working…');
+  $('ask').setAttribute('aria-label',t('חיפוש שירות או עסק','Search for a service or business'));
   $('svcSearch').placeholder=t('חיפוש שירות…','Search a service…');
   $('rFrom').placeholder=t('מוצא — למשל: תל שבע','From — e.g. Tel Sheva');
   $('rTo').placeholder=t('יעד — למשל: באר שבע','To — e.g. Beersheba');
@@ -4762,7 +4992,7 @@ function radiusChipsHtml(used){
     RADII.map(function(r){
       var cls=r===used?'on':(used&&r<used?'done':'');
       return '<button type="button" class="radiusChip '+cls+'" onclick="runLocalSearch('+r+')" aria-pressed="'+(r===used)+'">'+(r/1000)+' '+t('ק״מ','km')+(r===used?' ✓':'')+'</button>';
-    }).join('')+'<span class="matchMeta" style="align-self:center">'+t('מתחיל ב-5 ק״מ ומתרחב רק אם אין מספיק תוצאות מדויקות — או בחר רדיוס בעצמך','Starts at 5 km, expands only if exact results are too few — or pick a radius yourself')+'</span></div>';
+    }).join('')+'<span class="matchMeta" style="align-self:center">'+t('מתרחב רק אם אין מספיק תוצאות','Expands only if results are too few')+'</span></div>';
 }
 /* ===== PREMIUM CIRCULAR BUSINESS RESULTS — the central sphere =====
    The permanent design for every shop and provider in DO IT, in all
@@ -4808,14 +5038,20 @@ function businessCardHtml(o){
   var phone=firstPhone(o.phone);
   var tel=phone.replace(/[^+0-9]/g,'');
   var rows='';
-  if(o.address!==undefined){
-    rows+='<div class="mcRow"><span class="ic" aria-hidden="true">📍</span><span class="val">'+
-      (o.address?esc(o.address):'<span class="na">'+t('כתובת לא זמין במקור','Address not available in source')+'</span>')+'</span></div>';
-  }
-  if(o.phone!==undefined){
-    rows+='<div class="mcRow"><span class="ic" aria-hidden="true">📞</span><span class="val">'+
-      (phone&&tel?'<a href="tel:'+esc(tel)+'" onclick="event.stopPropagation()"><span dir="ltr">'+esc(phone)+'</span></a>'
-                  :'<span class="na">'+t('טלפון לא זמין במקור','Phone not available in source')+'</span>')+'</span></div>';
+  if(o.address!==undefined&&o.phone!==undefined&&!o.address&&!(phone&&tel)){
+    /* both missing: one honest compact row instead of two */
+    rows+='<div class="mcRow"><span class="ic" aria-hidden="true">📍</span><span class="val"><span class="na">'+
+      t('אין כתובת וטלפון במקור','No address/phone in source')+'</span></span></div>';
+  }else{
+    if(o.address!==undefined){
+      rows+='<div class="mcRow"><span class="ic" aria-hidden="true">📍</span><span class="val">'+
+        (o.address?esc(o.address):'<span class="na">'+t('כתובת לא זמין במקור','Address not available in source')+'</span>')+'</span></div>';
+    }
+    if(o.phone!==undefined){
+      rows+='<div class="mcRow"><span class="ic" aria-hidden="true">📞</span><span class="val">'+
+        (phone&&tel?'<a href="tel:'+esc(tel)+'" onclick="event.stopPropagation()"><span dir="ltr">'+esc(phone)+'</span></a>'
+                    :'<span class="na">'+t('טלפון לא זמין במקור','Phone not available in source')+'</span>')+'</span></div>';
+    }
   }
   if(o.hours){
     var open=(typeof aiOpenNow==='function')?aiOpenNow(o.hours):null;
@@ -4838,6 +5074,7 @@ function businessCardHtml(o){
     var callBtn=(phone&&tel)
       ?'<a class="mcLink" href="tel:'+esc(tel)+'" onclick="event.stopPropagation()" aria-label="'+esc(t('חיוג ל','Call ')+o.name)+'">'+t('התקשרו','Call')+'</a>'
       :'<span class="mcLink off" aria-disabled="true">'+t('אין טלפון','No phone')+'</span>';
+    /* compact card: the phone row above already states it plainly */
     var navBtn=o.navUrl
       ?'<a class="mcLink" href="'+esc(o.navUrl)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" aria-label="'+esc(t('ניווט אל ','Directions to ')+o.name)+'">🧭 '+t('ניווט','Navigate')+'</a>'
       :'<span class="mcLink off" aria-disabled="true">'+t('אין ניווט','No directions')+'</span>';
@@ -4850,19 +5087,22 @@ function businessCardHtml(o){
     (o.onclick?' onclick="'+o.onclick+'"':'')+
     ' title="'+esc(o.name+(o.address?' · '+o.address:''))+'">'+
     '<div class="mcTop">'+
-      '<div class="mcIcon" aria-hidden="true">'+esc(o.icon||'🏪')+'</div>'+
+      /* a real photo only when the source actually carries one;
+         otherwise the uniform category icon tile */
+      (o.photo&&/^https:\/\//.test(o.photo)
+        ?'<div class="mcIcon mcPhoto"><img src="'+esc(o.photo)+'" alt="" loading="lazy"></div>'
+        :'<div class="mcIcon" aria-hidden="true">'+esc(o.icon||'🏪')+'</div>')+
       '<div class="mcMain">'+
         '<h3 class="mcName">'+(o.onclick
           ?'<button type="button" class="mcNameBtn" onclick="event.stopPropagation();'+o.onclick+'" aria-label="'+esc((o.tapLabel||t('פרטי העסק','Business details'))+': '+o.name)+'">'+esc(o.name)+'</button>'
           :esc(o.name))+'</h3>'+
         '<div class="mcMeta">'+
           ((o.typeLabel||o.distText)?'<span class="mcTypeDist">'+esc([o.typeLabel,o.distText].filter(Boolean).join(' · '))+'</span>':'')+
+          (o.near?'<span class="nearBadge">'+t('קרוב','Near')+'</span>':'')+
           (o.badge?'<span class="mcBadge '+(o.badgeCls||'')+'">'+esc(o.badge)+'</span>':'')+
         '</div>'+
       '</div>'+
-      ((o.near||o.favHtml)?'<div class="mcSide">'+
-        (o.near?'<span class="nearBadge">'+t('קרוב','Near')+'</span>':'')+
-        (o.favHtml||'')+'</div>':'')+
+      (o.favHtml?'<div class="mcSide">'+o.favHtml+'</div>':'')+
     '</div>'+
     (rows?'<div class="mcRows">'+rows+'</div>':'')+
     (o.sub?'<div class="mcSrc">'+esc(o.sub)+'</div>':'')+
@@ -4888,21 +5128,28 @@ function bizCardHtml(b,num){
   var distText=(userLoc&&b.dist!=null&&isFinite(b.dist))?fmtDist(b.dist):'';
   var st=bizVerifyStatus(b);
   var badge=st==='verified'?t('✓ מאומת','✓ Verified')
-    :st==='found'?t('נמצא במקור חיצוני','Found in external source')
+    :st==='found'?t('מקור חיצוני','External source')
     :st==='partial'?t('מידע חלקי','Partial info')
     :st==='reported'?t('דווח כלא פעיל','Reported inactive')
-    :t('ממתין לאימות','Pending verification');
+    :t('לא אומת','Unverified');
   var addr=b.address||'';
   if(addr&&b.city&&addr.indexOf(b.city)===-1)addr=addr+', '+b.city;
   var favKey=bizFavKey(b);
+  /* compact card: a type label identical to the searched type is
+     already in the search card above — show distance first; a
+     different subtype label (pizza under fast food) still shows */
+  var typeLabel=t(b.labelHe||(plan&&plan.localType?plan.localType.he:''),b.labelEn||(plan&&plan.localType?plan.localType.en:''));
+  if(plan&&plan.localType&&typeLabel===t(plan.localType.he,plan.localType.en))typeLabel='';
   return businessCardHtml({
     biz:true,dataBiz:num-1,onclick:'openBizDetails('+(num-1)+')',
-    name:name,icon:typeIcon(plan&&plan.localType),
-    typeLabel:t(b.labelHe||(plan&&plan.localType?plan.localType.he:''),b.labelEn||(plan&&plan.localType?plan.localType.en:'')),
+    name:name,icon:typeIcon(plan&&plan.localType),photo:b.photo||b.image||'',
+    typeLabel:typeLabel,
     distText:distText,near:!!(userLoc&&b.dist!=null&&isFinite(b.dist)&&b.dist<=5000),
     badge:badge,badgeCls:st==='verified'?'ok':(st==='partial'||st==='reported')?'warn':'',
     address:addr,phone:b.phone||'',hours:b.hours||'',rating:b.rating||'',
-    sourceLine:(b.source?t('מקור: ','Source: ')+b.source+' · ':'')+bizStatusLabel(b.status,b),
+    /* source + full verification status stay in the details sheet
+       and in the source counts under the list; the compact card
+       face carries the honest badge (partial/verified/…) only */
     navUrl:bizNavUrl(b),
     favHtml:'<button type="button" class="mcFav" onclick="event.stopPropagation();toggleBizFav(decodeURIComponent(\''+jsArg(favKey)+'\'),this)" aria-label="'+t('שמירה למועדפים','Save to favorites')+'">'+(bizFavs[favKey]?'★':'☆')+'</button>'
   });
@@ -5308,9 +5555,10 @@ function switchLocalOption(i){
 var wideCache={},wideToken=0,searchDiag=null,bizShownCount=0;
 /* Verification separation + progressive loading, shared by the
    nationwide and nearby result lists on the one results page. */
-var bizFilter='all',bizShowLimit=8,bizSort='nearest';
+var bizFilter='all',bizShowLimit=8,bizSort='nearest',bizFilterOpen=false;
 function initialBizLimit(){return (plan&&(plan.acMode||plan.familyMode))?6:8}
-function resetBizView(){bizFilter='all';bizSort='nearest';bizShowLimit=initialBizLimit()}
+function resetBizView(){bizFilter='all';bizSort='nearest';bizFilterOpen=false;bizShowLimit=initialBizLimit()}
+function toggleBizFilterBar(){bizFilterOpen=!bizFilterOpen;renderLocalPanel()}
 function setBizFilter(f){bizFilter=f;bizShowLimit=initialBizLimit();renderLocalPanel()}
 function setBizSort(v){bizSort=v;bizShowLimit=initialBizLimit();renderLocalPanel()}
 function showMoreBiz(){bizShowLimit+=8;renderLocalPanel()}
@@ -5382,10 +5630,22 @@ function verifyChipsHtml(list){
     fchip('phone',t('עם טלפון','With phone'))+
     fchip('address',t('עם כתובת','With address'))+
     fchip('verified',t('✓ מאומתים','✓ Verified'))+
-    fchip('found',t('נמצאו במקור חיצוני','Found externally'))+
-    fchip('partial',t('חסר פרטי קשר','Missing contact details'))+
+    fchip('found',t('במקור חיצוני','External source'))+
+    fchip('partial',t('חסר קשר','Missing contact'))+
     '</div>';
-  return '<div class="filterBar" aria-label="'+t('סינון ומיון תוצאות','Filter and sort results')+'">'+sortRow+filterRow+'</div>';
+  /* Compact one-page results: the filter/sort bar collapses to a
+     single summary row and opens on tap — every option still works
+     on the real results, it just no longer pushes the cards down. */
+  var filterLabels={all:t('הכל','All'),open:t('פתוח עכשיו','Open now'),phone:t('עם טלפון','With phone'),
+    address:t('עם כתובת','With address'),verified:t('✓ מאומתים','✓ Verified'),
+    found:t('במקור חיצוני','External source'),partial:t('חסר קשר','Missing contact')};
+  var summary=t('סינון ומיון','Filter & sort')+' · '+
+    (bizSort==='rating'?t('דירוג','Rating'):t('הקרוב ביותר','Nearest first'))+' · '+
+    (filterLabels[bizFilter]||filterLabels.all);
+  return '<div class="filterBar" aria-label="'+t('סינון ומיון תוצאות','Filter and sort results')+'">'+
+    '<button type="button" class="fbToggle" onclick="toggleBizFilterBar()" aria-expanded="'+bizFilterOpen+'">'+
+    esc(summary)+'<span aria-hidden="true">'+(bizFilterOpen?' ▴':' ▾')+'</span></button>'+
+    (bizFilterOpen?sortRow+filterRow:'')+'</div>';
 }
 function moreBizHtml(total,shown){
   if(total<=shown)return '';
@@ -6860,11 +7120,11 @@ function aiBoxHtml(shown,type){
   return '<div class="aiRecStrip">🤖 <b>'+
     t('המלצת DO IT AI','DO IT AI recommendation')+(fromServer?t(' (שרת)',' (server)'):t(' (מקומי)',' (local)'))+': '+
     '<button type="button" class="mini" onclick="openBizDetails('+rec.index+')">'+esc(rec.b.name)+'</button></b> — '+
-    esc(rec.reasons.join(' · '))+
-    (aiMissingWarning(rec.b)?'<br>'+esc(aiMissingWarning(rec.b)):'')+
-    (missing?'<br><span class="matchMeta">⚠️ '+t(missing+' מהתוצאות המוצגות בלי טלפון או כתובת במקור — לא מאומתות, והמידע החסר מסומן כלא זמין.',
-      missing+' of the shown results lack a phone or address in the source — unverified, and missing data is marked not available.')+'</span>':'')+
-    '<br><button type="button" class="aiAskBtn" onclick="openAiPanel()">✦ '+t('שאל את DO IT AI על התוצאות','Ask DO IT AI about these results')+'</button>'+
+    esc(rec.reasons.slice(0,1).join(' · '))+
+    (aiMissingWarning(rec.b)?' '+esc(aiMissingWarning(rec.b)):'')+
+    (missing&&!aiMissingWarning(rec.b)?' <span class="matchMeta">⚠️ '+t(missing+' מהתוצאות בלי טלפון/כתובת במקור — לא מאומתות.',
+      missing+' of the results lack a phone/address in the source — unverified.')+'</span>':'')+
+    ' <button type="button" class="aiAskBtn" onclick="openAiPanel()">✦ '+t('שאל את DO IT AI','Ask DO IT AI')+'</button>'+
     '</div>';
 }
 /* ===== DO IT AI floating assistant =====
@@ -6897,6 +7157,20 @@ function renderAiFab(){
       ?t('החיפוש הנוכחי: ״'+plan.q+'״'+(type?' · '+type.he:'')+' · מוצגים כרגע '+(lastShownBiz?lastShownBiz.length:0)+' עסקים'+(userLoc?' · 📍 '+userLoc.label:' · בלי מיקום מאושר')+'. התשובות מבוססות רק על הנתונים האמיתיים שהתקבלו; מידע חסר יצוין במפורש.',
           'Current search: “'+plan.q+'”'+(type?' · '+type.en:'')+' · currently showing '+(lastShownBiz?lastShownBiz.length:0)+' businesses'+(userLoc?' · 📍 '+userLoc.label:' · no approved location')+'. Answers use only the real received data; missing information is stated explicitly.')
       :t('חפש קודם עסק או שירות, ואז אוכל לענות על התוצאות.','Search for a business or service first, then I can answer about the results.');
+  }
+  /* The Brain understanding lives here, in the AI explanation —
+     not as a chips row on the results page (28.12.2026). The
+     correction buttons keep working from inside the panel. */
+  var fb=$('aiBrainFb');
+  if(fb){
+    var brain=plan&&plan.brain;
+    fb.innerHTML=(brain&&(brain.labelHe||brain.labelEn))
+      ?'<span>🧠 '+t('הבנתי: ','I understood: ')+'<b>'+esc(t(brain.labelHe||'',brain.labelEn||''))+'</b>'+
+        (typeof brain.confidence==='number'&&brain.confidence>0?' · '+t('ביטחון התאמה ','match confidence ')+Math.round(brain.confidence*100)+'%':'')+
+        ((brain.whyHe||brain.whyEn)?' · '+esc(t(brain.whyHe||'',brain.whyEn||'')):'')+'</span>'+
+        '<span class="aiFbBtns"><button type="button" onclick="brainFeedback(true)">✓ '+t('הבנת נכון','That\'s right')+'</button>'+
+        '<button type="button" onclick="brainFeedback(false)">✗ '+t('לא לזה התכוונתי','Not what I meant')+'</button></span>'
+      :'';
   }
   if(chips)chips.innerHTML=aiQuickQuestions().map(function(q){
     return '<button type="button" onclick="aiAskResults(decodeURIComponent(\''+jsArg(q[0])+'\'))">'+esc(q[0])+'</button>';
@@ -6933,16 +7207,13 @@ function wideHtml(type){
   enrichAddresses(shown,function(){if(plan&&plan.localType&&plan.localType.id===type.id)renderLocalPanel()});
   bizShownCount=shown.length;
   lastShownBiz=shown;
-  var head=resTitleRow(userLoc?resSortNote():t('תוצאות ארציות — בלי מרחק','Nationwide — no distances'))+
-    '<p class="sub" style="margin:2px 0 0">'+(plan.familyId?FAMILIES[plan.familyId].icon+' ':plan.acMode?'❄️ ':'📍 ')+esc(t(type.he,type.en))+'</p>';
+  var head=resTitleRow(userLoc?resSortNote():t('תוצאות ארציות — בלי מרחק','Nationwide — no distances'));
   var body='';
   var errorHtml=(st.status==='done'&&st.error)
     ?liveBlockedNoteHtml('runWideSearch(plan.localType,true);renderLocalPanel()')
     :'';
   if(allSorted.length){
-    body='<p style="margin:6px 0 4px"><b>'+t('נמצאו '+st.list.length+' עסקים אמיתיים מתאימים'+(userLoc?' — מוצגים '+shown.length+' הקרובים ביותר':' — מוצגים '+shown.length),
-      'Found '+st.list.length+' real matching businesses — showing '+shown.length)+'</b>'+
-      (st.status==='loading'?' <span class="matchMeta"><span class="spin"></span>'+t('מעדכן כעת מהמקורות החיים…','updating from the live sources now…')+'</span>':'')+'</p>'+
+    body=(st.status==='loading'?'<p class="matchMeta" style="margin:6px 0 0"><span class="spin"></span>'+t('מעדכן מהמקורות החיים…','Updating from the live sources…')+'</p>':'')+
       (shown.length&&st.status==='done'?aiBoxHtml(shown,type):'')+
       verifyChipsHtml(allSorted)+
       (shown.length
@@ -7001,8 +7272,7 @@ function runNameSearch(qOverride){
   });
 }
 function nameSearchHtml(ns){
-  var head=resTitleRow(userLoc?resSortNote():t('חיפוש בשם','Name search'))+
-    '<p class="sub" style="margin:2px 0 0">🔎 '+t('חיפוש בשם: ','Name search: ')+'״'+esc(ns.q)+'״</p>';
+  var head=resTitleRow(userLoc?resSortNote():t('חיפוש בשם','Name search'));
   if(ns.status==='loading')
     return head+'<p style="font-weight:800;margin:8px 0"><span class="spin"></span>'+
       t('מחפש את העסק בשמו במקורות המחוברים…','Searching connected sources for that business name…')+'</p>';
@@ -7014,8 +7284,7 @@ function nameSearchHtml(ns){
   }).join(' · ');
   renderAiFab();
   var body=shown.length
-    ?'<p style="margin:6px 0 4px"><b>'+t('נמצאו '+ns.list.length+' עסקים בשם הזה','Found '+ns.list.length+' businesses with that name')+'</b></p>'+
-     verifyChipsHtml(ns.list)+
+    ?verifyChipsHtml(ns.list)+
      '<div class="bizGrid">'+shown.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'+
      moreBizHtml(filteredNs.length,shown.length)
     :'<div class="note" style="margin-top:12px"><b>'+t('לא נמצאו כרגע עסקים מתאימים','No matching businesses were found right now')+'</b> '+
@@ -7324,8 +7593,7 @@ function mountRouteMap(cr){
    as such — never dressed up as nearby. */
 function locationNeededHtml(type){
   var locating=!!(plan&&plan.gpsPending)||gpsBusy;
-  var head=resTitleRow(t('צריך מיקום','Location needed'))+
-    '<p class="sub" style="margin:2px 0 0">📍 '+esc(t(type.he,type.en))+'</p>';
+  var head=resTitleRow(t('צריך מיקום','Location needed'));
   var body=locating
     ?'<p style="font-weight:800;margin:8px 0"><span class="spin"></span>'+
       t('מאתר את המיקום שלך כדי להציג קודם את ה'+type.he+' הקרובים ביותר, ממוינים לפי מרחק אמיתי מהקרוב לרחוק…',
@@ -7380,11 +7648,11 @@ function renderLocalPanel(){
   if(!plan||!plan.localType){card.style.display='none';card.innerHTML='';updateResultsRegistry();return}
   card.style.display='block';
   var type=plan.localType;
-  var head=resTitleRow(resSortNote())+
-    '<p class="sub" style="margin:2px 0 0">📍 '+esc(t(type.he,type.en))+' · '+
-    t('רלוונטיות מדויקת בלבד — בלי תוצאות מתחומים אחרים.',
-      'Exact relevance only — nothing from other domains.')+
-    (userLoc?' <b>'+esc(userLoc.label)+'</b>':'')+'</p>';
+  /* Clean results header (28.12.2026): only תוצאות + the real
+     sorting note — no relevance/location/count explanation
+     paragraph under it. Source and count details stay below
+     the cards, where they were. */
+  var head=resTitleRow(resSortNote());
   if(!userLoc&&!plan.nationwide){
     /* No known location: never present a mixed nationwide list as
        "nearby" (the 28.12.2026 shawarma screenshot). The search tap
@@ -7414,15 +7682,14 @@ function renderLocalPanel(){
       return b.dist!=null&&b.dist<=(st&&st.radius?st.radius:5000);
     });
     lastShownBiz=preview;bizShownCount=preview.length;
-    card.innerHTML=head+radiusChipsHtml(st?st.radius:5000)+
-      '<p style="font-weight:800"><span class="spin"></span>'+
-      t('מחפש '+type.he+' ברדיוס '+((st?st.radius:5000)/1000)+' ק״מ מ','Searching for '+type.en+' within '+((st?st.radius:5000)/1000)+' km of ')+esc(userLoc.label)+
-      t(' — מעדכן מהמקורות החיים ברקע…',' — updating from the live sources in the background…')+'</p>'+
+    card.innerHTML=head+
+      '<p style="font-weight:800;margin:6px 0"><span class="spin"></span>'+
+      t('מחפש '+type.he+' ברדיוס '+((st?st.radius:5000)/1000)+' ק״מ…',
+        'Searching for '+type.en+' within '+((st?st.radius:5000)/1000)+' km…')+'</p>'+
       (preview.length
-        ?'<p class="matchMeta" style="margin:4px 0">'+t('בינתיים — הקרובים ביותר ממאגר DO IT הפנימי בתוך הרדיוס הפעיל ('+((st?st.radius:5000)/1000)+' ק״מ), ממוינים לפי מרחק אמיתי עם מרחק בכל כרטיס. הרדיוס יתרחב בהדרגה (5 ← 10 ← 25 ← 50 ק״מ) רק אם אין מספיק תוצאות רלוונטיות, והתוצאות החיות ישלימו אותם כאן, בלי לרענן ובלי לחסום את המסך.',
-            'Meanwhile — the nearest from the internal DO IT database within the active radius ('+((st?st.radius:5000)/1000)+' km), sorted by real distance with a distance on every card. The radius expands gradually (5 → 10 → 25 → 50 km) only if relevant results are too few, and live results will complete them here, no refresh and no blocked screen.')+'</p>'+
-          '<div class="bizGrid">'+preview.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'
+        ?'<div class="bizGrid">'+preview.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'
         :'')+
+      radiusChipsHtml(st?st.radius:5000)+
       optionsHtml(type);
     updateResultsRegistry();
     return;
@@ -7445,13 +7712,9 @@ function renderLocalPanel(){
   var shownExact=filteredExact.slice(0,bizShowLimit),shownRel=st.rel.slice(0,Math.max(0,initialBizLimit()-shownExact.length));
   enrichAddresses(shownExact,function(){renderLocalPanel()});
   var shown=shownExact.concat(shownRel);lastShownBiz=shown;bizShownCount=shown.length;
-  var html=head+
-    '<p style="margin:6px 0 4px"><b>'+t('נמצאו '+st.exact.length+' תוצאות מדויקות ברדיוס '+(st.radius/1000)+' ק״מ',
-      'Found '+st.exact.length+' exact results within '+(st.radius/1000)+' km')+'</b>'+
-    (shownExact.length<st.exact.length?' <span class="matchMeta">'+t('(מוצגות '+shownExact.length+' הקרובות ביותר)','(showing the '+shownExact.length+' nearest)')+'</span>':'')+
-    (st.partial?' <span class="matchMeta">'+t('· המקור החי נכשל חלקית, מוצגות תוצאות קודמות/מאגר','· live source partially failed, showing earlier/database results')+'</span>':'')+'</p>'+
-    '';
-  var localDetails='<p class="srcNote" style="margin-top:2px">'+t('מקור חי Overpass: ','Live Overpass: ')+(st.liveCount||0)+
+  var html=head;
+  var localDetails=(st.partial?'<p class="srcNote" style="margin-top:2px">⚠️ '+t('המקור החי נכשל חלקית — מוצגות תוצאות קודמות/מאגר.','The live source partially failed — showing earlier/database results.')+'</p>':'')+
+    '<p class="srcNote" style="margin-top:2px">'+t('מקור חי Overpass: ','Live Overpass: ')+(st.liveCount||0)+
     (st.mirror?' ('+esc(st.mirror)+')':'')+
     t(' · מאגר DO IT פנימי ברדיוס: ',' · DO IT internal database in radius: ')+(st.dbCount||0)+
     t(' · מאומתים: ',' · Verified: ')+shown.filter(function(b){return b.status==='verified'}).length+
@@ -8071,32 +8334,26 @@ function renderResultsHead(preserveTyped){
     :t('חזרה לחיפוש','Back to search');
   var type=plan.localType;
   /* navy-design search card: מה מחפשים? + the query large with its
-     type emoji (אוכל מהיר 🍔) + businesses near your location.
-     The location line states the real approved location, or asks
-     for one honestly — never a fake "near you". */
+     type emoji (אוכל מהיר 🍔) + a short location line only —
+     בקרבת המיקום שלך, with no place name and no (GPS) label
+     (user request 28.12.2026: clean results page). A manually
+     chosen area is labeled as such, never as "your location";
+     with no location yet the line asks for one honestly.
+     The Brain understanding (label, confidence, why) stays in
+     plan.brain for the AI/admin explanations — it is no longer
+     rendered as a chips row on the results page. */
   var qEmoji=plan.cityRoute?'🧭':plan.cityPrompt?'📍':type?typeIcon(type):'🔍';
   var locLine=plan.cityRoute
     ?'🏁 '+esc(t(plan.intent.title[0],plan.intent.title[1]))+' · '+t('מסלול נסיעה על כבישים אמיתיים מהמיקום הנוכחי','Real-road driving route from your current location')
     :plan.cityPrompt
-    ?'📍 '+esc(t('המיקום נקבע: '+plan.cityPrompt.label,'Location set: '+(plan.cityPrompt.labelEn||plan.cityPrompt.label)))
+    ?'📍 '+t('בקרבת האזור שנבחר','Near the selected area')
     :userLoc
-    ?'📍 '+t('עסקים בקרבת המיקום שלך','Businesses near your location')+' · '+esc(userLoc.label)
+    ?'📍 '+(userLoc.source==='gps'||!userLoc.source
+        ?t('בקרבת המיקום שלך','Near your location')
+        :t('בקרבת האזור שנבחר','Near the selected area'))
     :type
     ?'📍 '+t('אשר מיקום כדי לראות עסקים בקרבתך, ממוינים לפי מרחק','Approve location to see businesses near you, sorted by distance')
     :'📍 '+esc(t(plan.intent.title[0],plan.intent.title[1]))+' · '+t('שירותים רלוונטיים בלבד מהמאגר','Relevant registry services only');
-  var brain=plan.brain||{};
-  var brainChips=
-    (brain.action&&brain.action.id!=='find'?'<span class="brainChip">🎯 '+t('פעולה: '+brain.action.he,'Action: '+brain.action.en)+'</span>':'')+
-    (typeof brain.confidence==='number'&&brain.confidence>0?'<span class="brainChip">'+t('ביטחון התאמה ','Match confidence ')+Math.round(brain.confidence*100)+'%</span>':'')+
-    (brain.whyHe||brain.whyEn?'<span class="brainChip">'+esc(t(brain.whyHe||'',brain.whyEn||''))+'</span>':'')+
-    (brain.corrected?'<span class="brainChip">✏️ '+t('תוקן ל״'+brain.corrected+'״','Corrected to “'+brain.corrected+'”')+'</span>':'')+
-    (brain.price?'<span class="brainChip">💰 '+t('מחפש מחיר נמוך — קישורי בדיקת מחיר בכל תוצאה','Looking for a low price — price-check links on each result')+'</span>':'')+
-    (brain.urgent?'<span class="brainChip">⚡ '+t('דחוף — הקרוב ביותר ראשון','Urgent — nearest first')+'</span>':'')+
-    (brain.quality?'<span class="brainChip">⭐ '+t('מעדיף איכות — דירוג רק כשקיים במקור','Quality first — ratings only when sourced')+'</span>':'')+
-    (brain.learned?'<span class="brainChip">↺ '+t('לפי הבחירה הקודמת שלך','From your previous choice')+'</span>':'')+
-    (brain.cityHint?'<span class="brainChip">📍 '+t('אזור: '+brain.cityHint,'Area: '+brain.cityHint)+'</span>':'')+
-    (brain.nearMe?'<span class="brainChip">📍 '+t('קרוב אליך — אשר מיקום למיון לפי מרחק','Near you — approve location to sort by distance')+'</span>':'')+
-    (brain.openNow?'<span class="brainChip">🕘 '+t('פתוח עכשיו — פתוחים לפי שעות המקור ראשונים, וסינון ״פתוח עכשיו״ מתחת לתוצאות','Open now — businesses open per source hours first, with an “Open now” filter under the results')+'</span>':'');
   head.innerHTML=
     '<div class="resBrand"><span class="resBrandName" dir="ltr">DO IT</span>'+
       '<span class="liveTag"><i aria-hidden="true"></i>LIVE SEARCH</span></div>'+
@@ -8105,9 +8362,6 @@ function renderResultsHead(preserveTyped){
       '<div class="resSearchQ">'+qEmoji+' '+esc(plan.q)+'</div>'+
       '<div class="resSearchLoc">'+locLine+'</div>'+
     '</div>'+
-    '<div class="brainLine"><span>🧠 '+t('הבנתי: ','I understood: ')+'<b>'+esc(t(brain.labelHe||'',brain.labelEn||''))+'</b></span>'+brainChips+
-      '<span class="brainFb"><button onclick="brainFeedback(true)">✓ '+t('הבנת נכון','That\'s right')+'</button>'+
-      '<button onclick="brainFeedback(false)">✗ '+t('לא לזה התכוונתי','Not what I meant')+'</button></span></div>'+
     (plan.placeFallbackNote?'<div class="note" style="margin-top:10px">'+esc(plan.placeFallbackNote)+'</div>':'')+
     '<div id="brainAlt"></div>'+
     '<form class="resultsBar" onsubmit="event.preventDefault();doIt(true)">'+
@@ -8126,6 +8380,7 @@ function renderResultsHead(preserveTyped){
    the other plausible types, and picking one is learned the same way. */
 function brainFeedback(ok){
   if(!plan)return;
+  if(typeof closeAiPanel==='function')closeAiPanel();
   if(ok){
     if(plan.acMode)learned[normalizeSearch(plan.q)]={kind:'ac',mode:plan.acMode};
     else if(plan.familyMode)learned[normalizeSearch(plan.q)]={kind:'family',familyId:plan.familyId,mode:plan.familyMode};
