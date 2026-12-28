@@ -490,12 +490,22 @@ a.acRect{display:flex;flex-direction:column;align-items:center;justify-content:c
 .navStateCard h3{margin:0 0 8px;font-size:22px}
 .navStateCard p{margin:0 0 6px;color:var(--muted);font-weight:600}
 .navStateCard .routeActions{justify-content:center}
-#navBottom{background:var(--card);color:var(--ink);border-top:1px solid var(--line);padding:12px 16px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));display:flex;gap:14px;align-items:center;z-index:5}
+#navBottom{background:var(--card);color:var(--ink);border-top:1px solid var(--line);padding:10px 16px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));display:flex;flex-direction:column;gap:6px;z-index:5}
+.navBottomRow{display:flex;gap:14px;align-items:center}
+#navSummary{flex:1;min-width:0;color:var(--muted);font-size:13px;font-weight:700;line-height:1.5;overflow-wrap:anywhere}
+#navSummary b{color:var(--ink)}
+#navBizBtn{flex:none;border:1.5px solid #16a34a;background:transparent;color:#0a6b32;border-radius:999px;font-weight:900;font-size:14px;padding:8px 14px;min-height:40px}
+@media(prefers-color-scheme:dark){#navBizBtn{color:#4ade80}}
+#navBizBtn[hidden]{display:none}
+#navBizBtn:active{transform:scale(.98)}
+.navManualRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.navManualRow input{flex:1;min-width:160px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;font-size:16px}
+.navManualRow button{border:0;border-radius:14px;background:#16a34a;color:#fff;font-weight:900;font-size:15.5px;padding:12px 18px;min-height:48px}
 #navEta{flex:1;min-width:0}
 #navEta b{font-size:clamp(24px,6.5vw,34px);font-weight:900;line-height:1.1}
 #navRemain{font-weight:800;font-size:16.5px}
 #navDestLine{color:var(--muted);font-size:13.5px;font-weight:700;line-height:1.45;overflow-wrap:anywhere}
-#navStop{flex:none;border:0;border-radius:999px;background:#dc2626;color:#fff;font-weight:900;font-size:17px;padding:15px 22px;min-height:54px;box-shadow:0 10px 24px rgba(220,38,38,.35)}
+#navStop{flex:none;border:0;border-radius:999px;background:#dc2626;color:#fff;font-weight:900;font-size:15.5px;padding:12px 18px;min-height:48px;box-shadow:0 10px 24px rgba(220,38,38,.35)}
 #navStop:active{transform:scale(.98)}
 .navCalDot{width:10px;height:10px;border-radius:50%;background:rgba(22,163,74,.55);border:2px solid #fff}
 /* advanced brain report: provider status + measured accuracy */
@@ -531,6 +541,124 @@ button.radiusChip{cursor:pointer}
 .tag.warn{background:rgba(255,170,0,.18);color:#9a6200}
 .tag.bad{background:rgba(255,80,80,.14);color:#c22e2e}
 @media(prefers-color-scheme:dark){.tag.ok{color:#3fe0c8}.tag.warn{color:#ffc95e}.tag.bad{color:#ff9a9a}}
+
+/* ===== MODERN UI UPGRADE (28.12.2026) =====
+   Business results are professional cards now — the small green
+   spheres are retired as the results design (the big opening sphere
+   stays: it is the brand). One card component for every business and
+   registry service: icon tile, bold name, type, distance, address,
+   phone, hours/rating only when the source carries them, source +
+   verification status, and call / navigate / details / favorite
+   actions. Nothing is invented: a missing field says so plainly. */
+html,body{overflow-x:clip}
+.topin{padding:7px 0;gap:8px}
+.logo{font-size:21px;gap:8px}
+.logoMark{width:36px;height:36px;border-radius:11px;font-size:17px}
+.logo small{font-size:8px}
+.pillbtn{padding:7px 13px;min-height:38px}
+.iconbtn{width:40px;height:40px;font-size:17px;flex:none}
+@media(max-width:420px){.logo{font-size:19px}.logo small{display:none}}
+.bizGrid{display:grid;grid-template-columns:1fr;gap:12px;justify-items:stretch;margin:14px 0 8px}
+@media(min-width:760px){.bizGrid{grid-template-columns:1fr 1fr;gap:14px}}
+#svcGrid{display:grid;grid-template-columns:1fr;gap:12px;justify-items:stretch}
+@media(min-width:680px){#svcGrid{grid-template-columns:1fr 1fr}}
+@media(min-width:1020px){#svcGrid{grid-template-columns:repeat(3,1fr)}}
+.modernCard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 6px 22px rgba(16,20,43,.07);display:flex;flex-direction:column;gap:10px;min-width:0;animation:cardIn .35s ease both}
+@keyframes cardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.modernCard{animation:none}}
+.modernCard[onclick]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+@media(hover:hover){.modernCard[onclick]:hover{border-color:color-mix(in srgb,var(--violet) 45%,var(--line));box-shadow:0 12px 30px rgba(16,20,43,.12)}}
+.modernCard.map-selected{border-color:var(--orange);box-shadow:0 0 0 2px var(--orange),0 12px 30px rgba(16,20,43,.14)}
+.mcTop{display:flex;gap:12px;align-items:flex-start}
+.mcIcon{flex:none;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px;background:linear-gradient(145deg,#e9f9ee,#d3f2dd);border:1px solid #bfe8cc}
+@media(prefers-color-scheme:dark){.mcIcon{background:linear-gradient(145deg,#12351f,#0d2a18);border-color:#1e4d2e}}
+.mcMain{flex:1;min-width:0}
+.mcName{margin:0;font-size:19px;font-weight:900;line-height:1.25;overflow-wrap:anywhere}
+.mcNameBtn{border:0;background:transparent;color:inherit;font:inherit;font-weight:900;text-align:start;padding:0;min-height:0;cursor:pointer;overflow-wrap:anywhere}
+.mcMeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:5px}
+.mcType{color:var(--muted);font-weight:700;font-size:13.5px}
+.mcDist{background:rgba(22,163,74,.13);color:#0a6b32;font-weight:900;font-size:13px;border-radius:999px;padding:3px 10px}
+@media(prefers-color-scheme:dark){.mcDist{color:#4ade80}}
+.mcBadge{font-weight:800;font-size:12px;border-radius:999px;padding:3px 10px;background:var(--soft);color:var(--violet)}
+.mcBadge.ok{background:rgba(0,191,166,.15);color:#008a78}
+.mcBadge.warn{background:rgba(255,170,0,.18);color:#9a6200}
+@media(prefers-color-scheme:dark){.mcBadge.ok{color:#3fe0c8}.mcBadge.warn{color:#ffc95e}}
+.mcFav{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:#f59e0b;font-size:20px;display:grid;place-items:center}
+.mcFav:active{transform:scale(.94)}
+.mcRows{display:flex;flex-direction:column;gap:5px;font-size:14.5px;line-height:1.5}
+.mcRow{display:flex;gap:8px;align-items:baseline;min-width:0}
+.mcRow .ic{flex:none;width:20px;text-align:center}
+.mcRow .val{overflow-wrap:anywhere;min-width:0}
+.mcRow .na{color:var(--muted);font-weight:600}
+.mcRow a{color:inherit;text-decoration:none;font-weight:700}
+.mcOpen{color:#0a6b32;font-weight:900}
+.mcClosed{color:#c22e2e;font-weight:900}
+@media(prefers-color-scheme:dark){.mcOpen{color:#4ade80}.mcClosed{color:#ff9a9a}}
+.mcSrc{color:var(--muted);font-size:12.5px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+.mcActions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:auto}
+.mcActions.two{grid-template-columns:1fr 1fr}
+.mcActions.one{grid-template-columns:1fr}
+.mcBtn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:900;font-size:14.5px;text-decoration:none;padding:10px 6px;text-align:center}
+.mcBtn.call{background:#16a34a;border-color:#16a34a;color:#fff;box-shadow:0 8px 18px rgba(22,163,74,.28)}
+.mcBtn.nav{background:var(--violet);border-color:var(--violet);color:#fff;box-shadow:0 8px 18px rgba(108,59,255,.26)}
+.mcBtn:active{transform:scale(.97)}
+.mcBtn.off{background:var(--soft);color:var(--muted);border-style:dashed;box-shadow:none;cursor:not-allowed}
+.mcBtn:focus-visible,.mcFav:focus-visible,.mcNameBtn:focus-visible{outline:3px solid rgba(22,163,74,.55);outline-offset:2px}
+.skelCard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;min-height:150px}
+.skelCard i{display:block;border-radius:10px;background:linear-gradient(90deg,var(--soft) 25%,color-mix(in srgb,var(--soft) 55%,var(--card)) 50%,var(--soft) 75%);background-size:200% 100%;animation:skelShine 1.2s linear infinite}
+.skelCard i+i{margin-top:10px}
+@keyframes skelShine{from{background-position:180% 0}to{background-position:-20% 0}}
+@media(prefers-reduced-motion:reduce){.skelCard i{animation:none}}
+/* filter + sort bar over the real results */
+.filterBar{margin:12px 0 2px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 12px;box-shadow:0 6px 22px rgba(16,20,43,.06)}
+.filterBar .fbRow{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.filterBar .fbRow+.fbRow{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.filterBar .vlabel{font-weight:900;font-size:13px;color:var(--muted)}
+.filterBar .radiusChip{min-height:36px;padding:6px 13px;font-size:13px}
+.filterBar .radiusChip.on{background:#16a34a;border-color:#16a34a;color:#fff}
+/* compact DO IT AI recommendation strip (the assistant itself floats) */
+.aiRecStrip{margin-top:12px;background:linear-gradient(135deg,color-mix(in srgb,var(--violet) 10%,var(--card)),var(--card));border:1.5px solid color-mix(in srgb,var(--violet) 38%,var(--line));border-radius:18px;padding:13px 15px;line-height:1.6;font-size:15px}
+.aiRecStrip .mini{margin-inline-start:4px}
+.aiRecStrip .aiAskBtn{margin-top:9px;border:0;border-radius:999px;background:var(--violet);color:#fff;font-weight:900;padding:10px 18px;min-height:44px;box-shadow:0 10px 22px rgba(108,59,255,.3)}
+.aiRecStrip .aiAskBtn:active{transform:scale(.97)}
+/* DO IT AI floating assistant: small fixed button above the bottom
+   nav, panel opens on tap and closes on tap — never a big block
+   sitting on the results. */
+#aiFab{position:fixed;z-index:65;inset-inline-end:14px;bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:58px;height:58px;border-radius:50%;border:0;background:linear-gradient(145deg,#7c4dff,#5b21e8);color:#fff;font-weight:900;font-size:15px;letter-spacing:.3px;box-shadow:0 14px 30px rgba(91,33,232,.45);display:none;place-items:center;-webkit-tap-highlight-color:transparent}
+#aiFab.show{display:grid}
+#aiFab:active{transform:scale(.94)}
+#aiFab .aiFabIc{font-size:19px;line-height:1}
+#aiFab small{font-size:10.5px;font-weight:900;line-height:1}
+body.splash-open #aiFab{display:none!important}
+#aiPanel{position:fixed;z-index:66;inset-inline:12px;bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-width:520px;margin-inline:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:24px;box-shadow:0 24px 60px rgba(16,20,43,.35);padding:16px;max-height:min(72dvh,560px);overflow:auto;display:none}
+#aiPanel.open{display:block;animation:aiPanelIn .25s ease both}
+@keyframes aiPanelIn{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#aiPanel.open{animation:none}}
+#aiPanel .aiHead{display:flex;align-items:center;gap:10px}
+#aiPanel .aiHead h3{margin:0;font-size:19px;flex:1;min-width:0}
+#aiClose{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:17px;font-weight:900}
+#aiContext{color:var(--muted);font-weight:700;font-size:13.5px;line-height:1.55;margin:6px 0 0;overflow-wrap:anywhere}
+#aiChips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+#aiChips button{border:1.5px solid color-mix(in srgb,var(--violet) 45%,var(--line));background:var(--card);color:var(--violet);border-radius:999px;font-weight:800;font-size:13.5px;padding:8px 13px;min-height:40px}
+@media(hover:hover){#aiChips button:hover{background:var(--violet);color:#fff}}
+#aiAnswer{margin-top:12px}
+#aiAnswer:empty{display:none}
+#aiAnswer .note{margin-top:0}
+#aiPanel .locrow{margin-top:12px}
+#aiPanel .locrow input{border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+#aiAskBtn{border:0;border-radius:14px;background:var(--violet);color:#fff;font-weight:900;padding:12px 20px;min-height:48px}
+/* results search bar: voice + GPS next to the central field */
+.resultsBar{min-width:0;max-width:100%}
+.resultsBar input{flex:1 1 auto;width:100%}
+.resultsBar .rbIcon{flex:none;width:44px;padding:0;border:0;border-radius:999px;background:var(--soft);color:var(--violet);font-size:19px;display:grid;place-items:center}
+.resultsBar .rbIcon.listening{background:var(--orange);color:#fff}
+.resultsBar .rbSearch{flex:none;padding-inline:16px}
+@media(max-width:420px){.resultsBar .rbIcon{width:40px}.resultsBar .rbSearch{padding-inline:13px}}
+/* bottom nav: unified modern look, same five tabs and actions */
+.bnav button{border-radius:16px;margin:5px 3px;min-height:52px;transition:background .2s,color .2s}
+.bnav button.on{color:#0a6b32;background:rgba(22,163,74,.13)}
+@media(prefers-color-scheme:dark){.bnav button.on{color:#4ade80}}
+#view-results .resultsTitle{font-size:clamp(24px,6vw,36px)}
 </style>
 </head>
 <body class="splash-open">
@@ -559,8 +687,8 @@ button.radiusChip{cursor:pointer}
   <nav class="topnav" id="topnav"></nav>
   <div class="spacer"></div>
   <button class="pillbtn" id="langBtn" onclick="toggleLang()">EN</button>
-  <button class="iconbtn" onclick="openSheet('notif')" aria-label="Notifications">🔔<span class="dot"></span></button>
-  <button class="iconbtn" onclick="go('profile')" aria-label="Profile">👤</button>
+  <button class="iconbtn" id="notifBtn" onclick="openSheet('notif')" aria-label="התראות" title="התראות">🔔<span class="dot"></span></button>
+  <button class="iconbtn" id="accountBtn" onclick="go('profile')" aria-label="פרופיל וחשבון" title="פרופיל וחשבון">👤</button>
 </div></header>
 
 <main class="wrap">
@@ -943,6 +1071,17 @@ button.radiusChip{cursor:pointer}
 </main>
 
 <nav class="bnav"><div class="bnavin" id="bnav"></div></nav>
+<button type="button" id="aiFab" onclick="toggleAiPanel()" aria-label="DO IT AI" aria-expanded="false"><span class="aiFabIc" aria-hidden="true">✦</span><small>AI</small></button>
+<div id="aiPanel" role="dialog" aria-label="DO IT AI">
+  <div class="aiHead"><h3>✦ DO IT AI</h3><button type="button" id="aiClose" onclick="closeAiPanel()" aria-label="סגור">✕</button></div>
+  <p id="aiContext"></p>
+  <div id="aiChips"></div>
+  <div id="aiAnswer" aria-live="polite"></div>
+  <div class="locrow">
+    <input id="aiAskInput" autocomplete="off" enterkeyhint="send" onkeydown="if(event.key==='Enter')aiAskResults()">
+    <button type="button" id="aiAskBtn" onclick="aiAskResults()"></button>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <div class="modal" id="modal" onclick="if(event.target===this)closeSheet()">
@@ -950,10 +1089,15 @@ button.radiusChip{cursor:pointer}
 </div>
 
 <!-- ===== RAIDER LIVE NAVIGATION =====
-     Opened by "צא לדרך עם Raider": full-screen driving screen.
-     Instruction on top, live map in the middle, ETA at the bottom.
-     No origin/destination fields and no "plan" button — the route
-     is already computed; navigation starts immediately on real GPS. -->
+     A place search ("חיפה") opens this screen directly — there is
+     no intermediate route-summary page and no extra tap. Full-screen
+     driving screen: instruction on top, live map in the middle,
+     remaining time/distance, the route summary (total distance,
+     estimated time, main roads) and a secondary "search businesses
+     at the destination" button at the bottom. While the route is
+     computed, "מחשב מסלול ל…" shows on this screen itself. If GPS
+     is denied, the honest cause and a manual starting point appear
+     here too, and navigation then starts immediately. -->
 <div id="navScreen" hidden role="dialog" aria-modal="true" aria-label="Raider navigation">
   <div id="navTop">
     <div id="navArrow" aria-hidden="true">↑</div>
@@ -978,12 +1122,18 @@ button.radiusChip{cursor:pointer}
     <div id="navState"></div>
   </div>
   <div id="navBottom">
-    <div id="navEta">
-      <b id="navEtaTime"></b>
-      <div id="navRemain"></div>
-      <div id="navDestLine"></div>
+    <div class="navBottomRow">
+      <div id="navEta">
+        <b id="navEtaTime"></b>
+        <div id="navRemain"></div>
+        <div id="navDestLine"></div>
+      </div>
+      <button type="button" id="navStop" onclick="stopNavigation()"></button>
     </div>
-    <button type="button" id="navStop" onclick="stopNavigation()"></button>
+    <div class="navBottomRow">
+      <div id="navSummary" role="status"></div>
+      <button type="button" id="navBizBtn" onclick="navSearchBusinesses()" hidden></button>
+    </div>
   </div>
 </div>
 
@@ -1133,12 +1283,12 @@ function statusTag(s){return '<span class="tag '+s+'">'+(s==='in'?t('זמין ב
 function toast(msg){var el=$('toast');el.textContent=msg;el.classList.add('show');setTimeout(function(){el.classList.remove('show')},2600)}
 
 /* ================= NAV ================= */
-var NAV=[['home','🏠','בית','Home'],['services','🧩','שירותים','Services'],['raider','🚗','Raider','Raider'],['market','🛍','קניות','Market'],['assistant','✦','עוזר','Assistant']];
+var NAV=[['home','🏠','בית','Home'],['services','🧩','שירותים','Services'],['raider','🚗','Raider','Raider'],['market','🛍','קניות','Market'],['assistant','✦','עוד','More']];
 function renderNav(){
   $('bnav').innerHTML=NAV.map(function(n){return '<button class="'+(curView===n[0]?'on':'')+'" onclick="go(\''+n[0]+'\')"><span class="bi">'+n[1]+'</span>'+t(n[2],n[3])+'</button>'}).join('');
   $('topnav').innerHTML=NAV.concat([['business','','עסקים','Business'],['bizdb','','מאגר עסקים','Business DB'],['admin','','ניהול','Admin'],['profile','','פרופיל','Profile']]).map(function(n){return '<button class="'+(curView===n[0]?'on':'')+'" onclick="go(\''+n[0]+'\')">'+t(n[2],n[3])+'</button>'}).join('');
 }
-function go(v){curView=v;document.querySelectorAll('.view').forEach(function(el){el.classList.remove('on')});$('view-'+v).classList.add('on');renderNav();window.scrollTo({top:0,behavior:'smooth'});if(v==='admin')renderBrainReport();if(v==='bizdb')renderBizDb()}
+function go(v){curView=v;document.querySelectorAll('.view').forEach(function(el){el.classList.remove('on')});$('view-'+v).classList.add('on');renderNav();window.scrollTo({top:0,behavior:'smooth'});if(v==='admin')renderBrainReport();if(v==='bizdb')renderBizDb();if(typeof renderAiFab==='function')renderAiFab()}
 
 /* ================= LANGUAGE ================= */
 function toggleLang(){
@@ -1155,7 +1305,10 @@ function toggleLang(){
   $('taskItem').placeholder=t('משימה חדשה…','New task…');
   $('profLang').textContent=lang==='he'?'עברית · RTL':'English · LTR';
   $('manualLoc').placeholder=t('עיר, כתובת או מיקוד — למשל: תל שבע','City, address or postal code — e.g. Tel Sheva');
+  var nb=$('notifBtn');if(nb){nb.setAttribute('aria-label',t('התראות','Notifications'));nb.title=t('התראות','Notifications')}
+  var ab=$('accountBtn');if(ab){ab.setAttribute('aria-label',t('פרופיל וחשבון','Profile & account'));ab.title=t('פרופיל וחשבון','Profile & account')}
   renderAll();
+  if(typeof renderAiFab==='function')renderAiFab();
 }
 
 /* ================= RENDER ================= */
@@ -1337,7 +1490,7 @@ LT('post',['דואר','סניף דואר','post office'],'דואר','Post office
    These additions only ADD types and trigger phrases — every existing
    service, category and provider type stays exactly as it was. */
 LOCAL_TYPES.push(
-LT('fastfood',['אוכל מהיר','מזון מהיר','ג׳אנק פוד','fast food','junk food'],'אוכל מהיר','Fast food','food',['amenity=fast_food'],['amenity=restaurant|מסעדה|Restaurant|restaurant'],['מסעדה','משלוחי אוכל'],['סופר']),
+LT('fastfood',['אוכל מהיר','מזון מהיר','ג׳אנק פוד','fast food','junk food'],'אוכל מהיר','Fast food','food',['amenity=fast_food','cuisine~burger|pizza'],['amenity=restaurant|מסעדה|Restaurant|restaurant'],['מסעדה','משלוחי אוכל'],['סופר']),
 LT('cardealer',['לקנות רכב','קניית רכב','סוכנות רכב','מגרש רכבים','למכור את הרכב','buy a car','car dealer','car dealership'],'סוכנות ומגרש רכבים','Car dealer','vehicle',['shop=car'],['shop=car_repair|מוסך ומכונאי|Garage|garage'],['רכב'],['טעינ','שטיפ','ביטוח','השכרת','גרירה']),
 LT('electronics',['חנות חשמל','מוצרי חשמל','מוצרי חשמל לבנים','מכשירי חשמל ביתיים','electronics store','home appliances','white goods'],'חנות מוצרי חשמל','Electronics store','shopping',['shop=electronics'],['shop=mobile_phone|טלפונים סלולריים|Mobile phones|mobile'],['מוצרים','מחירים'],[]),
 /* Product families: the AI analyzes the search word itself. A bare
@@ -2605,7 +2758,8 @@ function askRoad(i){var r=ROAD[i];if(r)askService(t(r[1],r[2]))}
 function askRaider(i){var r=RAIDER[i];if(r)askService(r[0])}
 
 function renderSuggest(){
-  $('suggest').innerHTML=SUGGEST.map(function(s){return '<button class="chip" onclick="useSuggest(this)">'+t(s[0],s[1])+'</button>'}).join('');
+  var examples=[['אוכל מהיר','Fast food'],['מסעדה פתוחה','Open restaurant'],['מוסך לרכב','Car garage'],['מזגן לא עובד','AC not working'],['חנות בגדים','Clothes shop'],['רופא שיניים','Dentist']];
+  $('suggest').innerHTML=examples.concat(SUGGEST.slice(0,6)).map(function(s){return '<button class="chip" onclick="useSuggest(this)">'+t(s[0],s[1])+'</button>'}).join('');
 }
 function useSuggest(el){$('ask').value=el.textContent;doIt()}
 
@@ -2736,13 +2890,30 @@ function planRoute(){
       '<br><button class="gpsRetryBtn" onclick="planRoute()">↻ '+t('נסה שוב','Try again')+'</button></div>';
   });
 }
-/* "צא לדרך עם Raider" from a destination results page starts LIVE
-   navigation immediately — full-screen map, vehicle on the real
-   GPS position, turn instructions from the OSRM steps. It never
-   opens a summary/planner screen: the route is already computed. */
+/* A destination search ("חיפה", "תל אביב", "ניווט לסורוקה") opens
+   LIVE navigation immediately, in the same action that submitted
+   the search — full-screen map, vehicle on the real GPS position,
+   next instruction, remaining time/distance. There is no
+   intermediate route-summary page and no "צא לדרך" tap to make:
+   the summary (total distance, estimated time, main roads) lives
+   at the bottom of the navigation screen itself. When the place
+   still has to be located by the geocoders, the navigation screen
+   opens right away with "מחשב מסלול ל…" on it and GPS is requested
+   in parallel; guidance starts the moment place + position + route
+   are in. Only a same-name choice, a not-found place or a service
+   fallback leaves this screen, and each of those is shown honestly. */
+function startDirectNavigation(){
+  if(!plan||!plan.cityRoute)return;
+  var cr=plan.cityRoute;
+  startNavigation(cr.dest||null,cr.route||null,{direct:true,cr:cr,query:cr.query});
+  if(!cr.dest&&cr.status==='searching')resolvePlaceDestination(cr);
+  else if(!cr.dest&&cr.status==='choose'&&cr.choices)navPlaceChoices(cr);
+}
+/* Reopen live navigation to the same destination (after ending it) —
+   again directly, with no summary page in between. */
 function openRaiderRoute(){
   if(!plan||!plan.cityRoute||!plan.cityRoute.dest)return;
-  startNavigation(plan.cityRoute.dest,plan.cityRoute.route||null);
+  startDirectNavigation();
 }
 
 /* ================= RAIDER LIVE NAVIGATION =================
@@ -2942,75 +3113,248 @@ function navStateHtml(html){
   el.innerHTML=html?'<div class="navStateCard">'+html+'</div>':'';
   el.classList.toggle('show',!!html);
 }
+function navBackLabel(){
+  return (nav&&nav.direct)?t('חזרה לחיפוש','Back to search'):t('חזרה לתוצאות','Back to results');
+}
 function navErrorState(title,body,dest){
   navBanner('');
   navStateHtml('<h3>'+esc(title)+'</h3><p>'+body+'</p>'+
     '<div class="routeActions">'+
     '<button type="button" class="routeGoBtn" onclick="navRetryStart()">↻ '+t('נסה שוב','Try again')+'</button>'+
     (dest?'<a class="routeAltBtn" target="_blank" rel="noopener" href="'+esc(externalDirectionsUrl(dest))+'">🧭 '+t('פתח בניווט חיצוני','Open in external navigation')+'</a>':'')+
-    '<button type="button" class="routeAltBtn" onclick="stopNavigation()">'+t('חזרה לתוצאות','Back to results')+'</button></div>');
+    '<button type="button" class="routeAltBtn" onclick="stopNavigation()">'+navBackLabel()+'</button></div>');
+}
+/* GPS denied/unavailable: the honest cause, on the navigation screen
+   itself, with a manual starting point right there — entering an
+   origin city starts navigation immediately, no page change. */
+function navGpsFailedState(title,body){
+  navBanner('');
+  var prefill=(userLoc&&userLoc.source!=='gps')?userLoc.label:'';
+  navStateHtml('<h3>'+esc(title)+'</h3><p>'+body+'</p>'+
+    '<p><b>'+t('אפשר לנווט מיד מנקודת מוצא ידנית — כתוב עיר מוצא והניווט יתחיל מיד:',
+      'You can navigate right away from a manual starting point — type an origin city and navigation starts immediately:')+'</b></p>'+
+    '<div class="navManualRow"><input id="navManualLoc" type="text" autocomplete="off" enterkeyhint="go" '+
+    'placeholder="'+t('עיר מוצא — תל שבע','Origin city — Tel Sheva')+'" '+
+    'aria-label="'+t('עיר מוצא','Origin city')+'" value="'+esc(prefill)+'" '+
+    'onkeydown="if(event.key===\'Enter\')navUseManualOrigin()">'+
+    '<button type="button" onclick="navUseManualOrigin()">'+t('נווט מכאן','Navigate from here')+'</button></div>'+
+    '<div id="navManualChoices"></div>'+
+    '<div class="routeActions">'+
+    '<button type="button" class="routeGoBtn" onclick="navRetryGps()">↻ '+t('נסה GPS שוב','Try GPS again')+'</button>'+
+    (nav&&nav.dest?'<a class="routeAltBtn" target="_blank" rel="noopener" href="'+esc(externalDirectionsUrl(nav.dest))+'">🧭 '+t('פתח בניווט חיצוני','Open in external navigation')+'</a>':'')+
+    '<button type="button" class="routeAltBtn" onclick="stopNavigation()">'+navBackLabel()+'</button></div>');
+}
+function navRetryGps(){
+  if(!nav)return;
+  nav.manualOrigin=false;
+  navSetComputingHeader();
+  navStateHtml('<h3><span class="spin"></span>'+t('מחשב מסלול ל','Computing route to ')+esc(navDisplayName())+'…</h3><p>'+
+    t('מאתר את המיקום שלך… אשר את בקשת הרשאת המיקום. הניווט יתחיל מיד כשה-GPS יתקבל.',
+      'Locating you… approve the location permission prompt. Navigation starts as soon as GPS is received.')+'</p>'+
+    '<div class="routeActions"><button type="button" class="routeAltBtn" onclick="stopNavigation()">'+navBackLabel()+'</button></div>');
+  navAcquireGps();
+}
+function navUseManualOrigin(){
+  if(!nav)return;
+  var inp=$('navManualLoc'),q=inp?inp.value.trim():'';
+  if(!q){toast(t('כתוב עיר מוצא','Type an origin city'));if(inp)inp.focus();return}
+  var off=offlineCityLookup(q);
+  if(off){navSetManualOrigin({lat:off.lat,lng:off.lng},off.label);return}
+  var box=$('navManualChoices');
+  if(box)box.innerHTML='<p style="font-weight:800;margin:10px 0"><span class="spin"></span>'+
+    t('מחפש את נקודת המוצא…','Finding that starting point…')+'</p>';
+  SearchProviders.nominatim.geocode(q).then(function(list){
+    if(!nav)return;
+    if(!list||!list.length){navManualNotFound(q);return}
+    if(list.length===1){
+      navSetManualOrigin({lat:parseFloat(list[0].lat),lng:parseFloat(list[0].lon)},shortPlaceName(list[0]));
+      return;
+    }
+    window._navLocChoices=list;
+    if(box)box.innerHTML='<p style="margin:10px 0 0">'+
+      t('נמצאו כמה מקומות — בחר נקודת מוצא והניווט יתחיל מיד:','Several places found — pick a starting point and navigation starts immediately:')+'</p>'+
+      '<div class="destList">'+list.map(function(p,i){
+        return '<button type="button" class="destBtn" onclick="navPickManualOrigin('+i+')">📍 '+esc(shortPlaceName(p))+'</button>';
+      }).join('')+'</div>';
+  }).catch(function(){if(nav)navManualNotFound(q)});
+}
+function navPickManualOrigin(i){
+  var p=(window._navLocChoices||[])[i];
+  if(p)navSetManualOrigin({lat:parseFloat(p.lat),lng:parseFloat(p.lon)},shortPlaceName(p));
+}
+function navPickOfflineOrigin(i){
+  var c=OFFLINE_CITIES[i];
+  if(c)navSetManualOrigin({lat:c[3],lng:c[4]},c[0]);
+}
+function navManualNotFound(q){
+  var box=$('navManualChoices');if(!box)return;
+  var sugg=offlineCitySuggestions(q);
+  box.innerHTML='<p style="margin:10px 0 0">'+
+    t('לא נמצא מקום כזה. כתוב שם עיר (למשל: תל שבע, באר שבע, רהט) והניווט יתחיל מיד מהרשימה הפנימית.',
+      'That place was not found. Type a city name (e.g. Tel Sheva, Beersheba, Rahat) and navigation starts immediately from the internal list.')+'</p>'+
+    (sugg.length?'<div class="recent" style="margin-top:8px">'+sugg.map(function(c){
+      return '<button onclick="navPickOfflineOrigin('+OFFLINE_CITIES.indexOf(c)+')">'+esc(c[0])+'</button>';
+    }).join('')+'</div>':'');
+}
+function navSetManualOrigin(origin,label){
+  if(!nav||!origin||!isFinite(origin.lat)||!isFinite(origin.lng))return;
+  nav.pos={lat:origin.lat,lng:origin.lng,accuracy:null,at:Date.now()};
+  nav.manualOrigin=true;nav.originLabel=label||'';
+  nav.heading=null;nav.speedKmh=null;
+  userLoc={lat:origin.lat,lng:origin.lng,label:label||t('נקודת מוצא ידנית','Manual starting point'),
+    source:'manual',accuracy:null,at:nav.pos.at};
+  renderLocStatus();
+  if(!nav.dest){
+    /* place still being located: keep the computing state on screen */
+    navSetComputingHeader();
+    navStateHtml('<h3><span class="spin"></span>'+t('מחשב מסלול ל','Computing route to ')+esc(navDisplayName())+'…</h3><p>'+
+      t('נקודת מוצא ידנית: ','Manual starting point: ')+esc(nav.originLabel)+' · '+
+      t('מאתר את היעד, והניווט יתחיל מיד.','locating the destination, and navigation starts immediately.')+'</p>'+
+      '<div class="routeActions"><button type="button" class="routeAltBtn" onclick="stopNavigation()">'+navBackLabel()+'</button></div>');
+    return;
+  }
+  navMaybeComputeRoute();
 }
 function navRetryStart(){
-  if(!nav||!nav.dest)return;
+  if(!nav)return;
   var dest=nav.dest,route=nav.pendingRoute||null;
+  var opts={direct:nav.direct,cr:nav.cr,query:nav.query};
   stopNavigation(true);
-  startNavigation(dest,route);
+  startNavigation(dest,route,opts);
+  if(!dest&&opts.cr&&opts.cr.status==='searching')resolvePlaceDestination(opts.cr);
 }
-/* Entry point: "צא לדרך" — opens the full-screen navigation screen
-   at once and starts real guidance as soon as GPS + route are in.
-   No extra tap, no planner fields. */
-function startNavigation(dest,existingRoute){
-  if(!dest||!isFinite(dest.lat)||!isFinite(dest.lng))return;
+function navDisplayName(){
+  if(!nav)return '';
+  return nav.dest?navDestName(nav.dest):(nav.query||'');
+}
+/* The computing indicator lives on the navigation screen itself:
+   "מחשב מסלול לחיפה…" in the instruction bar, never a page before it. */
+function navSetComputingHeader(){
+  if(!nav)return;
+  $('navArrow').textContent='🧭';
+  $('navDist').style.fontSize='clamp(19px,5vw,27px)';
+  $('navDist').textContent=t('מחשב מסלול ל','Computing route to ')+navDisplayName()+'…';
+  $('navText').textContent=nav.pos
+    ?t('על כבישים אמיתיים','On real roads')
+    :t('מאתר את המיקום שלך…','Locating you…');
+  $('navRoad').textContent='';
+}
+/* Route summary inside the navigation screen, at the bottom:
+   total distance, estimated time and the main roads. */
+function navRenderSummary(route){
+  var el=$('navSummary');if(!el)return;
+  if(!route){el.innerHTML='';return}
+  el.innerHTML='<b>'+fmtRouteDist(route.distanceM)+'</b> · <b>'+fmtDriveTime(route.durationS)+'</b>'+
+    (route.mainRoads&&route.mainRoads.length
+      ?' · '+t('דרכים עיקריות: ','Main roads: ')+esc(route.mainRoads.map(function(x){return x.name}).join(' · '))
+      :'')+
+    ' · '+t('הזמן הערכה בלי פקקים חיים','time is an estimate without live traffic');
+}
+/* Secondary, non-blocking: businesses at the destination, reachable
+   from inside navigation without leaving it first. */
+function navSearchBusinesses(){
+  if(!nav)return;
+  if(!nav.dest){toast(t('מאתר את היעד…','Locating the destination…'));return}
+  var dest=nav.dest;
+  stopNavigation();
+  if(plan&&plan.cityRoute&&plan.cityRoute.dest===dest)searchBusinessesAtDest();
+  else if(plan){
+    plan.cityRoute={dest:dest,query:dest.label,status:'done',fallbackType:null,
+      route:null,routeSig:'',choices:null,gpsState:'idle'};
+    searchBusinessesAtDest();
+  }
+}
+/* The geocoders located the place while the navigation screen is
+   already open: guidance proceeds in place, no extra tap. */
+function navPlaceReady(cr){
+  if(!nav||!nav.direct||nav.cr!==cr||!cr.dest)return;
+  nav.dest=cr.dest;
+  var biz=$('navBizBtn');
+  if(biz)biz.textContent='🔎 '+t('חפש עסקים ב','Search businesses in ')+navDisplayName();
+  $('navDestLine').textContent='🏁 '+navDisplayName();
+  if(nav.pos){navMaybeComputeRoute();return}
+  navSetComputingHeader();
+}
+function navPlaceChoices(cr){
+  if(!nav||!nav.direct||nav.cr!==cr||!cr.choices)return;
+  navBanner('');
+  navStateHtml('<h3>'+t('כמה מקומות בשם הזה','Several places share this name')+'</h3><p>'+
+    t('בחר יעד והניווט החי יתחיל מיד:','Pick a destination and live navigation starts immediately:')+'</p>'+
+    '<div class="destList">'+cr.choices.map(function(c,i){
+      return '<button type="button" class="destBtn" onclick="pickDestination('+i+')">📍 '+esc(destDisplayName(c))+
+        (c.dist!=null?' · '+fmtDist(c.dist)+' '+t('בקו אווירי','straight-line'):'')+
+        '<small>'+esc(c.display||'')+'</small></button>';
+    }).join('')+'</div>'+
+    '<div class="routeActions"><button type="button" class="routeAltBtn" onclick="stopNavigation()">'+navBackLabel()+'</button></div>');
+}
+/* Not a place after all (service fallback / name search): close the
+   navigation screen and let the honest results flow take over. */
+function navCloseForFallback(cr){
+  if(nav&&nav.direct&&nav.cr===cr)stopNavigation();
+}
+/* Entry point: a place search (or "צא לדרך" in the Raider tab) opens
+   the full-screen navigation screen at once. dest may be null while
+   the place is still being located — GPS is requested in parallel
+   and guidance starts as soon as place + position + route are in.
+   No summary page, no extra tap. */
+function startNavigation(dest,existingRoute,opts){
+  opts=opts||{};
+  if(dest&&(!isFinite(dest.lat)||!isFinite(dest.lng)))return;
+  if(!dest&&!opts.query)return;
   if(nav)stopNavigation(true);
-  nav={dest:dest,pendingRoute:existingRoute||null,route:null,prep:null,
+  nav={dest:dest||null,pendingRoute:existingRoute||null,route:null,prep:null,
+    direct:!!opts.direct,cr:opts.cr||null,query:opts.query||(dest?dest.label:''),
+    computing:false,manualOrigin:false,originLabel:'',
     pos:null,heading:null,speedKmh:null,watchId:null,arrived:false,
     mapHandle:null,mapLayer:'A',mapCenter:null,mapZoom:16.5,zoomManual:null,
     scale:1,lastMountAt:0,mounting:false,announced:{},lastInstrText:'',
     offRouteSince:0,lastRerouteAt:0,rerouting:false,wakeLock:null,rotAccum:0,lastRot:0};
   var scr=$('navScreen');scr.hidden=false;
   document.body.style.overflow='hidden';
-  $('navStop').textContent='■ '+t('סיום ניווט','End navigation');
+  $('navStop').textContent='■ '+(nav.direct
+    ?t('סיום · חזרה לחיפוש','End · back to search')
+    :t('סיום ניווט','End navigation'));
   var mute=$('navMute');
   mute.textContent=navMuted?'🔇':'🔊';mute.classList.toggle('off',navMuted);
   mute.style.display=navVoiceSupported()?'':'none';
-  $('navArrow').textContent='🧭';
-  $('navDist').textContent=t('מתחיל ניווט','Starting navigation');
-  $('navText').textContent=t('ל','To ')+navDestName(dest);
-  $('navRoad').textContent='';
+  navSetComputingHeader();
   $('navEtaTime').textContent='--:--';
   $('navRemain').textContent='';
-  $('navDestLine').textContent='🏁 '+navDestName(dest)+' · '+
-    t('פקקים חיים לא מחוברים — הזמן הערכה בלעדיהם','Live traffic is not connected — times are estimates without it');
+  $('navSummary').innerHTML='';
+  var biz=$('navBizBtn');
+  biz.hidden=!nav.direct;
+  biz.textContent='🔎 '+t('חפש עסקים ב','Search businesses in ')+navDisplayName();
+  $('navDestLine').textContent='🏁 '+navDisplayName();
   navBanner('');
-  navStateHtml('<h3><span class="spin"></span>'+t('מאתר את המיקום שלך…','Locating you…')+'</h3><p>'+
-    t('אשר את בקשת הרשאת המיקום. הניווט יתחיל מיד כשה-GPS יתקבל — בלי לחיצה נוספת.',
-      'Approve the location permission prompt. Navigation starts as soon as GPS is received — no extra tap.')+'</p>'+
+  navStateHtml('<h3><span class="spin"></span>'+t('מחשב מסלול ל','Computing route to ')+esc(navDisplayName())+'…</h3><p>'+
+    t('מאתר את המיקום שלך — אשר את בקשת הרשאת המיקום. הניווט יתחיל מיד כשה-GPS יתקבל, בלי לחיצה נוספת.',
+      'Locating you — approve the location permission prompt. Navigation starts as soon as GPS is received, with no extra tap.')+'</p>'+
     '<div class="routeActions"><button type="button" class="routeAltBtn" onclick="stopNavigation()">'+
-    t('ביטול וחזרה לתוצאות','Cancel and back to results')+'</button></div>');
+    t('ביטול · ','Cancel · ')+navBackLabel()+'</button></div>');
   navAcquireGps();
 }
 function navAcquireGps(){
   var myNav=nav;if(!myNav)return;
   var env=geoEnv();
   if(!env.supported){
-    navErrorState(t('הניווט לא התחיל','Navigation did not start'),
-      t('המכשיר או הדפדפן הזה אינם תומכים ב-GPS, ולכן אי אפשר לנווט חי. לא הומצא מיקום במקום. אפשר לפתוח את היעד בניווט חיצוני.',
-        'This device or browser does not support GPS, so live navigation is impossible. No location was invented instead. You can open the destination in external navigation.'),myNav.dest);
+    navGpsFailedState(t('הניווט לא התחיל','Navigation did not start'),
+      t('המכשיר או הדפדפן הזה אינם תומכים ב-GPS, ולכן אין מיקום חי. לא הומצא מיקום במקום.',
+        'This device or browser does not support GPS, so there is no live position. No location was invented instead.'));
     return;
   }
   if(!env.secure){
-    navErrorState(t('הניווט לא התחיל','Navigation did not start'),
+    navGpsFailedState(t('הניווט לא התחיל','Navigation did not start'),
       t('הרשאת מיקום עובדת רק בחיבור מאובטח (HTTPS), והדף הזה לא נטען כך — הדפדפן חוסם GPS. פתח את הקישור הציבורי של DO IT ב-Safari או ב-Chrome ונסה שוב. לא הומצא מיקום במקום.',
-        'Location permission works only on a secure connection (HTTPS), and this page was not loaded that way — the browser blocks GPS. Open the public DO IT link in Safari or Chrome and try again. No location was invented instead.'),myNav.dest);
+        'Location permission works only on a secure connection (HTTPS), and this page was not loaded that way — the browser blocks GPS. Open the public DO IT link in Safari or Chrome and try again. No location was invented instead.'));
     return;
   }
   if(env.policy===false){
-    navErrorState(t('הניווט לא התחיל','Navigation did not start'),
+    navGpsFailedState(t('הניווט לא התחיל','Navigation did not start'),
       env.inFrame
-        ?t('האפליקציה פתוחה בתוך מסגרת שחוסמת מיקום (למשל בתוך Muse) — המסגרת לא מאפשרת GPS ואי אפשר לאשר אותו מתוך הדף. זו לא בעיית הגדרות בטלפון. פתח את הקישור הציבורי של DO IT ב-Safari (iPhone) או ב-Chrome (Android) ולחץ שם ״צא לדרך עם Raider״. לא הומצא מיקום במקום.',
-           'The app is open inside a frame that blocks location (for example inside Muse) — the frame does not allow GPS and it cannot be approved from inside the page. This is not a phone-settings problem. Open the public DO IT link in Safari (iPhone) or Chrome (Android) and tap "Start driving with Raider" there. No location was invented instead.')
+        ?t('האפליקציה פתוחה בתוך מסגרת שחוסמת מיקום (למשל בתוך Muse) — המסגרת לא מאפשרת GPS ואי אפשר לאשר אותו מתוך הדף. זו לא בעיית הגדרות בטלפון. פתח את הקישור הציבורי של DO IT ב-Safari (iPhone) או ב-Chrome (Android) וחפש שם את היעד — הניווט יתחיל מיד. לא הומצא מיקום במקום.',
+           'The app is open inside a frame that blocks location (for example inside Muse) — the frame does not allow GPS and it cannot be approved from inside the page. This is not a phone-settings problem. Open the public DO IT link in Safari (iPhone) or Chrome (Android) and search the destination there — navigation starts immediately. No location was invented instead.')
         :t('הדף הזה חוסם מיקום במדיניות ההרשאות שלו, ולכן הדפדפן לא יבקש GPS והניווט לא יכול להתחיל. לא הומצא מיקום במקום.',
-           'This page blocks location in its Permissions Policy, so the browser will not ask for GPS and navigation cannot start. No location was invented instead.'),myNav.dest);
+           'This page blocks location in its Permissions Policy, so the browser will not ask for GPS and navigation cannot start. No location was invented instead.'));
     return;
   }
   function attempt(highAccuracy){
@@ -3022,19 +3366,19 @@ function navAcquireGps(){
       if(highAccuracy&&err&&(err.code===2||err.code===3)){attempt(false);return}
       var code=err&&err.code,body;
       if(code===1&&env.inFrame)
-        body=t('המסגרת שבה האפליקציה פתוחה חסמה את המיקום (כמו בתוך Muse) — לא הופיעה בקשת הרשאה ואי אפשר לאשר אותה מתוך הדף, ולכן הניווט לא התחיל. פתח את הקישור הציבורי של DO IT ב-Safari (iPhone) או ב-Chrome (Android) ולחץ שם ״צא לדרך עם Raider״. לא הומצא מיקום במקום.',
-               'The frame the app is open in blocked location (as inside Muse) — no permission prompt appeared and it cannot be approved from inside the page, so navigation did not start. Open the public DO IT link in Safari (iPhone) or Chrome (Android) and tap "Start driving with Raider" there. No location was invented instead.');
+        body=t('המסגרת שבה האפליקציה פתוחה חסמה את המיקום (כמו בתוך Muse) — לא הופיעה בקשת הרשאה ואי אפשר לאשר אותה מתוך הדף, ולכן הניווט לא התחיל. פתח את הקישור הציבורי של DO IT ב-Safari (iPhone) או ב-Chrome (Android) וחפש שם את היעד — הניווט יתחיל מיד. לא הומצא מיקום במקום.',
+               'The frame the app is open in blocked location (as inside Muse) — no permission prompt appeared and it cannot be approved from inside the page, so navigation did not start. Open the public DO IT link in Safari (iPhone) or Chrome (Android) and search the destination there — navigation starts immediately. No location was invented instead.');
       else if(code===1)
         body=t('הרשאת המיקום נדחתה, ולכן הניווט לא התחיל ולא הומצא מיקום במקום. ','Location permission was denied, so navigation did not start and no location was invented instead. ')+
           gpsPlatformHint()+' '+
-          t('אחרי השינוי לחץ ״נסה שוב״ כאן — לא צריך לרענן.','After changing it, tap "Try again" here — no refresh needed.');
+          t('אחרי השינוי לחץ ״נסה GPS שוב״ כאן — לא צריך לרענן.','After changing it, tap "Try GPS again" here — no refresh needed.');
       else if(code===3)
         body=t('פג זמן האיתור — ה-GPS לא החזיר מיקום בזמן, והניווט לא התחיל. לחץ ״נסה שוב״ ליד חלון או בחוץ. לא הומצא מיקום במקום.',
                'Locating timed out — GPS did not return a location in time, and navigation did not start. Tap "Try again" near a window or outside. No location was invented instead.');
       else
         body=t('המיקום לא זמין כרגע במכשיר — ייתכן ששירותי המיקום כבויים או שאין קליטת GPS. הדלק מיקום במכשיר ולחץ ״נסה שוב״. הניווט לא התחיל ולא הומצא מיקום במקום.',
                'Location is unavailable on this device right now — location services may be off, or there is no GPS signal. Turn device location on and tap "Try again". Navigation did not start and no location was invented instead.');
-      navErrorState(t('הניווט לא התחיל','Navigation did not start'),body,myNav.dest);
+      navGpsFailedState(t('הניווט לא התחיל','Navigation did not start'),body);
     },{enableHighAccuracy:highAccuracy,timeout:highAccuracy?15000:20000,maximumAge:0});
   }
   attempt(true);
@@ -3043,11 +3387,12 @@ function navOnFirstFix(pos){
   var myNav=nav;if(!myNav)return;
   var lat=pos.coords.latitude,lng=pos.coords.longitude;
   if(!isFinite(lat)||!isFinite(lng)){
-    navErrorState(t('הניווט לא התחיל','Navigation did not start'),
-      t('המכשיר החזיר מיקום לא תקין. לחץ ״נסה שוב״.','The device returned an invalid location. Tap "Try again".'),myNav.dest);
+    navGpsFailedState(t('הניווט לא התחיל','Navigation did not start'),
+      t('המכשיר החזיר מיקום לא תקין. לחץ ״נסה GPS שוב״.','The device returned an invalid location. Tap "Try GPS again".'));
     return;
   }
   myNav.pos={lat:lat,lng:lng,accuracy:pos.coords.accuracy||null,at:pos.timestamp||Date.now()};
+  myNav.manualOrigin=false;myNav.originLabel='';
   if(pos.coords.heading!=null&&isFinite(pos.coords.heading)&&(pos.coords.speed||0)>1)
     myNav.heading=pos.coords.heading;
   if(pos.coords.speed!=null&&isFinite(pos.coords.speed))myNav.speedKmh=pos.coords.speed*3.6;
@@ -3055,20 +3400,43 @@ function navOnFirstFix(pos){
   userLoc={lat:lat,lng:lng,label:t('המיקום שלי (GPS)','My location (GPS)'),source:'gps',
     accuracy:pos.coords.accuracy||null,at:myNav.pos.at};
   renderLocStatus();
+  if(!myNav.dest){
+    /* GPS is in, the place is still being located — stay on the
+       computing state; navPlaceReady proceeds the moment it lands */
+    navSetComputingHeader();
+    navStateHtml('<h3><span class="spin"></span>'+t('מחשב מסלול ל','Computing route to ')+esc(navDisplayName())+'…</h3><p>'+
+      t('המיקום שלך התקבל. מאתר את היעד, והניווט יתחיל מיד.','Your location was received. Locating the destination, and navigation starts immediately.')+'</p>'+
+      '<div class="routeActions"><button type="button" class="routeAltBtn" onclick="stopNavigation()">'+navBackLabel()+'</button></div>');
+    return;
+  }
+  navMaybeComputeRoute();
+}
+/* Compute the real-road route as soon as destination + position are
+   both known, whichever arrived last. The computing indicator is on
+   the navigation screen itself. */
+function navMaybeComputeRoute(){
+  var myNav=nav;
+  if(!myNav||!myNav.dest||!myNav.pos||myNav.computing)return;
   var existing=myNav.pendingRoute;
   var routeStart=existing&&existing.geometry&&existing.geometry.coordinates&&existing.geometry.coordinates[0];
   if(existing&&existing.steps&&existing.steps.length&&routeStart&&
-     haversine(lat,lng,routeStart[1],routeStart[0])<300){
+     haversine(myNav.pos.lat,myNav.pos.lng,routeStart[1],routeStart[0])<300){
+    myNav.pendingRoute=null;
     navBegin(existing);
     return;
   }
-  navStateHtml('<h3><span class="spin"></span>'+t('מחשב מסלול על כבישים אמיתיים…','Computing a real-road route…')+'</h3><p>'+
-    t('מ','From ')+t('המיקום שלך','your location')+t(' ל',' to ')+esc(navDestName(myNav.dest))+'</p>');
-  fetchRoadRoute({lat:lat,lng:lng},myNav.dest).then(function(route){
+  myNav.computing=true;
+  navSetComputingHeader();
+  navStateHtml('<h3><span class="spin"></span>'+t('מחשב מסלול ל','Computing route to ')+esc(navDisplayName())+'…</h3><p>'+
+    t('מ','From ')+(myNav.manualOrigin?esc(myNav.originLabel):t('המיקום שלך','your location'))+
+    t(' ל',' to ')+esc(navDisplayName())+'</p>');
+  fetchRoadRoute({lat:myNav.pos.lat,lng:myNav.pos.lng},myNav.dest).then(function(route){
     if(nav!==myNav)return;
+    myNav.computing=false;myNav.pendingRoute=null;
     navBegin(route);
   }).catch(function(){
     if(nav!==myNav)return;
+    myNav.computing=false;
     if(existing&&existing.steps&&existing.steps.length){
       /* honest fallback: the already-computed real route, labeled */
       navBegin(existing);
@@ -3081,36 +3449,47 @@ function navOnFirstFix(pos){
   });
 }
 function navBegin(route){
-  var myNav=nav;if(!myNav)return;
+  var myNav=nav;if(!myNav||!myNav.dest||!myNav.pos)return;
   myNav.route=route;myNav.prep=navPrepare(route);myNav.announced={};
+  if(myNav.cr){myNav.cr.route=route;myNav.cr.status='done';myNav.cr.dest=myNav.dest}
   navStateHtml('');
-  var note=navVoiceNote();
-  if(note)navBanner(note);
+  navRenderSummary(route);
+  var notes=[];
+  if(myNav.manualOrigin)
+    notes.push(t('הרכב על המפה נמצא בנקודת המוצא הידנית ('+myNav.originLabel+') — זה לא GPS חי, והוא לא יזוז עד שתאשר מיקום. לחץ ◎ כדי לנסות GPS שוב.',
+      'The vehicle on the map sits at the manual starting point ('+myNav.originLabel+') — this is not live GPS and it will not move until you allow location. Tap ◎ to try GPS again.'));
+  var vnote=navVoiceNote();
+  if(vnote)notes.push(vnote);
+  navBanner(notes.join(' '));
   /* face along the route from the first frame, even before the
      device reports a heading */
-  if(myNav.heading==null&&myNav.pos)
+  if(myNav.heading==null)
     myNav.heading=navSnap(myNav.prep,myNav.pos.lat,myNav.pos.lng).bearing;
   navMountMap(true);
   navUpdate(myNav.pos,true);
-  /* live tracking */
+  /* live tracking only on a real GPS fix — a manual origin never
+     pretends to move */
   if(myNav.watchId!=null&&navigator.geolocation.clearWatch)
     try{navigator.geolocation.clearWatch(myNav.watchId)}catch(e){}
-  myNav.watchId=navigator.geolocation.watchPosition(function(pos){
-    if(nav!==myNav)return;
-    navOnFix(pos);
-  },function(err){
-    if(nav!==myNav)return;
-    if(err&&err.code===1){
-      if(myNav.watchId!=null)try{navigator.geolocation.clearWatch(myNav.watchId)}catch(e){}
-      myNav.watchId=null;
-      navBanner(t('הרשאת המיקום נדחתה — המעקב החי הופסק והמיקום על המפה הוא האחרון שהתקבל. אפשר הרשאה בהגדרות ולחץ ◎, או סיים ניווט וחזור לתוצאות.',
-                  'Location permission was denied — live tracking stopped and the map shows the last received position. Allow permission in settings and tap ◎, or end navigation and return to results.'));
-    }else{
-      myNav.bannerGps=true;
-      navBanner(t('אות GPS חלש או אבוד כרגע — המיקום על המפה הוא האחרון שהתקבל, לא מומצא. המעקב יתחדש לבד כשהאות יחזור.',
-                  'GPS signal is weak or lost right now — the map shows the last received position, never an invented one. Tracking resumes by itself when the signal returns.'));
-    }
-  },{enableHighAccuracy:true,timeout:20000,maximumAge:1000});
+  myNav.watchId=null;
+  if(!myNav.manualOrigin){
+    myNav.watchId=navigator.geolocation.watchPosition(function(pos){
+      if(nav!==myNav)return;
+      navOnFix(pos);
+    },function(err){
+      if(nav!==myNav)return;
+      if(err&&err.code===1){
+        if(myNav.watchId!=null)try{navigator.geolocation.clearWatch(myNav.watchId)}catch(e){}
+        myNav.watchId=null;
+        navBanner(t('הרשאת המיקום נדחתה — המעקב החי הופסק והמיקום על המפה הוא האחרון שהתקבל. אפשר הרשאה בהגדרות ולחץ ◎, או סיים ניווט וחזור לחיפוש.',
+                    'Location permission was denied — live tracking stopped and the map shows the last received position. Allow permission in settings and tap ◎, or end navigation and return to search.'));
+      }else{
+        myNav.bannerGps=true;
+        navBanner(t('אות GPS חלש או אבוד כרגע — המיקום על המפה הוא האחרון שהתקבל, לא מומצא. המעקב יתחדש לבד כשהאות יחזור.',
+                    'GPS signal is weak or lost right now — the map shows the last received position, never an invented one. Tracking resumes by itself when the signal returns.'));
+      }
+    },{enableHighAccuracy:true,timeout:20000,maximumAge:1000});
+  }
   /* keep the screen awake while driving, where supported */
   try{
     if(navigator.wakeLock&&navigator.wakeLock.request)
@@ -3118,6 +3497,7 @@ function navBegin(route){
   }catch(e){}
   var prog=navProgress(myNav.prep,navSnap(myNav.prep,myNav.pos.lat,myNav.pos.lng).travelled);
   navSpeak(t('מתחיל ניווט ל','Starting navigation to ')+navDestName(myNav.dest)+'. '+
+    (myNav.manualOrigin?t('מנקודת מוצא ידנית: ','From a manual starting point: ')+myNav.originLabel+'. ':'')+
     fmtRouteDist(prog.remainM)+', '+fmtDriveTime(prog.remainS)+'. '+
     t('הזמן הוא הערכה בלי פקקים חיים. ','Time is an estimate without live traffic. ')+
     navInstruction(myNav.prep.steps[prog.nextIdx],myNav.dest),true);
@@ -3150,6 +3530,7 @@ function navUpdate(pos,isFirst){
   if(!myNav.arrived&&(prog.remainM<45||distDest<50)){
     myNav.arrived=true;
     $('navArrow').textContent='🏁';
+    $('navDist').style.fontSize='';
     $('navDist').textContent=t('הגעת ליעד','You have arrived');
     $('navText').textContent=navDestName(myNav.dest);
     $('navRoad').textContent='';
@@ -3167,6 +3548,7 @@ function navUpdate(pos,isFirst){
   var curRoad=navRoadName(curStep);
   var longStretch=prog.distToNext>4000&&curRoad;
   $('navArrow').textContent=longStretch?'↑':navArrowFor(nextStep);
+  $('navDist').style.fontSize='';
   $('navDist').textContent=navFmtDist(prog.distToNext);
   $('navText').textContent=longStretch?t('המשך ישר על ','Continue straight on ')+curRoad:instr;
   $('navRoad').textContent=(longStretch
@@ -3199,6 +3581,8 @@ function navUpdate(pos,isFirst){
       fetchRoadRoute(from,myNav.dest).then(function(route){
         if(nav!==myNav)return;
         myNav.rerouting=false;myNav.route=route;myNav.prep=navPrepare(route);myNav.announced={};
+        if(myNav.cr)myNav.cr.route=route;
+        navRenderSummary(route);
         navBanner(navVoiceNote());
         navMountMap(true);
         navUpdate(myNav.pos,true);
@@ -3260,6 +3644,7 @@ function navZoomStep(d){
 }
 function navRecenter(){
   var myNav=nav;if(!myNav)return;
+  if(myNav.manualOrigin){navRetryGps();return}
   if(myNav.watchId==null&&myNav.prep){
     /* tracking was stopped (permission denied): retry the watch */
     navBanner(t('מנסה לחדש את מעקב ה-GPS…','Trying to resume GPS tracking…'));
@@ -3375,6 +3760,8 @@ function stopNavigation(keepScreen){
   if(navVoiceSupported()){try{window.speechSynthesis.cancel()}catch(e){}}
   ['navMapA','navMapB'].forEach(function(id){var el=$(id);if(el){el.innerHTML='';el.classList.toggle('back',id==='navMapB')}});
   navBanner('');navStateHtml('');
+  var sum=$('navSummary');if(sum)sum.innerHTML='';
+  var biz=$('navBizBtn');if(biz)biz.hidden=true;
   if(!keepScreen){
     $('navScreen').hidden=true;
     document.body.style.overflow='';
@@ -3913,14 +4300,14 @@ function directionsUrl(biz){
    backend server; a secure proxy (BRAIN_CONFIG.providerProxyUrl) is
    where server-side fetching + shared cache will plug in. */
 var OVERPASS_MIRRORS=[
-  {name:'overpass-api.de',url:'https://overpass-api.de/api/interpreter',timeoutMs:24000},
-  {name:'lz4.overpass-api.de',url:'https://lz4.overpass-api.de/api/interpreter',timeoutMs:24000},
-  {name:'z.overpass-api.de',url:'https://z.overpass-api.de/api/interpreter',timeoutMs:24000},
+  {name:'overpass-api.de',url:'https://overpass-api.de/api/interpreter',timeoutMs:12000},
+  {name:'lz4.overpass-api.de',url:'https://lz4.overpass-api.de/api/interpreter',timeoutMs:12000},
+  {name:'z.overpass-api.de',url:'https://z.overpass-api.de/api/interpreter',timeoutMs:12000},
   /* Last resort only: maps.mail.ru answers with real data and CORS
      (verified live 27.12.2026) but slowly (~10s), so it is tried only
      after every overpass-api.de endpoint failed. kumi stays out —
      it answers HTTP 504. */
-  {name:'maps.mail.ru',url:'https://maps.mail.ru/osm/tools/overpass/api/interpreter',timeoutMs:38000}
+  {name:'maps.mail.ru',url:'https://maps.mail.ru/osm/tools/overpass/api/interpreter',timeoutMs:20000}
 ];
 /* In-memory cache (per session, respects source terms): identical live
    queries within 10 minutes reuse the real response instead of
@@ -3969,7 +4356,7 @@ function overpassQuery(q,timeoutMs,useGet){
             body:'data='+encodeURIComponent(q)},timeoutMs||m.timeoutMs);
       /* hedge: a mirror that hangs does not block the search forever */
       if(hedgeTimer)clearTimeout(hedgeTimer);
-      hedgeTimer=setTimeout(function(){if(!settled&&pending<2)launch()},14000);
+      hedgeTimer=setTimeout(function(){if(!settled&&pending<2)launch()},6000);
       req.then(function(data){
         pending--;if(settled)return;
         if(data&&data.remark&&/runtime error|timed out/i.test(data.remark)){
@@ -4043,7 +4430,7 @@ function bizMatchesSubtype(b,type){
   return true;
 }
 function overpassFetch(filters,radius){
-  var q='[out:json][timeout:20];('+filters.map(function(f){
+  var q='[out:json][timeout:12];('+filters.map(function(f){
     var cond=f.regex?'["'+f.k+'"~"'+f.v.replace(/"/g,'')+'",i]':'["'+f.k+'"="'+f.v.replace(/"/g,'')+'"]';
     return 'nwr'+cond+'(around:'+radius+','+userLoc.lat+','+userLoc.lng+');';
   }).join('')+');out center 80;';
@@ -4321,60 +4708,89 @@ var SPHERE_PHONE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 function firstPhone(phone){
   return String(phone||'').split(/[;\/]/)[0].trim();
 }
+/* ===== MODERN BUSINESS CARDS =====
+   One professional card per business / registry service, in every
+   category: icon tile, large bold name, business type, real distance,
+   address, phone when the source carries one, opening hours and
+   rating ONLY when the source really carries them, source +
+   verification status, and call / navigate / details / favorite
+   actions. A missing phone or address is stated plainly and never
+   shown as verified; there is no verified badge without real
+   verification (status==='verified'). */
+var TYPE_ICONS={garage:'🔧',mechanic:'🔧',carelectric:'⚡',bodyshop:'🚗',tyres:'🛞',towing:'🪝',carwash:'🧽',fuel:'⛽',charging:'🔌',parking:'🅿️',taxi:'🚕',carrental:'🚙',cardealer:'🚗',plumber:'🔩',electrician:'💡',locksmith:'🔑',hvac:'❄️',renovation:'🏗️',cleaning:'🧹',gardener:'🌿',restaurant:'🍽️',cafe:'☕',bakery:'🥐',fastfood:'🍔',shawarma:'🌯',falafel:'🧆',pizza:'🍕',sushi:'🍣',burger:'🍔',hummus:'🥙',knafeh:'🍮',icecream:'🍦',grill:'🍖',supermarket:'🛒',pharmacy:'💊',doctor:'🩺',dentist:'🦷',hospital:'🏥',vet:'🐾',optician:'👓',hotel:'🏨',travelagency:'✈️',lawyer:'⚖️',notary:'📜',insurance:'🛡️',bank:'🏦',realestate:'🏠',hairdresser:'💈',beauty:'💅',laundry:'👕',gym:'🏋️',school:'🎓',kindergarten:'🧸',photographer:'📷',mobile:'📱',computer:'💻',electronics:'🔌',clothes:'👗',shoes:'👟',florist:'💐',hardware:'🛠️',furniture:'🛋️',mover:'🚚',post:'📮',petshop:'🐶'};
+function typeIcon(type){
+  if(type&&TYPE_ICONS[type.id])return TYPE_ICONS[type.id];
+  var c=type&&CATS.filter(function(x){return x.id===type.cat})[0];
+  return c?c.ic:'🏪';
+}
+var bizFavs={};
+function bizFavKey(b){return (b.id||(b.name+'@'+(b.lat!=null?b.lat.toFixed(4):'')+','+(b.lng!=null?b.lng.toFixed(4):'')))}
+function toggleBizFav(key,btn){
+  bizFavs[key]=!bizFavs[key];
+  if(btn)btn.textContent=bizFavs[key]?'★':'☆';
+  toast(bizFavs[key]?t('נוסף למועדפים ★','Added to favorites ★'):t('הוסר מהמועדפים','Removed from favorites'));
+}
 function businessCardHtml(o){
   var phone=firstPhone(o.phone);
   var tel=phone.replace(/[^+0-9]/g,'');
-  /* third detail: the phone pill — a real tel: link to the business's
-     own number; or, for a registry service (not a business), a
-     request pill in the same slot. No number in the source: the pill
-     says so and the tap falls through to the details sheet. */
-  var phoneHtml=o.cta
-    ?'<button type="button" class="spherePhone" onclick="event.stopPropagation();'+o.cta.onclick+'">'+esc(o.cta.label)+'</button>'
-    :phone&&tel
-    ?'<a class="spherePhone'+(phone.length>13?' long':'')+'" href="tel:'+esc(tel)+'" onclick="event.stopPropagation()" aria-label="'+esc(t('חיוג ל','Call ')+o.name)+'">'+SPHERE_PHONE+'<span dir="ltr">'+esc(phone)+'</span></a>'
-    :'<span class="spherePhone na">'+SPHERE_PHONE+t('טלפון לא זמין','Phone not available')+'</span>';
-  /* second detail: the address — itself the navigation button whenever
-     a real destination exists (coordinates or a real address). With
-     coordinates but no address text the link says navigation is
-     available instead of inventing an address; with neither, the tap
-     falls through to the details sheet. A registry service shows its
-     category and status here instead of an invented address. */
-  var addrText=o.sub||o.address||'';
-  var addrLabel=addrText||(o.navUrl?t('ניווט למיקום העסק','Navigate to this business'):t('כתובת לא זמין','Address not available'));
-  var addrInner=SPHERE_PIN+esc(addrLabel);
-  var addrHtml='<p class="sphereAddr'+(addrText?'':' na')+'">'+
-    (o.navUrl
-      ?'<a class="sphereAddrLink" target="_blank" rel="noopener" href="'+esc(o.navUrl)+'" onclick="event.stopPropagation()" aria-label="'+esc(t('ניווט אל ','Directions to ')+o.name)+'">'+addrInner+' <span class="navArrow" aria-hidden="true">↗</span></a>'
-      :addrInner)+
-    '</p>';
-  /* first detail: the name — itself a button to the same action as the
-     whole sphere (business details / service request), so keyboard
-     and screen-reader users get the tap the sphere gives touch. */
-  var nameHtml='<h3 class="sphereName">'+
-    (o.onclick
-      ?'<button type="button" class="sphereNameBtn" onclick="event.stopPropagation();'+o.onclick+'" aria-label="'+esc((o.tapLabel||t('פרטי העסק','Business details'))+': '+o.name)+'">'+esc(o.name)+'</button>'
-      :esc(o.name))+
-    '</h3>';
-  return '<article class="sphereCard bizCard"'+
+  var rows='';
+  if(o.address!==undefined){
+    rows+='<div class="mcRow"><span class="ic" aria-hidden="true">📍</span><span class="val">'+
+      (o.address?esc(o.address):'<span class="na">'+t('כתובת לא זמין במקור','Address not available in source')+'</span>')+'</span></div>';
+  }
+  if(o.phone!==undefined){
+    rows+='<div class="mcRow"><span class="ic" aria-hidden="true">📞</span><span class="val">'+
+      (phone&&tel?'<a href="tel:'+esc(tel)+'" onclick="event.stopPropagation()"><span dir="ltr">'+esc(phone)+'</span></a>'
+                  :'<span class="na">'+t('טלפון לא זמין במקור','Phone not available in source')+'</span>')+'</span></div>';
+  }
+  if(o.hours){
+    var open=(typeof aiOpenNow==='function')?aiOpenNow(o.hours):null;
+    rows+='<div class="mcRow"><span class="ic" aria-hidden="true">🕘</span><span class="val">'+esc(o.hours)+
+      (open===true?' · <span class="mcOpen">'+t('פתוח עכשיו','Open now')+'</span>'
+       :open===false?' · <span class="mcClosed">'+t('סגור עכשיו','Closed now')+'</span>':'')+'</span></div>';
+  }
+  var rating=parseFloat(o.rating);
+  if(isFinite(rating)&&rating>0){
+    rows+='<div class="mcRow"><span class="ic" aria-hidden="true">⭐</span><span class="val">'+
+      t('דירוג מהמקור: ','Rating from source: ')+esc(String(o.rating))+'</span></div>';
+  }
+  var actions='';
+  if(o.cta){
+    actions='<div class="mcActions one"><button type="button" class="mcBtn call" onclick="event.stopPropagation();'+o.cta.onclick+'">'+esc(o.cta.label)+'</button></div>';
+  }else if(o.biz){
+    var callBtn=(phone&&tel)
+      ?'<a class="mcBtn call" href="tel:'+esc(tel)+'" onclick="event.stopPropagation()" aria-label="'+esc(t('חיוג ל','Call ')+o.name)+'">📞 '+t('התקשר','Call')+'</a>'
+      :'<button type="button" class="mcBtn off" disabled>📞 '+t('אין טלפון','No phone')+'</button>';
+    var navBtn=o.navUrl
+      ?'<a class="mcBtn nav" href="'+esc(o.navUrl)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" aria-label="'+esc(t('ניווט אל ','Directions to ')+o.name)+'">🧭 '+t('ניווט','Navigate')+'</a>'
+      :'<button type="button" class="mcBtn off" disabled>🧭 '+t('אין ניווט','No directions')+'</button>';
+    actions='<div class="mcActions">'+callBtn+navBtn+
+      '<button type="button" class="mcBtn" onclick="event.stopPropagation();'+o.onclick+'">ℹ️ '+t('פרטים','Details')+'</button></div>';
+  }
+  return '<article class="modernCard bizCard"'+
     (o.dataBiz!==undefined?' data-biz="'+o.dataBiz+'"':'')+
     (o.onclick?' onclick="'+o.onclick+'"':'')+
     ' title="'+esc(o.name+(o.address?' · '+o.address:''))+'">'+
-    '<div class="bizSphere">'+
-      '<span class="sphereLayer sphereShade" aria-hidden="true"></span><span class="sphereLayer sphereRim" aria-hidden="true"></span><span class="sphereLayer sphereGloss" aria-hidden="true"></span><span class="sphereLayer sphereSpark" aria-hidden="true"></span>'+
-      (o.favHtml||'')+
-      '<div class="bizSphereText">'+
-        nameHtml+
-        addrHtml+
-        phoneHtml+
+    '<div class="mcTop">'+
+      '<div class="mcIcon" aria-hidden="true">'+esc(o.icon||'🏪')+'</div>'+
+      '<div class="mcMain">'+
+        '<h3 class="mcName">'+(o.onclick
+          ?'<button type="button" class="mcNameBtn" onclick="event.stopPropagation();'+o.onclick+'" aria-label="'+esc((o.tapLabel||t('פרטי העסק','Business details'))+': '+o.name)+'">'+esc(o.name)+'</button>'
+          :esc(o.name))+'</h3>'+
+        '<div class="mcMeta">'+
+          (o.typeLabel?'<span class="mcType">'+esc(o.typeLabel)+'</span>':'')+
+          (o.distText?'<span class="mcDist">📏 '+esc(o.distText)+'</span>':'')+
+          (o.badge?'<span class="mcBadge '+(o.badgeCls||'')+'">'+esc(o.badge)+'</span>':'')+
+        '</div>'+
       '</div>'+
+      (o.favHtml||'')+
     '</div>'+
-    '<div class="sphereGround" aria-hidden="true"></div>'+
+    (rows?'<div class="mcRows">'+rows+'</div>':'')+
+    (o.sub?'<div class="mcSrc">'+esc(o.sub)+'</div>':'')+
+    (o.sourceLine?'<div class="mcSrc">'+esc(o.sourceLine)+'</div>':'')+
+    actions+
   '</article>';
 }
-/* A nearby business from the real source (OpenStreetMap), distance-sorted
-   by the caller. Same premium sphere for AC shops, garages, plumbers,
-   restaurants, doctors, lawyers and every other local type — no
-   per-category design, and nothing outside the sphere. */
 /* Navigation target for a real business: directions to its real
    coordinates when the source carries them, otherwise a maps search
    for its real name + address. Neither — no navigation is offered. */
@@ -4384,31 +4800,46 @@ function bizNavUrl(b){
   if(b.address)return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(name+' '+b.address+(b.city?' '+b.city:''));
   return '';
 }
-/* Tapping anywhere on the sphere opens the business details (and still
-   highlights it on the map when one is shown). The phone pill dials,
-   the address navigates — both stop the tap reaching the sphere. */
+/* A nearby business from the real sources, distance-sorted by the
+   caller. Verification badge follows the real status: verified only
+   when contact details were actually verified; found-externally and
+   partial info are labeled as exactly that. */
 function bizCardHtml(b,num){
   var name=b.unnamed?t(b.labelHe,b.labelEn)+' ('+t('ללא שם במקור','unnamed in source')+')':b.name;
   var distText=(userLoc&&b.dist!=null&&isFinite(b.dist))?fmtDist(b.dist):'';
+  var st=bizVerifyStatus(b);
+  var badge=st==='verified'?t('✓ מאומת','✓ Verified')
+    :st==='found'?t('נמצא במקור חיצוני','Found in external source')
+    :st==='partial'?t('מידע חלקי','Partial info')
+    :st==='reported'?t('דווח כלא פעיל','Reported inactive')
+    :t('ממתין לאימות','Pending verification');
+  var addr=b.address||'';
+  if(addr&&b.city&&addr.indexOf(b.city)===-1)addr=addr+', '+b.city;
+  var favKey=bizFavKey(b);
   return businessCardHtml({
-    dataBiz:num-1,onclick:'openBizDetails('+(num-1)+')',
-    name:name,phone:b.phone,
-    address:distText?(distText+(b.address?' · '+b.address:'')):b.address,
-    navUrl:bizNavUrl(b)
+    biz:true,dataBiz:num-1,onclick:'openBizDetails('+(num-1)+')',
+    name:name,icon:typeIcon(plan&&plan.localType),
+    typeLabel:t(b.labelHe||(plan&&plan.localType?plan.localType.he:''),b.labelEn||(plan&&plan.localType?plan.localType.en:'')),
+    distText:distText,badge:badge,badgeCls:st==='verified'?'ok':(st==='partial'||st==='reported')?'warn':'',
+    address:addr,phone:b.phone||'',hours:b.hours||'',rating:b.rating||'',
+    sourceLine:(b.source?t('מקור: ','Source: ')+b.source+' · ':'')+bizStatusLabel(b.status,b),
+    navUrl:bizNavUrl(b),
+    favHtml:'<button type="button" class="mcFav" onclick="event.stopPropagation();toggleBizFav(decodeURIComponent(\''+jsArg(favKey)+'\'),this)" aria-label="'+t('שמירה למועדפים','Save to favorites')+'">'+(bizFavs[favKey]?'★':'☆')+'</button>'
   });
 }
-/* A registry service result uses the very same sphere and the same
-   three-line structure: service name, its category and status (the
-   registry holds services, not providers, so no address or phone is
-   invented), and a request pill where a business shows its phone.
+/* A registry service uses the same modern card: service name, its
+   category and status (the registry holds services, not providers,
+   so no address or phone is invented), and a request action.
    Requesting opens the nearby-business results, where name, address
    and phone come from real source data. */
 function serviceCardHtml(s,rel){
   var statusLabel=s.status==='in'?t('זמין ב-DO IT','In DO IT'):s.status==='ext'?t('ספק חיצוני','External provider'):t('בקרוב','Coming soon');
+  var cat=CATS.filter(function(x){return x.id===s.cat})[0];
   return businessCardHtml({
-    name:t(s.he,s.en),
-    sub:catName(s.cat)+(rel?' · '+rel:'')+' · '+statusLabel,
-    favHtml:'<button type="button" class="sphereFav" onclick="event.stopPropagation();toggleFav(\''+esc(s.id)+'\')" aria-label="'+t('מועדף','Favorite')+'">'+(favs[s.id]?'★':'☆')+'</button>',
+    name:t(s.he,s.en),icon:cat?cat.ic:'✦',
+    typeLabel:catName(s.cat),badge:statusLabel,badgeCls:s.status==='in'?'ok':'',
+    sub:(rel?rel+' · ':'')+((s.desc&&s.desc.he)?t(s.desc.he,s.desc.en||''):((typeof s.desc==='string'&&s.desc)?s.desc:t('בקש את השירות ו-DO IT יחפש עסקים אמיתיים קרובים — כתובת וטלפון יוצגו כשהם קיימים במקור.','Request it and DO IT searches real nearby businesses — address and phone show when the source carries them.'))),
+    favHtml:'<button type="button" class="mcFav" onclick="event.stopPropagation();toggleFav(\''+esc(s.id)+'\')" aria-label="'+t('מועדף','Favorite')+'">'+(favs[s.id]?'★':'☆')+'</button>',
     tapLabel:t('בקש שירות','Request service'),
     onclick:'askServiceById(\''+esc(s.id)+'\')',
     cta:{label:'✦ '+t('בקש שירות','Request service'),onclick:'askServiceById(\''+esc(s.id)+'\')'}
@@ -4797,35 +5228,84 @@ function switchLocalOption(i){
 var wideCache={},wideToken=0,searchDiag=null,bizShownCount=0;
 /* Verification separation + progressive loading, shared by the
    nationwide and nearby result lists on the one results page. */
-var bizFilter='all',bizShowLimit=8;
+var bizFilter='all',bizShowLimit=8,bizSort='nearest';
 function initialBizLimit(){return (plan&&(plan.acMode||plan.familyMode))?6:8}
-function resetBizView(){bizFilter='all';bizShowLimit=initialBizLimit()}
+function resetBizView(){bizFilter='all';bizSort='nearest';bizShowLimit=initialBizLimit()}
 function setBizFilter(f){bizFilter=f;bizShowLimit=initialBizLimit();renderLocalPanel()}
+function setBizSort(v){bizSort=v;bizShowLimit=initialBizLimit();renderLocalPanel()}
 function showMoreBiz(){bizShowLimit+=8;renderLocalPanel()}
+/* Every filter/sort option below works on the real received results.
+   "Open now" appears only when some result carries parseable opening
+   hours, and rating sort only when some result carries a real rating
+   — no dead options, no invented data. */
 function bizFilterMatch(b){
   if(bizFilter==='all')return true;
+  if(bizFilter==='phone')return !!b.phone;
+  if(bizFilter==='address')return !!b.address;
+  if(bizFilter==='open')return aiOpenNow(b.hours)===true;
   var st=bizVerifyStatus(b);
   if(bizFilter==='verified')return st==='verified';
   if(bizFilter==='found')return st==='found';
   if(bizFilter==='partial')return st==='partial'||st==='pending';
   return true;
 }
+function applyBizSort(list){
+  var out=list.slice();
+  function distKey(b){return (b.dist!=null&&isFinite(b.dist))?b.dist:Infinity}
+  if(bizSort==='rating'){
+    out.sort(function(a,b){
+      var ra=parseFloat(a.rating),rb=parseFloat(b.rating);
+      var va=isFinite(ra)&&ra>0?ra:-1,vb=isFinite(rb)&&rb>0?rb:-1;
+      return (vb-va)||(distKey(a)-distKey(b));
+    });
+  }else{
+    var openFirst=!!(plan&&plan.openNow);
+    out.sort(function(a,b){
+      if(openFirst){
+        var oa=aiOpenNow(a.hours)===true?0:1,ob=aiOpenNow(b.hours)===true?0:1;
+        if(oa!==ob)return oa-ob;
+      }
+      return distKey(a)-distKey(b);
+    });
+  }
+  return out;
+}
 function verifyChipsHtml(list){
-  var c={all:list.length,verified:0,found:0,partial:0};
+  if(!list||!list.length)return '';
+  var c={all:list.length,verified:0,found:0,partial:0,phone:0,address:0,open:0,rated:0,hoursKnown:0};
   list.forEach(function(b){
     var st=bizVerifyStatus(b);
     if(st==='verified')c.verified++;
     else if(st==='found')c.found++;
     else if(st==='partial'||st==='pending')c.partial++;
+    if(b.phone)c.phone++;
+    if(b.address)c.address++;
+    var open=aiOpenNow(b.hours);
+    if(open!==null)c.hoursKnown++;
+    if(open===true)c.open++;
+    var r=parseFloat(b.rating);
+    if(isFinite(r)&&r>0)c.rated++;
   });
-  function chip(id,label){
-    return '<button type="button" class="radiusChip'+(bizFilter===id?' on':'')+'" onclick="setBizFilter(\''+id+'\')">'+label+' · '+c[id]+'</button>';
+  function fchip(id,label){
+    return '<button type="button" class="radiusChip'+(bizFilter===id?' on':'')+'" onclick="setBizFilter(\''+id+'\')" aria-pressed="'+(bizFilter===id)+'">'+label+' · '+c[id]+'</button>';
   }
-  return '<div class="verifyRow"><span class="vlabel">'+t('אימות:','Verification:')+'</span>'+
-    chip('all',t('הכל','All'))+
-    chip('verified',t('✓ מאומתים','✓ Verified'))+
-    chip('found',t('נמצאו במקור חיצוני','Found externally'))+
-    chip('partial',t('חסר פרטי קשר','Missing contact details'))+'</div>';
+  function schip(id,label){
+    return '<button type="button" class="radiusChip'+(bizSort===id?' on':'')+'" onclick="setBizSort(\''+id+'\')" aria-pressed="'+(bizSort===id)+'">'+label+'</button>';
+  }
+  var sortRow='<div class="fbRow"><span class="vlabel">'+t('מיון:','Sort:')+'</span>'+
+    schip('nearest',t('הקרוב ביותר','Nearest first'))+
+    (c.rated?schip('rating',t('דירוג (מהמקור)','Rating (from source)')):'')+
+    '</div>';
+  var filterRow='<div class="fbRow"><span class="vlabel">'+t('סינון:','Filter:')+'</span>'+
+    fchip('all',t('הכל','All'))+
+    (c.hoursKnown?fchip('open',t('פתוח עכשיו','Open now')):'')+
+    fchip('phone',t('עם טלפון','With phone'))+
+    fchip('address',t('עם כתובת','With address'))+
+    fchip('verified',t('✓ מאומתים','✓ Verified'))+
+    fchip('found',t('נמצאו במקור חיצוני','Found externally'))+
+    fchip('partial',t('חסר פרטי קשר','Missing contact details'))+
+    '</div>';
+  return '<div class="filterBar" aria-label="'+t('סינון ומיון תוצאות','Filter and sort results')+'">'+sortRow+filterRow+'</div>';
 }
 function moreBizHtml(total,shown){
   if(total<=shown)return '';
@@ -4898,7 +5378,7 @@ function mergeWide(live,db,type){
       /* contact completion: the same business from two sources fills
          each other's missing phone/address/website/hours — only real
          sourced values, existing values are never overwritten */
-      ['phone','address','website','hours','city'].forEach(function(f){
+      ['phone','address','website','hours','city','rating','cuisine'].forEach(function(f){
         if(!prev[f]&&b[f]){prev[f]=b[f];prev.completedFrom=b.source||'';prev.updatedAt=new Date().toISOString().slice(0,10)}
       });
       return;
@@ -5201,7 +5681,7 @@ function supabaseSearch(type,opts){
        wait that long: 20s cap, and meanwhile the internal database
        answers immediately and direct Overpass/Photon complete in
        the background — the screen is never blocked on the server. */
-    return supabasePost({query:query,lat:lat,lon:lon},20000);
+    return supabasePost({query:query,lat:lat,lon:lon,type:type.id||'',lang:lang},20000);
   },{force:opts.force}).then(function(d){
     var list=stampBizList(((d&&d.results)||[]).map(function(r){
       var name=String(r.name||'').trim();
@@ -5225,11 +5705,45 @@ function supabaseSearch(type,opts){
        whose own name does not state the searched trade is dropped.
        Overpass rows are category-exact on the server and pass as-is. */
     if(type.id&&!opts.name){
+      var EVIDENCE={
+        fastfood:/פיצה|pizza|המבורגר|בורגר|burger|פלאפל|falafel|שווארמה|shawarma|מקדונלד|mcdonald|kfc|קריספי|crispy|fried chicken|סנדביץ|sandwich|חומוס|hummus|שיפוד|kebab|גריל|grill|hot ?dog|מזון מהיר|אוכל מהיר|fast ?food/i,
+        restaurant:/מסעדה|restaurant|גריל|grill|מטבח|kitchen|bistro|ביסטרו|שיפוד|חומוס|שווארמה|פיצה|pizza|סושי|sushi|המבורגר|burger|פלאפל|falafel|טברנה|taverna|dining/i,
+        cafe:/קפה|cafe|café|coffee/i,
+        bakery:/מאפי|bakery|לחם|bread|קונדיטור|pastry/i,
+        garage:/מוסך|garage|מכונאי|mechanic|car repair|auto repair|תיקון רכב/i,
+        mechanic:/מוסך|garage|מכונאי|mechanic|car repair|auto repair/i,
+        tyres:/צמיג|פנצ|tyre|tire/i,
+        towing:/גרר|גרירה|towing|חילוץ/i,
+        dentist:/שיניים|dentist|dental/i,
+        doctor:/רופא|מרפאה|clinic|doctor|medical|קופת חולים|קליניקה/i,
+        pharmacy:/מרקחת|pharmacy|drugstore|סופר פארם|super.?pharm/i,
+        supermarket:/סופר|supermarket|מכולת|market|מרקט/i,
+        clothes:/בגדים|clothes|clothing|אופנה|fashion|בוטיק|boutique/i,
+        shoes:/נעליים|נעלי|shoes|footwear/i,
+        hvac:/מזגן|מיזוג|air condition|תדיראן|אלקטרה/i,
+        plumber:/אינסטל|plumb|צנרת/i,
+        electrician:/חשמלאי|electrician/i,
+        hotel:/מלון|hotel|אכסניה|hostel|צימר|guest/i,
+        gym:/כושר|gym|fitness|ספורט/i,
+        hairdresser:/מספרה|ספר|barber|hair/i,
+        bank:/בנק|bank|כספומט|atm/i,
+        fuel:/דלק|fuel|petrol|תחנת/i,
+        lawyer:/עורך דין|lawyer|attorney|משרד עורכי/i,
+        florist:/פרחים|florist|flowers/i,
+        mobile:/סלולר|טלפון|mobile|cellular|phone/i,
+        furniture:/רהיטים|furniture/i,
+        optician:/אופטיקה|משקפיים|optician|optics/i,
+        vet:/וטרינר|veterinary|vet/i,
+        laundry:/כביסה|מכבסה|laundry|dry clean/i,
+        locksmith:/מנעולן|locksmith|מפתח/i
+      };
+      var ev=EVIDENCE[type.id];
       var words=[type.he,type.en,NOMINATIM_PHRASES[type.id]||'']
         .concat(type.keys||[]).join(' ').toLowerCase()
         .split(/[^a-z\u0590-\u05FF\u0600-\u06FF]+/).filter(function(w){return w.length>=3});
       list=list.filter(function(b){
         if(!/Geoapify/i.test(b.source||''))return true;
+        if(ev)return ev.test(b.name);
         var n=b.name.toLowerCase();
         return words.some(function(w){return n.indexOf(w)>-1});
       });
@@ -5701,6 +6215,14 @@ function filterLiveBiz(list,type){
   var out=dedupeBiz(list).filter(function(b){
     return b&&!b.unnamed&&b.name&&bizMatchesSubtype(b,type)&&bizServesDish(b,type);
   });
+  if(type.id==='fastfood')out=out.filter(function(b){
+    /* אוכל מהיר = מזון מהיר / המבורגר / פיצה (ופלאפל/שווארמה/גריל
+       מהיר). סושי, פסטה ומטבחים אחרים אינם אוכל מהיר כאן, גם אם
+       המקור סימן אותם fast_food. */
+    if(b.cuisine&&!/burger|pizza|fast_food|falafel|shawarma|doner|kebab|grill|sandwich|chicken|hot_dog|hummus/i.test(b.cuisine))return false;
+    if(/סושי|sushi|פסטה|pasta|ראמן|ramen/i.test(b.name))return false;
+    return true;
+  });
   if(type.id==='electrician')out=out.filter(function(b){
     return !/سيارات|חשמלאי רכב|auto electric|car electric/i.test(b.name);
   });
@@ -6111,6 +6633,22 @@ function aiAnswerFor(q,list,type){
     if(!priced.length)return t('אין לי את המידע הזה — לאף אחד מהעסקים המוצגים אין מחיר במקור המידע, ולא ממציאים מחיר.','I do not have that information — none of the shown businesses carries a price in the data source, and prices are never invented.');
     return priced.slice(0,5).map(function(b){return b.name+' — '+b.price}).join('\n');
   }
+  if(/מאומת/.test(qn)&&/כתובת|address/.test(qn)){
+    var verifiedAddr=list.filter(function(b){return b.address&&bizVerifyStatus(b)==='verified'});
+    if(!verifiedAddr.length)return t('אין בתוצאות המוצגות עסק עם כתובת מאומתת — כתובת במקור חיצוני אינה אימות, ולא מסמנים אותה כמאומתת.',
+      'None of the shown businesses has a verified address — an address in an external source is not verification, and is never marked as verified.');
+    return t('עם כתובת מאומתת ('+verifiedAddr.length+'):\n','With a verified address ('+verifiedAddr.length+'):\n')+
+      verifiedAddr.slice(0,5).map(line).join('\n');
+  }
+  var withinM=qn.match(/עד\s*(\d+(?:\.\d+)?)\s*(?:קמ|ק״מ|km)/)||qn.match(/within\s*(\d+(?:\.\d+)?)\s*km/);
+  if(withinM){
+    var limitM=parseFloat(withinM[1])*1000;
+    var within=list.filter(function(b){return b.dist!=null&&isFinite(b.dist)&&b.dist<=limitM});
+    if(!within.length)return t('אין בתוצאות המוצגות עסק במרחק של עד '+withinM[1]+' ק״מ'+(userLoc?' מהמיקום שלך':' (אין מיקום מאושר, אז אין מרחקים)')+'.',
+      'None of the shown businesses is within '+withinM[1]+' km'+(userLoc?' of your location':' (no approved location, so no distances)')+'.');
+    return t('במרחק של עד '+withinM[1]+' ק״מ ('+within.length+'):\n','Within '+withinM[1]+' km ('+within.length+'):\n')+
+      within.slice(0,5).map(line).join('\n');
+  }
   if(/כתובת|address|عنوان/.test(qn)){
     var withAddr=list.filter(function(b){return b.address});
     if(!withAddr.length)return t('לאף אחד מהעסקים המוצגים אין כתובת במקור המידע.','None of the shown businesses has an address in the data source.');
@@ -6131,6 +6669,7 @@ function aiAskResults(q){
   var text=aiAnswerFor(question,lastShownBiz,type);
   if(text==='__COMPARE__'){aiCompareTop();return}
   aiLastAnswer={typeId:type?type.id:'',text:text};
+  openAiPanel();
   var box=$('aiAnswer');
   if(box)box.innerHTML='<div class="note" style="margin-top:8px">🤖 '+esc(text).replace(/\n/g,'<br>')+'</div>';
 }
@@ -6160,6 +6699,7 @@ function aiCompareHtml(list,type){
     '<button class="ghost bizDetailBack" onclick="closeSheet()">'+(lang==='he'?'→ ':'← ')+t('חזרה לתוצאות','Back to results')+'</button>';
 }
 function aiCompareTop(){
+  closeAiPanel();
   var list=(lastShownBiz||[]).slice(0,3);
   if(list.length<2){toast(t('אין מספיק עסקים להשוואה','Not enough businesses to compare'));return}
   openSheetHtml(aiCompareHtml(list,plan&&plan.localType));
@@ -6187,7 +6727,7 @@ function aiServerRank(shown,type){
   if(!shown||!shown.length||!type)return;
   var sig=type.id+'|'+shown.map(function(b){return b.name}).join('|');
   if(sig===aiRankSig)return;
-  if(aiServerStatus.state==='unavailable'&&aiServerStatus.at&&Date.now()-aiServerStatus.at<10*60*1000)return;
+  if(aiServerStatus.state==='unavailable'&&aiServerStatus.at&&Date.now()-aiServerStatus.at<30*60*1000)return;
   aiRankSig=sig;
   var body={task:'rank',query:plan?plan.q:'',type:type.id,typeHe:type.he,
     candidates:shown.slice(0,8).map(function(b){
@@ -6236,29 +6776,79 @@ function aiBoxHtml(shown,type){
       reasons:aiServerRec.explanation?[aiServerRec.explanation]:aiReasons(shown[idx],type,shown)};fromServer=true}
   }
   var missing=shown.filter(function(b){return !b.phone||!b.address}).length;
-  var chips=['מי הכי קרוב?','למי יש טלפון?','מי פתוח עכשיו?','מי הכי מומלץ?'];
-  return '<div class="note" style="margin-top:10px">🤖 <b>'+
+  renderAiFab();
+  return '<div class="aiRecStrip">🤖 <b>'+
     t('המלצת DO IT AI','DO IT AI recommendation')+(fromServer?t(' (שרת)',' (server)'):t(' (מקומי)',' (local)'))+': '+
     '<button type="button" class="mini" onclick="openBizDetails('+rec.index+')">'+esc(rec.b.name)+'</button></b> — '+
     esc(rec.reasons.join(' · '))+
     (aiMissingWarning(rec.b)?'<br>'+esc(aiMissingWarning(rec.b)):'')+
     (missing?'<br><span class="matchMeta">⚠️ '+t(missing+' מהתוצאות המוצגות בלי טלפון או כתובת במקור — לא מאומתות, והמידע החסר מסומן כלא זמין.',
       missing+' of the shown results lack a phone or address in the source — unverified, and missing data is marked not available.')+'</span>':'')+
-    '<div class="bizActions" style="margin-top:8px">'+
-    chips.map(function(c){return '<button type="button" class="mini" onclick="aiAskResults(decodeURIComponent(\''+jsArg(c)+'\'))">'+esc(c)+'</button>'}).join('')+
-    (shown.length>=2?'<button type="button" class="mini" onclick="aiCompareTop()">'+t('השווה את '+Math.min(3,shown.length)+' הראשונים','Compare the first '+Math.min(3,shown.length))+'</button>':'')+
-    '</div>'+
-    '<div class="locrow" style="margin-top:8px">'+
-    '<input id="aiAskInput" placeholder="'+t('שאל את DO IT AI על התוצאות…','Ask DO IT AI about the results…')+'" aria-label="'+t('שאל את DO IT AI על התוצאות','Ask DO IT AI about the results')+'" onkeydown="if(event.key===\'Enter\')aiAskResults()">'+
-    '<button type="button" class="ghost" onclick="aiAskResults()">'+t('שאל','Ask')+'</button></div>'+
-    '<div id="aiAnswer">'+(aiLastAnswer&&aiLastAnswer.typeId===type.id
-      ?'<div class="note" style="margin-top:8px">🤖 '+esc(aiLastAnswer.text).replace(/\n/g,'<br>')+'</div>':'')+'</div>'+
+    '<br><button type="button" class="aiAskBtn" onclick="openAiPanel()">✦ '+t('שאל את DO IT AI על התוצאות','Ask DO IT AI about these results')+'</button>'+
     '</div>';
 }
+/* ===== DO IT AI floating assistant =====
+   A small fixed ✦ AI button above the bottom nav (never covering the
+   results list), opening a compact panel on tap and closing on tap.
+   Questions are answered by aiAnswerFor from the currently shown
+   real results only — missing data is stated, never invented. */
+var aiPanelOpen=false;
+function aiQuickQuestions(){
+  return [
+    [t('מי הכי קרוב?','Who is nearest?')],
+    [t('למי יש טלפון?','Who has a phone?')],
+    [t('מי פתוח עכשיו?','Who is open now?')],
+    [t('מי הכי מומלץ?','Who is most recommended?')],
+    [t('השווה בין שלושת הראשונים','Compare the first three')],
+    [t('הצג רק עסקים עם כתובת מאומתת','Only businesses with a verified address')],
+    [t('מי נמצא במרחק של עד 2 ק״מ?','Who is within 2 km?')]
+  ];
+}
+function renderAiFab(){
+  var fab=$('aiFab'),panel=$('aiPanel');
+  if(!fab||!panel)return;
+  var show=curView==='results'&&!!(lastShownBiz&&lastShownBiz.length)&&!(plan&&plan.cityRoute);
+  fab.classList.toggle('show',show);
+  if(!show&&aiPanelOpen)closeAiPanel();
+  var ctx=$('aiContext'),chips=$('aiChips'),input=$('aiAskInput'),btn=$('aiAskBtn'),close=$('aiClose');
+  if(ctx){
+    var type=plan&&plan.localType;
+    ctx.textContent=plan
+      ?t('החיפוש הנוכחי: ״'+plan.q+'״'+(type?' · '+type.he:'')+' · מוצגים כרגע '+(lastShownBiz?lastShownBiz.length:0)+' עסקים'+(userLoc?' · 📍 '+userLoc.label:' · בלי מיקום מאושר')+'. התשובות מבוססות רק על הנתונים האמיתיים שהתקבלו; מידע חסר יצוין במפורש.',
+          'Current search: “'+plan.q+'”'+(type?' · '+type.en:'')+' · currently showing '+(lastShownBiz?lastShownBiz.length:0)+' businesses'+(userLoc?' · 📍 '+userLoc.label:' · no approved location')+'. Answers use only the real received data; missing information is stated explicitly.')
+      :t('חפש קודם עסק או שירות, ואז אוכל לענות על התוצאות.','Search for a business or service first, then I can answer about the results.');
+  }
+  if(chips)chips.innerHTML=aiQuickQuestions().map(function(q){
+    return '<button type="button" onclick="aiAskResults(decodeURIComponent(\''+jsArg(q[0])+'\'))">'+esc(q[0])+'</button>';
+  }).join('');
+  if(input)input.placeholder=t('שאל את DO IT AI על התוצאות…','Ask DO IT AI about the results…');
+  if(btn)btn.textContent=t('שאל','Ask');
+  if(close)close.setAttribute('aria-label',t('סגור','Close'));
+}
+function openAiPanel(){
+  var panel=$('aiPanel'),fab=$('aiFab');
+  if(!panel)return;
+  renderAiFab();
+  aiPanelOpen=true;
+  panel.classList.add('open');
+  if(fab)fab.setAttribute('aria-expanded','true');
+  var type=plan&&plan.localType;
+  var box=$('aiAnswer');
+  if(box&&aiLastAnswer&&type&&aiLastAnswer.typeId===type.id&&!box.innerHTML)
+    box.innerHTML='<div class="note">🤖 '+esc(aiLastAnswer.text).replace(/\n/g,'<br>')+'</div>';
+}
+function closeAiPanel(){
+  var panel=$('aiPanel'),fab=$('aiFab');
+  aiPanelOpen=false;
+  if(panel)panel.classList.remove('open');
+  if(fab)fab.setAttribute('aria-expanded','false');
+}
+function toggleAiPanel(){if(aiPanelOpen)closeAiPanel();else openAiPanel()}
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&aiPanelOpen)closeAiPanel()});
 function wideHtml(type){
   var st=runWideSearch(type);
   var allSorted=sortWide(st.list.slice(),type);
-  var filtered=allSorted.filter(bizFilterMatch);
+  var filtered=applyBizSort(allSorted.filter(bizFilterMatch));
   var shown=filtered.slice(0,bizShowLimit);
   enrichAddresses(shown,function(){if(plan&&plan.localType&&plan.localType.id===type.id)renderLocalPanel()});
   bizShownCount=shown.length;
@@ -6274,22 +6864,23 @@ function wideHtml(type){
       'Found '+st.list.length+' real matching businesses — showing '+shown.length)+'</b>'+
       (st.status==='loading'?' <span class="matchMeta"><span class="spin"></span>'+t('מעדכן כעת מהמקורות החיים…','updating from the live sources now…')+'</span>':'')+'</p>'+
       (shown.length&&st.status==='done'?aiBoxHtml(shown,type):'')+
+      verifyChipsHtml(allSorted)+
       (shown.length
         ?'<div class="bizGrid">'+shown.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'
-        :'<div class="note" style="margin-top:12px">'+t('אין עסקים בקבוצת האימות הזו בתוצאות הנוכחיות — בחר "הכל" כדי לראות את כולן.','No businesses in this verification group in the current results — choose "All" to see them all.')+'</div>')+
+        :'<div class="note" style="margin-top:12px">'+t('אין עסקים בסינון הזה בתוצאות הנוכחיות — בחר "הכל" כדי לראות את כולן.','No businesses match this filter in the current results — choose "All" to see them all.')+'</div>')+
       optionsHtml(type)+moreBizHtml(filtered.length,shown.length)+
       sourceCountsHtml(st)+errorHtml+
       supabaseErrorNoteHtml(st.sources&&st.sources.supabase&&st.sources.supabase.status==='error'?st.sources.supabase.error:'')+
       (st.error?'':partialSourceNoteHtml((st.failedSources||[]).filter(function(f){return !/^Supabase:/.test(f)})))+
-      verifyChipsHtml(allSorted)+subtypeNoteHtml(type)+
-      '<p class="srcNote">'+t('לחיצה על הכדור=פרטי העסק, טלפון=חיוג, כתובת=ניווט.'+(userLoc?' ממוין מהקרוב לרחוק.':' בלי מיקום אין מרחקים — לא ממציאים אותם.'),
-        'Tap a sphere=business details, phone=call, address=directions.'+(userLoc?' Sorted nearest first.':' No location, no distances — never invented.'))+'</p>';
+      subtypeNoteHtml(type)+
+      '<p class="srcNote">'+t('בכל כרטיס: התקשר=חיוג, ניווט=מסלול, פרטים=כל המידע מהמקור.'+(userLoc?' ממוין מהקרוב לרחוק.':' בלי מיקום אין מרחקים — לא ממציאים אותם.'),
+        'On each card: Call=dial, Navigate=directions, Details=everything from the source.'+(userLoc?' Sorted nearest first.':' No location, no distances — never invented.'))+'</p>';
   }else if(st.status==='loading'||dbSeedState.status==='loading'){
     body='<p style="font-weight:800;margin:8px 0"><span class="spin"></span>'+
       t('מחפש עסקים אמיתיים של '+type.he+' במקורות המחוברים (שרת Supabase עם המיקום המאושר + Overpass + Photon חי + מאגר DO IT; Nominatim לגיאוקודינג בלבד)…',
         'Searching connected sources for real '+type.en+' businesses (Supabase server with the approved location + live Overpass + Photon + DO IT database; Nominatim geocoding only)…')+'</p>'+
-      '<div class="bizGrid" aria-live="polite">'+[1,2,3,4,5,6].map(function(){
-        return '<div class="skelSphere">'+t('מחפש…','Searching…')+'</div>';
+      '<div class="bizGrid" aria-live="polite" aria-label="'+t('מחפש…','Searching…')+'">'+[1,2,3,4].map(function(){
+        return '<div class="skelCard" aria-hidden="true"><i style="width:55%;height:22px"></i><i style="width:80%;height:15px"></i><i style="width:65%;height:15px"></i><i style="width:100%;height:42px"></i></div>';
       }).join('')+'</div>'+optionsHtml(type)+sourceCountsHtml(st);
   }else{
     body=errorHtml+'<div class="note" style="margin-top:14px"><b>'+
@@ -6334,15 +6925,18 @@ function nameSearchHtml(ns){
   if(ns.status==='loading')
     return head+'<p style="font-weight:800;margin:8px 0"><span class="spin"></span>'+
       t('מחפש את העסק בשמו במקורות המחוברים…','Searching connected sources for that business name…')+'</p>';
-  var shown=ns.list.slice(0,bizShowLimit);
+  var filteredNs=applyBizSort(ns.list.filter(bizFilterMatch));
+  var shown=filteredNs.slice(0,bizShowLimit);
   lastShownBiz=shown;bizShownCount=shown.length;
   var counts=Object.keys(ns.counts).map(function(k){
     return SearchProviders[k].label+': '+(ns.counts[k]==='skipped'?t('לא הופעל','not run'):ns.counts[k]==='error'?'✕':ns.counts[k]);
   }).join(' · ');
+  renderAiFab();
   var body=shown.length
     ?'<p style="margin:6px 0 4px"><b>'+t('נמצאו '+ns.list.length+' עסקים בשם הזה','Found '+ns.list.length+' businesses with that name')+'</b></p>'+
+     verifyChipsHtml(ns.list)+
      '<div class="bizGrid">'+shown.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'+
-     moreBizHtml(ns.list.length,shown.length)
+     moreBizHtml(filteredNs.length,shown.length)
     :'<div class="note" style="margin-top:12px"><b>'+t('לא נמצאו כרגע עסקים מתאימים','No matching businesses were found right now')+'</b> '+
      t('חיפשתי את ״'+esc(ns.q)+'״ בשם/במילה עצמה במאגר הפנימי ובמקורות החיים, ולא נמצא עסק שמתאים ישירות. אפשר לשנות את החיפוש, לשנות אזור למטה, או לבדוק כתיב — לא הוצגו תוצאות לא קשורות ולא הומצאו תוצאות.',
        'I searched "'+esc(ns.q)+'" by the name/word itself in the internal database and the live sources, and no directly matching business was found. Change the search, change the area below, or check the spelling — no unrelated or invented results are shown.')+
@@ -6354,12 +6948,15 @@ function nameSearchHtml(ns){
     supabaseErrorNoteHtml((ns.failed||[]).filter(function(f){return /^Supabase/.test(f)})[0]||'')+
     partialSourceNoteHtml((ns.failed||[]).filter(function(f){return !/^Supabase/.test(f)}))+locControlsHtml();
 }
-/* ===== DESTINATION / PLACE ROUTE PAGE =====
+/* ===== DESTINATION / PLACE SEARCH -> LIVE NAVIGATION =====
    City, town, address, institution, mall, hospital, station — any
-   place name on its own opens this page: the place is located from
-   the live OpenStreetMap geocoders, same-name places are listed
-   nearest-first for a pick, and then a real road route is computed
-   from the current location (approved GPS or manual). */
+   place name on its own is a navigation request: submitting it
+   opens the Raider live navigation screen directly (no summary
+   page, no extra tap). The place is located from the live
+   OpenStreetMap geocoders while that screen shows "מחשב מסלול ל…",
+   same-name places are offered for a pick inside it, and the real
+   road route is computed from the GPS fix — or, if GPS is denied,
+   from a manual starting point entered on the same screen. */
 var routeMapHandle=null,routeMapSig='';
 function destDisplayName(dest){return t(dest.label,dest.labelEn||dest.label)}
 function externalDirectionsUrl(dest){
@@ -6432,23 +7029,26 @@ function resolvePlaceDestination(cr){
     if(plan!==myPlan||plan.cityRoute!==cr)return;
     if(list.length===1){cr.dest=list[0];cr.status='ready';updateDestHead(cr)}
     else if(list.length>1){cr.choices=list;cr.status='choose'}
-    else if(cr.fallbackType){fallbackToService(cr);return}
+    else if(cr.fallbackType){navCloseForFallback(cr);fallbackToService(cr);return}
     else{
       /* Not a known place and not a recognized service: never a
          generic clarification list. Search businesses by the
          searched name/word itself (internal database + live
          sources) and show only direct matches; if there are none,
          the name-search page says so honestly. */
-      runNameSearch(cr.query);return;
+      navCloseForFallback(cr);runNameSearch(cr.query);return;
     }
     renderResultsHead();renderLocalPanel();
+    /* the navigation screen is already open: proceed in place */
+    if(cr.dest)navPlaceReady(cr);
+    else if(cr.choices)navPlaceChoices(cr);
   }
   function fail(){
     if(plan!==myPlan||plan.cityRoute!==cr)return;
-    if(cr.fallbackType){fallbackToService(cr);return}
+    if(cr.fallbackType){navCloseForFallback(cr);fallbackToService(cr);return}
     /* geocoders did not answer: still search by the word itself
        in the internal database and the live business sources */
-    runNameSearch(cr.query);
+    navCloseForFallback(cr);runNameSearch(cr.query);
   }
   function supabaseFallback(){
     /* third source: the DO IT server search (Geoapify) by place name,
@@ -6494,12 +7094,11 @@ function pickDestination(i){
   plan.cityRoute.dest=dest;plan.cityRoute.choices=null;plan.cityRoute.status='ready';
   updateDestHead(plan.cityRoute);
   plan.cityRoute.route=null;plan.cityRoute.routeSig='';
-  /* picking the destination is the gesture: request GPS right away
-     if there is no location yet, so the route appears directly */
-  var autoGps=!userLoc;
-  if(autoGps)plan.cityRoute.gpsState='locating';
   renderResultsHead();renderLocalPanel();
-  if(autoGps)useGps(null);
+  /* picking the destination starts live navigation immediately —
+     in place when the navigation screen is already open */
+  if(nav&&nav.direct&&nav.cr===plan.cityRoute)navPlaceReady(plan.cityRoute);
+  else startDirectNavigation();
 }
 function retryPlaceSearch(){
   if(!plan||!plan.cityRoute)return;
@@ -6550,7 +7149,7 @@ function searchBusinessesAtDest(){
   if(input){input.value='';input.placeholder=t('מה אתה צריך ב'+dest.label+'?','What do you need in '+(dest.labelEn||dest.label)+'?');input.focus()}
 }
 function destinationHtml(cr){
-  var head='<h3>🧭 '+t('מסלול ליעד','Route to destination')+'</h3>';
+  var head='<h3>🧭 '+t('ניווט חי ליעד','Live navigation to destination')+'</h3>';
   if(cr.status==='searching'){
     return '<div class="card routeCard">'+head+
       '<p style="font-weight:800;margin:8px 0"><span class="spin"></span>'+
@@ -6558,8 +7157,8 @@ function destinationHtml(cr){
   }
   if(cr.status==='choose'&&cr.choices){
     return '<div class="card routeCard">'+head+
-      '<p class="sub" style="margin:0">'+t('נמצאו כמה מקומות בשם הזה'+(userLoc?' — הקרובים אליך ראשונים':'')+'. בחר יעד ואחשב מסלול אמיתי אליו:',
-        'Several places share this name'+(userLoc?' — nearest first':'')+'. Pick a destination and I will compute a real route:')+'</p>'+
+      '<p class="sub" style="margin:0">'+t('נמצאו כמה מקומות בשם הזה'+(userLoc?' — הקרובים אליך ראשונים':'')+'. בחר יעד והניווט החי יתחיל מיד:',
+        'Several places share this name'+(userLoc?' — nearest first':'')+'. Pick a destination and live navigation starts immediately:')+'</p>'+
       '<div class="destList">'+cr.choices.map(function(c,i){
         return '<button type="button" class="destBtn" onclick="pickDestination('+i+')">📍 '+esc(destDisplayName(c))+
           (c.dist!=null?' · '+fmtDist(c.dist)+' '+t('בקו אווירי','straight-line'):'')+
@@ -6583,62 +7182,21 @@ function destinationHtml(cr){
   }
   var dest=cr.dest;
   if(!dest)return '<div class="card routeCard">'+head+'</div>';
-  ensureRoute(cr);
-  var html='<div class="card routeCard"><h3>🧭 '+t('מסלול ל','Route to ')+esc(destDisplayName(dest))+'</h3>'+
-    '<p class="routeFromTo">'+(userLoc
-      ?'📍 '+esc(userLoc.label)+' ← 🏁 '+esc(destDisplayName(dest))
-      :'🏁 '+esc(destDisplayName(dest)))+'</p>'+
+  /* No route-summary page: the route, its summary and the driving
+     guidance all live in the live navigation screen, which a place
+     search opens directly. This card only reopens it. */
+  return '<div class="card routeCard"><h3>🧭 '+t('ניווט חי ל','Live navigation to ')+esc(destDisplayName(dest))+'</h3>'+
+    '<p class="sub" style="margin:0">'+
+    t('מפה מלאה, קו מסלול על כבישים אמיתיים, הוראה הבאה, זמן ומרחק שנותרו, וסיכום המסלול בתחתית מסך הניווט.',
+      'Full map, a route line on real roads, the next instruction, remaining time and distance, and the route summary at the bottom of the navigation screen.')+'</p>'+
     (dest.display&&normalizeSearch(dest.display)!==normalizeSearch(dest.label)
-      ?'<p class="sub" style="margin:2px 0 0">'+esc(dest.display)+'</p>':'');
-  if(!userLoc){
-    /* No intermediate card: GPS was already requested automatically
-       when the search was submitted. While it locates, only a short
-       loading line on the route itself; the manual origin row
-       appears only if GPS was denied/unavailable. */
-    if(gpsBusy||(cr.gpsState==='locating'&&!gpsError)){
-      html+='<p style="font-weight:800;margin:12px 0"><span class="spin"></span>'+
-        t('מחשב מסלול ל'+esc(dest.label)+'… מאתר את המיקום שלך',
-          'Computing route to '+esc(dest.labelEn||dest.label)+'… locating you')+'</p>';
-    }else{
-      html+='<p style="font-weight:800;margin:12px 0 0">'+
-        t('לא הצלחתי לקבל את המיקום שלך. הזן עיר מוצא והמסלול ל'+esc(dest.label)+' יחושב מיד:',
-          'I could not get your location. Enter an origin city and the route to '+esc(dest.labelEn||dest.label)+' will compute immediately:')+'</p>'+
-        routeOriginControlsHtml(true);
-    }
-  }else if(cr.status==='already'){
-    html+='<div class="note" style="margin-top:12px"><b>'+
-      t('המיקום הנוכחי שלך כבר ב'+esc(dest.label)+' — פחות מקילומטר ממרכז היעד, ולכן אין צורך במסלול נסיעה.',
-        'Your current location is already in '+esc(dest.labelEn||dest.label)+' — under a kilometre from the destination centre, so no driving route is needed.')+'</b></div>';
-  }else if(cr.status==='loading-route'){
-    html+='<p style="font-weight:800;margin:12px 0"><span class="spin"></span>'+
-      t('מחשב מסלול ל'+esc(dest.label)+'…',
-        'Computing route to '+esc(dest.labelEn||dest.label)+'…')+'</p>';
-  }else if(cr.status==='route-error'){
-    html+='<div class="note" style="margin-top:12px"><b>'+
-      t('שרת המסלולים לא ענה כרגע, ולכן לא מוצג מרחק או זמן מומצא ולא מצויר קו אווירי כמסלול.',
-        'The routing server did not answer right now, so no invented distance or time is shown and no straight line is drawn as a route.')+'</b></div>'+
-      '<div class="routeActions"><button type="button" class="routeGoBtn" onclick="retryRoute()">↻ '+t('נסה שוב','Try again')+'</button>'+
-      '<a class="routeAltBtn" target="_blank" rel="noopener" href="'+esc(externalDirectionsUrl(dest))+'">🧭 '+t('פתח בניווט חיצוני','Open in external navigation')+'</a></div>';
-  }else if(cr.status==='done'&&cr.route){
-    var route=cr.route;
-    html+='<div class="routeStats">'+
-      '<div class="routeStat"><b>'+fmtRouteDist(route.distanceM)+'</b><span>'+t('מרחק נסיעה על כבישים','Driving distance on roads')+'</span></div>'+
-      '<div class="routeStat"><b>'+fmtDriveTime(route.durationS)+'</b><span>'+t('זמן נסיעה משוער','Estimated driving time')+'</span></div></div>'+
-      (route.mainRoads.length?'<p style="font-weight:800;margin:8px 0 0">'+t('דרכים עיקריות: ','Main roads: ')+
-        esc(route.mainRoads.map(function(x){return x.name}).join(' · '))+'</p>':'')+
-      '<div id="routeMap" role="img" aria-label="'+esc(t('מפת המסלול ל'+dest.label,'Route map to '+(dest.labelEn||dest.label)))+'"></div>'+
-      '<p class="srcNote">'+routeSourceNote(route)+'</p>'+
-      '<div class="routeActions">'+
-      '<button type="button" class="routeGoBtn" onclick="openRaiderRoute()">🚗 '+t('צא לדרך עם Raider','Start driving with Raider')+'</button>'+
-      '<a class="routeAltBtn" target="_blank" rel="noopener" href="'+esc(externalDirectionsUrl(dest))+'">🧭 '+t('פתח בניווט חיצוני','Open in external navigation')+'</a></div>';
-  }
-  if(userLoc&&cr.status!=='route-error'){
-    html+='<div id="routeOriginBox" style="display:none">'+routeOriginControlsHtml()+'</div>'+
-      '<button type="button" class="routeSecondary" onclick="toggleRouteOrigin()">'+t('שנה נקודת מוצא','Change starting point')+'</button>';
-  }
-  html+='<div><button type="button" class="routeSecondary" onclick="searchBusinessesAtDest()">🔎 '+
-    t('חפש עסקים ב'+esc(dest.label),'Search businesses in '+esc(dest.labelEn||dest.label))+'</button></div>';
-  return html+'</div>';
+      ?'<p class="sub" style="margin:2px 0 0">'+esc(dest.display)+'</p>':'')+
+    '<div class="routeActions">'+
+    '<button type="button" class="routeGoBtn" onclick="openRaiderRoute()">🚗 '+
+    t('פתח ניווט חי ל'+esc(dest.label),'Open live navigation to '+esc(dest.labelEn||dest.label))+'</button>'+
+    '<a class="routeAltBtn" target="_blank" rel="noopener" href="'+esc(externalDirectionsUrl(dest))+'">🧭 '+t('פתח בניווט חיצוני','Open in external navigation')+'</a></div>'+
+    '<div><button type="button" class="routeSecondary" onclick="searchBusinessesAtDest()">🔎 '+
+    t('חפש עסקים ב'+esc(dest.label),'Search businesses in '+esc(dest.labelEn||dest.label))+'</button></div></div>';
 }
 function mountRouteMap(cr){
   var el=$('routeMap');
@@ -6691,8 +7249,8 @@ function locationNeededHtml(type){
       t('מאתר את המיקום שלך כדי להציג קודם את ה'+type.he+' הקרובים ביותר, ממוינים לפי מרחק אמיתי מהקרוב לרחוק…',
         'Locating you to show the nearest '+type.en+' first, sorted by real distance…')+'</p>'
     :'<p style="margin:8px 0">'+
-      t('כדי להציג קודם את הקרובים ביותר לפי מרחק אמיתי צריך מיקום. אשר GPS או הזן עיר ידנית — זו חלופה מלאה, והתוצאות ימוינו מהקרוב לרחוק עם מרחק בכל כדור. בלי מיקום לא מוצגת רשימה ארצית מעורבבת כ״קרובים״.',
-        'Showing the nearest first by real distance needs a location. Approve GPS or enter a city manually — a full alternative, with results sorted nearest first and a distance in every sphere. Without a location, no mixed nationwide list is presented as "nearby".')+'</p>';
+      t('כדי להציג קודם את הקרובים ביותר לפי מרחק אמיתי צריך מיקום. אשר GPS או הזן עיר ידנית — זו חלופה מלאה, והתוצאות ימוינו מהקרוב לרחוק עם מרחק בכל כרטיס. בלי מיקום לא מוצגת רשימה ארצית מעורבבת כ״קרובים״.',
+        'Showing the nearest first by real distance needs a location. Approve GPS or enter a city manually — a full alternative, with results sorted nearest first and a distance on every card. Without a location, no mixed nationwide list is presented as "nearby".')+'</p>';
   return head+body+locControlsHtml()+
     '<div class="bizActions" style="margin-top:12px">'+
     '<button type="button" onclick="plan.nationwide=true;renderLocalPanel()">'+
@@ -6717,7 +7275,6 @@ function renderLocalPanel(){
     var rinp=$('routeManualLoc');
     if(rinp)rinp.addEventListener('keydown',function(e){if(e.key==='Enter')useManualLoc('routeManualLoc','routeChoices')});
     if(plan.cityRoute.status==='searching')resolvePlaceDestination(plan.cityRoute);
-    if(plan.cityRoute.status==='done')mountRouteMap(plan.cityRoute);
     updateResultsRegistry();
     return;
   }
@@ -6767,8 +7324,8 @@ function renderLocalPanel(){
       t('מחפש '+type.he+' ברדיוס '+((st?st.radius:5000)/1000)+' ק״מ מ','Searching for '+type.en+' within '+((st?st.radius:5000)/1000)+' km of ')+esc(userLoc.label)+
       t(' — מעדכן מהמקורות החיים ברקע…',' — updating from the live sources in the background…')+'</p>'+
       (preview.length
-        ?'<p class="matchMeta" style="margin:4px 0">'+t('בינתיים — הקרובים ביותר ממאגר DO IT הפנימי בתוך הרדיוס הפעיל ('+((st?st.radius:5000)/1000)+' ק״מ), ממוינים לפי מרחק אמיתי עם מרחק בכל כדור. הרדיוס יתרחב בהדרגה (5 ← 10 ← 25 ← 50 ק״מ) רק אם אין מספיק תוצאות רלוונטיות, והתוצאות החיות ישלימו אותם כאן, בלי לרענן ובלי לחסום את המסך.',
-            'Meanwhile — the nearest from the internal DO IT database within the active radius ('+((st?st.radius:5000)/1000)+' km), sorted by real distance with a distance in every sphere. The radius expands gradually (5 → 10 → 25 → 50 km) only if relevant results are too few, and live results will complete them here, no refresh and no blocked screen.')+'</p>'+
+        ?'<p class="matchMeta" style="margin:4px 0">'+t('בינתיים — הקרובים ביותר ממאגר DO IT הפנימי בתוך הרדיוס הפעיל ('+((st?st.radius:5000)/1000)+' ק״מ), ממוינים לפי מרחק אמיתי עם מרחק בכל כרטיס. הרדיוס יתרחב בהדרגה (5 ← 10 ← 25 ← 50 ק״מ) רק אם אין מספיק תוצאות רלוונטיות, והתוצאות החיות ישלימו אותם כאן, בלי לרענן ובלי לחסום את המסך.',
+            'Meanwhile — the nearest from the internal DO IT database within the active radius ('+((st?st.radius:5000)/1000)+' km), sorted by real distance with a distance on every card. The radius expands gradually (5 → 10 → 25 → 50 km) only if relevant results are too few, and live results will complete them here, no refresh and no blocked screen.')+'</p>'+
           '<div class="bizGrid">'+preview.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'
         :'')+
       optionsHtml(type);
@@ -6789,14 +7346,14 @@ function renderLocalPanel(){
   }
   /* 8 balls first on the results page; "show more" loads the next 8
      in place. The verification filter applies to the same list. */
-  var filteredExact=st.exact.filter(bizFilterMatch);
+  var filteredExact=applyBizSort(st.exact.filter(bizFilterMatch));
   var shownExact=filteredExact.slice(0,bizShowLimit),shownRel=st.rel.slice(0,Math.max(0,initialBizLimit()-shownExact.length));
   enrichAddresses(shownExact,function(){renderLocalPanel()});
   var shown=shownExact.concat(shownRel);lastShownBiz=shown;bizShownCount=shown.length;
   var html=head+
     '<p style="margin:6px 0 4px"><b>'+t('נמצאו '+st.exact.length+' תוצאות מדויקות ברדיוס '+(st.radius/1000)+' ק״מ',
       'Found '+st.exact.length+' exact results within '+(st.radius/1000)+' km')+'</b>'+
-    (shownExact.length<st.exact.length?' <span class="matchMeta">'+t('(מוצגות '+shownExact.length+' הקרובות ביותר, כל אחת בכדור עגול)','(showing the '+shownExact.length+' nearest, each in a round ball)')+'</span>':'')+
+    (shownExact.length<st.exact.length?' <span class="matchMeta">'+t('(מוצגות '+shownExact.length+' הקרובות ביותר)','(showing the '+shownExact.length+' nearest)')+'</span>':'')+
     (st.partial?' <span class="matchMeta">'+t('· המקור החי נכשל חלקית, מוצגות תוצאות קודמות/מאגר','· live source partially failed, showing earlier/database results')+'</span>':'')+'</p>'+
     '';
   var localDetails='<p class="srcNote" style="margin-top:2px">'+t('מקור חי Overpass: ','Live Overpass: ')+(st.liveCount||0)+
@@ -6812,14 +7369,13 @@ function renderLocalPanel(){
     (st.serverProviders?' · '+t('ספקי שרת: ','Server providers: ')+esc(fmtServerProviders(st.serverProviders)):'')+'</p>'+
     supabaseErrorNoteHtml(st.supabaseError||'')+
     partialSourceNoteHtml((st.failedSources||[]).filter(function(f){return !/^Supabase:/.test(f)}))+
-    verifyChipsHtml(st.exact)+
     subtypeNoteHtml(type);
   if(shownExact.length){
-    html+=aiBoxHtml(shownExact,type)+
+    html+=aiBoxHtml(shownExact,type)+verifyChipsHtml(st.exact)+
       '<div class="bizGrid">'+shownExact.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'+
       optionsHtml(type)+moreBizHtml(filteredExact.length,shownExact.length)+localDetails;
   }else if(st.exact.length){
-    html+='<div class="note" style="margin-top:12px">'+t('אין עסקים בקבוצת האימות הזו ברדיוס הנוכחי — בחר "הכל" או הרחב רדיוס.','No businesses in this verification group at this radius — choose "All" or expand the radius.')+'</div>';
+    html+='<div class="note" style="margin-top:12px">'+t('אין עסקים בסינון הזה ברדיוס הנוכחי — בחר "הכל" או הרחב רדיוס.','No businesses match this filter at this radius — choose "All" or expand the radius.')+'</div>';
   }else{
     html+='<div class="note" style="margin-top:12px"><b>'+t('לא נמצאו כרגע עסקים מתאימים במקורות המידע המחוברים.','No matching businesses were found right now in the connected data sources.')+'</b> '+t('לא נמצא '+type.he+' ברדיוס '+(st.radius/1000)+' ק״מ מ','No '+type.en+' was found within '+(st.radius/1000)+' km of ')+esc(userLoc.label)+t(' במקור OpenStreetMap. זה לא אומר שאין כזה במציאות — הכיסוי במקור חלקי בתחומים מסוימים. אפשר להרחיב רדיוס, לשנות אזור, להציג תוצאות ארציות או לפתוח חיפוש חיצוני במפות.',
       ' in OpenStreetMap. That does not mean none exists — source coverage is partial in some trades. Expand the radius or open an external maps search.')+'</div>'+
@@ -6837,8 +7393,8 @@ function renderLocalPanel(){
     (st.radius<50000?'<button onclick="runLocalSearch('+(RADII[RADII.indexOf(st.radius)+1]||50000)+')">'+t('הרחב רדיוס ל-'+((RADII[RADII.indexOf(st.radius)+1]||50000)/1000)+' ק״מ','Expand radius to '+((RADII[RADII.indexOf(st.radius)+1]||50000)/1000)+' km')+'</button>':'')+
     '<button onclick="runLocalSearch(0,true)">↻ '+t('חפש שוב','Search again')+'</button>'+'<button onclick="plan.nationwide=true;renderLocalPanel()">'+t('הצג תוצאות ארציות','Show nationwide results')+'</button>'+
     '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(type))+'">🔍 '+t('עוד תוצאות במפות','More results in Maps')+'</a></div>'+
-    '<p class="srcNote">'+t('מקור: OpenStreetMap contributors (ODbL), נשלף כעת'+(st.fetchedAt?' ב-'+st.fetchedAt.toLocaleTimeString(lang==='he'?'he-IL':'en-US',{hour:'2-digit',minute:'2-digit'}):'')+'. הכדורים ממוינים לפי מרחק אווירי מחושב מהקואורדינטות, מהקרוב לרחוק. בתוך כל כדור רק שם, כתובת וטלפון, ורק כשהם קיימים במקור; כשאינם — כתוב בכדור "לא זמין". לחיצה על הכדור פותחת את פרטי העסק, לחיצה על הכתובת פותחת ניווט, לחיצה על הטלפון מחייגת. זמינות לא אומתה.',
-      'Source: OpenStreetMap contributors (ODbL), fetched just now'+(st.fetchedAt?' at '+st.fetchedAt.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'}):'')+'. Spheres are sorted by straight-line distance from coordinates, nearest first. Inside each sphere only name, address and phone, and only when the source carries them; otherwise the sphere says "not available". Tap a sphere for business details, tap the address for directions, tap the phone to call. Availability is not verified.')+'</p>';
+    '<p class="srcNote">'+t('מקור: OpenStreetMap contributors (ODbL), נשלף כעת'+(st.fetchedAt?' ב-'+st.fetchedAt.toLocaleTimeString(lang==='he'?'he-IL':'en-US',{hour:'2-digit',minute:'2-digit'}):'')+'. הכרטיסים ממוינים לפי מרחק אווירי מחושב מהקואורדינטות, מהקרוב לרחוק. שם, כתובת וטלפון מוצגים רק כשהם קיימים במקור; כשאינם — כתוב בכרטיס "לא זמין". התקשר=חיוג, ניווט=מסלול, פרטים=כל המידע מהמקור. זמינות לא אומתה.',
+      'Source: OpenStreetMap contributors (ODbL), fetched just now'+(st.fetchedAt?' at '+st.fetchedAt.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'}):'')+'. Cards are sorted by straight-line distance from coordinates, nearest first. Name, address and phone show only when the source carries them; otherwise the card says "not available". Call=dial, Navigate=directions, Details=everything from the source. Availability is not verified.')+'</p>';
   card.innerHTML=html;
   if(shown.length)mountLocalMap(shown);
   updateResultsRegistry();
@@ -6957,10 +7513,10 @@ function mountLocalMap(shown){
         }
       }
     },function(){
-      el.innerHTML='<div class="empty" style="height:100%;display:grid;place-items:center">'+t('המפה לא זמינה בדפדפן זה — הכדורים למטה מלאים, עם כתובת לניווט וטלפון לחיוג בכל כדור.','The map is unavailable in this browser — the spheres below are complete, each with a tappable address for directions and phone for calling.')+'</div>';
+      el.innerHTML='<div class="empty" style="height:100%;display:grid;place-items:center">'+t('המפה לא זמינה בדפדפן זה — הכרטיסים למטה מלאים, עם כתובת לניווט וטלפון לחיוג בכל כרטיס.','The map is unavailable in this browser — the cards below are complete, each with address, phone and actions.')+'</div>';
     });
   }catch(e){
-    el.innerHTML='<div class="empty" style="height:100%;display:grid;place-items:center">'+t('המפה לא נטענה — הכדורים למטה מלאים, עם כתובת לניווט וטלפון לחיוג בכל כדור.','The map did not load — the spheres below are complete, each with a tappable address for directions and phone for calling.')+'</div>';
+    el.innerHTML='<div class="empty" style="height:100%;display:grid;place-items:center">'+t('המפה לא נטענה — הכרטיסים למטה מלאים, עם כתובת לניווט וטלפון לחיוג בכל כרטיס.','The map did not load — the cards below are complete, each with address, phone and actions.')+'</div>';
   }
 }
 
@@ -7173,7 +7729,7 @@ function destinationPlan(q,brain,dest,placeQuery,fallbackType){
 function buildSearch(q){return buildSearchInternal(q,false)}
 function buildSearchInternal(q,skipLearned){
   var qn=normalizeSearch(q);
-  var brain={labelHe:'',labelEn:'',price:hasPhrase(qn,PRICE_WORDS),
+  var brain={labelHe:'',labelEn:'',openNow:/פתוחה|פתוח עכשיו|פתוחים עכשיו|open now|currently open/.test(qn),price:hasPhrase(qn,PRICE_WORDS),
     urgent:hasPhrase(qn,URGENT_WORDS),quality:hasPhrase(qn,QUALITY_WORDS),
     corrected:'',learned:false};
   /* A known city/town name on its own ("תל אביב", "באר שבע",
@@ -7341,7 +7897,7 @@ function buildSearchInternal(q,skipLearned){
   var cityHint=detectCityHint(q);
   if(cityHint)brain.cityHint=cityHint;
   if(/קרוב אליי|לידי|באזור שלי|near me|nearby/.test(qn))brain.nearMe=true;
-  return{q:q,intent:intent,search:search,localType:localType,acMode:acMode,
+  return{q:q,intent:intent,search:search,localType:localType,acMode:acMode,openNow:!!brain.openNow,
     familyId:familyId,familyMode:familyMode,
     brain:brain,multiOptions:multiOptions,clarify:clarify,cityHint:cityHint};
 }
@@ -7370,29 +7926,35 @@ function doIt(fromResults){
   ['askSuggest','resultsSuggest'].forEach(function(id){var b=$(id);if(b)b.innerHTML=''});
   plan=buildSearch(q);
   renderRecent();renderServices();
-  /* A destination search goes straight to the route, and a business
-     search goes straight to the nearest businesses: submitting the
-     search is the gesture, so GPS is requested immediately in this
-     same tap handler — no intermediate "use my location" card. If
-     permission was already granted, results just appear sorted by
-     real distance. A city named in the request ("שווארמה בבאר שבע")
-     is the area instead, and a GPS already denied this session is
-     not re-requested on every search — the manual location and the
-     retry button stay on the results page. */
-  var autoGps=!!((plan.cityRoute||plan.localType)&&!userLoc&&!plan.cityHint&&
-    (plan.cityRoute||!gpsError));
-  if(autoGps){if(plan.cityRoute)plan.cityRoute.gpsState='locating';plan.gpsPending=true}
+  /* A destination search ("חיפה") opens the Raider live navigation
+     screen immediately, in this same action — no intermediate
+     route-summary page, no "צא לדרך" tap; GPS is requested inside
+     that screen and guidance starts as soon as the fix and route
+     are in. A business search goes straight to the nearest
+     businesses: submitting the search is the gesture, so GPS is
+     requested immediately in this same tap handler — no
+     intermediate "use my location" card. A city named in the
+     request ("שווארמה בבאר שבע") is the area instead, and a GPS
+     already denied this session is not re-requested on every
+     business search — the manual location and the retry button
+     stay on the results page. */
+  var isDest=!!plan.cityRoute;
+  var autoGps=!!(plan.localType&&!userLoc&&!plan.cityHint&&!gpsError);
+  if(autoGps)plan.gpsPending=true;
   openResults();
-  if(autoGps&&!userLoc)useGps(null);
+  if(isDest)startDirectNavigation();
+  else if(autoGps&&!userLoc)useGps(null);
   else if(plan)plan.gpsPending=false;
 }
 function goBackSearch(){
   if(searchHistory.length){
     plan=searchHistory.pop();
-    var autoGps=!!((plan.cityRoute||plan.localType)&&!userLoc&&!gpsError);
-    if(autoGps){if(plan.cityRoute)plan.cityRoute.gpsState='locating';plan.gpsPending=true}
+    var isDest=!!plan.cityRoute;
+    var autoGps=!!(plan.localType&&!userLoc&&!gpsError);
+    if(autoGps)plan.gpsPending=true;
     openResults();
-    if(autoGps&&!userLoc)useGps(null);
+    if(isDest)startDirectNavigation();
+    else if(autoGps&&!userLoc)useGps(null);
     else if(plan)plan.gpsPending=false;
     return;
   }
@@ -7431,7 +7993,8 @@ function renderResultsHead(preserveTyped){
     (brain.quality?'<span class="brainChip">⭐ '+t('מעדיף איכות — דירוג רק כשקיים במקור','Quality first — ratings only when sourced')+'</span>':'')+
     (brain.learned?'<span class="brainChip">↺ '+t('לפי הבחירה הקודמת שלך','From your previous choice')+'</span>':'')+
     (brain.cityHint?'<span class="brainChip">📍 '+t('אזור: '+brain.cityHint,'Area: '+brain.cityHint)+'</span>':'')+
-    (brain.nearMe?'<span class="brainChip">📍 '+t('קרוב אליך — אשר מיקום למיון לפי מרחק','Near you — approve location to sort by distance')+'</span>':'');
+    (brain.nearMe?'<span class="brainChip">📍 '+t('קרוב אליך — אשר מיקום למיון לפי מרחק','Near you — approve location to sort by distance')+'</span>':'')+
+    (brain.openNow?'<span class="brainChip">🕘 '+t('פתוח עכשיו — פתוחים לפי שעות המקור ראשונים, וסינון ״פתוח עכשיו״ מתחת לתוצאות','Open now — businesses open per source hours first, with an “Open now” filter under the results')+'</span>':'');
   head.innerHTML=
     '<button class="backBtn" onclick="goBackSearch()">'+(lang==='he'?'→ ':'← ')+esc(backLabel)+'</button>'+
     '<h2 class="resultsTitle">'+esc(plan.q)+'</h2>'+
@@ -7444,7 +8007,9 @@ function renderResultsHead(preserveTyped){
     '<form class="resultsBar" onsubmit="event.preventDefault();doIt(true)">'+
       '<input id="resultsAsk" type="text" autocomplete="off" enterkeyhint="search" oninput="updateSuggest(\'resultsAsk\',\'resultsSuggest\')" '+
         'placeholder="'+t('מה אתה צריך?','What do you need?')+'" aria-label="'+t('מה אתה צריך?','What do you need?')+'">'+
-      '<button type="submit">'+t('חיפוש','Search')+'</button>'+
+      '<button type="button" class="rbIcon" id="resultsVoiceBtn" onclick="voice(\'resultsAsk\',\'resultsVoiceBtn\')" aria-label="'+t('חיפוש קולי','Voice search')+'" title="'+t('חיפוש קולי','Voice search')+'">🎙</button>'+
+      '<button type="button" class="rbIcon" onclick="useGps(this)" aria-label="'+t('השתמש במיקום שלי (GPS)','Use my location (GPS)')+'" title="'+t('השתמש במיקום שלי (GPS)','Use my location (GPS)')+'">📍</button>'+
+      '<button type="submit" class="rbSearch">'+t('חיפוש','Search')+'</button>'+
     '</form><div id="resultsSuggest" class="suggestRow" aria-live="polite"></div>';
   var input=$('resultsAsk');
   if(input)input.value=(preserveTyped!==false&&typed!==null&&typed.trim()&&typed.trim()!==plan.q)?typed:plan.q;
@@ -7963,7 +8528,7 @@ function voice(inputId,btnId,fromSplash){
   var input=$(inputId||'ask'),btn=$(btnId||'voiceBtn');
   var rec=new SR();rec.lang=lang==='he'?'he-IL':'en-US';rec.interimResults=false;
   if(btn)btn.classList.add('listening');
-  rec.onresult=function(e){input.value=e.results[0][0].transcript;if(btn)btn.classList.remove('listening');if(fromSplash)splashSubmit();else doIt()};
+  rec.onresult=function(e){input.value=e.results[0][0].transcript;if(btn)btn.classList.remove('listening');if(fromSplash)splashSubmit();else doIt(inputId==='resultsAsk')};
   rec.onerror=function(){if(btn)btn.classList.remove('listening');toast(t('לא נקלט קול, נסה שוב','No voice captured, try again'))};
   rec.onend=function(){if(btn)btn.classList.remove('listening')};
   try{rec.start()}catch(e){if(btn)btn.classList.remove('listening')}
@@ -8240,6 +8805,7 @@ function dbMatchesForType(type){
        the record's own name states the dish — a pizzeria record
        never answers a shawarma search */
     if(DISH_DEFS[type.id]&&r.typeId!==type.id&&!bizServesDish(probe,type))return false;
+    if(type.id==='fastfood'&&/סושי|sushi|פסטה|pasta|ראמן|ramen/i.test(r.name))return false;
     if(famInfo&&famInfo.mode==='shops'&&!shopNameKeep(r.name,famInfo.famId))return false;
     if(famInfo&&famInfo.mode==='tech'&&famTechRe&&!famTechRe.test(r.name))return false;
     if(type.deny&&type.deny.length){
