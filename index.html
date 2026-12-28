@@ -1443,6 +1443,73 @@ LT('pestcontrol',['הדברה','מדביר','חרקים','נמלים','ג׳וק�
 LT('gastech',['טכנאי גז','גז ביתי','חברת גז','בלון גז','גז','gas technician','gas company'],'טכנאי גז','Gas technician','home',['name~טכנאי גז|גז ביתי|חברת גז|gas'],['craft=plumber|אינסטלטור|Plumber|plumber','craft=hvac|טכנאי מזגנים|AC technician|hvac'],['אינסטלטור'],[]),
 LT('heating',['חימום','קמין','אח','רדיאטור','חימום תת רצפתי','תנור חימום','heating','fireplace'],'חימום וקמינים','Heating & fireplaces','home',['name~קמין|חימום|fireplace|heating'],['craft=hvac|טכנאי מזגנים|AC technician|hvac','shop=hardware|חומרי בניין וכלי עבודה|Hardware|hardware'],['מיזוג'],[])
 );
+/* "מטאטא כביש" is a road-sweeping vehicle / street-cleaning service:
+   it opens cleaning companies, municipal/industrial cleaning and
+   cleaning-equipment rental only — never a generic clarification
+   (מוסך/מסעדה/אינסטלטור/מלון/רופא/עורך דין). The two rectangles
+   below are its own related options: חברות ניקיון and
+   השכרת ציוד ניקיון. */
+LOCAL_TYPES.push(
+LT('roadsweep',['מטאטא כביש','מטאטאי כביש','מטאטא כבישים','מטאטאי כבישים','רכב מטאטא','רכב ניקיון','ניקיון כבישים','ניקוי כבישים','ניקיון רחובות','ניקיון עירוני','שירותי ניקיון עירוני','ניקיון תעשייתי','שירותי ניקיון','חברות ניקיון','חברת ניקיון','מטאטא','road sweeper','street sweeper','street sweeping','road cleaning','street cleaning','municipal cleaning','industrial cleaning','cleaning company','cleaning companies'],'מטאטא כביש וניקיון כבישים','Road sweeper & street cleaning','home',['office=cleaning','name~מטאטא','name~ניקיון כבישים','name~ניקיון רחובות','name~ציוד ניקיון','name~sweeper','name~street cleaning'],['office=cleaning|חברות ניקיון|Cleaning companies|cleaning','name~ציוד ניקיון|השכרת ציוד ניקיון|Cleaning equipment rental|cleaningrental'],['ניקיון','מטאטא','cleaning','sweeper'],[]),
+LT('cleaningrental',['השכרת ציוד ניקיון','השכרת מטאטא כביש','השכרת מטאטאי כביש','ציוד ניקיון','מכונות ניקיון','מכונת שטיפה בלחץ','גרניק','cleaning equipment rental','rent cleaning equipment','pressure washer rental'],'השכרת ציוד ניקיון','Cleaning equipment rental','home',['name~ציוד ניקיון','name~השכרת ציוד','name~מטאטא'],['office=cleaning|חברות ניקיון|Cleaning companies|cleaning','name~מטאטא|מטאטא כביש וניקיון כבישים|Road sweeper & street cleaning|roadsweep'],['ניקיון','מטאטא','cleaning'],[])
+);
+/* ===== Wider everyday dictionary =====
+   Heavy equipment, construction, agriculture, events, studies,
+   health, pets, government/documents and translation — every
+   reasonable everyday word lands in its own exact domain with two
+   related rectangles, never in a generic clarification. */
+LOCAL_TYPES.push(
+LT('heavyequip',['מחפרון','מחפרונים','מחפר','מלגזה','מלגזות','מנוף','מנופים','ציוד כבד','השכרת ציוד כבד','שכירת ציוד כבד','באגר','שופל','דחפור','בובקט','עבודות עפר','חפירות','excavator','forklift','crane','heavy equipment','earthworks','حفارة','رافعة'],'ציוד כבד ומחפרונים','Heavy equipment','vehicle',['name~ציוד כבד','name~מחפר','name~מלגז','name~מנופ','name~עבודות עפר','name~חפירות','name~excavator','name~forklift'],['name~משאיות|משאיות וטרקטורים|Trucks & tractors|truck','name~מטאטא|מטאטא כביש וניקיון כבישים|Road sweeper & street cleaning|roadsweep'],['מחפר','מלגז','מנופ','ציוד כבד'],[]),
+LT('contractor',['קבלן בניין','קבלני בניין','חברת בנייה','חברות בנייה','בניית בית','קבלן שלד','שלד','קבלן','construction company','building contractor','مقاول'],'קבלן בניין','Building contractor','home',['office=construction_company','name~קבלן','name~חברת בנייה','name~בנייה ופיתוח'],['craft=builder|שיפוצים ותיקונים|Renovation|renovation','shop=hardware|חומרי בניין וכלי עבודה|Hardware|hardware'],['קבלן','בנייה'],[]),
+LT('agriculture',['חקלאות','חנות ציוד חקלאי','ציוד השקיה','השקיה','חממה','חממות','דשן','זרעים','משק חקלאי','רפת','לול','agriculture','farm supplies','greenhouse','irrigation','زراعة'],'חקלאות והשקיה','Agriculture & irrigation','agri',['shop=agrarian','name~חקלא','name~השקיה','name~חממה','name~משק'],['shop=garden_centre|משתלה ועצי גינה|Nursery & garden trees|tree','craft=gardener|גנן וגינון|Gardener|gardener'],['חקלא','השקיה'],[]),
+LT('party',['בלונים','הפעלות לילדים','הפעלת יום הולדת','ליצן','קוסם','עיצוב אירועים','balloons','party entertainment','clown','magician'],'בלונים והפעלות לאירועים','Balloons & party entertainment','events',['shop=party','name~בלונים','name~הפעלות','name~ליצן'],['amenity=events_venue|אולם אירועים|Event hall|eventhall','craft=caterer|קייטרינג|Catering|catering'],['אירועים','בלונים'],[]),
+LT('courses',['מכללה','מכללות','אוניברסיטה','קורסים','קורס','הכשרה מקצועית','לימודי תעודה','college','university','courses','جامعة','كلية'],'מכללות וקורסים','Colleges & courses','education',['amenity=college','amenity=university','name~מכללה','name~אוניברסיטה','name~קורסים'],['amenity=tutoring|מורה פרטי|Private tutor|tutor','amenity=school|בית ספר|School|school'],['חינוך','לימודים'],[]),
+LT('physio',['פיזיותרפיה','פיזיותרפיסט','פיזיותרפיסטית','physiotherapy','physical therapy','علاج طبيعي'],'פיזיותרפיה','Physiotherapy','health',['healthcare=physiotherapist','name~פיזיותרפ'],['amenity=doctors|רופא ומרפאה|Doctor|doctor','leisure=fitness_centre|חדר כושר|Gym|gym'],['רופא','מרפאה'],[]),
+LT('dogtrainer',['אילוף כלבים','מאלף כלבים','פנסיון כלבים','dog training','dog boarding'],'אילוף ופנסיון כלבים','Dog training & boarding','pets',['amenity=animal_boarding','name~אילוף','name~פנסיון כלבים'],['amenity=veterinary|וטרינר|Veterinarian|vet','shop=pet|חנות חיות מחמד|Pet shop|petshop'],['מחמד'],[]),
+LT('government',['משרד הפנים','ביטוח לאומי','עירייה','מועצה מקומית','רשות המסים','לשכת תעסוקה','שירות התעסוקה','משרד ממשלתי','שירות ממשלתי','משרדי ממשלה','government office','municipality','city hall','وزارة الداخلية','بلدية','التأمين الوطني'],'משרדי ממשלה ועירייה','Government & municipality','comm',['amenity=townhall','office=government','name~עירייה','name~משרד הפנים','name~ביטוח לאומי','name~מועצה מקומית'],['amenity=post_office|דואר|Post office|post','office=lawyer|עורך דין|Lawyer|lawyer'],['דואר'],[]),
+LT('translation',['תרגום','תרגום מערבית','תרגום לעברית','תרגום לאנגלית','תרגום מסמכים','מתרגם','מתרגמת','מתורגמן','שירותי תרגום','translation','translator','interpreter','ترجمة','مترجم'],'תרגום ומתרגמים','Translation & translators','comm',['office=translator','name~תרגום','name~מתרגם','name~ترجمة','name~translation'],['office=notary|נוטריון|Notary|notary','office=lawyer|עורך דין|Lawyer|lawyer'],['תרגום'],[])
+);
+/* Synonyms and variants in Hebrew, Arabic and English for the main
+   domains: singular/plural, definite article and spelling variants
+   are handled by the matcher (prefix letters, suffixes, final-letter
+   folding, one/two-letter typo tolerance); these add the different
+   words people actually use for the same trade. */
+var SYNONYM_KEYS={
+ plumber:['שרברב','שרברבות','שרברבים','plumbers','سباكين'],
+ garage:['מוסכי רכב','מוסכים','garages','ورشة سيارات'],
+ mechanic:['מכונאי רכבים','מכונאים'],
+ restaurant:['מסעדת','مطاعم','restaurants'],
+ doctor:['רופאים','מרפאות','أطباء','عيادات','doctors'],
+ lawyer:['עורכי דין','محاماة','lawyers'],
+ hairdresser:['מספרות','ספר גברים','barbershop','barber shop','صالون حلاقة'],
+ mover:['הובלת דירה','הובלות דירה','moving service','نقل أثاث'],
+ vet:['וטרינרים','מרפאה לחיות','بيطري','veterinary clinic'],
+ gym:['מכוני כושר','חדרי כושר','fitness centre','fitness center','صالة رياضية'],
+ kindergarten:['גני ילדים','מעון יום','פעוטון','nursery school','روضة أطفال'],
+ hotel:['בתי מלון','צימר','צימרים','guesthouse','فنادق'],
+ supermarket:['סופרים','מינימרקט','mini market','minimarket'],
+ pharmacy:['בתי מרקחת','صيدليات','pharmacies'],
+ electrician:['חשמלאים','electricians'],
+ hvac:['טכנאי מיזוג','מיזוג אוויר מרכזי'],
+ locksmith:['מנעולנים','פריצת מנעול','locksmiths'],
+ carwash:['שטיפת מכוניות','רחיצת רכב','غسيل سيارات'],
+ cleaning:['מנקים','מנקות','شركة تنظيف'],
+ gardener:['גננים','בוסתנאי'],
+ dentist:['רופאי שיניים','מרפאות שיניים','عيادة أسنان'],
+ bakery:['מאפיות','مخبز','bakeries'],
+ cafe:['בתי קפה','مقهى','coffeehouse'],
+ taxi:['תחנת מוניות','سيارة أجرة'],
+ laundry:['מכבסות','مغسلة','laundromat'],
+ photographer:['צלמים','مصور','photographers'],
+ renovation:['שיפוצניק','קבלן שיפוצים כללי','ترميم'],
+ truck:['טרקטורים','משאיות','شاحنة','جرار'],
+ roadsweep:['ניקיון כביש','טאטוא כבישים','مكنسة شوارع'],
+ heavyequip:['מחפרון קטן','השכרת מחפרון','השכרת מלגזה','השכרת מנוף']
+};
+Object.keys(SYNONYM_KEYS).forEach(function(id){
+  var lt=LOCAL_TYPES.filter(function(x){return x.id===id})[0];
+  if(lt)lt.keys=lt.keys.concat(SYNONYM_KEYS[id]);
+});
 /* Everyday words that belong to an existing type — checked word by
    word so they land on the right page instead of clarification. */
 var WORD_KEYS={
@@ -1770,6 +1837,7 @@ var BRAIN_PROVIDERS=[
 /* --- action understanding: buy ≠ repair ≠ install ≠ rent ≠ book --- */
 var ACTION_DEFS=[
  ['emergency',['חירום','דחוף','נתקעתי','תקוע','emergency','urgent','stranded','stuck'],'חירום','Emergency'],
+ ['navigate',['ניווט','לנסוע ל','איך מגיעים','מסלול ל','directions','navigate','how to get to'],'ניווט למקום','Navigation to a place'],
  ['install',['להתקין','התקנת','התקנה','מתקין','מתקיני','install','installation'],'התקנה','Installation'],
  ['repair',['לתקן','תיקון','תיקוני','מקולקל','שבור','לא עובד','לא נדלק','תקלה','repair','fix','broken','not working'],'תיקון','Repair'],
  ['rent',['להשכיר','לשכור','השכרת','השכרה','rent','rental','hire a'],'השכרה','Rental'],
@@ -1816,7 +1884,10 @@ var TYPE_ACTIONS={
  storage:['rent','book'],internet:['buy','book'],webdesign:['buy','book'],
  fan:['buy','repair'],kettle:['buy','repair'],toaster:['buy','repair'],blender:['buy','repair'],
  mixer:['buy','repair'],robotvacuum:['buy','repair'],
- elevator:['repair','book'],roofer:['repair','book'],pestcontrol:['book','order'],gastech:['repair','book','emergency'],heating:['buy','install','book']
+ elevator:['repair','book'],roofer:['repair','book'],pestcontrol:['book','order'],gastech:['repair','book','emergency'],heating:['buy','install','book'],
+ roadsweep:['rent','book','order','clean'],cleaningrental:['rent','buy'],heavyequip:['rent','buy','repair','book'],
+ contractor:['book','order'],agriculture:['buy'],party:['order','book'],courses:['learn','book'],
+ physio:['book'],dogtrainer:['book'],government:['book'],translation:['order','book']
 };
 function detectAction(q){
   var qn=normalizeSearch(q);
@@ -3763,7 +3834,10 @@ function sortWide(list,type){
        computed distance — nearest first, no quality band jumping a
        farther business ahead of a nearer one. Completeness only
        orders results that have no distance at all. */
-    if(a.dist!=null&&b.dist!=null)return a.dist-b.dist;
+    /* Ranking: absolute relevance first (the domain gate already
+       removed everything unrelated), then real distance, then
+       contact completeness as the tiebreak. */
+    if(a.dist!=null&&b.dist!=null)return (a.dist-b.dist)||(bizScore(b,type)-bizScore(a,type));
     if(a.dist!=null)return -1;
     if(b.dist!=null)return 1;
     return bizScore(b,type)-bizScore(a,type);
@@ -4513,6 +4587,15 @@ var SearchProviders={
    Photon/Overpass name indexes and the
    internal database. Merged, deduplicated, distance-sorted. A dead
    provider never blocks the others; failures are reported by name. */
+/* A name/word search shows only businesses that directly match the
+   searched word itself — a loose provider hit with no shared word
+   in its name is dropped, never shown as a result. */
+function nameDirectMatch(query,name){
+  var qn=normalizeSearch(query||''),nn=normalizeSearch(name||'');
+  if(!qn||!nn)return false;
+  if(nn.indexOf(qn)>-1)return true;
+  return placeOverlap(query,name,'')>=0.5;
+}
 function runNameSearchAll(query,opts){
   opts=opts||{};
   var area=searchArea();
@@ -4542,7 +4625,9 @@ function runNameSearchAll(query,opts){
       if(part.status==='error')failed.push(part.error);
       all=all.concat(part.list);
     });
-    var merged=mergeWide(all.filter(function(b){return b&&b.name&&!b.unnamed}),[],null);
+    var merged=mergeWide(all.filter(function(b){
+      return b&&b.name&&!b.unnamed&&nameDirectMatch(query,b.name);
+    }),[],null);
     return{list:merged,counts:counts,failed:failed};
   });
 }
@@ -4821,11 +4906,20 @@ function wideHtml(type){
   }
   return head+body+(allSorted.length||st.status==='loading'||dbSeedState.status==='loading'?'':optionsHtml(type))+locControlsHtml();
 }
-function runNameSearch(){
+function focusResultsSearch(){
+  var input=$('resultsAsk');
+  if(input){input.focus();input.select()}
+}
+function runNameSearch(qOverride){
   if(!plan)return;
-  var q=plan.q.trim();
+  var q=(qOverride||plan.q).trim();
   plan.nameSearch={q:q,status:'loading',list:[],counts:{},failed:[]};
-  plan.clarify=null;
+  plan.clarify=null;plan.cityRoute=null;
+  plan.intent={title:['חיפוש לפי המילה: '+q,'Search by the word: '+q],cat:'ai',steps:[]};
+  if(plan.brain){
+    plan.brain.labelHe='חיפוש עסקים בשם/במילה ״'+q+'״ בלבד';
+    plan.brain.labelEn='Searching businesses by the name/word "'+q+'" only';
+  }
   renderResultsHead();renderLocalPanel();updateResultsRegistry();
   runNameSearchAll(q,{}).then(function(res){
     if(!plan||!plan.nameSearch||plan.nameSearch.q!==q)return;
@@ -4851,8 +4945,12 @@ function nameSearchHtml(ns){
     ?'<p style="margin:6px 0 4px"><b>'+t('נמצאו '+ns.list.length+' עסקים בשם הזה','Found '+ns.list.length+' businesses with that name')+'</b></p>'+
      '<div class="bizGrid">'+shown.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'+
      moreBizHtml(ns.list.length,shown.length)
-    :'<div class="note" style="margin-top:12px"><b>'+t('לא נמצא עסק בשם הזה במקורות המחוברים.','No business with that name was found in the connected sources.')+'</b> '+
-     t('בדוק את הכתיב, אשר מיקום, או נסה שם חלקי — לא הומצאו תוצאות.','Check the spelling, approve location, or try a partial name — no results were invented.')+'</div>';
+    :'<div class="note" style="margin-top:12px"><b>'+t('לא נמצאו כרגע עסקים מתאימים','No matching businesses were found right now')+'</b> '+
+     t('חיפשתי את ״'+esc(ns.q)+'״ בשם/במילה עצמה במאגר הפנימי ובמקורות החיים, ולא נמצא עסק שמתאים ישירות. אפשר לשנות את החיפוש, לשנות אזור למטה, או לבדוק כתיב — לא הוצגו תוצאות לא קשורות ולא הומצאו תוצאות.',
+       'I searched "'+esc(ns.q)+'" by the name/word itself in the internal database and the live sources, and no directly matching business was found. Change the search, change the area below, or check the spelling — no unrelated or invented results are shown.')+
+     '<div class="bizActions" style="margin-top:10px">'+
+     '<button class="mini" onclick="focusResultsSearch()">'+t('שנה חיפוש','Change search')+'</button>'+
+     '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(null))+'">🔍 '+t('חיפוש חיצוני במפות','External maps search')+'</a></div></div>';
   return head+body+
     '<p class="srcNote">'+esc(counts)+'</p>'+
     supabaseErrorNoteHtml((ns.failed||[]).filter(function(f){return /^Supabase/.test(f)})[0]||'')+
@@ -4937,13 +5035,22 @@ function resolvePlaceDestination(cr){
     if(list.length===1){cr.dest=list[0];cr.status='ready';updateDestHead(cr)}
     else if(list.length>1){cr.choices=list;cr.status='choose'}
     else if(cr.fallbackType){fallbackToService(cr);return}
-    else cr.status='not-found';
+    else{
+      /* Not a known place and not a recognized service: never a
+         generic clarification list. Search businesses by the
+         searched name/word itself (internal database + live
+         sources) and show only direct matches; if there are none,
+         the name-search page says so honestly. */
+      runNameSearch(cr.query);return;
+    }
     renderResultsHead();renderLocalPanel();
   }
   function fail(){
     if(plan!==myPlan||plan.cityRoute!==cr)return;
     if(cr.fallbackType){fallbackToService(cr);return}
-    cr.status='geocode-error';renderLocalPanel();
+    /* geocoders did not answer: still search by the word itself
+       in the internal database and the live business sources */
+    runNameSearch(cr.query);
   }
   function supabaseFallback(){
     /* third source: the DO IT server search (Geoapify) by place name,
@@ -5550,7 +5657,7 @@ var GENERIC_MODIFIERS={'קרוב':1,'קרובה':1,'הכי':1,'טוב':1,'טוב
    (בית חולים סורוקה, מלון הילטון) is a place to route to. Repair /
    problem types (מוסך, אינסטלטור, גרר) never convert this way —
    extra words there are a problem description, not a place name. */
-var DEST_TYPES={hospital:1,hotel:1,restaurant:1,cafe:1,fastfood:1,supermarket:1,pharmacy:1,bank:1,school:1,kindergarten:1,gym:1,pool:1,beach:1,eventhall:1,train:1,bus:1,post:1,parking:1,fuel:1,charging:1,doctor:1,dentist:1,vet:1,travelagency:1,lawyer:1,bakery:1,optician:1};
+var DEST_TYPES={hospital:1,hotel:1,restaurant:1,cafe:1,fastfood:1,supermarket:1,pharmacy:1,bank:1,school:1,kindergarten:1,gym:1,pool:1,beach:1,eventhall:1,train:1,bus:1,post:1,parking:1,fuel:1,charging:1,doctor:1,dentist:1,vet:1,travelagency:1,lawyer:1,bakery:1,optician:1,government:1,courses:1};
 var _explainedWords=null;
 function explainedVocabulary(){
   if(_explainedWords)return _explainedWords;
@@ -5586,6 +5693,7 @@ function extraQueryWords(q,localType,cityHint){
   });
 }
 function destinationPlan(q,brain,dest,placeQuery,fallbackType){
+  brain.action={id:'navigate',he:'ניווט למקום',en:'Navigation to a place'};
   brain.labelHe=dest?('יעד: '+dest.label+' — מסלול נסיעה'):'יעד — מאתר את המקום ומחשב מסלול';
   brain.labelEn=dest?('Destination: '+(dest.labelEn||dest.label)+' — driving route'):'Destination — locating the place and computing a route';
   return{q:q,
@@ -5931,7 +6039,14 @@ var BRAIN_HAND_TESTS=[
  ['ניווט לחיפה','city-route'],['Tel Aviv','city-route'],
  ['סורוקה','place-route'],['בית חולים סורוקה','place-route'],
  ['קניון עזריאלי','place-route'],['ניווט לסורוקה','place-route'],
- ['מסעדה בתל אביב','restaurant'],['מוסך בבאר שבע','garage']
+ ['מסעדה בתל אביב','restaurant'],['מוסך בבאר שבע','garage'],
+ /* road sweeper / heavy equipment / synonyms / translation / typo:
+    exact domains, never the generic clarification list */
+ ['מטאטא כביש','roadsweep'],['השכרת ציוד ניקיון','cleaningrental','rent'],
+ ['מחפרון','heavyequip'],['מלגזה','heavyequip'],['מנוף','heavyequip'],
+ ['השכרת מחפרון','heavyequip','rent'],['שרברב','plumber'],['אינסטלתור','plumber'],
+ ['תרגום מערבית','translation'],['משרד הפנים','government'],
+ ['קבלן בניין','contractor'],['פיזיותרפיה','physio'],['אילוף כלבים','dogtrainer']
 ];
 function brainTestCases(){
   var cases=BRAIN_HAND_TESTS.slice(),seen={};
@@ -6246,7 +6361,7 @@ function updateResultsRegistry(){
   /* Product/AC page is exactly: result circles + the two rectangles
      below. Registry service spheres would only confuse that, so they
      are omitted for AC and product-family searches. */
-  var show=!plan.cityRoute&&!plan.cityPrompt&&!plan.acMode&&!plan.familyMode&&bizShownCount===0&&!!(plan.clarify||plan.multiOptions||search.list.length||!plan.localType||
+  var show=!plan.cityRoute&&!plan.cityPrompt&&!plan.nameSearch&&!plan.acMode&&!plan.familyMode&&bizShownCount===0&&!!(plan.clarify||plan.multiOptions||search.list.length||!plan.localType||
     (localState&&(localState.status==='error'||(localState.status==='done'&&!localState.exact.length))));
   if(!show){box.innerHTML='';return}
   var html='';
@@ -6275,8 +6390,8 @@ function updateResultsRegistry(){
     t('חיפוש ב-'+search.searched+' שירותים טעונים · נמצאו '+search.total+' תואמים'+(plan.localType?' · תחום נעול: '+plan.localType.he+' בלבד':''),
       'Searched '+search.searched+' loaded services · '+search.total+' matches'+(plan.localType?' · domain locked: '+plan.localType.en+' only':''))+'</p>';
   if(!plan.localType&&!plan.clarify){
-    html+='<p class="sub" style="margin:0 0 10px">'+t('לא זוהה בבקשה סוג עסק מקומי מדויק, לכן לא מוצגים עסקים מהתחום הלא נכון. נסה לנסח כמו: "מוסך", "מסעדה", "רופא" — או פתח חיפוש חיצוני במפות.',
-      'No exact local business type was identified in this request, so no wrong-domain businesses are shown. Try phrasing like "garage", "restaurant", "doctor" — or open an external maps search.')+'</p>';
+    html+='<p class="sub" style="margin:0 0 10px">'+t('לא זוהה בבקשה סוג עסק מקומי מדויק, לכן לא מוצגים עסקים מהתחום הלא נכון. נסה לנסח את הבקשה אחרת — או פתח חיפוש חיצוני במפות.',
+      'No exact local business type was identified in this request, so no wrong-domain businesses are shown. Try phrasing the request differently — or open an external maps search.')+'</p>';
   }
   if(search.list.length){
     html+='<div class="bizGrid">'+search.list.map(function(x){
@@ -6532,7 +6647,12 @@ var DB_POOLS={tree:['gardener','hardware'],carpenter:['furniture','hardware'],pa
  drivingschool:['garage','cardealer'],jobs:['school'],storage:['mover','hardware'],
  internet:['computer','mobile'],webdesign:['computer'],elevator:['renovation','electrician'],
  roofer:['renovation','hardware'],pestcontrol:['cleaning','gardener'],gastech:['plumber','hvac'],
- heating:['hvac','hardware']};
+ heating:['hvac','hardware'],roadsweep:['cleaning'],cleaningrental:['cleaning','hardware'],
+ heavyequip:['truck','garage'],contractor:['renovation','hardware'],agriculture:['gardener','hardware'],
+ party:['eventhall','catering'],courses:['school'],physio:['doctor','gym'],dogtrainer:['vet','petshop'],
+ government:['post'],translation:['notary','lawyer']};
+DB_TYPE_WORDS.roadsweep=['ניקיון','מטאטא','cleaning','sweeper'];
+DB_TYPE_WORDS.cleaningrental=['ציוד ניקיון','השכרת ציוד','מטאטא'];
 function dbMatchesForType(type){
   if(!type)return [];
   var words=[type.he].concat(DB_TYPE_WORDS[type.id]||[]).concat(type.keys||[])
