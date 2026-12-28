@@ -640,7 +640,14 @@ button.radiusChip{cursor:pointer}
    verification status, and call / navigate / details / favorite
    actions. Nothing is invented: a missing field says so plainly. */
 html,body{overflow-x:clip}
-.topin{padding:7px 0;gap:8px}
+.topin{padding:7px 0;gap:8px;min-width:0}
+.topin>*{min-width:0}
+.logo,.pillbtn,.iconbtn{flex:none}
+.spacer{flex:1 1 0;min-width:0}
+@media(min-width:860px){
+.topnav{flex:1 1 auto;min-width:0;flex-wrap:wrap;justify-content:center;row-gap:2px}
+.topnav button{white-space:nowrap;padding:7px 9px;font-size:14px}
+}
 .logo{font-size:21px;gap:8px}
 .logoMark{width:36px;height:36px;border-radius:11px;font-size:17px}
 .logo small{font-size:8px}
@@ -1634,6 +1641,7 @@ body{background:
   <section>
     <h2>Marketplace</h2>
     <p class="sub" data-he="חפש מוצר — DO IT יפתח דף תוצאות אחד עם חנויות ושירותים רלוונטיים בדיוק. חיבורים ל-AliExpress, Temu ו-SHEIN יופעלו רק כשהאינטגרציה תהיה מוכנה ומאושרת, ולא מוצגים מחירים מומצאים." data-en="Search a product — DO IT opens one results page with exactly the relevant shops and services. AliExpress, Temu and SHEIN connections activate only when the integration is ready and approved, and no invented prices are shown.">חפש מוצר — DO IT יפתח דף תוצאות אחד עם חנויות ושירותים רלוונטיים בדיוק. חיבורים ל-AliExpress, Temu ו-SHEIN יופעלו רק כשהאינטגרציה תהיה מוכנה ומאושרת, ולא מוצגים מחירים מומצאים.</p>
+    <div class="note" style="margin-bottom:14px" data-he="💳 תשלום בתוך DO IT עדיין לא זמין — אין ספק תשלום מחובר, ושום תשלום לא יוצג כהצלחה בלי אישור ספק תשלום. קנייה מתבצעת ישירות מול החנות או הספק." data-en="💳 Payment inside DO IT is not available yet — no payment provider is connected, and no payment is shown as successful without provider confirmation. Purchases happen directly with the shop or provider.">💳 תשלום בתוך DO IT עדיין לא זמין — אין ספק תשלום מחובר, ושום תשלום לא יוצג כהצלחה בלי אישור ספק תשלום. קנייה מתבצעת ישירות מול החנות או הספק.</div>
     <div class="searchrow">
       <input id="prodSearch" placeholder="מה אתה מחפש לקנות?">
       <button class="mini" style="padding:13px 26px" onclick="shopSearch()" data-he="חפש והשווה" data-en="Search & compare">חפש והשווה</button>
@@ -15822,7 +15830,12 @@ var BRAIN_HAND_TESTS=[
  ['תארגן לי חופשה לדובאי','vacation'],['מלון באילת','hotel'],
  ['שווארמה','shawarma'],['פלאפל','falafel'],['פיצה','pizza'],['סושי','sushi'],
  ['מסעדה','restaurant'],['מוסך','garage'],['חשמלאי','electrician'],['אינסטלטור','plumber'],
- ['Pharmacy','pharmacy'],['Shawarma','shawarma'],['شاورما','shawarma'],['صيدلية','pharmacy']
+ ['Pharmacy','pharmacy'],['Shawarma','shawarma'],['شاورما','shawarma'],['صيدلية','pharmacy'],
+ /* MASTER REPAIR spec examples: intent, not just word matching */
+ ['המזגן לא עובד','hvac-tech'],['אני צריך חשמלאי','electrician'],
+ ['תמצא לי מלון','hotel'],['שלח חבילה לחו״ל','post'],
+ ['אני מחפש רופא קרוב','doctor'],['Find a hotel near me','hotel'],
+ ['I need roadside assistance','towing']
 ];
 function brainTestCases(){
   var cases=BRAIN_HAND_TESTS.slice(),seen={};
@@ -16282,10 +16295,32 @@ function renderRepairReport(){
   var partyOk=!!(parseParty('מסעדה ל-6 אנשים')&&parseParty('מלון ל-3 לילות'));
   var arOk=!!(detectLocalType('أحتاج سباك')&&detectLocalType('أحتاج سباك').id==='plumber');
   var dbCount=(typeof BIZDB!=='undefined'&&BIZDB)?BIZDB.length:0;
+  var seenNames={},dupNames=0;
+  SVC.forEach(function(sv){var k=sv.he;if(seenNames[k])dupNames++;seenNames[k]=1});
+  var emptyCats=CATS.filter(function(c){
+    return !SVC.some(function(sv){return sv.cat===c.id});
+  }).length;
+  var specCases=[['המזגן לא עובד','hvac-tech'],['אני צריך חשמלאי','electrician'],
+    ['תמצא לי מלון','hotel'],['שלח חבילה לחו״ל','post'],
+    ['אני מחפש רופא קרוב','doctor'],['I need a plumber','plumber'],
+    ['Find a hotel near me','hotel'],['I need roadside assistance','towing']];
+  var specOk=0,specFail=[];
+  if(typeof scoreBrainCase==='function')specCases.forEach(function(c){
+    var r=scoreBrainCase(c);
+    if(r.ok)specOk++;else specFail.push(c[0]+' ← '+r.predicted);
+  });
   box.innerHTML='<h3 style="margin-top:0">🛠️ '+t('דוח תיקון ובדיקות — חי','Repair & self-test report — live','تقرير الإصلاح والفحص — مباشر')+'</h3>'+
     row(t('מאגר שירותים','Service registry'),SVC.length+' '+t('שירותים','services')+' · '+CATS.length+' '+t('קטגוריות','categories'),SVC.length>=581&&CATS.length>=34)+
     row(t('שירותים חסרים ליעד 435','Missing vs 435 target'),t('3 שמות (קטגוריה 16 נקטעה) — לא הומצאו','3 names (category 16 was cut off) — never invented'),false)+
     row(t('מאגר עסקים במכשיר','Business database on device'),dbCount+' '+t('עסקים','businesses'),dbCount>0)+
+    row(t('שמות חיפוש חלופיים נשמרים','Search aliases preserved'),
+        (typeof LEGACY70!=='undefined'?LEGACY70.length:0)+' / 70',
+        typeof LEGACY70!=='undefined'&&LEGACY70.length===70)+
+    row(t('כפילויות שם שירות','Duplicate service names'),String(dupNames),dupNames===0)+
+    row(t('קטגוריות ריקות','Empty categories'),String(emptyCats),emptyCats===0)+
+    row(t('Brain: דוגמאות המפרט','Brain: spec examples'),
+        specOk+'/'+specCases.length+(specFail.length?' · '+specFail.join(' · '):''),
+        specOk===specCases.length)+
     row(t('מרכזי DO IT','DO IT centers'),(typeof HUBS!=='undefined'?HUBS.length:0)+' / 15',(typeof HUBS!=='undefined'&&HUBS.length===15))+
     row(t('Brain: הבנת זמן','Brain: time understanding'),whenOk?t('עובד (מחר בבוקר / הערב)','works (tomorrow morning / tonight)'):t('נכשל','failed'),whenOk)+
     row(t('Brain: כמות ולילות','Brain: party & nights'),partyOk?t('עובד (ל-6 אנשים / 3 לילות)','works (for 6 / 3 nights)'):t('נכשל','failed'),partyOk)+
@@ -17790,7 +17825,7 @@ function renderBookingPreview(){
   box.textContent=bookingText(bookingBiz,bookingLang,bookingFields());
   box.dir=bookingLang==='en'?'ltr':'rtl';
 }
-var ORDER_STEPS=[['created','בקשה נוצרה','Request created','تم إنشاء الطلب'],
+var ORDER_STEPS=[['draft','טיוטה','Draft','مسودة'],['created','בקשה נוצרה','Request created','تم إنشاء الطلب'],
  ['sent','נשלחה לספק','Sent to provider','أُرسل إلى المزود'],
  ['waiting','ממתינה לאישור','Waiting for approval','بانتظار الموافقة'],
  ['confirmed','אושרה','Confirmed','تم التأكيد'],
@@ -17814,8 +17849,17 @@ function ordersTrackingHtml(){
     }).join('')+(cancelled?'<span class="orderStep done">✕ '+esc(orderStepLabel('cancelled'))+'</span>':'')+'</div>';
     var hist=(o.log&&o.log.length)?'<div class="sub" style="margin-top:8px">'+t('היסטוריית שינויים: ','Change history: ','سجل التغييرات: ')+
       o.log.map(function(l){return esc(orderStepLabel(l.status))+' · '+esc(l.at)}).join(' ← ')+'</div>':'';
+    var details='';
+    if(o.id)details+='<br><span class="sub">'+t('מזהה הזמנה: ','Order ID: ','رقم الطلب: ')+esc(o.id)+'</span>';
+    if(o.customer)details+='<br>👤 '+esc(o.customer)+(o.customerPhone?' · <span dir="ltr">'+esc(o.customerPhone)+'</span>':'');
+    if(o.providerPhone)details+='<br>📞 '+t('ספק: ','Provider: ','المزود: ')+'<span dir="ltr">'+esc(o.providerPhone)+'</span>';
+    if(o.providerAddress)details+='<br>📍 '+esc(o.providerAddress);
+    if(o.location)details+='<br>🧭 '+t('מיקום השירות: ','Service location: ','موقع الخدمة: ')+esc(o.location);
+    details+='<br>💰 '+t('מחיר / הצעת מחיר: ','Price / quote: ','السعر / عرض السعر: ')+
+      (o.price?esc(String(o.price)):t('טרם סוכם מול הספק — לא מומצא','not agreed with the provider yet — never invented','لم يُتفق عليه بعد مع المزود'));
+    if(o.notes)details+='<br>📝 '+esc(o.notes);
     return '<div class="orderItem"><div class="kv" style="border:0;padding:0"><span><b>'+esc(o.biz||o.what)+'</b>'+
-      (o.what?'<br>'+esc(o.what):'')+(o.when?'<br>🕘 '+esc(o.when):'')+
+      (o.what?'<br>'+esc(o.what):'')+(o.when?'<br>🕘 '+esc(o.when):'')+details+
       '<br>'+t('סטטוס: ','Status: ','الحالة: ')+'<b>'+esc(orderStepLabel(o.status))+'</b>'+
       '<br><span class="sub">'+t('מיקום חי וזמן הגעה יוצגו רק כשהספק ישתף מיקום ממקור אמין — לא מומצאים כאן.','Live location and ETA appear only when the provider shares location from a reliable source — never invented here.','الموقع المباشر ووقت الوصول يظهران فقط عندما يشارك المزود موقعه من مصدر موثوق.')+'</span></span>'+
       (next?'<button type="button" class="mini" onclick="advanceOrder('+i+')">'+esc(t(next[1],next[2],next[3]))+' ✓</button>'
@@ -17823,6 +17867,7 @@ function ordersTrackingHtml(){
       '</div>'+steps+hist+
       '<div class="bizActions" style="margin-top:10px">'+
       (!cancelled&&!done?'<button type="button" onclick="cancelOrder('+i+')">✕ '+t('בטל בקשה','Cancel request','إلغاء الطلب')+'</button>':'')+
+      (!cancelled&&!done?'<button type="button" onclick="editOrder('+i+')">✏️ '+t('שנה בקשה','Change request','تغيير الطلب')+'</button>':'')+
       '<button type="button" onclick="reportOrderProblem('+i+')">⚠️ '+t('דווח על בעיה','Report a problem','الإبلاغ عن مشكلة')+'</button>'+
       '<button type="button" onclick="refundInfo()">↩️ '+t('בקשת החזר','Refund request','طلب استرداد')+'</button>'+
       '</div></div>';
@@ -17892,6 +17937,7 @@ function renderOrdersPage(saved){
     '<div class="ordersActions">'+
       (phone?'<button type="button" class="ordersWa" onclick="sendBookingWhatsApp()">📲 '+t('שלח בוואטסאפ','Send via WhatsApp','أرسل عبر واتساب')+'</button>':'')+
       '<button type="button" class="ordersCopy" onclick="copyBooking()">📋 '+t('העתק בקשה','Copy request','انسخ الطلب')+'</button>'+
+      '<button type="button" class="ordersCopy" onclick="saveOrderDraft()">💾 '+t('שמור טיוטה','Save draft','حفظ مسودة')+'</button>'+
       (phone?'<a class="ordersCall" href="tel:'+esc(phone.replace(/[^+0-9]/g,''))+'">📞 '+t('חייג לספק','Call provider','اتصل بالمزود')+'</a>':'')+
     '</div>'+
     (phone?'':'<p class="sub" style="margin:12px 0 0">'+t('אין טלפון לעסק במקור, לכן אי אפשר לשלוח בוואטסאפ או לחייג — אפשר להעתיק את הבקשה ולשלוח אותה בכל דרך אחרת.',
@@ -17932,6 +17978,7 @@ function openOrdersPage(saved){
   go('orders');
 }
 function openBookingRequest(b){
+  editingOrder=-1;
   var prev=bookingBiz;
   var existing=$('bkWhat')?bookingRawFields():null;
   bookingBiz=b||lastDetailBiz||prev||null;
@@ -17949,14 +17996,49 @@ function setBookingLang(l){
   bookingLang=l;
   renderOrdersPage($('bkWhat')?bookingRawFields():undefined);
 }
+var orderSeq=0,editingOrder=-1;
+function newOrderId(){
+  orderSeq++;
+  return 'DOIT-'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'-'+
+    String(Date.now()%100000).padStart(5,'0')+orderSeq;
+}
 function recordOrder(how){
   var f=bookingFields();
   var bizName=bookingBiz?bookingBiz.name:'';
+  var isDraft=how==='draft';
+  var editing=(editingOrder>-1)?myOrders[editingOrder]:null;
+  if(editing&&(!bizName||editing.biz===bizName)){
+    editing.what=f.what;editing.when=f.when;
+    editing.customer=f.name||'';editing.customerPhone=f.phone||'';
+    editing.notes=f.notes||'';editing.how=how;editing.at=new Date();
+    if(!isDraft&&editing.status==='draft'){
+      editing.status='sent';orderLog(editing,'created');orderLog(editing,'sent');
+    }
+    editing.log=editing.log||[];
+    editing.log.push({status:editing.status,
+      at:new Date().toLocaleString()+' · '+t('הבקשה שונתה','request changed','تم تغيير الطلب')});
+    editingOrder=-1;
+    renderOrdersTracking();
+    toast(t('ההזמנה עודכנה ('+editing.id+') — בלי כפילות','Order updated ('+editing.id+') — no duplicate','تم تحديث الطلب — دون تكرار'));
+    return;
+  }
+  editingOrder=-1;
   var first=myOrders[0];
-  if(first&&first.status==='sent'&&first.biz===bizName&&first.what===f.what&&first.when===f.when){
+  if(!isDraft&&first&&first.status==='sent'&&first.biz===bizName&&first.what===f.what&&first.when===f.when){
     first.how=how;first.at=new Date();
   }else{
-    var _o={biz:bizName,what:f.what,when:f.when,status:'sent',how:how,at:new Date(),log:[]};orderLog(_o,'created');orderLog(_o,'sent');myOrders.unshift(_o);
+    var addr=bookingBiz?(bookingBiz.address||''):'';
+    if(addr&&bookingBiz.city&&addr.indexOf(bookingBiz.city)===-1)addr=addr+', '+bookingBiz.city;
+    var _o={id:newOrderId(),biz:bizName,what:f.what,when:f.when,
+      status:isDraft?'draft':'sent',how:how,at:new Date(),log:[],
+      customer:f.name||'',customerPhone:f.phone||'',notes:f.notes||'',
+      providerPhone:bookingBiz?firstPhone(bookingBiz.phone):'',
+      providerAddress:addr,
+      location:(typeof userLoc!=='undefined'&&userLoc)?(userLoc.label||''):'' ,
+      price:(bookingBiz&&bookingBiz.price)?bookingBiz.price:''};
+    orderLog(_o,'draft');orderLog(_o,'created');
+    if(!isDraft)orderLog(_o,'sent');
+    myOrders.unshift(_o);
   }
   renderOrdersTracking();
   toast(t('הבקשה נרשמה במעקב ההזמנות בדף זה (מפגש זה)','Request recorded in the order tracking on this page (this session)','سُجّل الطلب في تتبع الطلبات في هذه الصفحة (هذه الجلسة)'));
@@ -17974,6 +18056,19 @@ function copyBooking(){
   if(navigator.clipboard&&navigator.clipboard.writeText)
     navigator.clipboard.writeText(text).then(function(){toast(t('הבקשה הועתקה ✓','Request copied ✓','نُسخ الطلب ✓'))});
   else toast(t('העתקה לא זמינה במכשיר זה','Copy is not available on this device','النسخ غير متاح على هذا الجهاز'));
+}
+function saveOrderDraft(){
+  recordOrder('draft');
+  renderOrdersTracking();
+  if(typeof renderLiveTrack==='function')renderLiveTrack();
+}
+function editOrder(i){
+  var o=myOrders[i];if(!o)return;
+  editingOrder=i;
+  renderOrdersPage({what:o.what||'',when:o.when?o.when.replace(' ','T'):'',
+    name:o.customer||'',phone:o.customerPhone||'',notes:o.notes||''});
+  go('orders');
+  toast(t('ערוך את הבקשה ושלח שוב באישורך — שום דבר לא נשלח אוטומטית.','Edit the request and send again with your approval — nothing is sent automatically.','حرّر الطلب وأرسله مجددًا بموافقتك — لا يُرسل شيء تلقائيًا.'));
 }
 function advanceOrder(i){
   var o=myOrders[i];if(!o||o.status==='done'||o.status==='cancelled')return;
@@ -18610,11 +18705,14 @@ function hubTranslate(){
    it says plainly that no order is active yet — never a fake ETA. */
 function renderLiveTrack(){
   var box=$('liveTrack');if(!box)return;
-  var order=(typeof myOrders!=='undefined'&&myOrders&&myOrders[0])?myOrders[0]:null;
-  var statusHe={sent:'הבקשה נשלחה',confirmed:'אושרה',onway:'בדרך',done:'הושלמה'};
+  var order=(typeof myOrders!=='undefined'&&myOrders)
+    ?myOrders.filter(function(o){
+        return ['sent','waiting','confirmed','onway','started'].indexOf(o.status)>-1;
+      })[0]:null;
   var body=order
     ?'<b>'+t('הזמנה פעילה: ','Active order: ')+esc(order.biz||order.what||'')+'</b> · '+
-      '<span style="color:#22ff88;font-weight:900">'+esc(statusHe[order.status]||order.status||'')+'</span><br>'+
+      '<span style="color:#22ff88;font-weight:900">'+esc(typeof orderStepLabel==='function'?orderStepLabel(order.status):(order.status||''))+'</span>'+
+      (order.id?' · <span class="sub">'+esc(order.id)+'</span>':'')+'<br>'+
       '<span class="sub">'+t('הסטטוס מתעדכן על ידך במפגש זה. מעקב חי מהספק יופעל עם חיבור הספקים.',
         'Status is updated by you in this session. Live provider tracking activates when providers connect.')+'</span>'
     :userLoc
