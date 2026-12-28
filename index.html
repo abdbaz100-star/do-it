@@ -167,6 +167,11 @@ body.splash-open{overflow:hidden}
  -webkit-tap-highlight-color:transparent}
 .micBtn svg{width:26px;height:26px;fill:currentColor}
 .micBtn.listening{background:linear-gradient(145deg,#ff7a45,#e11d48);animation:micPulse 1s ease-in-out infinite}
+/* spoken-language selector next to every mic: עב / عربي / EN */
+.voiceLangBtn{flex:none;min-width:52px;height:54px;padding:0 10px;border-radius:18px;border:1.5px solid rgba(14,165,164,.45);background:#e8f6f3;color:#0f766e;font-weight:900;font-size:15px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.voiceLangBtn:active{transform:scale(.96)}
+.resultsBar .voiceLangBtn{height:50px;min-width:48px;border-radius:999px;background:#e8f6f3;color:#0f766e;font-size:14px;padding:0 8px}
+#view-results .resultsBar .voiceLangBtn{height:38px;min-width:44px}
 .resultsBar .micBtn{width:50px;height:50px;padding:0;border-radius:50%}
 .resultsBar .micBtn svg{width:24px;height:24px}
 .resultsBar .rbIcon:not(.micBtn){width:50px;height:50px;padding:0;border-radius:50%;background:#e8f6f3;font-size:20px;display:grid;place-items:center}
@@ -223,8 +228,15 @@ body.splash-open{overflow:hidden}
 .radiusChip{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:7px 14px;font-weight:800;font-size:13.5px;min-height:36px}
 .radiusChip.on{background:var(--violet);border-color:var(--violet);color:#fff}
 .radiusChip.done{border-color:var(--teal);color:#008a78}
-#localMap{height:340px;border-radius:18px;overflow:hidden;border:1px solid var(--line);margin:12px 0;background:var(--soft)}
-#localMap:empty{display:none}
+/* Results map: a persistent host re-attached into this slot on every
+   render, so re-renders and radius changes never rebuild the visible
+   map (that rebuild was the flicker/"dancing" and the world view).
+   A new view mounts in a hidden layer above and crossfades in with
+   one smooth zoom once its tiles have painted. */
+#localMapSlot{height:340px;border-radius:18px;overflow:hidden;border:1px solid var(--line);margin:12px 0;background:var(--soft);position:relative}
+.localMapHost{position:absolute;inset:0}
+.localMapLayer{position:absolute;inset:0;will-change:transform,opacity}
+@media(prefers-reduced-motion:reduce){.localMapLayer{transition:none!important}}
 .pin{width:30px;height:30px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:var(--violet);color:#fff;display:grid;place-items:center;font-weight:900;font-size:13px;border:2px solid #fff;box-shadow:0 6px 16px rgba(16,20,43,.35)}
 .pin span{transform:rotate(45deg)}
 .pin--me{background:#0a6b32;font-size:15px}
@@ -553,7 +565,7 @@ html[dir="ltr"] #navMapLoading{transform:translateX(-50%)}
 .spin{display:inline-block;width:16px;height:16px;border:3px solid var(--line);border-top-color:var(--violet);border-radius:50%;animation:locSpin .8s linear infinite;vertical-align:-3px;margin-inline-end:7px}
 @keyframes locSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}.bizSphere,.spherePhone{transition:none}}
-@media(max-width:560px){#localMap{height:290px}}
+@media(max-width:560px){#localMapSlot{height:290px}}
 /* ===== DO IT GLOBAL BUSINESS DATABASE ===== */
 .dbStats{margin-top:14px}
 .dbStats .stat{background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
@@ -772,7 +784,7 @@ body.splash-open #aiFab{display:none!important}
 .mcLink:focus-visible{outline:3px solid rgba(37,99,235,.5);outline-offset:2px;border-radius:8px}
 #view-results .skelCard{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12)}
 #view-results .skelCard i{background:linear-gradient(90deg,rgba(255,255,255,.09) 25%,rgba(255,255,255,.2) 50%,rgba(255,255,255,.09) 75%);background-size:200% 100%}
-#view-results #localMap{border-color:rgba(255,255,255,.18)}
+#view-results #localMapSlot{border-color:rgba(255,255,255,.18)}
 /* ===== COMPACT ONE-PAGE RESULTS (user request 28.12.2026) =====
    Smaller business cards and tighter spacing everywhere on the
    results page, so the main results fit one phone screen with
@@ -1013,6 +1025,7 @@ body{padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom
     <form class="hpSearch" onsubmit="return splashSubmit(event)">
       <input id="splashAsk" type="text" placeholder="מה אתה צריך?" aria-label="מה אתה צריך?" autocomplete="off" enterkeyhint="search" oninput="resetSplashPlaceholder()" onpaste="handleSearchPaste(event,'splashAsk')">
       <button type="button" class="micBtn" id="splashVoiceBtn" onclick="voice('splashAsk','splashVoiceBtn',true)" aria-label="חיפוש קולי" title="חיפוש קולי"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15zm6-3.5a6 6 0 0 1-11.3 2.8H5.1A7.5 7.5 0 0 0 11 20.9V23h2v-2.1a7.5 7.5 0 0 0 5.9-6.6h-1.6A6 6 0 0 1 18 11.5z"/></svg></button>
+      <button type="button" class="voiceLangBtn" onclick="cycleVoiceLang()" aria-label="שפת חיפוש קולי: עברית. לחץ להחלפה לערבית או אנגלית" title="שפת חיפוש קולי: עברית / عربي / EN">עב</button>
       <button type="submit" class="hpSearchBtn" data-he="חיפוש" data-en="Search">חיפוש</button>
     </form>
     <div class="hpLoc">
@@ -1073,6 +1086,7 @@ body{padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom
       <div class="askrow">
         <textarea id="ask" rows="2" placeholder="מה אתה צריך? למשל: אוכל מהיר, מוסך, מזגן לא עובד…" aria-label="חיפוש שירות או עסק" oninput="updateSuggest('ask','askSuggest')" onpaste="handleSearchPaste(event,'ask')"></textarea>
         <button type="button" class="micBtn" id="voiceBtn" onclick="voice()" aria-label="חיפוש קולי" title="חיפוש קולי"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15zm6-3.5a6 6 0 0 1-11.3 2.8H5.1A7.5 7.5 0 0 0 11 20.9V23h2v-2.1a7.5 7.5 0 0 0 5.9-6.6h-1.6A6 6 0 0 1 18 11.5z"/></svg></button>
+        <button type="button" class="voiceLangBtn" onclick="cycleVoiceLang()" aria-label="שפת חיפוש קולי: עברית. לחץ להחלפה לערבית או אנגלית" title="שפת חיפוש קולי: עברית / عربي / EN">עב</button>
       </div>
       <div id="askSuggest" class="suggestRow" aria-live="polite"></div>
       <button type="button" class="pasteLocBtn" onclick="pasteLocation('ask')" data-he="📋 הדבק מיקום — ניווט מיד" data-en="📋 Paste location — navigate now">📋 הדבק מיקום — ניווט מיד</button>
@@ -1657,6 +1671,92 @@ function catName(id){var c=CATS.filter(function(x){return x.id===id})[0];return 
 function statusTag(s){return '<span class="tag '+s+'">'+(s==='in'?t('זמין ב-DO IT','In DO IT'):s==='ext'?t('ספק חיצוני','External provider'):t('בקרוב','Coming soon'))+'</span>'}
 function toast(msg){var el=$('toast');el.textContent=msg;el.classList.add('show');setTimeout(function(){el.classList.remove('show')},2600)}
 
+/* ===== SPOKEN LANGUAGE — Hebrew / Arabic / English =====
+   The button next to every mic cycles עב → عربي → EN. Until the
+   user picks, it follows the interface language. Arabic uses
+   ar-IL speech recognition (ar-SA retry when the browser rejects
+   ar-IL); the recognized Arabic text goes into the search line and
+   runs the same search — the engine already understands Arabic
+   (e.g. مطعم صيني). Choosing Arabic also speaks the navigation
+   instructions in Arabic (navSpeakArabic below). */
+var voiceLang=null; /* null = follow the interface language */
+function effectiveVoiceLang(){return voiceLang||(lang==='he'?'he':'en')}
+function voiceLangLabel(){
+  var v=effectiveVoiceLang();
+  return v==='ar'?'عربي':v==='en'?'EN':'עב';
+}
+function voiceLangName(v){
+  return v==='ar'?'العربية':v==='en'?'English':'עברית';
+}
+function voiceLangAria(){
+  return t('שפת חיפוש קולי: ','Voice search language: ')+
+    voiceLangName(effectiveVoiceLang())+
+    t('. לחץ להחלפה',' — tap to change');
+}
+function syncVoiceLangBtns(){
+  document.querySelectorAll('.voiceLangBtn').forEach(function(b){
+    b.textContent=voiceLangLabel();
+    b.setAttribute('aria-label',voiceLangAria());
+  });
+}
+function cycleVoiceLang(){
+  var order=['he','ar','en'];
+  var next=order[(order.indexOf(effectiveVoiceLang())+1)%order.length];
+  voiceLang=next;
+  syncVoiceLangBtns();
+  toast(next==='ar'?'🎤 لغة البحث الصوتي: العربية — تحدث بالعربية، وإرشادات التنقل الصوتية بالعربية أيضًا'
+    :next==='en'?'🎤 Voice search language: English'
+    :'🎤 שפת החיפוש הקולי: עברית');
+}
+/* Arabic spoken navigation: the instruction phrases the app itself
+   generates, translated; road/destination names stay as they are. */
+function navSpeakArabic(text){
+  var pairs=[
+    ['הזמן הוא הערכה בלי פקקים חיים.','الوقت تقديري بدون حركة مرور مباشرة.'],
+    ['מנקודת מוצא ידנית:','من نقطة انطلاق يدوية:'],
+    ['מתחיל ניווט ל','بدء التنقل إلى '],
+    ['הגעת ליעד:','وصلت إلى وجهتك:'],
+    ['הגעת ליעד','وصلت إلى وجهتك'],
+    ['מחשב מסלול מחדש','إعادة حساب المسار'],
+    ['בכיכר, קח את היציאה ה-','عند الدوار، خذ المخرج '],
+    ['היכנס לכיכר','ادخل الدوار'],
+    ['צא מהכיכר','اخرج من الدوار'],
+    ['עשה פניית פרסה','قم بالدوران للخلف'],
+    ['במזלג, שמור שמאל','عند التفرع، ابقَ يسارًا'],
+    ['במזלג, שמור ימין','عند التفرع، ابقَ يمينًا'],
+    ['המשך במזלג','تابع عند التفرع'],
+    ['קח את היציאה/הכניסה משמאל','خذ المخرج أو المدخل من اليسار'],
+    ['קח את היציאה/הכניסה מימין','خذ المخرج أو المدخل من اليمين'],
+    ['קח את היציאה/הכניסה','خذ المخرج أو المدخل'],
+    ['בסוף הכביש פנה שמאלה','في نهاية الطريق انعطف يسارًا'],
+    ['בסוף הכביש פנה ימינה','في نهاية الطريق انعطف يمينًا'],
+    ['בסוף הכביש המשך','في نهاية الطريق تابع'],
+    ['פנה שמאלה בחדות','انعطف يسارًا بحدة'],
+    ['פנה ימינה בחדות','انعطف يمينًا بحدة'],
+    ['סטה שמאלה','انحرف يسارًا'],
+    ['סטה ימינה','انحرف يمينًا'],
+    ['פנה שמאלה','انعطف يسارًا'],
+    ['פנה ימינה','انعطف يمينًا'],
+    ['המשך ישר','تابع مباشرة'],
+    ['צא לדרך','انطلق'],
+    ['השתלב','اندمج'],
+    ['בעוד ','بعد '],
+    ['המשך','تابع'],
+    ['לכביש ','إلى طريق '],
+    ['כביש ','طريق '],
+    ['ק״מ','كيلومتر'],
+    ['מטר','متر'],
+    ['שעות','ساعات'],
+    ['דקות','دقائق'],
+    [' על ',' على ']
+  ];
+  var out=String(text||'');
+  pairs.forEach(function(p){out=out.split(p[0]).join(p[1])});
+  /* onto-road connector: "…ימינה לתמר" -> "…يمينًا إلى תמר" */
+  out=out.replace(/\sל(?=[א-ת])/g,' إلى ');
+  return out;
+}
+
 /* ================= NAV ================= */
 var NAV=[['home','🏠','בית','Home'],['services','🧩','שירותים','Services'],['raider','🚗','Raider','Raider'],['market','🛍','קניות','Market'],['assistant','✦','עוד','More']];
 function renderNav(){
@@ -1689,6 +1789,7 @@ function toggleLang(){
   var nb=$('notifBtn');if(nb){nb.setAttribute('aria-label',t('התראות','Notifications'));nb.title=t('התראות','Notifications')}
   var ab=$('accountBtn');if(ab){ab.setAttribute('aria-label',t('פרופיל וחשבון','Profile & account'));ab.title=t('פרופיל וחשבון','Profile & account')}
   renderAll();
+  syncVoiceLangBtns();
   if(typeof renderAiFab==='function')renderAiFab();
 }
 
@@ -3991,22 +4092,28 @@ function navSpeak(text,force){
   if(!nav||navMuted||!navVoiceSupported())return;
   try{
     if(force)window.speechSynthesis.cancel();
-    var u=new SpeechSynthesisUtterance(text);
-    u.lang=lang==='he'?'he-IL':'en-US';u.rate=1;
+    /* Arabic spoken instructions when the user chose Arabic as the
+       spoken language; otherwise the interface language, as before */
+    var arabic=effectiveVoiceLang()==='ar';
+    var u=new SpeechSynthesisUtterance(arabic?navSpeakArabic(text):text);
+    u.lang=arabic?'ar-IL':lang==='he'?'he-IL':'en-US';u.rate=1;
     var voices=window.speechSynthesis.getVoices?window.speechSynthesis.getVoices():[];
-    var want=lang==='he'?'he':'en';
+    var want=arabic?'ar':lang==='he'?'he':'en';
     var v=voices.filter(function(x){return x.lang&&x.lang.toLowerCase().indexOf(want)===0})[0];
-    if(v)u.voice=v;
+    if(v){u.voice=v;u.lang=v.lang}
     window.speechSynthesis.speak(u);
   }catch(e){}
 }
 function navVoiceNote(){
   if(!navVoiceSupported())
     return t('הנחיה קולית לא נתמכת בדפדפן זה — ההוראות מוצגות על המסך.','Voice guidance is not supported in this browser — instructions are shown on screen.');
-  if(lang==='he'&&window.speechSynthesis.getVoices){
+  if(window.speechSynthesis.getVoices){
     var voices=window.speechSynthesis.getVoices()||[];
-    if(voices.length&&!voices.some(function(x){return x.lang&&x.lang.toLowerCase().indexOf('he')===0}))
-      return t('לא נמצא קול עברי במכשיר — ההנחיה הקולית עשויה להישמע בשפה אחרת.','No Hebrew voice was found on this device — voice guidance may sound in another language.');
+    var want=effectiveVoiceLang()==='ar'?'ar':lang==='he'?'he':null;
+    if(want&&voices.length&&!voices.some(function(x){return x.lang&&x.lang.toLowerCase().indexOf(want)===0}))
+      return want==='ar'
+        ?t('לא נמצא קול ערבי במכשיר — ההנחיה הקולית בערבית עשויה להישמע בשפה אחרת.','No Arabic voice was found on this device — Arabic voice guidance may sound in another language.')
+        :t('לא נמצא קול עברי במכשיר — ההנחיה הקולית עשויה להישמע בשפה אחרת.','No Hebrew voice was found on this device — voice guidance may sound in another language.');
   }
   return '';
 }
@@ -7431,19 +7538,18 @@ function moreBizHtml(total,shown){
 }
 function partialSourceNoteHtml(failed){
   if(!failed||!failed.length)return '';
-  return '<div class="srcFailNote">⚠️ '+t('מקור חי אחד לא הגיב — התוצאות הן מהמקורות האחרים שעבדו וממאגר DO IT.',
-    'One live source did not respond — results are from the other sources and the DO IT database.')+'</div>';
+  return '<div class="srcFailNote">⚠️ '+t('חלק מהתוצאות לא נטענו כרגע — מוצג מה שנמצא.',
+    'Some results did not load right now — showing what was found.')+'</div>';
 }
 /* Short, readable blocked-sources note. The full technical error list
    (every mirror, "Load failed" x8) filled the phone screen and told
    the user nothing actionable; it stays in the admin diagnostics. */
 function liveBlockedNoteHtml(retryOnclick){
-  return '<div class="note" style="margin-top:12px">⚠️ <b>'+
-    t('המקורות החיים חסומים כרגע במכשיר / במסגרת האפליקציה.','Live sources are currently blocked on this device / app frame.')+'</b> '+
-    t('התוצאות שלמטה הן עסקים אמיתיים ממאגר DO IT הפנימי (OpenStreetMap, עודכן 27.12.2026) — לא נתונים מדומים.',
-      'The results below are real businesses from the internal DO IT database (OpenStreetMap, updated 27.12.2026) — not simulated data.')+
+  return '<div class="note" style="margin-top:12px">⚠️ '+
+    t('החיפוש החי חסום כרגע במכשיר — מוצגים עסקים ממאגר DO IT.',
+      'Live search is currently blocked on this device — showing businesses from the DO IT database.')+
     '<div class="bizActions" style="margin-top:10px"><button class="mini" onclick="'+retryOnclick+'">↻ '+
-    t('נסה שוב את המקור החי','Retry the live source')+'</button></div></div>';
+    t('נסה שוב','Retry')+'</button></div></div>';
 }
 function wideKey(type){return type.id}
 /* Result quality, not just distance: a business the user can actually
@@ -7910,21 +8016,13 @@ function fmtServerProviders(providers){
    results page itself, next to the fallback results. */
 function supabaseErrorNoteHtml(errText){
   if(!errText)return '';
-  var auth=/HTTP 401|HTTP 403|UNAUTHORIZED/i.test(errText);
-  var timedOut=/timeout/i.test(errText);
-  return '<div class="srcFailNote">⚠️ <b>'+
-    (auth
-      ?t('החיפוש החי בשרת (Supabase) חסום כרגע: השרת דורש הרשאה (401) ולכן לא ענה לאפליקציה. ',
-         'The live server search (Supabase) is currently blocked: the server requires authorization (401) and did not answer the app. ')
-      :timedOut
-      ?t('החיפוש החי בשרת (Supabase) איטי מדי ולא ענה בתוך הזמן שהוקצב לו, ולכן הופסק בצד האפליקציה בלי לחסום את המסך. ',
-         'The live server search (Supabase) is too slow and did not answer in its allotted time, so it was stopped client-side without blocking the screen. ')
-      :t('החיפוש החי בשרת (Supabase) נכשל או נחסם במכשיר/במסגרת האפליקציה ('+esc(errText)+'). ',
-         'The live server search (Supabase) failed or was blocked on this device/app frame ('+esc(errText)+'). '))+
-    '</b>'+t('התוצאות שלמטה הן ממאגר DO IT הפנימי ומהמקורות האחרים שעבדו — החיפוש החי בשרת לא עבד הפעם, ולא מוצג אחרת.',
-      'The results below are from the internal DO IT database and the other sources that worked — the live server search did not work this time, and is not presented otherwise.')+
+  /* One short, honest line for the user; the technical cause stays
+     in the admin/status area, not on the results screen. */
+  return '<div class="srcFailNote">⚠️ '+
+    t('החיפוש החי לא ענה כרגע — מוצג מה שנמצא.',
+      'Live search did not answer right now — showing what was found.')+
     '<div class="bizActions" style="margin-top:8px"><button type="button" class="mini" onclick="retrySupabaseSearch()">↻ '+
-    t('נסה שוב את חיפוש השרת','Retry the server search')+'</button></div></div>';
+    t('נסה שוב','Retry')+'</button></div></div>';
 }
 /* Explicit retry of the whole live search (server included) from the
    honest failure note — bypasses caches and the circuit breaker. */
@@ -8712,6 +8810,18 @@ function locControlsHtml(){
     '<button type="button" class="ghost" onclick="useManualLoc(\'localManualLoc\',\'localChoices\')">'+t('קבע מיקום','Set location')+'</button></div>'+
     '<div id="localChoices"></div>';
 }
+/* The one simple line the results screen shows instead of the
+   technical source-count paragraph (28.12.2026 user screenshot):
+   how many businesses were found, and within what radius. Source
+   counts and provider status stay in the admin/status area. */
+function foundCountHtml(count,radiusM){
+  if(!count)return '';
+  var km=radiusM?Math.round(radiusM/1000):0;
+  var he=count===1?'נמצא עסק אחד':count===2?'נמצאו שני עסקים':'נמצאו '+count+' עסקים';
+  var en=count===1?'1 business found':count+' businesses found';
+  if(km){he+=' ברדיוס '+km+' ק״מ';en+=' within '+km+' km'}
+  return '<p class="matchMeta" style="margin:10px 0 0;font-weight:800">'+t(he,en)+'</p>';
+}
 function sourceCountsHtml(st){
   var so=st.sources||{overpass:{status:'done',count:st.liveCount||0},nominatim:{status:'done',count:0},photon:{status:'done',count:0},db:{count:st.dbCount||0}};
   function cnt(x){return x.status==='loading'?'…':x.status==='error'?'✕':x.status==='skipped'?t('לא הופעל (אין מיקום מאושר/ידני)','not run (no approved/manual location)'):x.count}
@@ -9176,10 +9286,9 @@ function wideHtml(type){
         ?'<div class="bizGrid">'+shown.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'
         :'<div class="note" style="margin-top:12px">'+t('אין עסקים בסינון הזה בתוצאות הנוכחיות — בחר "הכל" כדי לראות את כולן.','No businesses match this filter in the current results — choose "All" to see them all.')+'</div>')+
       optionsHtml(type)+moreBizHtml(filtered.length,shown.length)+
-      sourceCountsHtml(st)+errorHtml+
+      foundCountHtml(allSorted.length,0)+errorHtml+
       supabaseErrorNoteHtml(st.sources&&st.sources.supabase&&st.sources.supabase.status==='error'?st.sources.supabase.error:'')+
       (st.error?'':partialSourceNoteHtml((st.failedSources||[]).filter(function(f){return !/^Supabase:/.test(f)})))+
-      subtypeNoteHtml(type)+
       '<p class="srcNote">'+t('בכל כרטיס: התקשר=חיוג, ניווט=מסלול, פרטים=כל המידע מהמקור.'+(userLoc?' ממוין מהקרוב לרחוק.':' בלי מיקום אין מרחקים — לא ממציאים אותם.'),
         'On each card: Call=dial, Navigate=directions, Details=everything from the source.'+(userLoc?' Sorted nearest first.':' No location, no distances — never invented.'))+'</p>';
   }else if(st.status==='loading'||dbSeedState.status==='loading'){
@@ -9756,20 +9865,30 @@ function renderLocalPanel(){
       (preview.length
         ?'<div class="bizGrid">'+preview.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'
         :'')+
+      localMapSlotHtml()+
       radiusChipsHtml(st?st.radius:5000)+
       optionsHtml(type);
+    /* While searching, the existing map stays exactly as it is —
+       no rebuild, no jump. It is only mounted now if there is no
+       map yet or it still shows a different area than the user. */
+    attachLocalMap();
+    if(userLoc&&(!localMapLayer||!localMapCenter||
+       haversine(localMapCenter.lat,localMapCenter.lng,userLoc.lat,userLoc.lng)>1000))
+      mountLocalMap(preview,st?st.radius:5000);
     updateResultsRegistry();
     return;
   }
   if(st.status==='error'){
     card.innerHTML=head+radiusChipsHtml(st.radius)+
-      supabaseErrorNoteHtml(st.supabaseError||'')+
       liveBlockedNoteHtml('runLocalSearch(0,true)')+
       '<div class="note" style="margin-top:10px">'+
-      t('ברדיוס הזה אין גם תוצאות במאגר הפנימי, ולא מומצאות תוצאות במקומן. הרחב רדיוס, שנה עיר, או פתח חיפוש חיצוני במפות.',
-        'There are no database results in this radius either, and none are invented instead. Expand the radius, change city, or open an external maps search.')+'</div>'+
+      t('לא נמצאו עסקים ברדיוס הזה. אפשר להרחיב רדיוס, לשנות עיר, או לפתוח חיפוש חיצוני במפות.',
+        'No businesses were found in this radius. Expand the radius, change city, or open an external maps search.')+'</div>'+
+      localMapSlotHtml()+
       '<div class="bizActions"><button class="mini" onclick="runLocalSearch(50000)">'+t('הרחב ל-50 ק״מ','Expand to 50 km')+'</button>'+
       '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(type))+'">🔍 '+t('חיפוש חיצוני במפות','External maps search')+'</a></div>'+optionsHtml(type);
+    /* no results: the map still centers on the user */
+    mountLocalMap([],st.radius);
     updateResultsRegistry();
     return;
   }
@@ -9780,21 +9899,10 @@ function renderLocalPanel(){
   enrichAddresses(shownExact,function(){renderLocalPanel()});
   var shown=shownExact.concat(shownRel);lastShownBiz=shown;bizShownCount=shown.length;
   var html=head;
-  var localDetails=(st.partial?'<p class="srcNote" style="margin-top:2px">⚠️ '+t('המקור החי נכשל חלקית — מוצגות תוצאות קודמות/מאגר.','The live source partially failed — showing earlier/database results.')+'</p>':'')+
-    '<p class="srcNote" style="margin-top:2px">'+t('מקור חי Overpass: ','Live Overpass: ')+(st.liveCount||0)+
-    (st.mirror?' ('+esc(st.mirror)+')':'')+
-    t(' · מאגר DO IT פנימי ברדיוס: ',' · DO IT internal database in radius: ')+(st.dbCount||0)+
-    t(' · מאומתים: ',' · Verified: ')+shown.filter(function(b){return b.status==='verified'}).length+
-    t(' · עם כתובת וטלפון: ',' · With address & phone: ')+shown.filter(function(b){return b.phone&&b.address}).length+
-    t(' · עם טלפון: ',' · With phone: ')+shown.filter(function(b){return b.phone}).length+
-    t(' · עם כתובת: ',' · With address: ')+shown.filter(function(b){return b.address}).length+
-    t(' · בלי פרטי קשר מלאים: ',' · Without full contact details: ')+shown.filter(function(b){return !(b.phone&&b.address)}).length+
-    (st.auxCounts?' · '+t('שרת Supabase: ','Supabase server: ')+(st.auxCounts.supabase||0)+' · Photon: '+st.auxCounts.photon:'')+
-    (st.serverRadiusM?' · '+t('רדיוס שרת בשימוש: ','Server radius used: ')+(st.serverRadiusM/1000)+' '+t('ק״מ','km'):'')+
-    (st.serverProviders?' · '+t('ספקי שרת: ','Server providers: ')+esc(fmtServerProviders(st.serverProviders)):'')+'</p>'+
-    supabaseErrorNoteHtml(st.supabaseError||'')+
-    partialSourceNoteHtml((st.failedSources||[]).filter(function(f){return !/^Supabase:/.test(f)}))+
-    subtypeNoteHtml(type);
+  /* Simple user line only — no source names, no counts paragraph. */
+  var localDetails=foundCountHtml(st.exact.length,st.radius)+
+    (st.supabaseError?supabaseErrorNoteHtml(st.supabaseError)
+      :partialSourceNoteHtml((st.failedSources||[]).filter(function(f){return !/^Supabase:/.test(f)})));
   if(shownExact.length){
     html+=aiBoxHtml(shownExact,type)+verifyChipsHtml(st.exact)+
       '<div class="bizGrid">'+shownExact.map(function(b,i){return bizCardHtml(b,i+1)}).join('')+'</div>'+
@@ -9813,24 +9921,24 @@ function renderLocalPanel(){
     html+='<h4 class="localGroup">'+t('שירותים משלימים קרובים','Nearby complementary services')+'</h4>'+
       '<div class="bizGrid">'+shownRel.map(function(b,i){return bizCardHtml(b,shownExact.length+i+1)}).join('')+'</div>';
   }
-  /* the 8 balls first; map and radius details below them */
-  if(shown.length)html+='<div id="localMap" role="img" aria-label="'+t('מפת העסקים הקרובים','Map of nearby businesses')+'"></div>';
+  /* the cards first; the map below them, always centered on the
+     user and the results — also when there are no results */
+  html+=localMapSlotHtml();
   html+=radiusChipsHtml(st.radius);
   html+='<div class="bizActions" style="margin-top:14px">'+
     (st.radius<50000?'<button onclick="runLocalSearch('+(RADII[RADII.indexOf(st.radius)+1]||50000)+')">'+t('הרחב רדיוס ל-'+((RADII[RADII.indexOf(st.radius)+1]||50000)/1000)+' ק״מ','Expand radius to '+((RADII[RADII.indexOf(st.radius)+1]||50000)/1000)+' km')+'</button>':'')+
     '<button onclick="runLocalSearch(0,true)">↻ '+t('חפש שוב','Search again')+'</button>'+'<button onclick="plan.nationwide=true;renderLocalPanel()">'+t('הצג תוצאות ארציות','Show nationwide results')+'</button>'+
-    '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(type))+'">🔍 '+t('עוד תוצאות במפות','More results in Maps')+'</a></div>'+
-    '<p class="srcNote">'+t('מקור: OpenStreetMap contributors (ODbL), נשלף כעת'+(st.fetchedAt?' ב-'+st.fetchedAt.toLocaleTimeString(lang==='he'?'he-IL':'en-US',{hour:'2-digit',minute:'2-digit'}):'')+'. הכרטיסים ממוינים לפי מרחק אווירי מחושב מהקואורדינטות, מהקרוב לרחוק. שם, כתובת וטלפון מוצגים רק כשהם קיימים במקור; כשאינם — כתוב בכרטיס "לא זמין". התקשר=חיוג, ניווט=מסלול, פרטים=כל המידע מהמקור. זמינות לא אומתה.',
-      'Source: OpenStreetMap contributors (ODbL), fetched just now'+(st.fetchedAt?' at '+st.fetchedAt.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'}):'')+'. Cards are sorted by straight-line distance from coordinates, nearest first. Name, address and phone show only when the source carries them; otherwise the card says "not available". Call=dial, Navigate=directions, Details=everything from the source. Availability is not verified.')+'</p>';
+    '<a target="_blank" rel="noopener" href="'+esc(googleSearchUrl(type))+'">🔍 '+t('עוד תוצאות במפות','More results in Maps')+'</a></div>';
   card.innerHTML=html;
-  if(shown.length)mountLocalMap(shown);
+  mountLocalMap(shown,st.radius);
   updateResultsRegistry();
 }
 function selectBiz(i){
   document.querySelectorAll('#localCard .bizCard[data-biz]').forEach(function(row){
     row.classList.toggle('map-selected',parseInt(row.getAttribute('data-biz'),10)===i);
   });
-  if(localMapHandle&&localMapHandle.selectPlace)localMapHandle.selectPlace(i+1);
+  if(localMapHandle&&localMapHandle.selectPlace&&localMapPinIdx[i]!=null)
+    localMapHandle.selectPlace(localMapPinIdx[i]);
 }
 /* ===== BUSINESS DETAILS — what a sphere tap opens =====
    Name, full address, phone, data source and verification status,
@@ -9908,45 +10016,191 @@ function openBizDetailsObj(b,idx){
       ?'<button class="ghost bizDetailBack" onclick="acQuote('+idx+')">❄️ '+t('הצעת מחיר להתקנת מזגן','AC installation quote')+'</button>':'')+
     '<button class="ghost bizDetailBack" onclick="closeSheet()">'+(lang==='he'?'→ ':'← ')+t('חזרה לתוצאות','Back to results')+'</button>');
 }
-function mountLocalMap(shown){
-  var el=$('localMap');if(!el||!userLoc)return;
-  var sig=userLoc.lat.toFixed(5)+','+userLoc.lng.toFixed(5)+'|'+shown.map(function(b){return b.id}).join(',');
-  if(sig===localMapSig&&el.childNodes.length)return;
-  localMapSig=sig;
-  if(localMapHandle&&localMapHandle.destroy){try{localMapHandle.destroy()}catch(e){}localMapHandle=null}
-  el.innerHTML='';
-  if(typeof MapHelpers==='undefined'){
-    el.innerHTML='<div class="empty" style="height:100%;display:grid;place-items:center">'+t('המפה נטענת… הרשימה למטה מלאה וממוינת לפי מרחק.','Map is loading… the list below is complete and distance-sorted.')+'</div>';
-    setTimeout(function(){localMapSig='';mountLocalMap(shown)},900);
+/* ===== RESULTS MAP — always on the user and the results =====
+   28.12.2026 fixes, from the user's screenshots:
+   - The map opened on Africa/world: mountMap was given only places,
+     so its first view is [0,0] zoom 2 until it fits the pins — and
+     every re-render destroyed and rebuilt it, so that world view
+     kept flashing back ("המפה רוקדת" on radius taps). Now every
+     mount passes an explicit center (the user) and a zoom fitted
+     to the search radius and the farthest pin: the first painted
+     frame is already the user's area in Israel, never the world.
+   - The visible map is never rebuilt in place. Its host node is
+     re-attached into the fresh results HTML on each render, and a
+     new view (radius change, new pins) mounts in a hidden layer
+     above it and swaps in with one smooth zoom crossfade only
+     after its tiles painted. Consecutive radius taps cancel the
+     stale pending layer; only the last target ever swaps in.
+   - With no results the map still centers on the user. */
+var localMapHost=null,localMapLayer=null,localMapPending=null,
+    localMapViewSig='',localMapCenter=null,localMapZoom=null,
+    localMapPinIdx=[];
+function localMapSlotHtml(){
+  return userLoc?'<div id="localMapSlot" role="img" aria-label="'+
+    t('מפת העסקים הקרובים','Map of nearby businesses')+'"></div>':'';
+}
+function attachLocalMap(){
+  var slot=$('localMapSlot');if(!slot)return null;
+  if(!localMapHost){
+    localMapHost=document.createElement('div');
+    localMapHost.className='localMapHost';
+  }
+  if(localMapHost.parentNode!==slot)slot.appendChild(localMapHost);
+  return slot;
+}
+function localMapTarget(shown,radius,slot){
+  var cap=Math.max((radius||5000)*1.8,12000);
+  var places=[{label:t('אתה כאן','You are here'),lat:userLoc.lat,lng:userLoc.lng}];
+  var pinIdx=[],shownIdxByPin=[null],maxD=0;
+  (shown||[]).forEach(function(b,i){
+    pinIdx[i]=null;
+    if(!b||!isFinite(b.lat)||!isFinite(b.lng))return;
+    if(Math.abs(b.lat)>85||Math.abs(b.lng)>180||(b.lat===0&&b.lng===0))return;
+    var d=haversine(userLoc.lat,userLoc.lng,b.lat,b.lng);
+    if(d>cap)return; /* a far pin must never zoom the map out to the world */
+    pinIdx[i]=places.length;shownIdxByPin.push(i);
+    if(d>maxD)maxD=d;
+    places.push({label:b.unnamed?t(b.labelHe,b.labelEn):b.name,lat:b.lat,lng:b.lng});
+  });
+  /* Zoom fits the radius (each radius step is a visible zoom step)
+     and still keeps the farthest pin on screen. */
+  var need=Math.max(maxD*1.18,(radius||5000)*0.5,1000);
+  var half=Math.max(120,Math.min(slot.clientHeight||290,slot.clientWidth||360)/2);
+  var mpp=need/half;
+  var zoom=Math.log(78271.5*Math.cos(userLoc.lat*Math.PI/180)/mpp)/Math.LN2;
+  zoom=Math.max(7.5,Math.min(15,Math.round(zoom*4)/4));
+  var sig=userLoc.lat.toFixed(4)+','+userLoc.lng.toFixed(4)+'@'+zoom+'|'+
+    places.map(function(p){return p.lat.toFixed(4)+','+p.lng.toFixed(4)}).join(';');
+  return{sig:sig,places:places,pinIdx:pinIdx,shownIdxByPin:shownIdxByPin,
+    center:{lat:userLoc.lat,lng:userLoc.lng},zoom:zoom};
+}
+function localMapRemoveLayer(layer,handle){
+  if(layer&&layer.parentNode)layer.parentNode.removeChild(layer);
+  if(handle&&handle.destroy){try{handle.destroy()}catch(e){}}
+}
+function localMapCancelPending(){
+  if(!localMapPending)return;
+  var p=localMapPending;localMapPending=null;
+  localMapRemoveLayer(p.layer,p.handle);
+}
+function localMapSwap(p){
+  if(localMapPending!==p)return;
+  localMapPending=null;
+  var old=localMapLayer,oldHandle=localMapHandle,oldZoom=localMapZoom;
+  localMapLayer=p.layer;localMapHandle=p.handle;
+  localMapViewSig=p.sig;localMapSig=p.sig;
+  localMapCenter=p.center;localMapZoom=p.zoom;localMapPinIdx=p.pinIdx;
+  var reduce=window.matchMedia&&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!old||old===p.layer||reduce||oldZoom==null){
+    p.layer.style.opacity='1';p.layer.style.transform='';
+    if(old&&old!==p.layer)localMapRemoveLayer(old,oldHandle);
     return;
   }
-  var places=[{label:t('אתה כאן','You are here'),lat:userLoc.lat,lng:userLoc.lng}].concat(shown.map(function(b){
-    return{label:b.unnamed?t(b.labelHe,b.labelEn):b.name,lat:b.lat,lng:b.lng};
-  }));
+  /* One smooth zoom: the new layer starts scaled to look like the
+     old zoom and settles to its real zoom while the old layer
+     scales the opposite way and fades out. The user pin is the
+     center of both, so nothing jumps sideways. */
+  var ratio=Math.max(0.25,Math.min(4,Math.pow(2,oldZoom-p.zoom)));
+  p.layer.style.transition='none';
+  p.layer.style.transform='scale('+ratio+')';
+  p.layer.style.opacity='0';
+  old.style.transition='none';
+  old.style.transform='scale(1)';old.style.opacity='1';
+  void p.layer.offsetWidth;
+  var tr='transform .45s ease,opacity .45s ease';
+  p.layer.style.transition=tr;old.style.transition=tr;
+  p.layer.style.transform='scale(1)';p.layer.style.opacity='1';
+  old.style.transform='scale('+(1/ratio)+')';old.style.opacity='0';
+  setTimeout(function(){
+    localMapRemoveLayer(old,oldHandle);
+    if(localMapLayer===p.layer){
+      p.layer.style.transition='';p.layer.style.transform='';
+    }
+  },500);
+}
+function localMapFail(p){
+  if(localMapPending===p){
+    localMapPending=null;
+    if(localMapLayer){
+      /* keep the good visible map; do not retry this view in a loop */
+      localMapRemoveLayer(p.layer,p.handle);
+      localMapViewSig=p.sig;localMapSig=p.sig;
+      return;
+    }
+    localMapLayer=p.layer;localMapHandle=null;
+    localMapViewSig=p.sig;localMapSig=p.sig;
+    localMapCenter=p.center;localMapZoom=p.zoom;localMapPinIdx=p.pinIdx;
+  }
+  if(localMapLayer===p.layer){
+    p.layer.style.opacity='1';p.layer.style.transform='';
+    p.layer.innerHTML='<div class="empty" style="height:100%;display:grid;place-items:center">'+
+      t('המפה לא זמינה כרגע.','The map is unavailable right now.')+'</div>';
+  }
+}
+function mountLocalMap(shown,radius){
+  if(!userLoc||!isFinite(userLoc.lat)||!isFinite(userLoc.lng))return;
+  var slot=attachLocalMap();if(!slot)return;
+  var target=localMapTarget(shown,radius,slot);
+  if(target.sig===localMapViewSig&&localMapLayer)return;
+  if(localMapPending&&localMapPending.sig===target.sig)return;
+  if(typeof MapHelpers==='undefined'){
+    if(!localMapLayer&&!localMapHost.childNodes.length)
+      localMapHost.innerHTML='<div class="empty" style="height:100%;display:grid;place-items:center">'+
+        t('המפה נטענת…','Map is loading…')+'</div>';
+    setTimeout(function(){mountLocalMap(shown,radius)},900);
+    return;
+  }
+  localMapCancelPending();
+  if(!localMapLayer)localMapHost.innerHTML='';
+  var layer=document.createElement('div');
+  layer.className='localMapLayer';
+  layer.style.opacity=localMapLayer?'0':'1';
+  layer.style.zIndex=localMapLayer?'2':'1';
+  localMapHost.appendChild(layer);
+  var p={sig:target.sig,layer:layer,handle:null,center:target.center,
+    zoom:target.zoom,pinIdx:target.pinIdx};
+  localMapPending=p;
   var dark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;
   try{
-    localMapHandle=MapHelpers.mountMap(el,{
-      places:places,baseStyle:dark?'dark':'light',
+    p.handle=MapHelpers.mountMap(layer,{
+      center:target.center,zoom:target.zoom,showNavigationControl:false,
+      places:target.places,baseStyle:dark?'dark':'light',
       marker:function(place,index,selected){
-        return '<div class="pin'+(index===0?' pin--me':'')+(selected?' pin--on':'')+'"><span>'+(index===0?'📍':index)+'</span></div>';
+        var n=index===0?'📍':(target.shownIdxByPin[index]+1);
+        return '<div class="pin'+(index===0?' pin--me':'')+(selected?' pin--on':'')+'"><span>'+n+'</span></div>';
       },
       onSelectPlace:function(index){
+        var shownIdx=index===null?null:target.shownIdxByPin[index];
         document.querySelectorAll('#localCard .bizCard[data-biz]').forEach(function(row){
-          row.classList.toggle('map-selected',index!==null&&parseInt(row.getAttribute('data-biz'),10)===index-1);
+          row.classList.toggle('map-selected',
+            shownIdx!==null&&shownIdx!==undefined&&
+            parseInt(row.getAttribute('data-biz'),10)===shownIdx);
         });
-        if(index!==null&&index>0){
-          var row=document.querySelector('#localCard .bizCard[data-biz="'+(index-1)+'"]');
+        if(shownIdx!==null&&shownIdx!==undefined){
+          var row=document.querySelector('#localCard .bizCard[data-biz="'+shownIdx+'"]');
           if(row)row.scrollIntoView({behavior:'smooth',block:'nearest'});
         }
       }
-    },function(){
-      el.innerHTML='<div class="empty" style="height:100%;display:grid;place-items:center">'+t('המפה לא זמינה בדפדפן זה — הכרטיסים למטה מלאים, עם כתובת לניווט וטלפון לחיוג בכל כרטיס.','The map is unavailable in this browser — the cards below are complete, each with address, phone and actions.')+'</div>';
-    });
-  }catch(e){
-    el.innerHTML='<div class="empty" style="height:100%;display:grid;place-items:center">'+t('המפה לא נטענה — הכרטיסים למטה מלאים, עם כתובת לניווט וטלפון לחיוג בכל כרטיס.','The map did not load — the cards below are complete, each with address, phone and actions.')+'</div>';
-  }
+    },function(){localMapFail(p)});
+  }catch(e){localMapFail(p);return}
+  if(!p.handle){localMapFail(p);return}
+  /* Swap only once the new layer really painted (or after a short
+     grace period — the crossfade masks late tiles). The visible
+     map stays untouched until then: no blank, no dance. */
+  var started=Date.now();
+  (function poll(){
+    if(localMapPending!==p)return;
+    var canvas=p.layer.querySelector('canvas');
+    var painted=canvas&&typeof navCanvasPainted==='function'&&navCanvasPainted(p.layer);
+    if(canvas&&(painted||Date.now()-started>800)){localMapSwap(p);return}
+    if(Date.now()-started>5000){
+      if(canvas)localMapSwap(p);else localMapFail(p);
+      return;
+    }
+    setTimeout(poll,100);
+  })();
 }
-
 /* ================= AI BRAIN ================= */
 /* Intent scoring, not first-match: the longest, most specific key wins,
    so "מלון" is a hotel (not a whole vacation) and "רופא שיניים" is a
@@ -10522,6 +10776,7 @@ function renderResultsHead(preserveTyped){
       '<input id="resultsAsk" type="text" autocomplete="off" enterkeyhint="search" oninput="updateSuggest(\'resultsAsk\',\'resultsSuggest\')" onpaste="handleSearchPaste(event,\'resultsAsk\')" '+
         'placeholder="'+t('מה אתה צריך?','What do you need?')+'" aria-label="'+t('מה אתה צריך?','What do you need?')+'">'+
       '<button type="button" class="rbIcon micBtn" id="resultsVoiceBtn" onclick="voice(\'resultsAsk\',\'resultsVoiceBtn\')" aria-label="'+t('חיפוש קולי','Voice search')+'" title="'+t('חיפוש קולי','Voice search')+'">'+MIC_SVG+'</button>'+
+      '<button type="button" class="voiceLangBtn" onclick="cycleVoiceLang()" aria-label="'+esc(voiceLangAria())+'" title="'+t('שפת חיפוש קולי: עברית / عربي / EN','Voice search language: Hebrew / عربي / EN')+'">'+voiceLangLabel()+'</button>'+
       '<button type="button" class="rbIcon" onclick="useGps(this)" aria-label="'+t('השתמש במיקום שלי (GPS)','Use my location (GPS)')+'" title="'+t('השתמש במיקום שלי (GPS)','Use my location (GPS)')+'">📍</button>'+
       '<button type="button" class="rbIcon" onclick="pasteLocation(\'resultsAsk\')" aria-label="'+t('הדבק מיקום מהלוח','Paste location from clipboard')+'" title="'+t('הדבק מיקום','Paste location')+'">📋</button>'+
       '<button type="submit" class="rbSearch">'+t('חיפוש','Search')+'</button>'+
@@ -11063,51 +11318,80 @@ function renderRecent(){
 }
 function reuseRecent(el){$('ask').value=el.textContent;doIt()}
 
-/* Voice search: real browser speech recognition (he-IL / en-US).
-   The mic button pulses red while listening, interim words appear
-   live in the search line, and the final transcript runs the
-   search. No support / no permission / no voice each get a short
-   honest Hebrew message — never a fake result. */
+/* Voice search: real browser speech recognition in the chosen
+   spoken language — Hebrew (he-IL), Arabic (ar-IL, with an ar-SA
+   retry when the browser rejects ar-IL) or English (en-US); the
+   button next to the mic picks, defaulting to the interface
+   language. The mic pulses red while listening, interim words
+   appear live in the search line, and the final transcript —
+   Arabic included — runs the same search. No support / no
+   permission / no voice each get a short honest message in the
+   chosen language — never a fake result. */
 var _voiceRec=null;
 var MIC_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15zm6-3.5a6 6 0 0 1-11.3 2.8H5.1A7.5 7.5 0 0 0 11 20.9V23h2v-2.1a7.5 7.5 0 0 0 5.9-6.6h-1.6A6 6 0 0 1 18 11.5z"/></svg>';
+function voiceMsg(vl,key){
+  var M={
+    he:{listen:'🎤 מקשיב… דבר עכשיו',unsupported:'חיפוש קולי לא נתמך בדפדפן הזה — אפשר להקליד',
+        denied:'אין הרשאה למיקרופון — אשר הרשאה בדפדפן או הקלד',nospeech:'לא נקלט קול — נסה שוב',
+        failed:'החיפוש הקולי נכשל — נסה שוב או הקלד'},
+    ar:{listen:'🎤 أستمع… تحدث الآن',unsupported:'البحث الصوتي غير مدعوم في هذا المتصفح — يمكنك الكتابة',
+        denied:'لا يوجد إذن للميكروفون — اسمح به في المتصفح أو اكتب',nospeech:'لم يُلتقط صوت — حاول مرة أخرى',
+        failed:'فشل البحث الصوتي — حاول مرة أخرى أو اكتب'},
+    en:{listen:'🎤 Listening… speak now',unsupported:'Voice search is not supported in this browser — typing works',
+        denied:'Microphone permission denied — allow it in the browser or type',nospeech:'No voice captured — try again',
+        failed:'Voice search failed — try again or type'}
+  };
+  return (M[vl]||M.he)[key];
+}
 function voice(inputId,btnId,fromSplash){
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){toast(t('חיפוש קולי לא נתמך בדפדפן הזה — אפשר להקליד','Voice search is not supported in this browser — typing works'));return}
+  var vl=effectiveVoiceLang();
+  if(!SR){toast(voiceMsg(vl,'unsupported'));return}
   var input=$(inputId||'ask'),btn=$(btnId||'voiceBtn');
   if(_voiceRec){try{_voiceRec.stop()}catch(e){} _voiceRec=null;return}
-  var rec=new SR();rec.lang=lang==='he'?'he-IL':'en-US';
-  rec.interimResults=true;rec.maxAlternatives=1;
-  _voiceRec=rec;
-  function done(){if(btn)btn.classList.remove('listening');if(_voiceRec===rec)_voiceRec=null}
-  if(btn)btn.classList.add('listening');
-  toast(t('🎤 מקשיב… דבר עכשיו','🎤 Listening… speak now'));
-  rec.onresult=function(e){
-    var interim='',finalText='';
-    for(var i=e.resultIndex;i<e.results.length;i++){
-      if(e.results[i].isFinal)finalText+=e.results[i][0].transcript;
-      else interim+=e.results[i][0].transcript;
-    }
-    if(interim&&input)input.value=interim;
-    if(finalText){
-      if(input)input.value=finalText.trim();
+  function start(recLang,retried){
+    var rec=new SR();rec.lang=recLang;
+    rec.interimResults=true;rec.maxAlternatives=1;
+    _voiceRec=rec;
+    function done(){if(btn)btn.classList.remove('listening');if(_voiceRec===rec)_voiceRec=null}
+    if(btn)btn.classList.add('listening');
+    toast(voiceMsg(vl,'listen'));
+    rec.onresult=function(e){
+      var interim='',finalText='';
+      for(var i=e.resultIndex;i<e.results.length;i++){
+        if(e.results[i].isFinal)finalText+=e.results[i][0].transcript;
+        else interim+=e.results[i][0].transcript;
+      }
+      if(interim&&input)input.value=interim;
+      if(finalText){
+        if(input)input.value=finalText.trim();
+        done();
+        if(fromSplash)splashSubmit();else doIt(inputId==='resultsAsk');
+      }
+    };
+    rec.onerror=function(e){
+      var code=e&&e.error;
+      /* some browsers know Arabic only as ar-SA */
+      if(vl==='ar'&&!retried&&(code==='language-not-supported'||code==='service-not-allowed')){
+        done();start('ar-SA',true);return;
+      }
       done();
-      if(fromSplash)splashSubmit();else doIt(inputId==='resultsAsk');
+      if(code==='not-allowed'||code==='service-not-allowed')
+        toast(voiceMsg(vl,'denied'));
+      else if(code==='no-speech')
+        toast(voiceMsg(vl,'nospeech'));
+      else if(code!=='aborted')
+        toast(voiceMsg(vl,'failed'));
+    };
+    rec.onend=done;
+    try{rec.start()}catch(e){
+      done();
+      if(vl==='ar'&&!retried)start('ar-SA',true);
+      else toast(voiceMsg(vl,'failed'));
     }
-  };
-  rec.onerror=function(e){
-    done();
-    var code=e&&e.error;
-    if(code==='not-allowed'||code==='service-not-allowed')
-      toast(t('אין הרשאה למיקרופון — אשר הרשאה בדפדפן או הקלד','Microphone permission denied — allow it in the browser or type'));
-    else if(code==='no-speech')
-      toast(t('לא נקלט קול — נסה שוב','No voice captured — try again'));
-    else if(code!=='aborted')
-      toast(t('החיפוש הקולי נכשל — נסה שוב או הקלד','Voice search failed — try again or type'));
-  };
-  rec.onend=done;
-  try{rec.start()}catch(e){done();toast(t('החיפוש הקולי נכשל — נסה שוב או הקלד','Voice search failed — try again or type'))}
+  }
+  start(vl==='ar'?'ar-IL':vl==='en'?'en-US':'he-IL',false);
 }
-
 /* ================= MARKET / ASSISTANT ================= */
 /* Marketplace search uses the same one-results-page behavior as every
    other search in DO IT — no separate plan instead of results. Live
