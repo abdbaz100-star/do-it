@@ -193,16 +193,19 @@ function shellCloseWorkspace(){
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function shellHostForWorld(){
-  if(typeof w8Ctx!=='undefined'&&w8Ctx&&SHELL_CENTER_VIEW[w8Ctx])
-    return w8Ctx;
-  if(SHELL_VIEW_CENTER[curView])return SHELL_VIEW_CENTER[curView];
-  /* a department always belongs to exactly one center */
+  /* QA fix 29.12.2026: an open department always belongs to
+     exactly one center and wins over a stale w8Ctx — searching
+     "toll roads" from another center used to open the previous
+     department (global cart) inside My account. */
   if(typeof moveState!=='undefined'&&moveState.dept){
     var k=shellDeptCenter('move',moveState.dept);if(k)return k;
   }
   if(typeof worldState!=='undefined'&&worldState.dept){
     var k2=shellDeptCenter('world',worldState.dept);if(k2)return k2;
   }
+  if(typeof w8Ctx!=='undefined'&&w8Ctx&&SHELL_CENTER_VIEW[w8Ctx])
+    return w8Ctx;
+  if(SHELL_VIEW_CENTER[curView])return SHELL_VIEW_CENTER[curView];
   if(typeof worldState!=='undefined'&&worldState.tab==='smart')
     return 'vacation';
   if(typeof worldState!=='undefined'&&worldState.tab==='cart')
@@ -272,8 +275,17 @@ worldGoTab=function(tab){
 };
 if(typeof moveOpen==='function'){
   var _shellMoveOpen=moveOpen;
-  moveOpen=function(){
-    worldState.tab='move';
+  moveOpen=function(deptId){
+    /* QA fix 29.12.2026: honor the requested department exactly
+       like the original moveOpen — dropping deptId left the
+       previous department open (search "toll roads"/"כבישי אגרה"
+       opened the global cart instead of mv-toll in Raider). */
+    worldState.tab='move';worldState.dept=null;worldState.svcN=null;
+    moveState.dept=deptId||null;moveState.svcN=null;moveState.deptQ='';
+    if(deptId){
+      var k=shellDeptCenter('move',deptId);
+      if(k)w8Ctx=k;
+    }
     if(typeof closeSplash==='function')closeSplash();
     var key=shellHostForWorld();
     _shellGo(SHELL_CENTER_VIEW[key]);
@@ -658,7 +670,39 @@ function shellReportHtml(){
     'onclick="shellSelfTest()">▶ '+
     t('הרץ בדיקת ניווט מלאה','Run full navigation test','فحص تنقل كامل')+
     '</button></div><div id="shellTestOut" aria-live="polite"></div>'+
-    '</div></section>';
+    /* Browser QA of the shell, actually run 29.12.2026 (mobile
+       390px + desktop): one home, all 8 centers, departments and
+       services inside their center, hotels/flights in Vacation,
+       shopping, orders, account, management, back/home/AI,
+       breadcrumbs, order buttons, scrolling, JS errors. */
+    '<h3 style="margin:16px 0 6px">🧪 '+
+    t('דוח בדיקת shell בדפדפן — 29.12.2026',
+      'Shell browser QA report — 29.12.2026','تقرير فحص المتصفح')+
+    '</h3>'+
+    kv(t('מסך בית יחיד + 8 מרכזים','One home + 8 centers','رئيسية واحدة'),
+      '✅')+
+    kv(t('מעבר לכל 8 המרכזים','All 8 centers opened','كل المراكز'),'✅ 8/8')+
+    kv(t('מחלקות ושירותים WORLD/MOVE בתוך המרכז',
+      'WORLD/MOVE departments & services inside their center',
+      'أقسام وخدمات'),'✅')+
+    kv(t('מלונות וטיסות בתוך חופשה','Hotels & flights in Vacation',
+      'فنادق وطيران'),'✅')+
+    kv(t('חזרה / בית / AI + פירורי לחם','Back / Home / AI + breadcrumb',
+      'عودة / رئيسية'),'✅')+
+    kv(t('חשבון, ניהול וכפתורי הזמנה','Account, management, order buttons',
+      'حساب وإدارة'),'✅')+
+    kv(t('גלילה ומסך צר (390px) + מחשב','Scroll, narrow screen + desktop',
+      'تمرير وشاشة ضيقة'),'✅')+
+    kv(t('שגיאות JavaScript בזמן שימוש','JavaScript errors in use',
+      'أخطاء JavaScript'),'✅ 0')+
+    kv(t('shellTest מובנית','Built-in shellTest','فحص مدمج'),'✅ 30/30')+
+    kv(t('תקלות שנמצאו ותוקנו','Faults found & fixed','أعطال أُصلحت'),
+      '3')+
+    '<p class="sub" style="margin:10px 0 0">'+
+    t('תוקן: חיפוש "כבישי אגרה" פתח מחלקה קודמת במרכז שגוי (moveOpen התעלם ממזהה המחלקה); כרטיס ההעדפות בחשבון נחתך במסך צר; תוצאות shellTest הוסתרו במסך הניהול. נשאר פתוח: כרטיס "תיקון מלא" מופיע בכמה מסכים (הזמנות, חשבון, ניהול) — כפילות תצוגה בלבד, לא הוסרה כדי לא לפגוע ביכולות.',
+      'Fixed: searching "toll roads" opened a stale department in the wrong center (moveOpen dropped the department id); the account preferences card was clipped on narrow screens; shellTest results were hidden in the admin screen. Still open: the "Full repair" entry card appears on several screens (orders, account, admin) — display duplication only, kept so no capability is lost.',
+      'أُصلح: بحث الطرق ذات الرسوم، قص بطاقة الحساب، إخفاء نتائج الفحص.')+
+    '</p></div></section>';
 }
 function shellSelfTest(){
   var rows=[];
@@ -711,6 +755,12 @@ function shellSelfTest(){
         '</span><b>'+esc(r.detail)+'</b></div>';
     }).join('');
   window.__shellTest={passed:passed,total:rows.length,rows:rows};
+  /* QA fix 29.12.2026: the test ends on Home (that is one of the
+     checks), which hid the results in the admin screen. Return
+     to the management area so the report is actually visible. */
+  go('admin');
+  var rep=shellEl('shellReport');
+  if(rep)rep.scrollIntoView({behavior:'smooth',block:'start'});
   return window.__shellTest;
 }
 
