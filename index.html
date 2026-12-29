@@ -128,6 +128,44 @@ body.on-world #backFab{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),va
 }
 
 </style>
+<style id="doit-home8">
+/* ===== Home screen fix (29.12.2026): the 8 centers, fully reachable =====
+   Structure unchanged: exactly the eight existing centers, no extra
+   DO IT WORLD card — WORLD services stay inside the centers
+   (assets/doit-world8.js). What changes is reachability: the home
+   screen scrolls for real (iPhone Safari toolbars, search
+   suggestions and a grown search box can no longer push the second
+   tile row under the bottom nav with no way to reach it), the
+   content column keeps clear space above the fixed Home/Ai bar
+   including the safe area, and the near/worldwide hint pills wrap
+   inside the screen instead of overflowing both edges. Inlined so
+   the fix holds even when only index.html is re-uploaded. */
+#splash{overflow-y:auto;-webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:contain;scrollbar-width:none;
+  scroll-padding-bottom:calc(112px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#splash .homePremium{height:auto;max-height:none;min-height:100%;
+  justify-content:flex-start;gap:12px;
+  padding:calc(12px + env(safe-area-inset-top,0px)) 16px
+    calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#splash .hpTiles{scroll-margin-bottom:calc(112px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#splash .hpTile{scroll-margin-bottom:calc(112px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#splash .uniHint{flex-wrap:wrap;max-width:100%}
+#splash .uniHint span{flex:1 1 138px;max-width:100%;text-align:center;
+  white-space:normal;overflow-wrap:break-word;
+  display:flex;align-items:center;justify-content:center}
+#splash .suggestRow{max-width:100%}
+#splash .suggestChip{max-width:100%;overflow-wrap:anywhere}
+/* The centers that host WORLD departments scroll fully clear of the
+   floating back button and the Safari bottom bar, so the last
+   department card in every center is reachable in full. */
+#view-food,#view-health,#view-vacation,#view-raider,#view-services,
+#view-orders,#view-profile{
+  padding-bottom:calc(132px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+@media(max-height:620px){
+  #splash .homePremium{gap:9px}
+  #splash .hpTile{min-height:76px}
+}
+</style>
 
 </head>
 <body class="splash-open">
@@ -778,7 +816,7 @@ body.on-world #backFab{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),va
 <script src="assets/doit-unified.js"></script>
 <script src="assets/doit-world.js?v=20261229-world2"></script>
 <script src="assets/doit-move.js?v=20261229-move2"></script>
-<script src="assets/doit-world8.js?v=20261229-world8"></script>
+<script src="assets/doit-world8.js?v=20261229-home8"></script>
 
 
 <script src="assets/doit-audit.js"></script>
