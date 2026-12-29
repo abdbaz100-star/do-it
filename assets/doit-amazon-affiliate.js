@@ -77,7 +77,13 @@ if(typeof renderAll==='function'){
 function amazonWorldHtml(q){
   return '<div class="amzWorld" data-amazon-affiliate="1">'+
     '<a class="amzBtn" href="'+esc(amazonAffiliateUrl(q))+
-    '" target="_blank" rel="noopener sponsored">📦 '+
+    '" target="_blank" rel="noopener sponsored" '+
+    'style="display:flex;align-items:center;justify-content:center;'+
+    'gap:8px;min-height:56px;padding:13px 22px;border-radius:14px;'+
+    'background:#ff9900;color:#14100a;font-size:17px;font-weight:900;'+
+    'text-decoration:none;text-align:center" '+
+    'onclick="var w=null;try{w=window.open(this.href,\'_blank\');}'+
+    'catch(e){}if(!w){window.location.href=this.href;}return false;">📦 '+
     esc(t('חפש וקנה ב-Amazon','Search & buy on Amazon',
       'ابحث واشترِ في Amazon'))+
     ' <span aria-hidden="true">↗</span></a>'+

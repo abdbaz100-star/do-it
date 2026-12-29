@@ -323,3 +323,94 @@ body.on-results #backFab{
   line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #view-results .compactCard .na{color:#a9b8e8!important;font-weight:500!important}
 #view-results .compactActions .mcLink{min-height:38px}
+
+/* ===== Unified home + two result groups (29.12.2026) =====
+   One opening search; results split into 📍 near you and
+   🌍 worldwide. Compact cards, thin borders, small gaps,
+   RTL/LTR via logical properties, phone/Android/desktop. */
+.uniHint{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}
+.uniHint span{border:1px solid var(--line);background:var(--card);
+  color:var(--ink);border-radius:999px;padding:7px 14px;
+  font-size:13.5px;font-weight:700;line-height:1.3}
+/* One compact status tag only — a small pill, not a heading/card */
+.uniSources{display:flex;align-items:center;margin:8px 0 10px;
+  text-align:start}
+.uniSources:empty{display:none}
+.shopStatusTag{display:inline-flex;align-items:center;gap:5px;
+  max-width:100%;font-size:12.5px;font-weight:700;line-height:1.35;
+  padding:5px 10px;border:1px solid var(--line);border-radius:999px;
+  background:rgba(255,255,255,.04);color:var(--muted);
+  white-space:normal;overflow-wrap:anywhere;text-align:start}
+.shopStatusTag.active{color:#34d399}
+.shopStatusTag.error{color:#f87171}
+.uniTagRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* Single clear outcome message: zero / technical / searching */
+.shopStateMsg{display:block;margin:8px 0;padding:10px 12px;
+  border:1px solid var(--line);border-radius:12px;
+  background:var(--card);color:var(--ink);
+  font-size:14.5px;font-weight:700;line-height:1.45;
+  text-align:start;overflow-wrap:anywhere}
+.shopStateMsg.is-technical{color:#fca5a5}
+.shopStateMsg.is-searching{font-weight:600;color:var(--muted)}
+.uniGroupHead{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;
+  justify-content:space-between;margin:18px 0 8px;padding-top:14px;
+  border-top:1px solid var(--line)}
+.uniGroupTitle{font-size:18px;font-weight:900;line-height:1.25}
+.uniGroupSub{font-size:13px;color:var(--muted);line-height:1.4;flex:1 1 100%}
+.uniGroupBtns{display:flex;gap:6px;flex-wrap:wrap}
+.uniGroupBtns .mini,.uniCartBtn{min-height:40px;padding:7px 12px;
+  font-size:13.5px;border-radius:999px}
+.uniWorld{margin-top:6px}
+.uniWorldHead{border-top:1px solid var(--line)}
+.uniWorldState{margin:8px 0;font-size:14px}
+.uniWorldNote{margin:8px 0 0;font-size:13px}
+/* Compact product cards: same standard as business cards */
+.iscProdGrid,.uniProdGrid{display:grid;gap:10px;margin-top:10px;
+  grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.iscProd{border:1px solid rgba(147,197,253,.28)!important;
+  background:rgba(16,28,70,.55)!important;border-radius:14px!important;
+  padding:10px 12px!important;gap:4px!important;box-shadow:none}
+.iscProdImg{width:100%;height:120px;object-fit:cover;border-radius:10px}
+.iscProdName{font-size:14.5px;font-weight:800;line-height:1.3;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  overflow:hidden}
+.iscProd .iscPriceBox{gap:2px}
+.iscProd .iscPriceRow{font-size:13px;line-height:1.4}
+.iscProd .bizActions{gap:6px;margin-top:2px}
+.iscProd .bizActions button{min-height:40px;padding:7px 10px;font-size:13.5px}
+@media(max-width:640px){
+  .iscProdGrid,.uniProdGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .iscProd{padding:8px 10px!important}
+  .iscProdImg{height:96px}
+  .uniGroupTitle{font-size:16.5px}
+}
+@media(max-width:640px){.uniHint{flex-wrap:nowrap;gap:6px}
+.uniHint span{font-size:12.5px;padding:6px 10px;white-space:nowrap}}
+.uniWorld>.sub,.uniWorld .uniWorldState,.uniWorld .uniWorldNote{
+  display:block!important;-webkit-line-clamp:unset}
+
+/* ===== Amazon affiliate link in the DO IT store (29.12.2026) =====
+   One labeled outbound link with the owner's Tracking ID.
+   Buying happens on Amazon; the disclosure stays visible under
+   the button. Orange is Amazon's accent, text on it is near-black
+   for contrast; the card itself keeps the DO IT dark surface. */
+.amzCard{margin:12px 0 4px;border:1px solid rgba(255,153,0,.45);
+  border-radius:16px;padding:14px;background:var(--card)}
+.amzHead{display:flex;align-items:center;justify-content:space-between;
+  gap:10px;flex-wrap:wrap}
+.amzName{font-size:19px;font-weight:900;letter-spacing:.2px}
+.amzBadge{font-size:13px;font-weight:800;color:#34d399;
+  border:1px solid var(--line);border-radius:999px;padding:2px 10px;
+  background:rgba(255,255,255,.04);white-space:nowrap}
+.amzText{margin:8px 0 12px;color:var(--muted);font-size:15px;line-height:1.5}
+.amzBtn{display:flex;align-items:center;justify-content:center;gap:8px;
+  min-height:54px;padding:13px 22px;border-radius:14px;
+  background:#ff9900;color:#14100a;font-size:17px;font-weight:900;
+  text-decoration:none;text-align:center}
+.amzBtn:hover{background:#ffa31a}
+.amzBtn:focus-visible{outline:3px solid #ffd28a;outline-offset:2px}
+.amzDisclosure{margin:10px 0 0;color:var(--muted);font-size:12.5px;
+  line-height:1.55}
+.uniWorld .amzWorld{margin-top:12px}
+.uniWorld .amzWorld .amzBtn{min-height:50px;font-size:16px}
+.uniWorld .amzWorld .amzDisclosure{margin-top:8px}
