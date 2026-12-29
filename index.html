@@ -184,9 +184,28 @@ body.on-world #backFab{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),va
   background:color-mix(in srgb,var(--violet) 14%,var(--card))}
 .svPanel .worldDept .mini{margin-top:auto;align-self:flex-start}
 .svPanel .worldRow input{min-width:0}
+/* UX reorganization: grouped form, one live summary, section nav */
+.svGroup{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.svGroup h4{margin:0;font-size:14.5px}
+.svGroup .worldForm{margin:8px 0 0}
+.svSummary{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0;
+  padding:10px;border:1px solid var(--line);border-radius:14px;
+  background:color-mix(in srgb,var(--violet) 10%,var(--card))}
+.svErr{color:#ff8a8a;font-weight:700;font-size:13.5px;margin:6px 0 0;min-height:0}
+.svErr:empty{display:none}
+.svNav{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px;
+  position:sticky;top:0;z-index:5;padding:8px 0;
+  background:var(--bg)}
+.svNav .worldChip{min-height:40px}
+.svSum{cursor:pointer;font-weight:800;font-size:16px;list-style:none;
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:44px}
+.svPanel input[type=date]{min-width:0;width:100%}
+.svPanel .worldForm label{min-width:0}
 @media(max-width:560px){
   .svPickFields{flex-direction:column}
   .svPickFields input{width:100%}
+  .svDates{grid-template-columns:1fr 1fr}
+  .svNav .worldChip{flex:1 1 22%;text-align:center}
 }
 </style>
 
@@ -844,8 +863,8 @@ body.on-world #backFab{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),va
 <script src="assets/doit-world.js?v=20261229-world2"></script>
 <script src="assets/doit-move.js?v=20261229-move2"></script>
 <script src="assets/doit-world8.js?v=20261229-home8"></script>
-<script src="assets/doit-smart-vacation.js?v=20261229-smartvac"></script>
-<script src="assets/doit-hotel-connect.js?v=20261229-hotelbeds1"></script>
+<script src="assets/doit-smart-vacation.js?v=20261229-svdates2"></script>
+<script src="assets/doit-hotel-connect.js?v=20261229-svdates2"></script>
 
 
 <script src="assets/doit-audit.js"></script>
