@@ -835,6 +835,15 @@ body.splash-open #aiFab{display:none!important}
 .vacForm{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .vacForm>*{min-width:0}
 .vacForm input,.vacForm select{min-width:0}
+/* destination autocomplete: suggestions from the first letter typed */
+.vacSuggest{margin-top:8px;display:grid;gap:6px}
+.vacSuggestTitle{font-size:13px;font-weight:800;color:inherit;opacity:.8;margin:2px 2px 0}
+.vacSuggestItem{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;background:#eef1fb;color:#10142b;border:1px solid #dbe2f5;border-radius:14px;padding:10px 14px;font:inherit;text-align:start;cursor:pointer}
+.vacSuggestItem b{font-size:16px;font-weight:800;overflow-wrap:anywhere}
+.vacSuggestItem small{color:#5b6280;font-weight:700;font-size:12.5px;white-space:nowrap}
+.vacSuggestItem:active{background:#dcfce7;border-color:#16a34a}
+@media(hover:hover){.vacSuggestItem:hover{border-color:#16a34a;background:#f0fdf4}}
+.vacSuggestNone{font-size:13.5px;font-weight:700;color:inherit;opacity:.85;margin:4px 2px 0}
 #view-results .backBtn{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.28);color:#fff;margin-top:12px}
 #view-results .brainLine{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.13);color:#e6eaff}
 #view-results .brainLine b{color:#c4b5fd}
@@ -15259,10 +15268,10 @@ function vacationHtml(){
   var html='<div class="card" style="margin-top:12px"><h3 style="margin-top:0">✈️ '+
     t('תוכנית חופשה','Vacation plan')+(v.dest?' · '+esc(v.dest):'')+'</h3>'+
     '<div class="grid g2 vacForm">'+
-    '<div class="field" style="grid-column:1/-1"><label>'+t('מה היעד?','What is the destination?','ما هي الوجهة؟')+'</label><input id="vacDest" value="'+esc(v.dest)+'" oninput="vacAirportSuggest()" placeholder="'+t('למשל: דובאי, אילת, יוון','e.g. Dubai, Eilat, Greece')+'"></div>'+
+    '<div class="field" style="grid-column:1/-1"><label>'+t('מה היעד?','What is the destination?','ما هي الوجهة؟')+'</label><input id="vacDest" autocomplete="off" value="'+esc(v.dest)+'" oninput="vacAirportSuggest()" onfocus="vacDestFocus()" onkeydown="vacSuggestKey(event,\'dest\')" placeholder="'+t('התחל לכתוב — למשל ״ד״ — ונציע יעדים','Start typing — e.g. “D” — and we suggest destinations','ابدأ الكتابة — مثلًا «د» — وسنقترح وجهات')+'"><div id="vacDestSuggest">'+(typeof vacDestSuggestHtml==='function'?vacDestSuggestHtml(v):'')+'</div></div>'+
     '<div class="field"><label>'+t('תאריך יציאה','Departure date')+'</label><input id="vacFrom" type="date" value="'+esc(v.from)+'" oninput="vacSyncNights()" onchange="vacSyncNights()"></div>'+
     '<div class="field"><label>'+t('תאריך חזרה','Return date')+'</label><input id="vacTo" type="date" value="'+esc(v.to)+'"'+(v.from?' min="'+esc(v.from)+'"':'')+' oninput="vacSyncNights()" onchange="vacSyncNights()"></div>'+
-    '<div class="field"><label>'+t('עיר או אזור מדויק','Exact city or area')+'</label><input id="vacArea" value="'+esc(v.area||'')+'" oninput="vacAirportSuggest()" placeholder="'+t('למשל: אתונה, דאונטאון דובאי','e.g. Athens, Downtown Dubai')+'"></div>'+
+    '<div class="field"><label>'+t('עיר או אזור מדויק','Exact city or area')+'</label><input id="vacArea" autocomplete="off" value="'+esc(v.area||'')+'" oninput="vacAirportSuggest()" onkeydown="vacSuggestKey(event,\'area\')" placeholder="'+t('למשל: אתונה, דאונטאון דובאי','e.g. Athens, Downtown Dubai')+'"><div id="vacAreaSuggest">'+(typeof vacAreaSuggestHtml==='function'?vacAreaSuggestHtml(v):'')+'</div></div>'+
     '<div class="field"><label>'+t('שדה תעופה / עיר יציאה','Departure airport / city')+'</label><input id="vacOrigin" list="vacOriginList" autocomplete="off" value="'+esc(v.origin||'')+'" oninput="vacAirportSuggest()" placeholder="'+t('בחר מההצעות או כתוב','Pick from the suggestions or type')+'"><datalist id="vacOriginList">'+(typeof vacOriginDatalistHtml==='function'?vacOriginDatalistHtml(v):'')+'</datalist><div id="vacOriginAirports">'+(typeof vacOriginAirportsHtml==='function'?vacOriginAirportsHtml(v):'')+'</div></div>'+
     '<div class="field"><label>'+t('סגנון','Style')+'</label><select id="vacStyle">'+
       [['',t('בחר סגנון','Choose style')],[t('רגוע','Relaxed'),t('רגוע','Relaxed')],
@@ -19984,12 +19993,465 @@ var VAC_COUNTRIES={
  'פורטוגל':['ליסבון','פורטו'],'portugal':['Lisbon','Porto'],
  'הולנד':['אמסטרדם','רוטרדם'],'netherlands':['Amsterdam','Rotterdam'],
  'ישראל':['אילת','ירושלים','תל אביב','ים המלח','טבריה','חיפה','מצפה רמון'],
- 'israel':['Eilat','Jerusalem','Tel Aviv','Dead Sea','Tiberias','Haifa']};
+ 'israel':['Eilat','Jerusalem','Tel Aviv','Dead Sea','Tiberias','Haifa'],
+ 'דנמרק':['קופנהגן'],'denmark':['Copenhagen'],
+ 'אירלנד':['דבלין'],'ireland':['Dublin'],
+ 'איסלנד':['רייקיאוויק'],'iceland':['Reykjavik'],
+ 'מלטה':['ולטה'],'malta':['Valletta'],
+ 'קרואטיה':['זאגרב','דוברובניק','ספליט'],'croatia':['Zagreb','Dubrovnik','Split'],
+ 'מונטנגרו':['פודגוריצה','טיווט','בודווה'],'montenegro':['Podgorica','Tivat','Budva'],
+ 'סלובניה':['לובליאנה'],'slovenia':['Ljubljana'],
+ 'סלובקיה':['ברטיסלבה'],'slovakia':['Bratislava'],
+ 'פולין':['ורשה','קרקוב'],'poland':['Warsaw','Krakow'],
+ 'לטביה':['ריגה'],'latvia':['Riga'],'ליטא':['וילנה'],'lithuania':['Vilnius'],
+ 'אסטוניה':['טאלין'],'estonia':['Tallinn'],
+ 'פינלנד':['הלסינקי'],'finland':['Helsinki'],
+ 'שבדיה':['שטוקהולם'],'sweden':['Stockholm'],
+ 'נורווגיה':['אוסלו'],'norway':['Oslo'],
+ 'שווייץ':['ציריך','ז׳נבה'],'switzerland':['Zurich','Geneva'],
+ 'בלגיה':['בריסל'],'belgium':['Brussels'],
+ 'לוקסמבורג':['לוקסמבורג'],'luxembourg':['Luxembourg'],
+ 'סרביה':['בלגרד'],'serbia':['Belgrade'],
+ 'אלבניה':['טירנה'],'albania':['Tirana'],
+ 'צפון מקדוניה':['סקופיה'],'north macedonia':['Skopje'],
+ 'בוסניה':['סרייבו'],'bosnia':['Sarajevo'],
+ 'אוקראינה':['קייב'],'ukraine':['Kyiv'],
+ 'מולדובה':['קישינב'],'moldova':['Chisinau'],
+ 'ארמניה':['ירוואן'],'armenia':['Yerevan'],
+ 'אזרבייג׳ן':['באקו'],'azerbaijan':['Baku'],
+ 'קזחסטן':['אלמטי','אסטנה'],'kazakhstan':['Almaty','Astana'],
+ 'אוזבקיסטן':['טשקנט'],'uzbekistan':['Tashkent'],
+ 'הודו':['דלהי','מומבאי','גואה'],'india':['Delhi','Mumbai','Goa'],
+ 'סין':['בייג׳ינג','שנגחאי'],'china':['Beijing','Shanghai'],
+ 'יפן':['טוקיו','קיוטו','אוסקה'],'japan':['Tokyo','Kyoto','Osaka'],
+ 'דרום קוריאה':['סיאול'],'south korea':['Seoul'],'korea':['Seoul'],
+ 'דרום אפריקה':['יוהנסבורג','קייפטאון'],'south africa':['Johannesburg','Cape Town'],
+ 'וייטנאם':['האנוי','הו צ׳י מין'],'vietnam':['Hanoi','Ho Chi Minh'],
+ 'פיליפינים':['מנילה'],'philippines':['Manila'],
+ 'סינגפור':['סינגפור'],'singapore':['Singapore'],
+ 'מלזיה':['קואלה לומפור'],'malaysia':['Kuala Lumpur'],
+ 'אינדונזיה':['באלי','ג׳קרטה'],'indonesia':['Bali','Jakarta'],
+ 'סרי לנקה':['קולומבו'],'sri lanka':['Colombo'],
+ 'נפאל':['קטמנדו'],'nepal':['Kathmandu'],
+ 'קמבודיה':['סיאם ריפ'],'cambodia':['Siem Reap'],
+ 'טאיוואן':['טאיפיי'],'taiwan':['Taipei'],
+ 'הונג קונג':['הונג קונג'],'hong kong':['Hong Kong'],
+ 'מלדיביים':['מאלה'],'maldives':['Male'],
+ 'סיישל':['מאהה'],'seychelles':['Mahe'],
+ 'מאוריציוס':['פורט לואי'],'mauritius':['Port Louis'],
+ 'קניה':['ניירובי'],'kenya':['Nairobi'],
+ 'טנזניה':['זנזיבר','דאר א-סלאם'],'tanzania':['Zanzibar','Dar es Salaam'],
+ 'אתיופיה':['אדיס אבבה'],'ethiopia':['Addis Ababa'],
+ 'תוניסיה':['תוניס'],'tunisia':['Tunis'],
+ 'בחריין':['מנאמה'],'bahrain':['Manama'],
+ 'קטאר':['דוחה'],'qatar':['Doha'],
+ 'כווית':['כווית סיטי'],'kuwait':['Kuwait City'],
+ 'עומאן':['מסקט'],'oman':['Muscat'],
+ 'סעודיה':['ריאד','ג׳דה'],'saudi arabia':['Riyadh','Jeddah'],
+ 'קנדה':['טורונטו','ונקובר'],'canada':['Toronto','Vancouver'],
+ 'מקסיקו':['מקסיקו סיטי','קנקון'],'mexico':['Mexico City','Cancun'],
+ 'ברזיל':['סאו פאולו','ריו דה ז׳ניירו'],'brazil':['Sao Paulo','Rio de Janeiro'],
+ 'ארגנטינה':['בואנוס איירס'],'argentina':['Buenos Aires'],
+ 'צ׳ילה':['סנטיאגו'],'chile':['Santiago'],
+ 'פרו':['לימה'],'peru':['Lima'],
+ 'קולומביה':['בוגוטה'],'colombia':['Bogota'],
+ 'קובה':['הוואנה'],'cuba':['Havana'],
+ 'קוסטה ריקה':['סן חוסה'],'costa rica':['San Jose'],
+ 'אוסטרליה':['סידני','מלבורן'],'australia':['Sydney','Melbourne'],
+ 'ניו זילנד':['אוקלנד'],'new zealand':['Auckland'],
+ 'דומיניקה':['רוזו'],'dominica':['Roseau']};
 function vacCountryCities(dest){
   var k=normalizeSearch(dest||'');
   for(var name in VAC_COUNTRIES){if(normalizeSearch(name)===k)return VAC_COUNTRIES[name];}
   return null;
 }
+/* ---------- Destination suggestions from the first letter (29.12.2026) ----------
+   Typing the first letter in "מה היעד?" immediately offers the popular
+   destinations that start with it — typing "ד" offers דובאי, דנמרק,
+   דרום אפריקה, דרום קוריאה, דבלין, דוחה, דלהי… — and the list narrows
+   as more letters are typed. Matching works in Hebrew, English and
+   Arabic whatever the interface language is; each row is labelled
+   country or city (with its country), and picking one fills the field
+   and refreshes the airport suggestions below. Free text stays allowed
+   for anything not listed. The exact-city field gets the same
+   first-letter suggestions for cities, cities of the chosen country
+   first. Entries: [he,en,ar,kind,countryHe,countryEn,countryAr],
+   ordered by popularity. */
+var VAC_DEST_SUGGESTIONS=[
+ ['דובאי','Dubai','دبي','city','איחוד האמירויות','UAE','الإمارات'],
+ ['יוון','Greece','اليونان','country','יוון','Greece','اليونان'],
+ ['קפריסין','Cyprus','قبرص','country','קפריסין','Cyprus','قبرص'],
+ ['טורקיה','Turkey','تركيا','country','טורקיה','Turkey','تركيا'],
+ ['איטליה','Italy','إيطاليا','country','איטליה','Italy','إيطاليا'],
+ ['צרפת','France','فرنسا','country','צרפת','France','فرنسا'],
+ ['ספרד','Spain','إسبانيا','country','ספרד','Spain','إسبانيا'],
+ ['תאילנד','Thailand','تايلاند','country','תאילנד','Thailand','تايلاند'],
+ ['אילת','Eilat','إيلات','city','ישראל','Israel','إسرائيل'],
+ ['אתונה','Athens','أثينا','city','יוון','Greece','اليونان'],
+ ['אמסטרדם','Amsterdam','أمستردام','city','הולנד','Netherlands','هولندا'],
+ ['לונדון','London','لندن','city','בריטניה','United Kingdom','بريطانيا'],
+ ['פריז','Paris','باريس','city','צרפת','France','فرنسا'],
+ ['ברצלונה','Barcelona','برشلونة','city','ספרד','Spain','إسبانيا'],
+ ['רומא','Rome','روما','city','איטליה','Italy','إيطاليا'],
+ ['פראג','Prague','براغ','city','צ׳כיה','Czechia','تشيكيا'],
+ ['בודפשט','Budapest','بودابست','city','הונגריה','Hungary','المجر'],
+ ['וינה','Vienna','فيينا','city','אוסטריה','Austria','النمسا'],
+ ['ברלין','Berlin','برلين','city','גרמניה','Germany','ألمانيا'],
+ ['אנטליה','Antalya','أنطاليا','city','טורקיה','Turkey','تركيا'],
+ ['איסטנבול','Istanbul','إسطنبول','city','טורקיה','Turkey','تركيا'],
+ ['גאורגיה','Georgia','جورجيا','country','גאורגיה','Georgia','جورجيا'],
+ ['בולגריה','Bulgaria','بلغاريا','country','בולגריה','Bulgaria','بلغاريا'],
+ ['רומניה','Romania','رومانيا','country','רומניה','Romania','رومانيا'],
+ ['הונגריה','Hungary','المجر','country','הונגריה','Hungary','المجر'],
+ ['צ׳כיה','Czechia','تشيكيا','country','צ׳כיה','Czechia','تشيكيا'],
+ ['אוסטריה','Austria','النمسا','country','אוסטריה','Austria','النمسا'],
+ ['גרמניה','Germany','ألمانيا','country','גרמניה','Germany','ألمانيا'],
+ ['בריטניה','United Kingdom','بريطانيا','country','בריטניה','United Kingdom','بريطانيا'],
+ ['אנגליה','England','إنجلترا','country','בריטניה','United Kingdom','بريطانيا'],
+ ['הולנד','Netherlands','هولندا','country','הולנד','Netherlands','هولندا'],
+ ['פורטוגל','Portugal','البرتغال','country','פורטוגל','Portugal','البرتغال'],
+ ['מרוקו','Morocco','المغرب','country','מרוקו','Morocco','المغرب'],
+ ['מצרים','Egypt','مصر','country','מצרים','Egypt','مصر'],
+ ['ירדן','Jordan','الأردن','country','ירדן','Jordan','الأردن'],
+ ['איחוד האמירויות','UAE','الإمارات','country','איחוד האמירויות','UAE','الإمارات'],
+ ['אבו דאבי','Abu Dhabi','أبو ظبي','city','איחוד האמירויות','UAE','الإمارات'],
+ ['לרנקה','Larnaca','لارنكا','city','קפריסין','Cyprus','قبرص'],
+ ['פאפוס','Paphos','بافوس','city','קפריסין','Cyprus','قبرص'],
+ ['בטומי','Batumi','باتومي','city','גאורגיה','Georgia','جورجيا'],
+ ['טביליסי','Tbilisi','تبليسي','city','גאורגיה','Georgia','جورجيا'],
+ ['סופיה','Sofia','صوفيا','city','בולגריה','Bulgaria','بلغاريا'],
+ ['בוקרשט','Bucharest','بوخارست','city','רומניה','Romania','رومانيا'],
+ ['מדריד','Madrid','مدريد','city','ספרד','Spain','إسبانيا'],
+ ['מילאנו','Milan','ميلانو','city','איטליה','Italy','إيطاليا'],
+ ['ונציה','Venice','البندقية','city','איטליה','Italy','إيطاليا'],
+ ['ניס','Nice','نيس','city','צרפת','France','فرنسا'],
+ ['בנגקוק','Bangkok','بانكوك','city','תאילנד','Thailand','تايلاند'],
+ ['פוקט','Phuket','بوكيت','city','תאילנד','Thailand','تايلاند'],
+ ['קו סמוי','Koh Samui','كوه ساموي','city','תאילנד','Thailand','تايلاند'],
+ ['שארם א-שייח','Sharm El Sheikh','شرم الشيخ','city','מצרים','Egypt','مصر'],
+ ['עקבה','Aqaba','العقبة','city','ירדן','Jordan','الأردن'],
+ ['מרקש','Marrakech','مراكش','city','מרוקו','Morocco','المغرب'],
+ ['ליסבון','Lisbon','لشبونة','city','פורטוגל','Portugal','البرتغال'],
+ ['רודוס','Rhodes','رودس','city','יוון','Greece','اليونان'],
+ ['כרתים','Crete','كريت','city','יוון','Greece','اليونان'],
+ ['מיקונוס','Mykonos','ميكونوس','city','יוון','Greece','اليونان'],
+ ['סנטוריני','Santorini','سانتوريني','city','יוון','Greece','اليونان'],
+ ['סלוניקי','Thessaloniki','سالونيك','city','יוון','Greece','اليونان'],
+ ['קורפו','Corfu','كورفو','city','יוון','Greece','اليونان'],
+ ['דנמרק','Denmark','الدنمارك','country','דנמרק','Denmark','الدنمارك'],
+ ['דרום אפריקה','South Africa','جنوب أفريقيا','country','דרום אפריקה','South Africa','جنوب أفريقيا'],
+ ['דרום קוריאה','South Korea','كوريا الجنوبية','country','דרום קוריאה','South Korea','كوريا الجنوبية'],
+ ['דבלין','Dublin','دبلن','city','אירלנד','Ireland','أيرلندا'],
+ ['דוחה','Doha','الدوحة','city','קטאר','Qatar','قطر'],
+ ['דלהי','Delhi','دلهي','city','הודו','India','الهند'],
+ ['דומיניקה','Dominica','دومينيكا','country','דומיניקה','Dominica','دومينيكا'],
+ ['אירלנד','Ireland','أيرلندا','country','אירלנד','Ireland','أيرلندا'],
+ ['איסלנד','Iceland','آيسلندا','country','איסלנד','Iceland','آيسلندا'],
+ ['מלטה','Malta','مالطا','country','מלטה','Malta','مالطا'],
+ ['קרואטיה','Croatia','كرواتيا','country','קרואטיה','Croatia','كرواتيا'],
+ ['מונטנגרו','Montenegro','الجبل الأسود','country','מונטנגרו','Montenegro','الجبل الأسود'],
+ ['סלובניה','Slovenia','سلوفينيا','country','סלובניה','Slovenia','سلوفينيا'],
+ ['סלובקיה','Slovakia','سلوفاكيا','country','סלובקיה','Slovakia','سلوفاكيا'],
+ ['פולין','Poland','بولندا','country','פולין','Poland','بولندا'],
+ ['לטביה','Latvia','لاتفيا','country','לטביה','Latvia','لاتفيا'],
+ ['ליטא','Lithuania','ليتوانيا','country','ליטא','Lithuania','ليتوانيا'],
+ ['אסטוניה','Estonia','إستونيا','country','אסטוניה','Estonia','إستونيا'],
+ ['פינלנד','Finland','فنلندا','country','פינלנד','Finland','فنلندا'],
+ ['שבדיה','Sweden','السويد','country','שבדיה','Sweden','السويد'],
+ ['נורווגיה','Norway','النرويج','country','נורווגיה','Norway','النرويج'],
+ ['שווייץ','Switzerland','سويسرا','country','שווייץ','Switzerland','سويسرا'],
+ ['בלגיה','Belgium','بلجيكا','country','בלגיה','Belgium','بلجيكا'],
+ ['לוקסמבורג','Luxembourg','لوكسمبورغ','country','לוקסמבורג','Luxembourg','لوكسمبورغ'],
+ ['סרביה','Serbia','صربيا','country','סרביה','Serbia','صربيا'],
+ ['אלבניה','Albania','ألبانيا','country','אלבניה','Albania','ألبانيا'],
+ ['צפון מקדוניה','North Macedonia','مقدونيا الشمالية','country','צפון מקדוניה','North Macedonia','مقدونيا الشمالية'],
+ ['בוסניה','Bosnia','البوسنة','country','בוסניה','Bosnia','البوسنة'],
+ ['אוקראינה','Ukraine','أوكرانيا','country','אוקראינה','Ukraine','أوكرانيا'],
+ ['מולדובה','Moldova','مولدوفا','country','מולדובה','Moldova','مولدوفا'],
+ ['ארמניה','Armenia','أرمينيا','country','ארמניה','Armenia','أرمينيا'],
+ ['אזרבייג׳ן','Azerbaijan','أذربيجان','country','אזרבייג׳ן','Azerbaijan','أذربيجان'],
+ ['קזחסטן','Kazakhstan','كازاخستان','country','קזחסטן','Kazakhstan','كازاخستان'],
+ ['אוזבקיסטן','Uzbekistan','أوزبكستان','country','אוזבקיסטן','Uzbekistan','أوزبكستان'],
+ ['הודו','India','الهند','country','הודו','India','الهند'],
+ ['סין','China','الصين','country','סין','China','الصين'],
+ ['יפן','Japan','اليابان','country','יפן','Japan','اليابان'],
+ ['וייטנאם','Vietnam','فيتنام','country','וייטנאם','Vietnam','فيتنام'],
+ ['פיליפינים','Philippines','الفلبين','country','פיליפינים','Philippines','الفلبين'],
+ ['סינגפור','Singapore','سنغافورة','country','סינגפור','Singapore','سنغافورة'],
+ ['מלזיה','Malaysia','ماليزيا','country','מלזיה','Malaysia','ماليزيا'],
+ ['אינדונזיה','Indonesia','إندونيسيا','country','אינדונזיה','Indonesia','إندونيسيا'],
+ ['באלי','Bali','بالي','city','אינדונזיה','Indonesia','إندونيسيا'],
+ ['סרי לנקה','Sri Lanka','سريلانكا','country','סרי לנקה','Sri Lanka','سريلانكا'],
+ ['נפאל','Nepal','نيبال','country','נפאל','Nepal','نيبال'],
+ ['קמבודיה','Cambodia','كمبوديا','country','קמבודיה','Cambodia','كمبوديا'],
+ ['טאיוואן','Taiwan','تايوان','country','טאיוואן','Taiwan','تايوان'],
+ ['הונג קונג','Hong Kong','هونغ كونغ','city','הונג קונג','Hong Kong','هونغ كونغ'],
+ ['מלדיביים','Maldives','المالديف','country','מלדיביים','Maldives','المالديف'],
+ ['סיישל','Seychelles','سيشل','country','סיישל','Seychelles','سيشل'],
+ ['מאוריציוס','Mauritius','موريشيوس','country','מאוריציוס','Mauritius','موريشيوس'],
+ ['קניה','Kenya','كينيا','country','קניה','Kenya','كينيا'],
+ ['טנזניה','Tanzania','تنزانيا','country','טנזניה','Tanzania','تنزانيا'],
+ ['זנזיבר','Zanzibar','زنجبار','city','טנזניה','Tanzania','تنزانيا'],
+ ['אתיופיה','Ethiopia','إثيوبيا','country','אתיופיה','Ethiopia','إثيوبيا'],
+ ['תוניסיה','Tunisia','تونس','country','תוניסיה','Tunisia','تونس'],
+ ['בחריין','Bahrain','البحرين','country','בחריין','Bahrain','البحرين'],
+ ['קטאר','Qatar','قطر','country','קטאר','Qatar','قطر'],
+ ['כווית','Kuwait','الكويت','country','כווית','Kuwait','الكويت'],
+ ['עומאן','Oman','عُمان','country','עומאן','Oman','عُمان'],
+ ['סעודיה','Saudi Arabia','السعودية','country','סעודיה','Saudi Arabia','السعودية'],
+ ['ארה״ב','USA','الولايات المتحدة','country','ארה״ב','USA','الولايات المتحدة'],
+ ['ארצות הברית','United States','الولايات المتحدة','country','ארה״ב','USA','الولايات المتحدة'],
+ ['ניו יורק','New York','نيويورك','city','ארה״ב','USA','الولايات المتحدة'],
+ ['מיאמי','Miami','ميامي','city','ארה״ב','USA','الولايات المتحدة'],
+ ['לאס וגאס','Las Vegas','لاس فيغاس','city','ארה״ב','USA','الولايات المتحدة'],
+ ['לוס אנג׳לס','Los Angeles','لوس أنجلوس','city','ארה״ב','USA','الولايات المتحدة'],
+ ['קנדה','Canada','كندا','country','קנדה','Canada','كندا'],
+ ['מקסיקו','Mexico','المكسيك','country','מקסיקו','Mexico','المكسيك'],
+ ['ברזיל','Brazil','البرازيل','country','ברזיל','Brazil','البرازيل'],
+ ['ארגנטינה','Argentina','الأرجنتين','country','ארגנטינה','Argentina','الأرجنتين'],
+ ['צ׳ילה','Chile','تشيلي','country','צ׳ילה','Chile','تشيلي'],
+ ['פרו','Peru','بيرو','country','פרו','Peru','بيرو'],
+ ['קולומביה','Colombia','كولومبيا','country','קולומביה','Colombia','كولومبيا'],
+ ['קובה','Cuba','كوبا','country','קובה','Cuba','كوبا'],
+ ['קוסטה ריקה','Costa Rica','كوستاريكا','country','קוסטה ריקה','Costa Rica','كوستاريكا'],
+ ['אוסטרליה','Australia','أستراليا','country','אוסטרליה','Australia','أستراليا'],
+ ['ניו זילנד','New Zealand','نيوزيلندا','country','ניו זילנד','New Zealand','نيوزيلندا'],
+ ['ישראל','Israel','إسرائيل','country','ישראל','Israel','إسرائيل'],
+ ['ירושלים','Jerusalem','القدس','city','ישראל','Israel','إسرائيل'],
+ ['תל אביב','Tel Aviv','تل أبيب','city','ישראל','Israel','إسرائيل'],
+ ['חיפה','Haifa','حيفا','city','ישראל','Israel','إسرائيل'],
+ ['טבריה','Tiberias','طبريا','city','ישראל','Israel','إسرائيل'],
+ ['ים המלח','Dead Sea','البحر الميت','city','ישראל','Israel','إسرائيل'],
+ ['ורשה','Warsaw','وارسو','city','פולין','Poland','بولندا'],
+ ['קרקוב','Krakow','كراكوف','city','פולין','Poland','بولندا'],
+ ['ריגה','Riga','ريغا','city','לטביה','Latvia','لاتفيا'],
+ ['וילנה','Vilnius','فيلنيوس','city','ליטא','Lithuania','ليتوانيا'],
+ ['טאלין','Tallinn','تالين','city','אסטוניה','Estonia','إستونيا'],
+ ['הלסינקי','Helsinki','هلسنكي','city','פינלנד','Finland','فنلندا'],
+ ['שטוקהולם','Stockholm','ستوكهولم','city','שבדיה','Sweden','السويد'],
+ ['אוסלו','Oslo','أوسلو','city','נורווגיה','Norway','النرويج'],
+ ['קופנהגן','Copenhagen','كوبنهاغن','city','דנמרק','Denmark','الدنمارك'],
+ ['ציריך','Zurich','زيورخ','city','שווייץ','Switzerland','سويسرا'],
+ ['בריסל','Brussels','بروكسل','city','בלגיה','Belgium','بلجيكا'],
+ ['בלגרד','Belgrade','بلغراد','city','סרביה','Serbia','صربيا'],
+ ['זאגרב','Zagreb','زغرب','city','קרואטיה','Croatia','كرواتيا'],
+ ['דוברובניק','Dubrovnik','دوبروفنيك','city','קרואטיה','Croatia','كرواتيا'],
+ ['ספליט','Split','سبليت','city','קרואטיה','Croatia','كرواتيا'],
+ ['לובליאנה','Ljubljana','ليوبليانا','city','סלובניה','Slovenia','سلوفينيا'],
+ ['ברטיסלבה','Bratislava','براتيسلافا','city','סלובקיה','Slovakia','سلوفاكيا'],
+ ['טוקיו','Tokyo','طوكيو','city','יפן','Japan','اليابان'],
+ ['בייג׳ינג','Beijing','بكين','city','סין','China','الصين'],
+ ['שנגחאי','Shanghai','شنغهاي','city','סין','China','الصين'],
+ ['סיאול','Seoul','سيول','city','דרום קוריאה','South Korea','كوريا الجنوبية'],
+ ['קייפטאון','Cape Town','كيب تاون','city','דרום אפריקה','South Africa','جنوب أفريقيا'],
+ ['יוהנסבורג','Johannesburg','جوهانسبرغ','city','דרום אפריקה','South Africa','جنوب أفريقيا'],
+ ['מומבאי','Mumbai','مومباي','city','הודו','India','الهند'],
+ ['גואה','Goa','غوا','city','הודו','India','الهند'],
+ ['האנוי','Hanoi','هانوي','city','וייטנאם','Vietnam','فيتنام'],
+ ['מנילה','Manila','مانيلا','city','פיליפינים','Philippines','الفلبين'],
+ ['קואלה לומפור','Kuala Lumpur','كوالالمبور','city','מלזיה','Malaysia','ماليزيا'],
+ ['קולומבו','Colombo','كولومبو','city','סרי לנקה','Sri Lanka','سريلانكا'],
+ ['קטמנדו','Kathmandu','كاتماندو','city','נפאל','Nepal','نيبال'],
+ ['טאיפיי','Taipei','تايبيه','city','טאיוואן','Taiwan','تايوان'],
+ ['ניירובי','Nairobi','نيروبي','city','קניה','Kenya','كينيا'],
+ ['תוניס','Tunis','تونس','city','תוניסיה','Tunisia','تونس'],
+ ['מנאמה','Manama','المنامة','city','בחריין','Bahrain','البحرين'],
+ ['מסקט','Muscat','مسقط','city','עומאן','Oman','عُمان'],
+ ['טורונטו','Toronto','تورونتو','city','קנדה','Canada','كندا'],
+ ['ונקובר','Vancouver','فانكوفر','city','קנדה','Canada','كندا'],
+ ['קנקון','Cancun','كانكون','city','מקסיקו','Mexico','المكسيك'],
+ ['ריו דה ז׳ניירו','Rio de Janeiro','ريو دي جانيرو','city','ברזיל','Brazil','البرازيل'],
+ ['סאו פאולו','Sao Paulo','ساو باولو','city','ברזיל','Brazil','البرازيل'],
+ ['בואנוס איירס','Buenos Aires','بوينس آيرس','city','ארגנטינה','Argentina','الأرجنتين'],
+ ['לימה','Lima','ليما','city','פרו','Peru','بيرو'],
+ ['בוגוטה','Bogota','بوغوتا','city','קולומביה','Colombia','كولومبيا'],
+ ['הוואנה','Havana','هافانا','city','קובה','Cuba','كوبا'],
+ ['סידני','Sydney','سيدني','city','אוסטרליה','Australia','أستراليا'],
+ ['מלבורן','Melbourne','ملبورن','city','אוסטרליה','Australia','أستراليا'],
+ ['אוקלנד','Auckland','أوكلاند','city','ניו זילנד','New Zealand','نيوزيلندا'],
+ ['ולנסיה','Valencia','فالنسيا','city','ספרד','Spain','إسبانيا'],
+ ['פלמה דה מיורקה','Palma de Mallorca','بالما دي مايوركا','city','ספרד','Spain','إسبانيا'],
+ ['מלאגה','Malaga','مالقة','city','ספרד','Spain','إسبانيا'],
+ ['פורטו','Porto','بورتو','city','פורטוגל','Portugal','البرتغال'],
+ ['רוטרדם','Rotterdam','روتردام','city','הולנד','Netherlands','هولندا'],
+ ['מינכן','Munich','ميونيخ','city','גרמניה','Germany','ألمانيا'],
+ ['פרנקפורט','Frankfurt','فرانكفورت','city','גרמניה','Germany','ألمانيا'],
+ ['המבורג','Hamburg','هامبورغ','city','גרמניה','Germany','ألمانيا'],
+ ['מנצ׳סטר','Manchester','مانشستر','city','בריטניה','United Kingdom','بريطانيا'],
+ ['אדינבורו','Edinburgh','إدنبرة','city','בריטניה','United Kingdom','بريطانيا'],
+ ['פירנצה','Florence','فلورنسا','city','איטליה','Italy','إيطاليا'],
+ ['נאפולי','Naples','نابولي','city','איטליה','Italy','إيطاليا'],
+ ['ליון','Lyon','ليون','city','צרפת','France','فرنسا'],
+ ['איזמיר','Izmir','إزمير','city','טורקיה','Turkey','تركيا'],
+ ['בודרום','Bodrum','بودروم','city','טורקיה','Turkey','تركيا'],
+ ['ורנה','Varna','فارنا','city','בולגריה','Bulgaria','بلغاريا'],
+ ['בורגס','Burgas','بورغاس','city','בולגריה','Bulgaria','بلغاريا'],
+ ['שארג׳ה','Sharjah','الشارقة','city','איחוד האמירויות','UAE','الإمارات'],
+ ['קהיר','Cairo','القاهرة','city','מצרים','Egypt','مصر'],
+ ['הורגאדה','Hurghada','الغردقة','city','מצרים','Egypt','مصر'],
+ ['עמאן','Amman','عمّان','city','ירדן','Jordan','الأردن'],
+ ['פטרה','Petra','البتراء','city','ירדן','Jordan','الأردن'],
+ ['קזבלנקה','Casablanca','الدار البيضاء','city','מרוקו','Morocco','المغرب'],
+ ['אגאדיר','Agadir','أكادير','city','מרוקו','Morocco','المغرب'],
+ ['לימסול','Limassol','ليماسول','city','קפריסין','Cyprus','قبرص'],
+ ['ניקוסיה','Nicosia','نيقوسيا','city','קפריסין','Cyprus','قبرص'],
+ ['זלצבורג','Salzburg','سالزبورغ','city','אוסטריה','Austria','النمسا'],
+ ['וושינגטון','Washington','واشنطن','city','ארה״ב','USA','الولايات المتحدة'],
+ ['שיקגו','Chicago','شيكاغو','city','ארה״ב','USA','الولايات المتحدة'],
+ ['הוואי','Hawaii','هاواي','city','ארה״ב','USA','الولايات المتحدة'],
+ ['טנריף','Tenerife','تينيريفي','city','ספרד','Spain','إسبانيا'],
+ ['סרדיניה','Sardinia','سردينيا','city','איטליה','Italy','إيطاليا'],
+ ['סיציליה','Sicily','صقلية','city','איטליה','Italy','إيطاليا'],
+ ['צ׳אנג מאי','Chiang Mai','شيانغ ماي','city','תאילנד','Thailand','تايلاند'],
+ ['רייקיאוויק','Reykjavik','ريكيافيك','city','איסלנד','Iceland','آيسلندا'],
+ ['באקו','Baku','باكو','city','אזרבייג׳ן','Azerbaijan','أذربيجان'],
+ ['טשקנט','Tashkent','طشقند','city','אוזבקיסטן','Uzbekistan','أوزبكستان']
+];
+var VAC_DEST_POPULAR=['דובאי','יוון','קפריסין','טורקיה','איטליה','צרפת','ספרד','תאילנד'];
+function vacDestName(e){return uiLang==='ar'?e[2]:uiLang==='en'?e[1]:e[0];}
+function vacDestCountryName(e){return uiLang==='ar'?e[6]:uiLang==='en'?e[5]:e[4];}
+function vacSuggestNorm(s){return foldFinals(normalizeSearch(s||''));}
+/* 0 = name starts with the typed text, 1 = a later word does
+   ("אפריקה" finds דרום אפריקה), -1 = no match. */
+function vacSuggestScore(e,q){
+  var names=[e[0],e[1],e[2]],best=-1,i,n;
+  for(i=0;i<names.length;i++){
+    n=vacSuggestNorm(names[i]);
+    if(n.indexOf(q)===0)return 0;
+    /* Arabic names often carry the ال article: "د" still finds الدنمارك. */
+    if(n.indexOf('ال')===0&&n.slice(2).indexOf(q)===0)return 0;
+    /* Later-word matches only from 3 letters, so a first letter offers
+       only names that actually start with it. */
+    if(q.length>=3&&(' '+n+' ').indexOf(' '+q)>-1)best=1;
+  }
+  return best;
+}
+function vacDestSuggestions(query,citiesOnly,preferCountryHe){
+  var q=vacSuggestNorm(query);
+  if(!q)return [];
+  var out=[],i,e,score;
+  for(i=0;i<VAC_DEST_SUGGESTIONS.length;i++){
+    e=VAC_DEST_SUGGESTIONS[i];
+    if(citiesOnly&&e[3]!=='city')continue;
+    score=vacSuggestScore(e,q);
+    if(score<0)continue;
+    out.push({e:e,i:i,score:score,
+      pref:(preferCountryHe&&vacSuggestNorm(e[4])===vacSuggestNorm(preferCountryHe))?0:1});
+  }
+  out.sort(function(a,b){
+    return (a.pref-b.pref)||(a.score-b.score)||(a.i-b.i);});
+  /* All popular names for the letter, popular first — not a cut-off few. */
+  return out.slice(0,30);
+}
+function vacSuggestIsExact(list,query){
+  if(list.length!==1)return false;
+  var q=vacSuggestNorm(query),e=list[0].e;
+  return [e[0],e[1],e[2]].some(function(n){return vacSuggestNorm(n)===q;});
+}
+function vacSuggestListHtml(list,title,pickFn){
+  if(!list.length)return '';
+  return '<div class="vacSuggest"><p class="vacSuggestTitle">'+esc(title)+'</p>'+
+    list.map(function(it){
+      var e=it.e;
+      var meta=e[3]==='country'
+        ?t('מדינה','Country','دولة')
+        :t('עיר ב'+e[4],'City in '+e[5],'مدينة في '+e[6]);
+      return '<button type="button" class="vacSuggestItem" onclick="'+pickFn+'('+it.i+')">'+
+        '<b>📍 '+esc(vacDestName(e))+'</b><small>'+esc(meta)+'</small></button>';
+    }).join('')+'</div>';
+}
+function vacDestSuggestHtml(v){
+  var query=(v&&v.dest)||'';
+  if(!vacSuggestNorm(query))return '';
+  var list=vacDestSuggestions(query,false,'');
+  if(vacSuggestIsExact(list,query))return '';
+  if(!list.length)
+    return '<p class="vacSuggestNone">'+esc(t(
+      'לא נמצאה הצעה ל״'+query+'״ — אפשר לכתוב כל יעד ידנית.',
+      'No suggestion for “'+query+'” — you can type any destination manually.',
+      'لا اقتراح لـ«'+query+'» — يمكنك كتابة أي وجهة يدويًا.'))+'</p>';
+  return vacSuggestListHtml(list,
+    t('הצעות ל״'+query+'״ — בחר יעד:','Suggestions for “'+query+'” — pick a destination:',
+      'اقتراحات لـ«'+query+'» — اختر وجهة:'),'vacPickDestSuggest');
+}
+function vacAreaSuggestHtml(v){
+  var query=(v&&v.area)||'';
+  if(!vacSuggestNorm(query))return '';
+  var country=vacAirportCountryFor((v&&v.dest)||'');
+  var list=vacDestSuggestions(query,true,country?country.he:'');
+  if(vacSuggestIsExact(list,query))return '';
+  if(!list.length)
+    return '<p class="vacSuggestNone">'+esc(t(
+      'לא נמצאה הצעה ל״'+query+'״ — אפשר לכתוב כל עיר ידנית.',
+      'No suggestion for “'+query+'” — you can type any city manually.',
+      'لا اقتراح لـ«'+query+'» — يمكنك كتابة أي مدينة يدويًا.'))+'</p>';
+  return vacSuggestListHtml(list,
+    t('הצעות ל״'+query+'״ — בחר עיר:','Suggestions for “'+query+'” — pick a city:',
+      'اقتراحات لـ«'+query+'» — اختر مدينة:'),'vacPickAreaSuggest');
+}
+/* Empty destination field focused: offer the most popular destinations
+   so the first letter is not even needed. */
+function vacDestFocus(){
+  var box=$('vacDestSuggest'),input=$('vacDest');
+  if(!box||!input)return;
+  if(vacSuggestNorm(input.value)){vacAirportSuggest();return;}
+  var list=VAC_DEST_POPULAR.map(function(he){
+    for(var i=0;i<VAC_DEST_SUGGESTIONS.length;i++)
+      if(VAC_DEST_SUGGESTIONS[i][0]===he)return{e:VAC_DEST_SUGGESTIONS[i],i:i};
+    return null;
+  }).filter(Boolean);
+  box.innerHTML=vacSuggestListHtml(list,
+    t('יעדים פופולריים — בחר, או התחל לכתוב:','Popular destinations — pick one, or start typing:',
+      'وجهات شائعة — اختر أو ابدأ الكتابة:'),'vacPickDestSuggest');
+}
+function vacPickDestSuggest(i){
+  var e=VAC_DEST_SUGGESTIONS[i];if(!e)return;
+  vacCaptureForm();
+  var name=vacDestName(e);
+  vacState.dest=name;
+  if($('vacDest'))$('vacDest').value=name;
+  if(e[3]==='city'){
+    vacState.area=name;
+    if($('vacArea'))$('vacArea').value=name;
+  }
+  vacState.areaSkipped=false;
+  vacAirportSuggest(); /* hides the list (exact match), offers airports */
+  if(e[3]==='country'){
+    /* Offer that country's cities in the exact-city field right away. */
+    var cities=VAC_DEST_SUGGESTIONS.map(function(c,ci){
+      return (c[3]==='city'&&vacSuggestNorm(c[4])===vacSuggestNorm(e[4]))
+        ?{e:c,i:ci}:null;
+    }).filter(Boolean).slice(0,12);
+    var box=$('vacAreaSuggest');
+    if(box&&cities.length&&!vacSuggestNorm(vacState.area))
+      box.innerHTML=vacSuggestListHtml(cities,
+        t('ערים ב'+e[4]+' — בחר:','Cities in '+e[5]+' — pick one:',
+          'مدن في '+e[6]+' — اختر:'),'vacPickAreaSuggest');
+    if($('vacArea'))$('vacArea').focus();
+  }
+}
+function vacPickAreaSuggest(i){
+  var e=VAC_DEST_SUGGESTIONS[i];if(!e)return;
+  vacCaptureForm();
+  vacState.area=vacDestName(e);
+  vacState.areaSkipped=false;
+  if($('vacArea'))$('vacArea').value=vacState.area;
+  vacAirportSuggest();
+}
+function vacSuggestKey(ev,which){
+  if(!ev)return;
+  var input=which==='area'?$('vacArea'):$('vacDest');
+  var box=which==='area'?$('vacAreaSuggest'):$('vacDestSuggest');
+  if(!input||!box)return;
+  if(ev.key==='Enter'){
+    var first=box.querySelector('.vacSuggestItem');
+    if(first&&vacSuggestNorm(input.value)){ev.preventDefault();first.click();}
+  }else if(ev.key==='ArrowDown'){
+    var item=box.querySelector('.vacSuggestItem');
+    if(item){ev.preventDefault();item.focus();}
+  }
+}
+
 /* ---------- Airport suggestions by country (29.12.2026) ----------
    The departure field must OFFER the airports in the country to pick
    from — the user should not have to type "נתבג" by hand. Departure
@@ -20067,7 +20529,90 @@ var VAC_AIRPORT_DATA=[
   ['ליסבון','Lisbon','LIS'],['פורטו','Porto','OPO'],['פארו','Faro','FAO']]},
  {cc:'NL',he:'הולנד',en:'Netherlands',keys:['הולנד','netherlands','holland'],list:[
   ['אמסטרדם סכיפהול','Amsterdam Schiphol','AMS'],['רוטרדם','Rotterdam','RTM'],
-  ['איינדהובן','Eindhoven','EIN']]}
+  ['איינדהובן','Eindhoven','EIN']]},
+ {cc:'DK',he:'דנמרק',en:'Denmark',keys:['דנמרק','denmark'],list:[['קופנהגן','Copenhagen','CPH']]},
+ {cc:'IE',he:'אירלנד',en:'Ireland',keys:['אירלנד','ireland'],list:[['דבלין','Dublin','DUB']]},
+ {cc:'IS',he:'איסלנד',en:'Iceland',keys:['איסלנד','iceland'],list:[['קפלוויק – רייקיאוויק','Keflavik – Reykjavik','KEF']]},
+ {cc:'MT',he:'מלטה',en:'Malta',keys:['מלטה','malta'],list:[['מלטה','Malta','MLA']]},
+ {cc:'HR',he:'קרואטיה',en:'Croatia',keys:['קרואטיה','croatia'],list:[
+  ['זאגרב','Zagreb','ZAG'],['דוברובניק','Dubrovnik','DBV'],['ספליט','Split','SPU']]},
+ {cc:'ME',he:'מונטנגרו',en:'Montenegro',keys:['מונטנגרו','montenegro'],list:[
+  ['פודגוריצה','Podgorica','TGD'],['טיווט','Tivat','TIV']]},
+ {cc:'SI',he:'סלובניה',en:'Slovenia',keys:['סלובניה','slovenia'],list:[['לובליאנה','Ljubljana','LJU']]},
+ {cc:'SK',he:'סלובקיה',en:'Slovakia',keys:['סלובקיה','slovakia'],list:[['ברטיסלבה','Bratislava','BTS']]},
+ {cc:'PL',he:'פולין',en:'Poland',keys:['פולין','poland'],list:[
+  ['ורשה שופן','Warsaw Chopin','WAW'],['קרקוב','Krakow','KRK']]},
+ {cc:'LV',he:'לטביה',en:'Latvia',keys:['לטביה','latvia'],list:[['ריגה','Riga','RIX']]},
+ {cc:'LT',he:'ליטא',en:'Lithuania',keys:['ליטא','lithuania'],list:[['וילנה','Vilnius','VNO']]},
+ {cc:'EE',he:'אסטוניה',en:'Estonia',keys:['אסטוניה','estonia'],list:[['טאלין','Tallinn','TLL']]},
+ {cc:'FI',he:'פינלנד',en:'Finland',keys:['פינלנד','finland'],list:[['הלסינקי','Helsinki','HEL']]},
+ {cc:'SE',he:'שבדיה',en:'Sweden',keys:['שבדיה','sweden'],list:[['שטוקהולם ארלנדה','Stockholm Arlanda','ARN']]},
+ {cc:'NO',he:'נורווגיה',en:'Norway',keys:['נורווגיה','norway'],list:[['אוסלו','Oslo','OSL']]},
+ {cc:'CH',he:'שווייץ',en:'Switzerland',keys:['שווייץ','switzerland'],list:[
+  ['ציריך','Zurich','ZRH'],['ז׳נבה','Geneva','GVA']]},
+ {cc:'BE',he:'בלגיה',en:'Belgium',keys:['בלגיה','belgium'],list:[['בריסל','Brussels','BRU']]},
+ {cc:'LU',he:'לוקסמבורג',en:'Luxembourg',keys:['לוקסמבורג','luxembourg'],list:[['לוקסמבורג','Luxembourg','LUX']]},
+ {cc:'RS',he:'סרביה',en:'Serbia',keys:['סרביה','serbia'],list:[['בלגרד','Belgrade','BEG']]},
+ {cc:'AL',he:'אלבניה',en:'Albania',keys:['אלבניה','albania'],list:[['טירנה','Tirana','TIA']]},
+ {cc:'MK',he:'צפון מקדוניה',en:'North Macedonia',keys:['צפון מקדוניה','north macedonia','macedonia'],list:[['סקופיה','Skopje','SKP']]},
+ {cc:'BA',he:'בוסניה',en:'Bosnia',keys:['בוסניה','bosnia'],list:[['סרייבו','Sarajevo','SJJ']]},
+ {cc:'UA',he:'אוקראינה',en:'Ukraine',keys:['אוקראינה','ukraine'],list:[['קייב בוריספיל','Kyiv Boryspil','KBP']]},
+ {cc:'MD',he:'מולדובה',en:'Moldova',keys:['מולדובה','moldova'],list:[['קישינב','Chisinau','RMO']]},
+ {cc:'AM',he:'ארמניה',en:'Armenia',keys:['ארמניה','armenia'],list:[['ירוואן','Yerevan','EVN']]},
+ {cc:'AZ',he:'אזרבייג׳ן',en:'Azerbaijan',keys:['אזרבייג׳ן','azerbaijan'],list:[['באקו','Baku','GYD']]},
+ {cc:'KZ',he:'קזחסטן',en:'Kazakhstan',keys:['קזחסטן','kazakhstan'],list:[
+  ['אלמטי','Almaty','ALA'],['אסטנה','Astana','NQZ']]},
+ {cc:'UZ',he:'אוזבקיסטן',en:'Uzbekistan',keys:['אוזבקיסטן','uzbekistan'],list:[['טשקנט','Tashkent','TAS']]},
+ {cc:'IN',he:'הודו',en:'India',keys:['הודו','india'],list:[
+  ['דלהי','Delhi','DEL'],['מומבאי','Mumbai','BOM'],['גואה','Goa','GOI']]},
+ {cc:'CN',he:'סין',en:'China',keys:['סין','china'],list:[
+  ['בייג׳ינג','Beijing','PEK'],['שנגחאי פודונג','Shanghai Pudong','PVG']]},
+ {cc:'JP',he:'יפן',en:'Japan',keys:['יפן','japan'],list:[
+  ['טוקיו האנדה','Tokyo Haneda','HND'],['טוקיו נריטה','Tokyo Narita','NRT'],['אוסקה קנסאי','Osaka Kansai','KIX']]},
+ {cc:'KR',he:'דרום קוריאה',en:'South Korea',keys:['דרום קוריאה','south korea','korea'],list:[['סיאול אינצ׳ון','Seoul Incheon','ICN']]},
+ {cc:'ZA',he:'דרום אפריקה',en:'South Africa',keys:['דרום אפריקה','south africa'],list:[
+  ['יוהנסבורג','Johannesburg','JNB'],['קייפטאון','Cape Town','CPT']]},
+ {cc:'VN',he:'וייטנאם',en:'Vietnam',keys:['וייטנאם','vietnam'],list:[
+  ['האנוי','Hanoi','HAN'],['הו צ׳י מין','Ho Chi Minh','SGN']]},
+ {cc:'PH',he:'פיליפינים',en:'Philippines',keys:['פיליפינים','philippines'],list:[['מנילה','Manila','MNL']]},
+ {cc:'SG',he:'סינגפור',en:'Singapore',keys:['סינגפור','singapore'],list:[['סינגפור צ׳אנגי','Singapore Changi','SIN']]},
+ {cc:'MY',he:'מלזיה',en:'Malaysia',keys:['מלזיה','malaysia'],list:[['קואלה לומפור','Kuala Lumpur','KUL']]},
+ {cc:'ID',he:'אינדונזיה',en:'Indonesia',keys:['אינדונזיה','indonesia'],list:[
+  ['באלי דנפסר','Bali Denpasar','DPS'],['ג׳קרטה','Jakarta','CGK']]},
+ {cc:'LK',he:'סרי לנקה',en:'Sri Lanka',keys:['סרי לנקה','sri lanka'],list:[['קולומבו','Colombo','CMB']]},
+ {cc:'NP',he:'נפאל',en:'Nepal',keys:['נפאל','nepal'],list:[['קטמנדו','Kathmandu','KTM']]},
+ {cc:'KH',he:'קמבודיה',en:'Cambodia',keys:['קמבודיה','cambodia'],list:[['סיאם ריפ','Siem Reap','SAI']]},
+ {cc:'TW',he:'טאיוואן',en:'Taiwan',keys:['טאיוואן','taiwan'],list:[['טאיפיי טאויואן','Taipei Taoyuan','TPE']]},
+ {cc:'HK',he:'הונג קונג',en:'Hong Kong',keys:['הונג קונג','hong kong'],list:[['הונג קונג','Hong Kong','HKG']]},
+ {cc:'MV',he:'מלדיביים',en:'Maldives',keys:['מלדיביים','maldives'],list:[['מאלה','Male','MLE']]},
+ {cc:'SC',he:'סיישל',en:'Seychelles',keys:['סיישל','seychelles'],list:[['מאהה','Mahe','SEZ']]},
+ {cc:'MU',he:'מאוריציוס',en:'Mauritius',keys:['מאוריציוס','mauritius'],list:[['מאוריציוס','Mauritius','MRU']]},
+ {cc:'KE',he:'קניה',en:'Kenya',keys:['קניה','kenya'],list:[['ניירובי','Nairobi','NBO']]},
+ {cc:'TZ',he:'טנזניה',en:'Tanzania',keys:['טנזניה','tanzania'],list:[
+  ['זנזיבר','Zanzibar','ZNZ'],['דאר א-סלאם','Dar es Salaam','DAR']]},
+ {cc:'ET',he:'אתיופיה',en:'Ethiopia',keys:['אתיופיה','ethiopia'],list:[['אדיס אבבה','Addis Ababa','ADD']]},
+ {cc:'TN',he:'תוניסיה',en:'Tunisia',keys:['תוניסיה','tunisia'],list:[['תוניס','Tunis','TUN']]},
+ {cc:'BH',he:'בחריין',en:'Bahrain',keys:['בחריין','bahrain'],list:[['בחריין','Bahrain','BAH']]},
+ {cc:'QA',he:'קטאר',en:'Qatar',keys:['קטאר','qatar'],list:[['דוחה חמד','Doha Hamad','DOH']]},
+ {cc:'KW',he:'כווית',en:'Kuwait',keys:['כווית','kuwait'],list:[['כווית','Kuwait','KWI']]},
+ {cc:'OM',he:'עומאן',en:'Oman',keys:['עומאן','oman'],list:[['מסקט','Muscat','MCT']]},
+ {cc:'SA',he:'סעודיה',en:'Saudi Arabia',keys:['סעודיה','saudi arabia'],list:[
+  ['ריאד','Riyadh','RUH'],['ג׳דה','Jeddah','JED']]},
+ {cc:'CA',he:'קנדה',en:'Canada',keys:['קנדה','canada'],list:[
+  ['טורונטו פירסון','Toronto Pearson','YYZ'],['ונקובר','Vancouver','YVR']]},
+ {cc:'MX',he:'מקסיקו',en:'Mexico',keys:['מקסיקו','mexico'],list:[
+  ['מקסיקו סיטי','Mexico City','MEX'],['קנקון','Cancun','CUN']]},
+ {cc:'BR',he:'ברזיל',en:'Brazil',keys:['ברזיל','brazil'],list:[
+  ['סאו פאולו','Sao Paulo','GRU'],['ריו דה ז׳ניירו','Rio de Janeiro','GIG']]},
+ {cc:'AR',he:'ארגנטינה',en:'Argentina',keys:['ארגנטינה','argentina'],list:[['בואנוס איירס','Buenos Aires','EZE']]},
+ {cc:'CL',he:'צ׳ילה',en:'Chile',keys:['צ׳ילה','chile'],list:[['סנטיאגו','Santiago','SCL']]},
+ {cc:'PE',he:'פרו',en:'Peru',keys:['פרו','peru'],list:[['לימה','Lima','LIM']]},
+ {cc:'CO',he:'קולומביה',en:'Colombia',keys:['קולומביה','colombia'],list:[['בוגוטה','Bogota','BOG']]},
+ {cc:'CU',he:'קובה',en:'Cuba',keys:['קובה','cuba'],list:[['הוואנה','Havana','HAV']]},
+ {cc:'CR',he:'קוסטה ריקה',en:'Costa Rica',keys:['קוסטה ריקה','costa rica'],list:[['סן חוסה','San Jose','SJO']]},
+ {cc:'AU',he:'אוסטרליה',en:'Australia',keys:['אוסטרליה','australia'],list:[
+  ['סידני','Sydney','SYD'],['מלבורן','Melbourne','MEL']]},
+ {cc:'NZ',he:'ניו זילנד',en:'New Zealand',keys:['ניו זילנד','new zealand'],list:[['אוקלנד','Auckland','AKL']]}
 ];
 function vacAirportLabel(a){return t(a[0],a[1])+' ('+a[2]+')';}
 function vacAirportCountryByCc(cc){
@@ -20174,6 +20719,9 @@ function vacAirportSuggest(){
   var oBox=$('vacOriginAirports');if(oBox)oBox.innerHTML=vacOriginAirportsHtml(v);
   var dl=$('vacOriginList');if(dl)dl.innerHTML=vacOriginDatalistHtml(v);
   var dBox=$('vacDestAirports');if(dBox)dBox.innerHTML=vacDestAirportsHtml(v);
+  /* First-letter destination/city suggestions refresh on every keystroke. */
+  var sBox=$('vacDestSuggest');if(sBox)sBox.innerHTML=vacDestSuggestHtml(v);
+  var aBox=$('vacAreaSuggest');if(aBox)aBox.innerHTML=vacAreaSuggestHtml(v);
 }
 function vacPickOrigin(label){
   vacCaptureForm();vacState.origin=label;
@@ -20586,6 +21134,17 @@ function vacSelfTest(){
   check(t('הצעות שדות תעופה במדינה: יוון ואתונה ← ATH','Airports in the country: Greece and Athens → ATH'),
     (function(){var g=vacAirportCountryFor('יוון'),a=vacAirportCountryFor('אתונה');
       return !!g&&g.cc==='GR'&&!!a&&a.cc==='GR'&&g.list.some(function(x){return x[2]==='ATH';});})());
+  check(t('הצעות מהאות הראשונה: ״ד״ ← דובאי, דנמרק, דרום אפריקה, דרום קוריאה','First-letter suggestions: “ד” → Dubai, Denmark, South Africa, South Korea'),
+    (function(){var names=vacDestSuggestions('ד',false,'').map(function(it){return it.e[0];});
+      return names[0]==='דובאי'&&names.indexOf('דנמרק')>-1&&
+        names.indexOf('דרום אפריקה')>-1&&names.indexOf('דרום קוריאה')>-1&&
+        names.indexOf('דבלין')>-1;})(),
+    vacDestSuggestions('ד',false,'').map(function(it){return it.e[0];}).join(', '));
+  check(t('ההצעות מצטמצמות עם הכתיבה: ״דו״ ← דובאי ראשונה, ״gree״ ← Greece','Suggestions narrow while typing: “דו” → Dubai first, “gree” → Greece'),
+    vacDestSuggestions('דו',false,'')[0].e[0]==='דובאי'&&
+    vacDestSuggestions('gree',false,'').some(function(it){return it.e[1]==='Greece';})&&
+    vacDestSuggestHtml({dest:'ד'}).length>0&&
+    vacDestSuggestHtml({dest:'דובאי'})==='');
   check(t('שדות תעופה ליציאה במדינה של המשתמש (ברירת מחדל ישראל ← TLV)','Departure airports in the user country (default Israel → TLV)'),
     vacHomeAirportCountry().list.length>0&&
     vacOriginAirportsHtml({origin:''}).indexOf('TLV')>-1||vacHomeAirportCountry().cc!=='IL');
