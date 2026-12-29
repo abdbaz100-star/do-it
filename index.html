@@ -288,6 +288,19 @@ main.wrap{padding-bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--
 /* one workspace inside the center: center list steps aside */
 .view.shellWorkOpen>*:not(.shellWork){display:none!important}
 .shellWork{padding-bottom:8px}
+/* compact shopping: one title/search, local+international groups,
+   one-line provider rows, compact cart row. The separate waiting
+   tag duplicates the provider rows and steps aside. */
+#view-market #shopSuppliers{display:none!important}
+#view-market .shopActions{margin-top:10px}
+#view-market .shopActions button{min-height:48px}
+#view-market .shellStoreRow{min-height:48px;padding:8px 14px}
+#view-market .shellMenuLabel{margin-top:16px}
+#amzCard.shellAmzCompact{margin:10px 0 0!important;padding:10px 12px!important;
+  border-radius:14px!important}
+#amzCard.shellAmzCompact .amzText{margin:6px 0 8px;font-size:13.5px}
+#amzCard.shellAmzCompact .amzBtn{min-height:44px;padding:9px 16px;font-size:15px}
+#amzCard.shellAmzCompact .amzDisclosure{margin-top:7px;font-size:11.5px}
 #shellRecent{width:100%;max-width:680px}
 #shellRecent .recent{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 #shellRecent .recent button{background:var(--card);border:1px solid var(--line);
@@ -301,6 +314,71 @@ main.wrap{padding-bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--
   #view-profile .grid.g2{grid-template-columns:minmax(0,1fr)}
   #view-profile .grid.g2>.card{min-width:0}
 }
+/* ===== Uniform compact display rule (finishing 29.12.2026) =====
+   One component everywhere: same panel, row, chip and button sizes;
+   compact lists; compact vacation results and activities. */
+.worldPanel{padding:12px 14px!important;margin-top:10px!important;border-radius:14px!important}
+.worldPanel>h3{font-size:16px!important;margin:0 0 6px!important}
+.worldRow{padding:8px 10px!important;margin-top:6px!important;border-radius:12px!important;gap:8px!important}
+.worldRow .wrMain b{font-size:14.5px!important}
+.worldRow .wrMain small{font-size:12px!important;line-height:1.35!important}
+.worldChip{min-height:34px!important;padding:6px 12px!important;font-size:13px!important}
+.worldActions{gap:8px!important;margin-top:10px!important}
+.worldActions button{min-height:40px!important}
+#svPanel .svGroup{margin-top:10px!important}
+#svPanel .svGroup h4{font-size:14px!important;margin:0 0 6px!important}
+#svResults .worldPanel>p.sub,#svPanel>p.sub{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#svResults .note{padding:9px 11px!important;margin-top:8px!important;font-size:13px!important}
+#svResults .note .sub{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#svTransfers .worldSvcGrid,#svActivities .worldDeptGrid,#svPackages .worldDeptGrid{display:flex!important;flex-direction:column!important;gap:6px!important;margin-top:8px!important}
+#svTransfers .worldSvc,#svActivities .worldDept,#svPackages .worldDept{width:100%!important;text-align:start!important;padding:8px 10px!important;border-radius:12px!important;min-height:0!important}
+#svActivities .worldDept small,#svPackages .worldDept small{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px!important}
+#svActivities .wdIc,#svPackages .wdIc{font-size:18px!important}
+#svBuild .svPickFields{gap:6px!important;margin-top:6px!important}
+#svBuild .svPickFields input{min-height:38px!important;padding:7px 10px!important}
+#svPlanner .worldRow input{min-height:36px!important;padding:7px 10px!important}
+.svNav{display:flex!important;flex-wrap:wrap!important;gap:6px!important;margin-top:8px!important}
+.shellSvcRow{padding:8px 10px!important;margin-top:6px!important}
+.shellUni{padding:0!important;overflow:hidden}
+.shellUniSum{cursor:pointer;list-style:none;padding:11px 14px;font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px;min-height:44px}
+.shellUniSum::-webkit-details-marker{display:none}
+.shellUniSum::after{content:'▾';margin-inline-start:auto;opacity:.7}
+.shellUni[open]>.shellUniSum::after{content:'▴'}
+.shellUni>*:not(summary){margin-inline:14px}
+.shellUni>*:last-child{margin-bottom:12px}
+.shellUniDetails{margin-top:4px}
+.shellUniDetails>summary{cursor:pointer;font-size:12.5px;font-weight:700;opacity:.85;padding:4px 0;min-height:28px}
+.shellUniBtn{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;color:inherit;font:inherit;text-align:start;cursor:pointer;padding:2px 0;min-height:36px}
+
+/* Uniform principle, whole app: business search + every card list
+   uses the same compact component sizes as vacation/shopping. */
+.modernCard{padding:9px 11px!important;margin-top:6px!important;border-radius:14px!important}
+.modernCard .mcTop{gap:8px!important}
+.modernCard .mcIcon{width:34px!important;height:34px!important;font-size:17px!important;border-radius:10px!important}
+.modernCard .mcName{font-size:15px!important;margin:0!important}
+.modernCard .mcSubName{font-size:12px!important}
+.modernCard .mcLine1,.modernCard .mcLine2{font-size:12.5px!important;line-height:1.35!important;margin-top:3px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.modernCard .mcLinks{gap:6px!important;margin-top:6px!important}
+.modernCard .mcLink{min-height:34px!important;padding:6px 10px!important;font-size:13px!important}
+.card{padding:12px 14px!important;border-radius:14px!important}
+.card>h3{font-size:16px!important}
+.catcard{padding:10px!important;min-height:0!important}
+.worldDept{padding:9px 11px!important;border-radius:12px!important;min-height:0!important}
+.worldSvc{padding:8px 10px!important;border-radius:12px!important;min-height:0!important}
+
+.shellSumDetails{margin-top:10px}
+.shellSumDetails>summary{cursor:pointer;font-weight:800;font-size:13.5px;padding:4px 0;min-height:28px}
+.shellSumDetails .svSummary{margin:4px 0 0}
+
+#view-results .bizGrid{gap:6px!important}
+#view-results .compactCard{padding:7px 10px!important;gap:2px!important}
+#view-results .compactCard .mcIcon{width:30px!important;height:30px!important;font-size:15px!important}
+#view-results .compactCard .mcName{font-size:14.5px!important}
+#view-results .compactCard .mcFav{width:26px!important;height:26px!important}
+#view-results .mcLine1{font-size:12.5px!important}
+#view-results .mcLine2{font-size:11.5px!important}
+#view-results .compactActions{padding-top:2px!important;margin-top:0!important}
+#view-results .compactActions .mcLink{min-height:32px!important;padding:4px!important;font-size:12.5px!important}
 </style>
 
 </head>
@@ -957,8 +1035,8 @@ main.wrap{padding-bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--
 <script src="assets/doit-world.js?v=20261229-world2"></script>
 <script src="assets/doit-move.js?v=20261229-move2"></script>
 <script src="assets/doit-world8.js?v=20261229-home8"></script>
-<script src="assets/doit-smart-vacation.js?v=20261229-svdates2"></script>
-<script src="assets/doit-hotel-connect.js?v=20261229-svdates2"></script>
+<script src="assets/doit-smart-vacation.js?v=20261229-svdates3"></script>
+<script src="assets/doit-hotel-connect.js?v=20261229-svdates3"></script>
 
 
 <script src="assets/doit-audit.js"></script>
@@ -973,7 +1051,7 @@ main.wrap{padding-bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--
 <script src="assets/doit-v111-audit.js"></script>
 <script src="assets/doit-v112-audit.js"></script>
 <script src="assets/doit-qa-audit.js?v=20261229-qa1"></script>
-<script src="assets/doit-shell.js?v=20261229-shell2"></script>
+<script src="assets/doit-shell.js?v=20261229-finish5"></script>
 
 </body>
 </html>
