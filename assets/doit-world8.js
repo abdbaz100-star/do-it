@@ -410,6 +410,23 @@ function w8RunTests(){
   check('home keeps exactly 8 squares',tiles===8,tiles+'/8');
   var banners=document.querySelectorAll('#splash .worldBanner').length;
   check('no extra WORLD card on home',banners===0,banners+' banners');
+  /* Home reachability (29.12.2026): the home screen scrolls and the
+     tile column clears the fixed bottom nav, so all 8 centers stay
+     fully reachable on iPhone Safari; no sideways overflow. */
+  var splash=document.getElementById('splash');
+  var premium=splash?splash.querySelector('.homePremium'):null;
+  var nav=splash?splash.querySelector('.hpNav'):null;
+  var scrollable=!!splash&&
+    ['auto','scroll'].indexOf(getComputedStyle(splash).overflowY)>-1;
+  check('home screen scrolls',scrollable,
+    splash?getComputedStyle(splash).overflowY:'no splash');
+  var padB=premium?parseFloat(getComputedStyle(premium).paddingBottom)||0:0;
+  var navH=nav?nav.offsetHeight:0;
+  check('tiles clear the bottom nav',padB>=navH+16,
+    'padding '+Math.round(padB)+'px, nav '+navH+'px');
+  check('no sideways overflow on home',
+    !!splash&&splash.scrollWidth<=splash.clientWidth+1,
+    splash?(splash.scrollWidth+'/'+splash.clientWidth):'no splash');
   return rows;
 }
 if(typeof renderWorldAdmin==='function'){

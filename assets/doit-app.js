@@ -1336,6 +1336,7 @@ function go(v){
   document.body.classList.toggle('on-results',v==='results');
   document.body.classList.toggle('on-home',v==='home');
   document.body.classList.toggle('on-market',v==='market');
+  document.body.classList.toggle('on-world',v==='world');
   renderNav();window.scrollTo({top:0,behavior:'smooth'});if(v==='admin'||v==='bizdb')loadBizDbSeed();if(v==='admin'){renderBrainReport();renderRepairReport()}if(v==='bizdb')renderBizDb();if(v==='hubs'&&typeof renderHubs==='function')renderHubs();
   if(v==='orders'&&typeof renderOrdersPage==='function')renderOrdersPage($('bkWhat')?bookingRawFields():undefined);
   if(typeof renderAiFab==='function')renderAiFab();renderBackBtn()}
@@ -11478,7 +11479,7 @@ function aiCompareHtml(list,type){
       '<br>💰 '+(b.price?t('מחיר מהמקור: ','Price from source: ')+esc(String(b.price)):t('מחיר לא זמין במקור — בקש הצעת מחיר','Price not in source — request a quote'))+
       ((plan&&plan.budget)?'<br>'+budgetFitText(b,plan.budget):'')+
       '<br>🕘 '+(b.hours?esc(b.hours)+(isOpen24(b)?' · 24/7':'')+(aiOpenNow(b.hours)===true?' · '+t('פתוח עכשיו','Open now'):aiOpenNow(b.hours)===false?' · '+t('סגור עכשיו','Closed now'):''):t('שעות לא זמינות במקור','Hours not in source'))+
-      '<br>🛡️ '+esc(trustSummary(b))+
+      '<br>'+trustSummaryHtml(b)+
       '<br><button type="button" class="mini" style="margin-top:6px" onclick="openBookingRequest(compareList['+bi+'])">📩 '+
         t('בקשת הזמנה / הצעת מחיר','Booking / quote request')+'</button>'+
       (aiMissingWarning(b)?'<br>'+esc(aiMissingWarning(b)):'')+
@@ -12817,7 +12818,8 @@ function openBizDetailsObj(b,idx){
   rows+=row('🕘 '+t('שעות פעילות','Opening hours'),b.hours?'<b>'+esc(b.hours)+'</b>':na);
   if(b.dist!=null&&isFinite(b.dist))rows+=row('📏 '+t('מרחק ממך','Distance from you'),
     '<b>'+esc(fmtDist(b.dist))+'</b>');
-  rows+=row('🛡️ '+t('אמינות ושקיפות','Trust & transparency'),'<b>'+esc(trustSummary(b))+'</b>');
+  /* Reliability separated: user / provider / verified, one row each. */
+  trustLines(b).forEach(function(l){rows+=row(l[0],'<b>'+esc(l[1])+'</b>');});
   rows+=row('⭐ '+t('דירוג','Rating'),(parseFloat(b.rating)>0?'<b>'+esc(String(b.rating))+
     ((b.reviewCount||b.reviews)?' · '+esc(String(b.reviewCount||b.reviews))+' '+t('ביקורות','reviews'):'')+
     ' '+t('(מהמקור)','(from source)')+'</b>':na));
@@ -16824,21 +16826,57 @@ document.addEventListener('keydown',function(e){
    as such, and what needs a provider/server/payment connection is
    marked as waiting for it — never faked. */
 
-/* --- Idea 7: trust & transparency from real fields only --- */
-function trustSummary(b){
-  if(!b)return '';
-  var parts=[bizStatusLabel(b.status,b)];
+/* --- Idea 7: trust & transparency from real fields only ---
+   Reliability is shown in three separate lines, never mixed into
+   one claim (29.12.2026): user information (reports, user-added,
+   rating/reviews from the source), provider information (what the
+   provider or the external source supplied), and verified
+   information (only a real verification counts — an external
+   source alone is never presented as verified). */
+function trustLines(b){
+  if(!b)return [];
+  var st=bizVerifyStatus(b);
+  var user=[];
+  if(st==='reported')
+    user.push(t('דווח: לא נמצא או לא פעיל','Reported: not found or inactive','تم الإبلاغ: غير موجود أو غير نشط'));
+  if(st==='user_pending')
+    user.push(t('הוסף על ידי משתמש — ממתין לאימות','User-added — pending verification','أضافه مستخدم — بانتظار التحقق'));
+  if(parseFloat(b.rating)>0)
+    user.push(t('דירוג מהמקור: ','Rating from source: ','تقييم من المصدر: ')+b.rating+
+      ((b.reviewCount||b.reviews)
+        ?' · '+(b.reviewCount||b.reviews)+' '+t('ביקורות','reviews','تقييمات'):''));
+  if(!user.length)
+    user.push(t('אין מידע משתמשים במקור','No user information in source','لا معلومات مستخدمين في المصدر'));
   var known=[];
   if(b.phone)known.push(t('טלפון','phone','هاتف'));
   if(b.address)known.push(t('כתובת','address','عنوان'));
   if(b.hours)known.push(t('שעות','hours','ساعات'));
   if(b.website)known.push(t('אתר','website','موقع'));
-  if(parseFloat(b.rating)>0)known.push(t('דירוג מהמקור','source rating','تقييم من المصدر'));
   if(b.price)known.push(t('מחיר מהמקור','source price','سعر من المصدر'));
-  parts.push(known.length
-    ?t('ידוע מהמקור: ','Known from source: ','معروف من المصدر: ')+known.join(', ')
-    :t('אין פרטים נוספים במקור','No further details in source','لا تفاصيل إضافية في المصدر'));
-  return parts.join(' · ');
+  var provider=(b.origin==='owner'
+    ?t('נמסר על ידי בעל העסק','Supplied by the business owner','قدّمه صاحب العمل')
+    :b.source
+      ?t('מקור חיצוני: ','External source: ','مصدر خارجي: ')+b.source
+      :t('לא נמסר מקור ספק','No provider source supplied','لم يُذكر مصدر مزود'))+
+    (known.length
+      ?' · '+t('ידוע מהמקור: ','Known from source: ','معروف من المصدر: ')+known.join(', ')
+      :' · '+t('אין פרטים נוספים במקור','No further details in source','لا تفاصيل إضافية في المصدر'));
+  var verified=st==='verified'
+    ?t('פרטי קשר אומתו ✓','Contact details verified ✓','تم التحقق من بيانات الاتصال ✓')
+    :t('אין מידע מאומת — טרם אומת','No verified information — not yet verified','لا معلومات موثّقة — لم يتم التحقق بعد');
+  return [
+    ['👥 '+t('מידע משתמשים','User information','معلومات المستخدمين'),user.join(' · ')],
+    ['🏢 '+t('מידע ספקים','Provider information','معلومات المزودين'),provider],
+    ['✅ '+t('מידע מאומת','Verified information','معلومات موثّقة'),verified]
+  ];
+}
+function trustSummary(b){
+  return trustLines(b).map(function(l){return l[0]+': '+l[1];}).join(' · ');
+}
+function trustSummaryHtml(b){
+  return trustLines(b).map(function(l){
+    return esc(l[0])+': <b>'+esc(l[1])+'</b>';
+  }).join('<br>');
 }
 /* --- Idea 10: budget fit only when a real source price exists --- */
 function budgetFitText(b,budget){
@@ -23284,11 +23322,11 @@ function iscResultsHtml(){
         'Cannot tell whether a matching product exists, because the commerce server did not answer. Try again once the server is connected.',
         'لا يمكن معرفة إن وُجد منتج مناسب لأن خادم التجارة لم يرد.')+'</p>'+
       '<div class="bizActions"><button type="button" class="mini" onclick="iscSearch()">🔎 '+
-      t('נסה חיפוש שוב','Retry search')+'</button>'+
+      t('נסה חיפוש שוב','Retry search','حاول البحث مجددًا')+'</button>'+
       '<button type="button" onclick="iscManualProduct()">🛍️ '+
       t('פתח מסך מוצר','Open product screen')+'</button></div>';
   else if(!rows.length)
-    h+='<p class="sub">'+t('לא נמצא מוצר מתאים.','No matching product found.')+'</p>'+
+    h+='<p class="sub">'+t('לא נמצא מוצר מתאים.','No matching product found.','لم يُعثر على منتج مناسب.')+'</p>'+
       '<div class="bizActions"><button type="button" class="mini" onclick="iscManualProduct()">🛍️ '+
       t('פתח מסך מוצר','Open product screen')+'</button></div>';
   else h+='<div class="iscProdGrid">'+rows.map(function(r){
