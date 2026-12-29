@@ -16784,6 +16784,9 @@ function ordersTrackingHtml(){
       o.log.map(function(l){return esc(orderStepLabel(l.status))+' · '+esc(l.at)}).join(' ← ')+'</div>':'';
     var details='';
     if(o.id)details+='<br><span class="sub">'+t('מזהה הזמנה: ','Order ID: ','رقم الطلب: ')+esc(o.id)+'</span>';
+    if(o.syncState==='verified')details+='<br><span class="sub">✓ '+t('סונכרן לשרת ואומת בקריאה חזרה','Synced to server and verified by read-back','زُومن وتُحقق منه من الخادم')+'</span>';
+    else if(o.syncState==='sent_pending_verification'||o.syncState==='sending')details+='<br><span class="sub">⏳ '+t('נשלח לשרת — ממתין לאימות','Sent to server — pending verification','أُرسل إلى الخادم — بانتظار التحقق')+'</span>';
+    else if(o.syncState==='not_synced')details+='<br><span class="sub">⚠️ '+t('לא סונכרן לשרת','Not synced to server','لم يُزامن مع الخادم')+'</span>';
     if(o.customer)details+='<br>👤 '+esc(o.customer)+(o.customerPhone?' · <span dir="ltr">'+esc(o.customerPhone)+'</span>':'');
     if(o.providerPhone)details+='<br>📞 '+t('ספק: ','Provider: ','المزود: ')+'<span dir="ltr">'+esc(o.providerPhone)+'</span>';
     if(o.providerAddress)details+='<br>📍 '+esc(o.providerAddress);
@@ -17979,32 +17982,133 @@ function muSaveBusinessToServer(payload){
    });
 }
 function muTableReady(n){return MU.tables&&(MU.tables[n]===200);}
+/* Read-back verification after sync (fix 29.12.2026): an order is
+   claimed synced ONLY after it is read back from the server by its
+   own order_id AND the signed-in user's ownership (owner). The old
+   check compared rows' order_id while the sent rows carry orderId,
+   so verification could never pass even when the write succeeded.
+   If the write succeeded but the read-back fails or is incomplete,
+   the order stays "sent to server — pending verification" and a
+   retry re-sends the SAME orderId: the server updates the existing
+   (owner, order_id) row, so no duplicate order is created. */
+var muSyncInFlight=false;
+function muReadBackOrders(uid,ids,token){
+  var inList=ids.map(function(id){
+    return '"'+String(id).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';
+  }).join(',');
+  var url=MU_SB+'/rest/v1/orders?select=id,order_id,owner,status,provider_confirmed'
+    +'&owner=eq.'+encodeURIComponent(uid)
+    +'&order_id=in.('+encodeURIComponent(inList)+')';
+  return muFetch(url,{headers:muSbHeaders(token)},15000)
+   .then(function(r){
+     if(!r.ok)throw new Error('read-back HTTP '+r.status);
+     return r.json();
+   })
+   .then(function(back){
+     if(!Array.isArray(back))throw new Error('read-back not a list');
+     var byId={};
+     back.forEach(function(row){
+       if(row&&row.owner===uid&&ids.indexOf(row.order_id)>-1&&!byId[row.order_id])
+         byId[row.order_id]=row;
+     });
+     var verified=ids.filter(function(id){return !!byId[id];});
+     var missing=ids.filter(function(id){return !byId[id];});
+     return {ok:missing.length===0,verified:verified,missing:missing,byId:byId};
+   });
+}
+function muMarkSyncState(ids,state,byId){
+  (typeof myOrders!=='undefined'?myOrders:[]).forEach(function(o){
+    if(ids.indexOf(String(o.id||''))===-1)return;
+    o.syncState=state;
+    if(byId&&byId[o.id]){o.serverOrderId=byId[o.id].id;o.serverStatus=byId[o.id].status;}
+  });
+  if(typeof renderOrdersTracking==='function')renderOrdersTracking();
+}
 function muSyncOrders(){
-  if(!MU.auth){muAuthMsg(t('התחבר קודם.','Sign in first.'));return;}
+  if(!MU.auth){muAuthMsg(t('התחבר קודם.','Sign in first.','سجّل الدخول أولًا.'));return;}
+  if(muSyncInFlight){muAuthMsg(t('סנכרון כבר רץ — ממתין לאימות מהשרת. לא נוצרת הזמנה כפולה.','A sync is already running — waiting for server verification. No duplicate order is created.','المزامنة جارية — بانتظار تحقق الخادم. لن يُنشأ طلب مكرر.'));return;}
+  muSyncInFlight=true;
+  var uid=MU.auth.user.id, token=MU.auth.access_token;
   muProbeTables().then(function(){
-    if(!muTableReady('orders')){muAuthMsg(t('טבלת ההזמנות בשרת עדיין לא הופעלה (ראה SQL בדוח MASTER). ההזמנות נשמרות במפגש זה בלבד — לא סונכרנו.','The server orders table is not enabled yet (see SQL in the MASTER report). Orders stay in this session only — not synced.'));return;}
+    if(!muTableReady('orders')){muSyncInFlight=false;muAuthMsg(t('טבלת ההזמנות בשרת עדיין לא הופעלה (ראה SQL בדוח MASTER). ההזמנות נשמרות במפגש זה בלבד — לא סונכרנו.','The server orders table is not enabled yet (see SQL in the MASTER report). Orders stay in this session only — not synced.'));return;}
     /* v11.2: legacy orders sync goes ONLY through the authorized
        do-it-booking server (sync_legacy_orders). The client sends
        descriptive fields; status beyond client-safe states, provider
        confirmation and payment state are decided server-side. There
-       is deliberately no direct-write fallback to public.orders. */
-    var rows=(typeof myOrders!=='undefined'?myOrders:[]).map(function(o){return {orderId:String(o.id||''),biz:o.biz||'',what:o.what||'',when:o.when||'',price:o.price||'',location:o.location||'',status:o.status||''};}).filter(function(o){return o.orderId;});
-    if(!rows.length){muAuthMsg(t('אין הזמנות לסנכרון.','No orders to sync.'));return;}
-    muFetch(MU_SB+'/functions/v1/do-it-booking',{method:'POST',headers:muSbHeaders(MU.auth.access_token),body:JSON.stringify({action:'sync_legacy_orders',orders:rows.slice(0,50)})},20000)
+       is deliberately no direct-write fallback to public.orders.
+       Rows are de-duplicated by orderId and capped at the server
+       limit BEFORE sending, so read-back verifies exactly the set
+       that was sent — never more, never a different field name. */
+    var byOrderId={}, order=[];
+    (typeof myOrders!=='undefined'?myOrders:[]).forEach(function(o){
+      var id=String(o.id||''); if(!id)return;
+      if(!byOrderId[id])order.push(id);
+      byOrderId[id]={orderId:id,biz:o.biz||'',what:o.what||'',when:o.when||'',price:o.price||'',location:o.location||'',status:o.status||''};
+    });
+    var allIds=order.slice();
+    var rows=allIds.slice(0,50).map(function(id){return byOrderId[id];});
+    var sentIds=rows.map(function(r){return r.orderId;});
+    var extra=allIds.length-sentIds.length;
+    if(!rows.length){muSyncInFlight=false;muAuthMsg(t('אין הזמנות לסנכרון.','No orders to sync.','لا طلبات للمزامنة.'));return;}
+    muMarkSyncState(sentIds,'sending',null);
+    var writeState='unknown'; /* ok | rejected | unknown (network) */
+    muFetch(MU_SB+'/functions/v1/do-it-booking',{method:'POST',headers:muSbHeaders(token),body:JSON.stringify({action:'sync_legacy_orders',orders:rows})},20000)
      .then(function(r){
-       if(!r.ok){muAuthMsg(t('שרת הסנכרון המאובטח עדיין לא פרוס (HTTP '+r.status+'). ההזמנות נשמרות במפגש זה בלבד — לא סונכרנו ולא נכתבו ישירות לטבלה.','The secure sync server is not deployed yet (HTTP '+r.status+'). Orders stay in this session only — not synced and never written directly to the table.'));return;}
-       return muFetch(MU_SB+'/rest/v1/orders?select=order_id&owner=eq.'+MU.auth.user.id,
-         {headers:muSbHeaders(MU.auth.access_token)},15000)
-        .then(function(r2){return r2.json();})
-        .then(function(back){
-          var ids=(back||[]).map(function(x){return x.order_id;});
-          var ok=rows.every(function(x){return ids.indexOf(x.order_id)>-1;});
-          muAuthMsg(ok?t('✓ ההזמנות סונכרנו לשרת ונקראו חזרה ממנו ('+ids.length+').','✓ Orders synced to the server and read back from it ('+ids.length+').')
-                      :t('ההזמנות נשלחו אך הקריאה חזרה מהשרת לא אישרה את כולן.','Orders sent but server read-back did not confirm all of them.'));
-        });
+       if(!r.ok){writeState='rejected';throw new Error('sync HTTP '+r.status);}
+       writeState='ok';
+       return r.json().catch(function(){return null;});
      })
-     .catch(function(){muAuthMsg(t('אין חיבור לשרת כרגע.','No server connection right now.'));});
-  });
+     .then(function(body){
+       /* A 200 whose body does not confirm every sent id is not a
+          success claim either — the read-back below decides. */
+       if(body&&body.success===true&&Array.isArray(body.synced)
+          &&sentIds.every(function(id){return body.synced.indexOf(id)>-1;}))
+         writeState='ok';
+       else if(writeState==='ok')writeState='unconfirmed';
+       return muReadBackOrders(uid,sentIds,token);
+     })
+     .then(function(res){
+       muSyncInFlight=false;
+       muMarkSyncState(res.verified,'verified',res.byId);
+       if(res.missing.length)muMarkSyncState(res.missing,'sent_pending_verification',null);
+       var extraNote=extra>0?t(' עוד '+extra+' הזמנות יסונכרנו בסנכרון הבא (מגבלת שרת 50).',' '+extra+' more orders will sync next time (server limit 50).',''):'';
+       if(res.ok&&writeState==='ok'){
+         muAuthMsg(t('✓ ההזמנות סונכרנו לשרת ואומתו בקריאה חזרה לפי מזהה ובעלות ('+res.verified.length+'/'+sentIds.length+').',
+                     '✓ Orders synced to the server and verified by read-back by ID and ownership ('+res.verified.length+'/'+sentIds.length+').',
+                     '✓ زُومنت الطلبات وتُحقق منها بالقراءة من الخادم ('+res.verified.length+'/'+sentIds.length+').')+extraNote);
+       }else if(res.ok){
+         muAuthMsg(t('✓ ההזמנות אומתו בקריאה חזרה מהשרת לפי מזהה ובעלות ('+res.verified.length+'/'+sentIds.length+').',
+                     '✓ Orders verified by server read-back by ID and ownership ('+res.verified.length+'/'+sentIds.length+').',
+                     '✓ تُحقق من الطلبات بالقراءة من الخادم ('+res.verified.length+'/'+sentIds.length+').')+extraNote);
+       }else{
+         muAuthMsg(t('נשלח לשרת — ממתין לאימות ('+res.verified.length+'/'+sentIds.length+' אומתו בקריאה חזרה). ניסיון חוזר ישלח את אותו מזהה הזמנה ולא ייצור הזמנה כפולה.',
+                     'Sent to server — pending verification ('+res.verified.length+'/'+sentIds.length+' verified by read-back). A retry sends the same order ID and creates no duplicate.',
+                     'أُرسل إلى الخادم — بانتظار التحقق ('+res.verified.length+'/'+sentIds.length+'). إعادة المحاولة ترسل نفس الرقم دون تكرار.')+extraNote);
+       }
+     })
+     .catch(function(err){
+       muSyncInFlight=false;
+       if(writeState==='rejected'){
+         muMarkSyncState(sentIds,'not_synced',null);
+         muAuthMsg(t('הסנכרון נדחה בשרת ('+String(err&&err.message||err)+'). ההזמנות נשמרות במפגש זה בלבד — לא סונכרנו ולא נכתבו ישירות לטבלה.',
+                     'Sync was rejected by the server ('+String(err&&err.message||err)+'). Orders stay in this session only — not synced and never written directly to the table.',
+                     'رُفضت المزامنة في الخادم. الطلبات في هذه الجلسة فقط.'));
+       }else if(writeState==='ok'||writeState==='unconfirmed'){
+         /* Write reached the server; only the read-back failed. */
+         muMarkSyncState(sentIds,'sent_pending_verification',null);
+         muAuthMsg(t('נשלח לשרת — ממתין לאימות. הקריאה חזרה מהשרת נכשלה כרגע; ניסיון חוזר ישלח את אותו מזהה הזמנה ולא ייצור הזמנה כפולה.',
+                     'Sent to server — pending verification. Server read-back failed right now; a retry sends the same order ID and creates no duplicate.',
+                     'أُرسل إلى الخادم — بانتظار التحقق. إعادة المحاولة ترسل نفس الرقم دون تكرار.'));
+       }else{
+         /* Network failed before any server answer: the write may
+            or may not have landed — never claim either way. */
+         muMarkSyncState(sentIds,'sent_pending_verification',null);
+         muAuthMsg(t('אין חיבור לשרת כרגע — לא ידוע אם השליחה נקלטה, ולכן: נשלח לשרת — ממתין לאימות. ניסיון חוזר ישלח את אותו מזהה הזמנה ולא ייצור הזמנה כפולה.',
+                     'No server connection right now — unknown whether the send landed, so: sent to server — pending verification. A retry sends the same order ID and creates no duplicate.',
+                     'لا اتصال بالخادم الآن — أُرسل إلى الخادم، بانتظار التحقق. إعادة المحاولة دون تكرار.'));
+       }
+     });
+  }).catch(function(){muSyncInFlight=false;muAuthMsg(t('אין חיבור לשרת כרגע.','No server connection right now.','لا اتصال بالخادم الآن.'));});
 }
 var MU_SQL=[
 "-- DO IT CENTRAL DATABASE — run once in Supabase Dashboard > SQL Editor",
