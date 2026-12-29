@@ -149,8 +149,28 @@ alter table public.orders enable row level security;
 -- Remove every client write path: the old orders_own "for all"
 -- policy let a signed-in user INSERT/UPDATE their own row with any
 -- status and provider_confirmed=true directly via PostgREST.
-drop policy if exists orders_own on public.orders;
-drop policy if exists orders_select on public.orders;
+-- Dropping known names only is NOT enough: on the live database
+-- (29.12.2026) write policies named orders_insert, orders_update
+-- and orders_delete survived this file, so VERIFY failed on
+-- no_write_policy:orders. Drop EVERY existing policy on
+-- public.orders, whatever its name and whatever its command
+-- (INSERT / UPDATE / DELETE / ALL write policies, and any stray
+-- SELECT policy), then recreate the single owner-read policy
+-- below. This touches policies only; no row is deleted.
+do $$
+declare
+  pol record;
+begin
+  for pol in
+    select policyname, cmd
+    from pg_policies
+    where schemaname = 'public'
+      and tablename = 'orders'
+  loop
+    execute format('drop policy if exists %I on public.orders',
+                   pol.policyname);
+  end loop;
+end $$;
 create policy orders_select on public.orders
   for select using (auth.uid() = owner);
 
