@@ -295,6 +295,11 @@ main.wrap{padding-bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--
 @media(max-width:560px){
   .bnavin{gap:36px}
   .shellRow{padding:11px 12px}
+  /* QA fix 29.12.2026: profile cards were two columns on narrow
+     screens and the preferences card/toggles were clipped off
+     the edge (verified at 390px) — stack them. */
+  #view-profile .grid.g2{grid-template-columns:minmax(0,1fr)}
+  #view-profile .grid.g2>.card{min-width:0}
 }
 </style>
 
@@ -968,7 +973,7 @@ main.wrap{padding-bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--
 <script src="assets/doit-v111-audit.js"></script>
 <script src="assets/doit-v112-audit.js"></script>
 <script src="assets/doit-qa-audit.js?v=20261229-qa1"></script>
-<script src="assets/doit-shell.js?v=20261229-shell1"></script>
+<script src="assets/doit-shell.js?v=20261229-shell2"></script>
 
 </body>
 </html>
