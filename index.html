@@ -166,6 +166,29 @@ body.on-world #backFab{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),va
   #splash .hpTile{min-height:76px}
 }
 </style>
+<style id="doit-smart-vacation">
+/* ===== DO IT SMART VACATION (29.12.2026) =====
+   Unified smart-vacation system inside the existing חופשה center
+   (assets/doit-smart-vacation.js). No new home card; styles inlined
+   so the layout holds when only index.html is re-uploaded. */
+.svPanel{margin-top:14px}
+.svPanel .worldPanel{margin-top:14px}
+.svFlex{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  font-size:14.5px;font-weight:700;margin-top:4px;cursor:pointer}
+.svFlex input{width:20px;height:20px;flex:0 0 auto}
+.svPickFields{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.svPickFields input{flex:1;min-width:min(150px,100%);
+  border:1.5px solid var(--line);background:var(--bg);color:var(--ink);
+  border-radius:10px;padding:9px 11px;font-size:14.5px}
+.svPkgOn{border-color:var(--violet);
+  background:color-mix(in srgb,var(--violet) 14%,var(--card))}
+.svPanel .worldDept .mini{margin-top:auto;align-self:flex-start}
+.svPanel .worldRow input{min-width:0}
+@media(max-width:560px){
+  .svPickFields{flex-direction:column}
+  .svPickFields input{width:100%}
+}
+</style>
 
 </head>
 <body class="splash-open">
@@ -817,6 +840,7 @@ body.on-world #backFab{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),va
 <script src="assets/doit-world.js?v=20261229-world2"></script>
 <script src="assets/doit-move.js?v=20261229-move2"></script>
 <script src="assets/doit-world8.js?v=20261229-home8"></script>
+<script src="assets/doit-smart-vacation.js?v=20261229-smartvac"></script>
 
 
 <script src="assets/doit-audit.js"></script>
