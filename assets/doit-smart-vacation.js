@@ -59,7 +59,7 @@ var SV_PROVIDERS=[
  ['ספקי הסעות ומוניות מורשים','transport'],['OpenTable','restaurants']];
 function svDefault(){
   return {dest:'',origin:'',from:'',to:'',adults:2,children:0,childAges:[],
-    rooms:1,budget:'',type:'family',flex:false,searched:false,
+    rooms:1,budget:'',budgetScope:'total',type:'family',flex:false,searched:false,
     flightSort:'value',hotelFilters:[],pkg:'',
     picks:{flight:{on:true},hotel:{on:true},transfer:{on:true},
       car:{on:false},attraction:{on:true},sports:{on:false},
@@ -92,6 +92,118 @@ function svFlexRange(){
   }
   return shift(svState.from,-1)+' ← '+shift(svState.to,1);
 }
+function svShift(iso,days){
+  var d=new Date(iso+'T00:00:00');d.setDate(d.getDate()+days);
+  return d.toISOString().slice(0,10);
+}
+function svBudgetLabel(){
+  return svState.budgetScope==='hotel'
+    ?t('תקציב למלון לכל השהייה (₪, לא חובה)','Hotel budget for the whole stay (₪, optional)','ميزانية الفندق للإقامة كاملة (₪)')
+    :t('תקציב כולל לחופשה (₪, לא חובה)','Total vacation budget (₪, optional)','الميزانية الإجمالية للإجازة (₪)');
+}
+/* One source of truth: the vacation form. Every screen/provider form
+   (HOTEL CONNECT check-in/out, flight/planner form) is overwritten
+   from it — never the other way — so dates, travelers, rooms and
+   child ages can never drift apart between screens. */
+function svPushToProviders(){
+  var v=svState,n=svNights();
+  if(typeof hcState!=='undefined'){
+    if(v.dest)hcState.dest=v.dest;
+    hcState.checkin=v.from||'';hcState.checkout=v.to||'';
+    hcState.rooms=v.rooms;hcState.adults=v.adults;
+    hcState.children=v.children;
+    hcState.childAges=(v.childAges||[]).filter(function(a){return a!==''&&a!=null;}).join(', ');
+    var b=parseInt(v.budget,10)||0;
+    if(b&&n&&n>0)
+      hcState.budgetNight=String(Math.round(
+        (v.budgetScope==='hotel'?b:b*0.35)/n));
+    [['hcDest',v.dest],['hc_checkin',v.from],['hc_checkout',v.to],
+     ['hc_rooms',v.rooms],['hc_adults',v.adults],
+     ['hc_children',v.children],['hc_childAges',hcState.childAges],
+     ['hc_budgetNight',hcState.budgetNight]].forEach(function(x){
+      var e=document.getElementById(x[0]);
+      if(e&&x[1]!=null)e.value=x[1];
+    });
+    var co=document.getElementById('hc_checkout');
+    if(co&&v.from)co.min=svShift(v.from,1);
+  }
+  if(typeof vacState!=='undefined'&&vacState){
+    if(v.dest)vacState.dest=v.dest;
+    if(v.origin)vacState.origin=v.origin;
+    vacState.from=v.from||'';vacState.to=v.to||'';
+    vacState.travelers=v.adults;vacState.children=v.children;
+    if(n&&n>0)vacState.nights=n;
+    if(v.budgetScope==='total'&&v.budget)vacState.budget=v.budget;
+    [['vacDest',v.dest],['vacOrigin',v.origin],['vacFrom',v.from],
+     ['vacTo',v.to],['vacTravelers',v.adults],
+     ['vacChildren',v.children]].forEach(function(x){
+      var e=document.getElementById(x[0]);
+      if(e&&x[1]!=null&&x[1]!=='')e.value=x[1];
+    });
+    var vt=document.getElementById('vacTo');
+    if(vt&&v.from)vt.min=svShift(v.from,1);
+    if(typeof vacSyncNights==='function')try{vacSyncNights();}catch(e){}
+  }
+}
+function svSummaryHtml(){
+  var v=svState,n=svNights(),b=parseInt(v.budget,10)||0;
+  var parts=[];
+  if(v.dest)parts.push('🧳 '+worldEsc(v.dest));
+  if(v.from&&v.to)parts.push('📅 '+worldEsc(v.from)+' ← '+worldEsc(v.to));
+  else if(v.from)parts.push('📅 '+worldEsc(v.from)+' ← ?');
+  if(n!=null&&n>0)parts.push(n+' '+t('לילות','nights','ليالٍ'));
+  parts.push((v.adults+v.children)+' '+t('נוסעים','travelers','مسافرون')+
+    ' ('+v.adults+' '+t('מבוגרים','adults','بالغون')+
+    (v.children?' + '+v.children+' '+t('ילדים','children','أطفال'):'')+')');
+  parts.push(v.rooms+' '+t('חדרים','rooms','غرف'));
+  if(b)parts.push('💰 '+b.toLocaleString()+' ₪ '+
+    (v.budgetScope==='hotel'
+      ?t('למלון לכל השהייה','hotel, whole stay','للفندق كاملًا')+
+        (n&&n>0?' · '+Math.round(b/n).toLocaleString()+' ₪/'+t('לילה','night','ليلة'):'')
+      :t('תקציב כולל לחופשה','total vacation budget','ميزانية إجمالية')));
+  if(v.flex)parts.push(t('גמיש ±יום','Flexible ±1 day','مرن ±يوم'));
+  return parts.map(function(x){
+    return '<span class="worldPill">'+x+'</span>';}).join(' ');
+}
+function svRefreshLive(){
+  var box=document.getElementById('svLiveSummary');
+  if(box)box.innerHTML=svSummaryHtml();
+  var res=document.getElementById('svResSummary');
+  if(res)res.innerHTML=svSummaryHtml();
+  var act=document.getElementById('svActDates');
+  if(act)act.textContent=svState.from+' ← '+svState.to;
+  var err=document.getElementById('svDateErr');
+  if(err){
+    var n=svNights();
+    err.textContent=(svState.from&&svState.to&&(n==null||n<=0))
+      ?t('תאריך החזרה צריך להיות אחרי תאריך היציאה','Return date must be after departure date','يجب أن يكون تاريخ العودة بعد تاريخ المغادرة'):'';
+  }
+  document.querySelectorAll('[data-sv-day]').forEach(function(el){
+    var i=parseInt(el.getAttribute('data-sv-day'),10);
+    el.textContent=svState.from?' · '+svShift(svState.from,i):'';
+  });
+}
+/* Live date sync: return is always after departure (auto-bumped,
+   keeping the trip length), min is departure+1, summary/nights and
+   every provider form update immediately — no stale copies. */
+function svDatesChanged(){
+  var oldN=svNights();
+  svSyncForm();
+  var v=svState;
+  if(v.from&&v.to&&svNights()<=0)
+    v.to=svShift(v.from,oldN&&oldN>0?oldN:1);
+  var to=document.getElementById('svTo');
+  if(to){to.value=v.to;if(v.from)to.min=svShift(v.from,1);}
+  var flex=document.getElementById('svFlexRange');
+  if(flex)flex.textContent=v.flex&&svFlexRange()?'('+svFlexRange()+')':'';
+  svSave();svPushToProviders();svRefreshLive();
+}
+function svFormChanged(){
+  svSyncForm();
+  var lbl=document.getElementById('svBudgetLabel');
+  if(lbl)lbl.textContent=svBudgetLabel();
+  svSave();svPushToProviders();svRefreshLive();
+}
 function svPicked(){return SV_PARTS.filter(function(p){
   return svState.picks[p.id]&&svState.picks[p.id].on;});}
 function svKnownTotal(){
@@ -111,6 +223,7 @@ function svSyncForm(){
   svState.children=Math.max(0,parseInt(g('svChildren'),10)||0);
   svState.rooms=Math.max(1,parseInt(g('svRooms'),10)||1);
   svState.budget=parseInt(g('svBudget'),10)||'';
+  svState.budgetScope=g('svBudgetScope')==='hotel'?'hotel':'total';
   svState.type=g('svType')||'family';
   var fx=document.getElementById('svFlex');
   svState.flex=!!(fx&&fx.checked);
@@ -148,11 +261,13 @@ function svSearch(){
     toast(t('מלא גיל לכל ילד (0–17)','Fill an age for every child (0–17)','املأ عمر كل طفل (0–17)'));
     return;
   }
-  svState.searched=true;svSave();
+  svState.searched=true;svSave();svPushToProviders();
   toast('🧳 '+t('מחפש במקביל טיסות, מלונות, הסעות ופעילויות ל'+svState.dest,
     'Searching flights, hotels, transfers and activities for '+svState.dest+' in parallel',
     'بحث متوازٍ عن رحلات وفنادق ونقل وأنشطة'));
   svRerender('svResults');
+  /* HOTEL CONNECT: real lodging search runs with the vacation search */
+  if(typeof hcAutoSearch==='function')hcAutoSearch();
 }
 function svSetSort(sort){svSyncForm();svState.flightSort=sort;svSave();svRerender('svFlights');}
 function svToggleHotelFilter(f){
@@ -199,7 +314,8 @@ function svDetails(){
       svState.adults+' adults'+(svState.children?
         ' · '+svState.children+' children ('+svState.childAges.join(',')+')':'')+
       ' · '+svState.rooms+' rooms'+(svState.flex?' · flexible ±1 day':'')+
-      (svState.pkg?' · package: '+svState.pkg:'')};
+      (svState.pkg?' · package: '+svState.pkg:'')+
+      ' · budget: '+(svState.budget||'-')+' ILS ('+svState.budgetScope+')'+(svNights()?' · '+svNights()+' nights':'')};
 }
 function svAddToCart(){
   svSyncForm();
@@ -267,10 +383,16 @@ function svLocalSearch(q){
   else if(typeof hubSearch==='function')hubSearch(q);
 }
 function svOpenPlanner(){
-  var q=svState.dest?
-    t('תארגן לי חופשה ב','organize my vacation in ','نظّم لي إجازة في ')+svState.dest:
-    t('תארגן לי חופשה','organize my vacation','نظّم لي إجازة');
+  svSyncForm();svSave();
+  var v=svState;
+  var q=(v.dest?
+    t('תארגן לי חופשה ב','organize my vacation in ','نظّم لي إجازة في ')+v.dest:
+    t('תארגן לי חופשה','organize my vacation','نظّم لي إجازة'))+
+    (v.from&&v.to?' '+v.from+' '+v.to:'')+
+    ' · '+(v.adults+v.children)+' '+t('נוסעים','travelers','مسافرون');
   if(typeof hubSearch==='function')hubSearch(q);
+  /* planner/flight form gets the exact vacation-form values */
+  setTimeout(svPushToProviders,60);
 }
 function svProviderRow(name,dept){
   var p=(typeof WORLD_PROVIDERS!=='undefined')?
@@ -307,7 +429,10 @@ function svTotalHtml(){
     t('מרכיבים עם מחיר שאימתת ורשמת','components with a price you verified and recorded',
       'مكونات بسعر تحققت منه')+')</span>';
   if(budget)
-    h+='<br><span class="sub">'+t('התקציב שלך','Your budget','ميزانيتك')+': '+
+    h+='<br><span class="sub">'+
+      (svState.budgetScope==='hotel'
+        ?t('תקציב המלון שלך לכל השהייה','Your hotel budget for the whole stay','ميزانية فندقك للإقامة كاملة')
+        :t('התקציב הכולל שלך לחופשה','Your total vacation budget','ميزانيتك الإجمالية للإجازة'))+': '+
       budget.toLocaleString()+' ₪'+(kt.known?
         ' · '+(kt.sum<=budget?
           t('בתוך התקציב','within budget','ضمن الميزانية'):
@@ -342,7 +467,7 @@ function svItineraryHtml(){
         t('צ׳ק-אאוט · הסעה לשדה התעופה · טיסת חזרה','Check-out · transfer to airport · flight home','مغادرة · نقل إلى المطار · رحلة العودة'):
         mid[(i-1)%mid.length]);
     rows+='<div class="worldRow"><div class="wrMain"><b>'+
-      t('יום ','Day ','يوم ')+(i+1)+date+'</b><small>'+worldEsc(plan)+'</small>'+
+      t('יום ','Day ','يوم ')+(i+1)+'<span data-sv-day="'+i+'">'+date+'</span></b><small>'+worldEsc(plan)+'</small>'+
       '<input type="text" value="'+worldEsc(svState.dayNotes[i]||'')+'" '+
       'placeholder="'+t('שנה את התוכנית ליום זה…','Edit this day plan…','عدّل خطة هذا اليوم…')+'" '+
       'oninput="svDayNote('+i+',this.value)" '+
@@ -363,7 +488,7 @@ function svHtml(){
   for(var i=0;i<v.children;i++)
     ageFields+='<label>'+t('גיל ילד ','Child age ','عمر طفل ')+(i+1)+
       '<input id="svAge'+i+'" type="number" min="0" max="17" inputmode="numeric" value="'+
-      worldEsc(v.childAges[i]==null?'':v.childAges[i])+'"></label>';
+      worldEsc(v.childAges[i]==null?'':v.childAges[i])+'" oninput="svFormChanged()"></label>';
   var h='<div class="worldPanel svPanel" id="svPanel">'+
     '<h3>🧳 <span dir="ltr">DO IT SMART VACATION</span></h3>'+
     '<p class="sub" style="margin:0">'+t(
@@ -371,40 +496,62 @@ function svHtml(){
       'Your entire vacation in one place: enter destination, dates and travelers — DO IT searches flights, hotels, transfers, taxis, trains and buses, car rental, attractions, restaurants, sports and concerts in parallel, shows combined offers and lets you build your vacation.',
       'إجازتك الكاملة في مكان واحد: أدخل الوجهة والتواريخ والمسافرين — بحث متوازٍ عن رحلات وفنادق ونقل وأنشطة.')+
     '</p>'+
-    /* step 1: central search form */
+    /* step 1: central search form — reorganized into 4 clear groups
+       (destination / dates / travelers / budget), one live summary */
+    '<div class="svGroup"><h4>1 · '+t('יעד','Destination','الوجهة')+'</h4>'+
     '<div class="worldForm">'+
     '<label>'+t('יעד החופשה','Vacation destination','وجهة الإجازة')+
       '<input id="svDest" type="text" autocomplete="off" value="'+worldEsc(v.dest)+
-      '" placeholder="'+t('למשל: לונדון, דובאי, יוון','e.g. London, Dubai, Greece','مثلًا: لندن، دبي، اليونان')+'"></label>'+
+      '" oninput="svFormChanged()" placeholder="'+t('למשל: לונדון, דובאי, יוון','e.g. London, Dubai, Greece','مثلًا: لندن، دبي، اليونان')+'"></label>'+
     '<label>'+t('עיר יציאה','Departure city','مدينة المغادرة')+
       '<input id="svOrigin" type="text" autocomplete="off" value="'+worldEsc(v.origin)+
-      '" placeholder="'+t('למשל: תל אביב / נתב״ג','e.g. Tel Aviv / Ben Gurion','مثلًا: تل أبيب')+'"></label>'+
+      '" oninput="svFormChanged()" placeholder="'+t('למשל: תל אביב / נתב״ג','e.g. Tel Aviv / Ben Gurion','مثلًا: تل أبيب')+'"></label>'+
+    '</div></div>'+
+    '<div class="svGroup"><h4>2 · '+t('תאריכים','Dates','التواريخ')+'</h4>'+
+    '<div class="worldForm svDates">'+
     '<label>'+t('תאריך יציאה','Departure date','تاريخ المغادرة')+
-      '<input id="svFrom" type="date" value="'+worldEsc(v.from)+'"></label>'+
+      '<input id="svFrom" type="date" value="'+worldEsc(v.from)+
+      '" onchange="svDatesChanged()" oninput="svDatesChanged()"></label>'+
     '<label>'+t('תאריך חזרה','Return date','تاريخ العودة')+
       '<input id="svTo" type="date" value="'+worldEsc(v.to)+'"'+
-      (v.from?' min="'+worldEsc(v.from)+'"':'')+'></label>'+
+      (v.from?' min="'+worldEsc(svShift(v.from,1))+'"':'')+
+      ' onchange="svDatesChanged()" oninput="svDatesChanged()"></label>'+
+    '</div>'+
+    '<p id="svDateErr" class="svErr" role="alert"></p>'+
+    '<label class="svFlex"><input id="svFlex" type="checkbox"'+(v.flex?' checked':'')+
+      ' onchange="svDatesChanged()"> '+
+      t('תאריכים גמישים — יום לפני או אחרי','Flexible dates — a day before or after','تواريخ مرنة — يوم قبل أو بعد')+
+      ' <span class="sub" id="svFlexRange">'+(v.flex&&svFlexRange()?'('+svFlexRange()+')':'')+'</span></label>'+
+    '</div>'+
+    '<div class="svGroup"><h4>3 · '+t('נוסעים וחדרים','Travelers & rooms','المسافرون والغرف')+'</h4>'+
+    '<div class="worldForm">'+
     '<label>'+t('מבוגרים','Adults','بالغون')+
-      '<input id="svAdults" type="number" min="1" max="20" inputmode="numeric" value="'+v.adults+'"></label>'+
+      '<input id="svAdults" type="number" min="1" max="20" inputmode="numeric" value="'+v.adults+
+      '" oninput="svFormChanged()"></label>'+
     '<label>'+t('ילדים','Children','أطفال')+
       '<input id="svChildren" type="number" min="0" max="10" inputmode="numeric" value="'+
       v.children+'" onchange="svChildrenChanged()"></label>'+
     ageFields+
     '<label>'+t('חדרים','Rooms','غرف')+
-      '<input id="svRooms" type="number" min="1" max="10" inputmode="numeric" value="'+v.rooms+'"></label>'+
-    '<label>'+t('תקציב משוער (₪, לא חובה)','Estimated budget (₪, optional)','ميزانية تقديرية (₪)')+
+      '<input id="svRooms" type="number" min="1" max="10" inputmode="numeric" value="'+v.rooms+
+      '" oninput="svFormChanged()"></label>'+
+    '</div></div>'+
+    '<div class="svGroup"><h4>4 · '+t('תקציב וסוג חופשה','Budget & vacation type','الميزانية ونوع الإجازة')+'</h4>'+
+    '<div class="worldForm">'+
+    '<label>'+t('התקציב הוא','Budget is','الميزانية هي')+
+      '<select id="svBudgetScope" onchange="svFormChanged()">'+
+      '<option value="total"'+(v.budgetScope!=='hotel'?' selected':'')+'>'+
+        t('תקציב כולל לחופשה','Total vacation budget','ميزانية إجمالية للإجازة')+'</option>'+
+      '<option value="hotel"'+(v.budgetScope==='hotel'?' selected':'')+'>'+
+        t('תקציב למלון בלבד','Hotel budget only','ميزانية الفندق فقط')+'</option>'+
+      '</select></label>'+
+    '<label><span id="svBudgetLabel">'+svBudgetLabel()+'</span>'+
       '<input id="svBudget" type="number" min="0" inputmode="numeric" value="'+
-      worldEsc(v.budget)+'" placeholder="8000"></label>'+
+      worldEsc(v.budget)+'" placeholder="8000" oninput="svFormChanged()"></label>'+
     '<label>'+t('סוג החופשה','Vacation type','نوع الإجازة')+
-      '<select id="svType">'+typeOpts+'</select></label>'+
-    '</div>'+
-    '<label class="svFlex"><input id="svFlex" type="checkbox"'+(v.flex?' checked':'')+'> '+
-      t('תאריכים גמישים — יום לפני או אחרי','Flexible dates — a day before or after','تواريخ مرنة — يوم قبل أو بعد')+
-      (v.flex&&svFlexRange()?' <span class="sub">('+svFlexRange()+')</span>':'')+'</label>'+
-    (n!=null&&n>0?'<p style="margin:8px 0 0"><span class="worldPill info">'+n+' '+
-      t('לילות','nights','ليالٍ')+'</span> <span class="worldPill">'+
-      (v.adults+v.children)+' '+t('נוסעים','travelers','مسافرون')+'</span> '+
-      '<span class="worldPill">'+v.rooms+' '+t('חדרים','rooms','غرف')+'</span></p>':'')+
+      '<select id="svType" onchange="svFormChanged()">'+typeOpts+'</select></label>'+
+    '</div></div>'+
+    '<p class="svSummary" id="svLiveSummary" aria-live="polite">'+svSummaryHtml()+'</p>'+
     '<div class="worldActions">'+
     '<button type="button" class="bigbtn" onclick="svSearch()">🔎 '+
       t('חפש חופשה שלמה','Search a full vacation','ابحث عن إجازة كاملة')+'</button>'+
@@ -419,10 +566,20 @@ function svHtml(){
     return h;
   }
   var dest=v.dest;
-  h+='<div id="svResults"><p style="margin:14px 0 0"><span class="worldPill ok">🧳 '+
-    worldEsc(dest)+'</span> <span class="worldPill">'+worldEsc(v.from)+' ← '+
-    worldEsc(v.to)+'</span>'+(v.flex?' <span class="worldPill">'+
-    t('גמיש ±יום','Flexible ±1 day','مرن ±يوم')+'</span>':'')+'</p>';
+  h+='<div id="svResults"><p class="svSummary" id="svResSummary" style="margin-top:14px">'+
+    svSummaryHtml()+'</p>'+
+    '<nav class="svNav" aria-label="'+t('חלקי החופשה','Vacation sections','أقسام الإجازة')+'">'+
+    [['svFlights','✈️ '+t('טיסות','Flights','رحلات')],
+     ['svHotels','🏨 '+t('מלונות','Hotels','فنادق')],
+     ['svTransfers','🚐 '+t('הסעות','Transfers','نقل')],
+     ['svActivities','🎟️ '+t('פעילויות','Activities','أنشطة')],
+     ['svPackages','🎁 '+t('חבילות','Packages','باقات')],
+     ['svBuild','🧺 '+t('סל ומחיר','Cart & total','السلة والسعر')],
+     ['svPlanner','🗓️ '+t('מתכנן','Planner','المخطط')],
+     ['svMine','📋 '+t('החופשה שלי','My vacation','إجازتي')]].map(function(x){
+      return '<button type="button" class="worldChip" onclick="document.getElementById(\''+
+        x[0]+'\').scrollIntoView({behavior:\'smooth\',block:\'start\'})">'+x[1]+'</button>';
+    }).join('')+'</nav>';
   /* step 2: flights */
   var sorts=[['cheapest','המחיר הזול ביותר','Cheapest','الأرخص'],
     ['fastest','הטיסה המהירה ביותר','Fastest','الأسرع'],
@@ -458,12 +615,13 @@ function svHtml(){
         (v.hotelFilters.indexOf(f[0])>-1?' on':'')+
         '" onclick="svToggleHotelFilter(\''+f[0]+'\')">'+
         t(f[1],f[2],f[3])+'</button>';}).join('')+'</div>'+
+    '<div class="hcMount"></div>'+
     svPendingHtml('מלונות','Hotels','Hotelbeds · Expedia')+
     '<div class="worldActions"><button type="button" class="ghost" '+
     'onclick="svOpenDept(\'hotels\')">🏨 '+t('מחלקת המלונות','Hotels department','قسم الفنادق')+
     '</button><button type="button" class="ghost" onclick="svLocalSearch(decodeURIComponent(\''+
     encodeURIComponent('מלון ב'+dest).replace(/'/g,'%27')+'\'))">🔎 '+
-    t('חפש לינה ב-DO IT ב'+dest,'Search lodging in DO IT in '+dest,'ابحث عن إقامة في DO IT')+
+    worldEsc(t('חפש לינה ב-DO IT ב'+dest,'Search lodging in DO IT in '+dest,'ابحث عن إقامة في DO IT'))+
     '</button></div></div>';
   /* step 4: transfers & transport */
   var transfers=[
@@ -511,9 +669,9 @@ function svHtml(){
      'מסעדות, מסעדות יוקרה ומשפחתיות, מסעדות כשרות, בתי קפה, חיי לילה והזמנת שולחנות.',
      'Restaurants, fine and family dining, kosher restaurants, cafés, nightlife and table booking.']];
   h+='<div class="worldPanel" id="svActivities"><h3>🎟️ '+
-    t('פעילויות ואטרקציות ב'+dest,'Activities & attractions in '+dest,'أنشطة ومعالم')+'</h3>'+
+    worldEsc(t('פעילויות ואטרקציות ב'+dest,'Activities & attractions in '+dest,'أنشطة ومعالم'))+'</h3>'+
     '<p class="sub" style="margin:0">'+t(
-      'מוצגים רק אירועים ואטרקציות שזמינים בתאריכי החופשה שלך ('+v.from+' ← '+v.to+'). אירוע שלא מתקיים בתאריכים לא יוצג.',
+      'מוצגים רק אירועים ואטרקציות שזמינים בתאריכי החופשה שלך (<span id="svActDates">'+v.from+' ← '+v.to+'</span>). אירוע שלא מתקיים בתאריכים לא יוצג.',
       'Only events and attractions available on your vacation dates ('+v.from+' → '+v.to+') are shown. An event not happening on those dates is never shown.',
       'تُعرض فقط الفعاليات المتاحة في تواريخ إجازتك.')+'</p>'+
     '<div class="worldDeptGrid">'+acts.map(function(a){
@@ -534,7 +692,14 @@ function svHtml(){
       'Three offers for comparison only — not bookings and not approvals. Each component real price is verified with the provider before booking; the split below is from your budget only.',
       'ثلاثة عروض للمقارنة فقط — ليست حجوزات ولا تأكيدات.')+'</p>'+
     '<div class="worldDeptGrid">'+SV_PACKAGES.map(function(pkg){
-      var alloc=budget?pkg.parts.map(function(id){
+      var alloc=budget&&v.budgetScope==='hotel'
+        ?'🏨 '+t('מלון','Hotel','فندق')+': '+budget.toLocaleString()+' ₪ '+
+          t('לכל השהייה','whole stay','للإقامة كاملة')+
+          (n&&n>0?' ('+Math.round(budget/n).toLocaleString()+' ₪/'+t('לילה','night','ليلة')+')':'')+
+          '<br>'+t('שאר המרכיבים: לפי הצעה מאומתת — התקציב שהזנת הוא למלון בלבד',
+            'Other components: by verified quote — your budget is hotel-only',
+            'باقي المكونات: حسب عرض موثّق')
+        :budget?pkg.parts.map(function(id){
         var p=svPart(id);
         return p.ic+' '+t(p.he,p.en,p.ar)+': '+
           (p.pct?Math.round(budget*p.pct/100).toLocaleString()+' ₪':
@@ -546,7 +711,7 @@ function svHtml(){
         worldEsc(t(pkg.dHe,pkg.dEn))+'</small>'+
         '<small>'+pkg.parts.map(function(id){var p=svPart(id);
           return p.ic+' '+t(p.he,p.en,p.ar);}).join(' · ')+'</small>'+
-        (alloc?'<small>💰 '+t('חלוקת תקציב מוצעת (לא מחיר)','Suggested budget split (not a price)','تقسيم ميزانية مقترح')+
+        (alloc?'<small>💰 '+t('חלוקת התקציב הכולל מוצעת (לא מחיר)','Suggested total-budget split (not a price)','تقسيم الميزانية الإجمالية المقترح')+
           ':<br>'+alloc+'</small>':
           '<small>'+t('הוסף תקציב למעלה לחלוקה מוצעת — בלי תקציב לא מומצאים מחירים.',
             'Add a budget above for a suggested split — without one, no prices are invented.',
@@ -565,10 +730,13 @@ function svHtml(){
       'اختر وبدّل كل مكوّن دون البدء من جديد. سجّل سعرًا فقط إن تحققت منه.')+'</p>'+
     SV_PARTS.map(function(p){
       var pick=v.picks[p.id]||{};
-      var alloc=budget&&p.pct?Math.round(budget*p.pct/100):0;
+      var alloc=budget?(v.budgetScope==='hotel'
+        ?(p.id==='hotel'?budget:0)
+        :(p.pct?Math.round(budget*p.pct/100):0)):0;
       return '<div class="worldRow"><div class="wrMain"><b>'+p.ic+' '+
         worldEsc(t(p.he,p.en,p.ar))+'</b>'+
-        (alloc?'<small>💰 '+t('מהתקציב שלך: עד '+alloc.toLocaleString()+' ₪ ('+p.pct+'%) — לא מחיר',
+        (pick.name?'<small>✓ '+worldEsc(pick.name)+'</small>':'')+
+        (alloc?'<small>💰 '+t('מהתקציב שלך: עד '+alloc.toLocaleString()+' ₪'+(v.budgetScope==='hotel'?' (מלון, כל השהייה)':' ('+p.pct+'%)')+' — לא מחיר',
           'From your budget: up to ₪'+alloc.toLocaleString()+' ('+p.pct+'%) — not a price',
           'من ميزانيتك — ليس سعرًا')+'</small>':'')+
         (pick.on?
@@ -631,8 +799,9 @@ function svHtml(){
     'onclick="world8Open(\'orders\')">📋 '+t('ההזמנות שלי','My orders','طلباتي')+
     '</button></div></div>';
   /* providers + reliability */
-  h+='<div class="worldPanel" id="svProviders"><h3>🌍 '+
-    t('מנוע ספקים בינלאומי','International provider engine','محرك مزودين دولي')+'</h3>'+
+  h+='<details class="worldPanel" id="svProviders"><summary class="svSum">🌍 '+
+    t('מנוע ספקים בינלאומי וכללי אמינות','International provider engine & reliability rules','محرك المزودين وقواعد الموثوقية')+
+    ' · <span class="worldPill">'+t('ממתין לחיבור','Waiting for connection','بانتظار الاتصال')+'</span></summary>'+
     '<p class="sub" style="margin:0">'+t(
       'ספקים לבדיקה ולהתקשרות — לא חיבורים מאושרים. לכל ספק מוצג בנפרד: אישור ספק, מצב API, חיפוש, זמינות, הזמנות, תשלומים וביטולים.',
       'Providers for review and contracting — not approved connections. Each provider shows separately: approval, API, search, availability, bookings, payments and cancellations.',
@@ -642,7 +811,7 @@ function svHtml(){
       'כללי אמינות: לא מומצאות טיסות, מחירים, זמינות חדרים או אירועים מחוץ לתאריכים; מחיר וזמינות נבדקים מחדש לפני אישור; הזמנה לא מוצגת כמאושרת בלי אישור ספק; אין חיוב בלי הרשאה והסכם; תנאי ביטול של כל מרכיב ומה כלול במחיר מוצגים בבירור.',
       'Reliability rules: no invented flights, prices, room availability or off-date events; price and availability re-checked before approval; a booking is never shown approved without provider approval; no charge without permission and agreement; each component cancellation terms and what is included are shown clearly.',
       'قواعد موثوقية: لا رحلات أو أسعار أو توفر مخترع؛ إعادة تحقق قبل الموافقة؛ لا تأكيد بلا موافقة مزود؛ لا خصم بلا تصريح.')+
-    '</p></div></div></div>';
+    '</p></details></div></div>';
   return h;
 }
 /* ---------- hook into the existing vacation center ---------- */
@@ -677,6 +846,12 @@ function svRunTests(){
   check('221 international services preserved',
     typeof WORLD_SERVICES!=='undefined'&&WORLD_SERVICES.length===221,
     (typeof WORLD_SERVICES!=='undefined'?WORLD_SERVICES.length:0)+'/221');
+  check('return always after departure / dates synced',
+    typeof svDatesChanged==='function'&&typeof svPushToProviders==='function'&&
+    (svNights()==null||svNights()>0),
+    svState.from+' ← '+svState.to+' · '+(svNights()||0)+' nights');
+  check('budget scope explicit (total vs hotel)',
+    svState.budgetScope==='total'||svState.budgetScope==='hotel',svState.budgetScope);
   check('smart vacation panel in vacation center',
     !!document.getElementById('w8-vacation'),'inside חופשה, no new home card');
   return rows;

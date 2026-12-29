@@ -59,13 +59,61 @@ function hcSyncForm(){
   var rt=g('hc_roomType');if(rt)hcState.roomType=rt;
   ['wantBreakfast','wantCancel','wantWifi','wantParking','wantPool'].forEach(function(k){
     var e=document.getElementById('hc_'+k);if(e)hcState[k]=!!e.checked;});
-  /* vacation form values flow in when present */
-  if(typeof svState!=='undefined'){
-    if(!hcState.checkin&&svState.from)hcState.checkin=svState.from;
-    if(!hcState.checkout&&svState.to)hcState.checkout=svState.to;
+  /* SMART VACATION is the single source of truth when its form is on
+     screen: dates/travelers/rooms/child ages always overwrite (the
+     old fill-only-if-empty kept stale check-in/out after the user
+     changed vacation dates). Standalone hotel edits flow back to
+     the vacation form through hcDatesChanged. */
+  if(typeof svState!=='undefined'&&document.getElementById('svFrom')){
+    if(svState.from)hcState.checkin=svState.from;
+    if(svState.to)hcState.checkout=svState.to;
     if(svState.rooms)hcState.rooms=svState.rooms;
     if(svState.adults)hcState.adults=svState.adults;
     if(svState.children!=null)hcState.children=svState.children;
+    if(svState.childAges&&svState.childAges.length)
+      hcState.childAges=svState.childAges.filter(function(a){return a!==''&&a!=null;}).join(', ');
+  }
+}
+function hcDatesChanged(){
+  var ci=document.getElementById('hc_checkin'),
+      co=document.getElementById('hc_checkout');
+  if(!ci||!co)return;
+  var oldN=hcNights();
+  hcState.checkin=ci.value;hcState.checkout=co.value;
+  if(ci.value&&co.value&&hcNights()<=0){
+    var d=new Date(ci.value+'T00:00:00');
+    d.setDate(d.getDate()+(oldN&&oldN>0?oldN:1));
+    hcState.checkout=d.toISOString().slice(0,10);co.value=hcState.checkout;
+  }
+  if(ci.value){var m=new Date(ci.value+'T00:00:00');m.setDate(m.getDate()+1);
+    co.min=m.toISOString().slice(0,10);}
+  /* flow back into SMART VACATION so every screen shows the same dates */
+  if(typeof svState!=='undefined'){
+    svState.from=hcState.checkin;svState.to=hcState.checkout;
+    var f=document.getElementById('svFrom'),to=document.getElementById('svTo');
+    if(f)f.value=svState.from;
+    if(to){to.value=svState.to;if(svState.from)to.min=co.min;}
+    if(typeof svSave==='function')svSave();
+    if(typeof svRefreshLive==='function')svRefreshLive();
+  }
+  hcRenderAll();
+}
+function hcPartyChanged(){
+  var g=function(id){var e=document.getElementById(id);return e?e.value.trim():null;};
+  ['rooms','adults','children'].forEach(function(k){
+    var v=g('hc_'+k);if(v!=null&&v!=='')hcState[k]=parseInt(v,10)||0;});
+  var ages=g('hc_childAges');if(ages!=null)hcState.childAges=ages;
+  if(typeof svState!=='undefined'){
+    svState.rooms=Math.max(1,hcState.rooms);
+    svState.adults=Math.max(1,hcState.adults);
+    svState.children=Math.max(0,hcState.children);
+    svState.childAges=String(hcState.childAges||'').split(/[,\s]+/)
+      .filter(Boolean).map(function(a){return parseInt(a,10);});
+    [['svRooms',svState.rooms],['svAdults',svState.adults],
+     ['svChildren',svState.children]].forEach(function(x){
+      var e=document.getElementById(x[0]);if(e)e.value=x[1];});
+    if(typeof svSave==='function')svSave();
+    if(typeof svRefreshLive==='function')svRefreshLive();
   }
 }
 function hcSafeUrl(u){
@@ -744,15 +792,15 @@ function hcResultsHtml(){
     t('אתר מקומות לינה','Find lodging places','ابحث عن أماكن إقامة')+'</button></div>';
   var nights=hcNights();
   h+='<div class="worldForm">'+
-    '<label>'+t('צ׳ק-אין','Check-in','تسجيل الوصول')+'<input id="hc_checkin" type="date" value="'+hcEsc(hcState.checkin)+'"></label>'+
-    '<label>'+t('צ׳ק-אאוט','Check-out','تسجيل المغادرة')+'<input id="hc_checkout" type="date" value="'+hcEsc(hcState.checkout)+'"></label>'+
-    '<label>'+t('חדרים','Rooms','غرف')+'<input id="hc_rooms" type="number" min="1" max="10" value="'+hcState.rooms+'"></label>'+
-    '<label>'+t('מבוגרים','Adults','بالغون')+'<input id="hc_adults" type="number" min="1" max="20" value="'+hcState.adults+'"></label>'+
-    '<label>'+t('ילדים','Children','أطفال')+'<input id="hc_children" type="number" min="0" max="10" value="'+hcState.children+'"></label>'+
-    '<label>'+t('גילאי ילדים','Child ages','أعمار الأطفال')+'<input id="hc_childAges" type="text" placeholder="5, 8" value="'+hcEsc(hcState.childAges)+'"></label>'+
+    '<label>'+t('צ׳ק-אין','Check-in','تسجيل الوصول')+'<input id="hc_checkin" type="date" value="'+hcEsc(hcState.checkin)+'" onchange="hcDatesChanged()"></label>'+
+    '<label>'+t('צ׳ק-אאוט','Check-out','تسجيل المغادرة')+'<input id="hc_checkout" type="date" value="'+hcEsc(hcState.checkout)+'"'+(hcState.checkin?' min="'+hcEsc((function(){var d=new Date(hcState.checkin+'T00:00:00');d.setDate(d.getDate()+1);return d.toISOString().slice(0,10);})())+'"':'')+' onchange="hcDatesChanged()"></label>'+
+    '<label>'+t('חדרים','Rooms','غرف')+'<input id="hc_rooms" type="number" min="1" max="10" value="'+hcState.rooms+'" oninput="hcPartyChanged()"></label>'+
+    '<label>'+t('מבוגרים','Adults','بالغون')+'<input id="hc_adults" type="number" min="1" max="20" value="'+hcState.adults+'" oninput="hcPartyChanged()"></label>'+
+    '<label>'+t('ילדים','Children','أطفال')+'<input id="hc_children" type="number" min="0" max="10" value="'+hcState.children+'" oninput="hcPartyChanged()"></label>'+
+    '<label>'+t('גילאי ילדים','Child ages','أعمار الأطفال')+'<input id="hc_childAges" type="text" placeholder="5, 8" value="'+hcEsc(hcState.childAges)+'" oninput="hcPartyChanged()"></label>'+
     '<label>'+t('כוכבים מינימום','Minimum stars','الحد الأدنى للنجوم')+'<select id="hc_starsMin">'+
       [0,2,3,4,5].map(function(n){return '<option value="'+n+'"'+(hcState.starsMin===n?' selected':'')+'>'+(n?n+'★':t('הכול','Any','الكل'))+'</option>';}).join('')+'</select></label>'+
-    '<label>'+t('תקציב ללילה','Budget per night','ميزانية الليلة')+'<input id="hc_budgetNight" type="number" min="0" placeholder="₪" value="'+hcEsc(hcState.budgetNight)+'"></label>'+
+    '<label>'+t('תקציב מלון ללילה','Hotel budget per night','ميزانية الفندق لليلة')+'<input id="hc_budgetNight" type="number" min="0" placeholder="₪" value="'+hcEsc(hcState.budgetNight)+'"></label>'+
     '<label>'+t('סוג חדר','Room type','نوع الغرفة')+'<select id="hc_roomType">'+
       [['standard',t('רגיל','Standard','قياسي')],['family',t('משפחתי','Family','عائلي')],
        ['suite',t('סוויטה','Suite','جناح')],['accessible',t('נגיש','Accessible','متاح')]]
@@ -896,8 +944,11 @@ function hcNavigate(idx){
 }
 /* auto-run inside the vacation flow after a vacation search */
 function hcAutoSearch(){
-  if(typeof svState!=='undefined'&&svState.dest&&svState.searched)
+  if(typeof svState!=='undefined'&&svState.dest&&svState.searched){
+    if(typeof svPushToProviders==='function')svPushToProviders();
+    hcSyncForm();
     hcSearch(svState.dest);
+  }
 }
 /* keep hotel results mounted across re-renders of the host screens */
 (function(){
