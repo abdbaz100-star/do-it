@@ -151,3 +151,175 @@ body.on-market #aiFab,body.on-market #aiPanel{display:none!important}
 details.iscMore{margin-top:22px;border:1px solid var(--line);border-radius:16px;padding:6px 14px}
 details.iscMore>summary{cursor:pointer;font-weight:900;min-height:48px;display:flex;align-items:center}
 details.iscMore .card{box-shadow:none}
+
+/* Shopping-center entry: supplier status strip under the product search */
+.shopSupTitle{font-weight:700;margin:4px 0 8px}
+.shopSupRow{display:flex;flex-wrap:wrap;gap:8px}
+.shopSup{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;
+  border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px}
+
+/* International commerce: supplier strip, commission, comparison */
+.intlSup{flex-direction:column;align-items:flex-start;max-width:100%}
+.intlCaps,.intlNeed{display:block}
+.intlCommission{margin-top:6px}
+.intlBadge{font-size:12px;font-weight:800;white-space:nowrap}
+.intlOfferRow{align-items:flex-start}
+.intlOfferRow>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.intlOfferRow button{min-height:44px}
+
+/* ===== Clean shopping screen (29.12.2026) =====
+   Search, button, 4 stores (short status), results, cart with
+   count. Explanations live on the separate info screen. No
+   floating button covers shopping content: back is in-flow at
+   the top, AI/back fabs are hidden here. iPhone + Android fit:
+   16px input (no iOS zoom), 48px+ touch targets, safe areas. */
+body.on-market #aiFab,body.on-market #aiPanel,body.on-market #backFab{display:none!important}
+#view-market{padding-bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#view-market>section{margin-bottom:8px}
+.shopTop{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.shopTop .shopHead{margin:0}
+#shopBackBtn{min-height:48px;padding:10px 18px;flex:none}
+#view-market .searchrow{display:flex;gap:8px;margin:0}
+#view-market .searchrow input{flex:1 1 auto;min-width:0;font-size:16px;min-height:52px;text-align:start}
+#view-market .searchrow input::placeholder{color:#8ea3c7;opacity:1}
+#view-market #iscSearchBtn{flex:0 0 auto;width:auto;min-height:52px;padding:12px 24px;font-size:16px}
+/* 4 uniform store cards: name on its own line, status badge on a
+   separate line below it — never overlapping (iPhone fix). */
+.shopStoreGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-auto-rows:1fr;gap:8px;margin:10px 0}
+.shopStore{display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:6px;height:100%;min-height:78px;
+  border:1px solid var(--line);border-radius:14px;padding:10px 6px;
+  background:var(--card);text-align:center;min-width:0;box-sizing:border-box}
+.shopStoreName{display:block;font-size:16px;line-height:1.25;
+  unicode-bidi:isolate;overflow-wrap:anywhere}
+.shopStoreBadge{display:inline-block;font-size:13px;line-height:1.3;
+  font-weight:800;color:var(--muted);white-space:nowrap;
+  border:1px solid var(--line);border-radius:999px;padding:2px 10px;
+  background:rgba(255,255,255,.04)}
+.shopStore .iscStatus.active{color:#34d399}
+.shopStore .iscStatus.error{color:#f87171}
+.shopActions{display:flex;gap:8px;margin:0}
+#shopCartBtn{flex:1 1 auto;min-height:54px;font-size:16px;font-weight:900;
+  border-radius:14px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink)}
+#shopInfoBtn{flex:none;min-height:54px;padding:13px 20px;font-size:16px}
+#shopCartWrap{margin-top:8px}
+#iscBox{margin-top:0}
+#iscResultsBox:empty{display:none}
+#iscResultsBox h3{margin:10px 0 6px;font-size:18px;overflow-wrap:anywhere}
+#iscResultsBox p.sub{margin:6px 0}
+@media(max-width:640px){
+  #view-market .searchrow{flex-direction:row}
+  #view-market .searchrow input{flex:1 1 auto;width:auto}
+  #view-market #iscSearchBtn{flex:0 0 auto;width:auto;padding:12px 18px}
+  /* iPhone: exactly 2x2, all four cards the same size */
+  .shopStoreGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .shopStore{min-height:82px}
+}
+/* Separate info screen: full-screen, own scroll, safe areas */
+#shopInfoSheet{position:fixed;inset:0;z-index:90;background:var(--bg);
+  color:var(--ink);overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:calc(14px + env(safe-area-inset-top,0px)) 16px
+    calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#shopInfoSheet[hidden]{display:none!important}
+#shopInfoBody{max-width:880px;margin:0 auto}
+.shopInfoBar{max-width:880px;margin:0 auto 12px;display:flex;justify-content:flex-start}
+#shopInfoClose{min-height:48px;padding:10px 20px}
+body.shop-info-open{overflow:hidden}
+#shopInfoSheet .shopSup{border-radius:16px;width:100%;padding:12px 14px}
+#shopInfoSheet .shopSupRow{flex-direction:column}
+
+/* ===== Business results polish (29.12.2026) =====
+   Lower cards, secondary "not provided by source", floating
+   buttons clear of content with safe-area, full scroll to the end. */
+#view-results{padding-bottom:calc(150px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#view-results .bizGrid{gap:10px;margin:10px 0}
+#view-results .modernCard{padding:10px 12px;gap:4px;border-radius:16px}
+#view-results .mcTop{gap:10px}
+#view-results .mcIcon{width:40px;height:40px;font-size:20px;border-radius:12px}
+#view-results .mcName{font-size:16px;line-height:1.25}
+#view-results .mcMeta{margin-top:2px;gap:6px}
+#view-results .mcRows{gap:1px;font-size:13.5px;line-height:1.4}
+#view-results .mcRow{min-height:0}
+#view-results .mcLinks{padding-top:4px;margin-top:2px}
+#view-results .mcLink{min-height:40px;padding:6px 8px}
+/* missing data: quiet secondary text, never bold like real data */
+.modernCard .na,.sheet .kv .naVal{color:var(--muted);font-size:12.5px;
+  font-weight:500;font-style:italic;opacity:.85}
+/* floating buttons: above the bottom bar + safe area, small,
+   and the results page scrolls fully clear of them (padding above) */
+#aiFab{width:48px;height:48px;
+  bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  inset-inline-end:max(12px,env(safe-area-inset-right,0px))}
+html[dir="rtl"] #aiFab{inset-inline-end:max(12px,env(safe-area-inset-left,0px))}
+body.on-results #backFab{
+  bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+
+/* Compact business cards: subtle background, thin border, small
+   gaps, one-line meta/action rows, RTL/LTR safe (logical props). */
+#view-results .compactCard{background:rgba(16,28,70,.55);
+  border:1px solid rgba(147,197,253,.28);border-radius:14px;
+  padding:8px 10px;gap:3px;box-shadow:none}
+#view-results .compactCard .mcTop{gap:8px;align-items:center}
+#view-results .compactCard .mcIcon{width:34px;height:34px;flex:none;
+  font-size:17px;border-radius:10px}
+#view-results .compactCard .mcName{font-size:15.5px;font-weight:800;
+  line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view-results .compactCard .mcSubName{font-size:11.5px;line-height:1.25;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view-results .compactCard .mcFav{width:28px;height:28px;font-size:15px}
+.mcLine1,.mcLine2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  text-align:start;line-height:1.35}
+.mcLine1{font-size:13px;font-weight:600}
+.mcLine2{font-size:12px;color:var(--muted)}
+.mcLine2 .callLink{color:inherit;font-weight:700;text-decoration:none}
+#view-results .compactActions{display:flex;flex-wrap:nowrap;gap:4px;
+  border-top:1px solid rgba(147,197,253,.22);padding-top:3px;margin-top:1px}
+#view-results .compactActions .mcLink{flex:1 1 0;min-height:38px;
+  padding:5px 4px;font-size:13.5px;white-space:nowrap;text-align:center}
+
+/* Uniform Compact Cards across DO IT (29.12.2026): businesses,
+   services, 15 centers and categories share one compact component
+   look — subtle background, thin border, small gaps, moderate
+   title, clamped secondary text. Phone, Android and desktop;
+   Hebrew RTL / English LTR via logical properties. */
+.compactCard{background:rgba(16,28,70,.55)!important;
+  border:1px solid rgba(147,197,253,.28)!important;border-radius:14px;
+  padding:10px 12px;box-shadow:none;text-align:start}
+#catGrid,#hubGrid{gap:10px}
+#catGrid .catcard{display:flex;flex-direction:column;gap:3px;height:100%}
+#catGrid .catcard .ic{width:36px;height:36px;font-size:19px;
+  border-radius:10px;margin:0 0 2px;display:grid;place-items:center}
+#catGrid .catcard b{font-size:15px;line-height:1.25}
+#catGrid .catcard span{font-size:12.5px;line-height:1.3}
+#hubGrid .hubCard{display:flex;flex-direction:column;gap:3px;height:100%}
+#hubGrid .hubCard h3{font-size:15.5px;margin:0;line-height:1.25}
+#hubGrid .hubCard .sub{font-size:12.5px;line-height:1.35;margin:0;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  overflow:hidden}
+.modernCard.compactCard{padding:10px 12px;gap:4px}
+.modernCard.compactCard .mcTop{gap:8px;align-items:center}
+.modernCard.compactCard .mcIcon{width:34px;height:34px;flex:none;
+  font-size:17px;border-radius:10px}
+.modernCard.compactCard .mcName{font-size:15.5px;font-weight:800;line-height:1.2}
+.modernCard.compactCard .mcRows{gap:1px;font-size:13px;line-height:1.4}
+.modernCard.compactCard .mcSrc{font-size:12.5px;line-height:1.35;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  overflow:hidden}
+.modernCard.compactCard .mcActions{gap:6px;margin-top:2px}
+.modernCard.compactCard .mcBtn{min-height:40px;padding:7px 8px;font-size:13.5px}
+@media(min-width:760px){
+  #catGrid,#hubGrid{gap:12px}
+  .compactCard{padding:12px 14px}
+}
+
+/* Compact card top row stays ONE row (icon · name · fav) */
+#view-results #localCard .compactCard .mcTop{flex-wrap:nowrap;align-items:center;gap:8px}
+#view-results #localCard .compactCard .mcIcon{order:0;width:34px;height:34px}
+#view-results #localCard .compactCard .mcMain{order:0;flex:1 1 auto;min-width:0}
+#view-results #localCard .compactCard .mcSide{order:0;margin-inline-start:0}
+#view-results #localCard .compactCard .mcName{font-size:15.5px!important;
+  line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view-results .compactCard .na{color:#a9b8e8!important;font-weight:500!important}
+#view-results .compactActions .mcLink{min-height:38px}

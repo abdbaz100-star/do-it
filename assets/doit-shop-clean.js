@@ -27,8 +27,10 @@ function shopShortStatus(st){
 shopSuppliersHtml=function(){
   return '<div class="shopStoreGrid">'+ISC_STORES.map(function(st){
     var s=shopShortStatus(st);
-    return '<span class="shopStore"><b>'+esc(st.name)+'</b>'+
-      '<span class="iscStatus '+s.cls+'">'+esc(s.label)+'</span></span>';
+    return '<span class="shopStore"><b class="shopStoreName">'+
+      esc(st.name)+'</b>'+
+      '<span class="iscStatus shopStoreBadge '+s.cls+'">'+
+      esc(s.label)+'</span></span>';
   }).join('')+'</div>';
 };
 function shopCartCount(){
@@ -180,8 +182,15 @@ function shopCleanDom(){
         ?'⏳ '+t('ממתין לחיבור שרת','Waiting for server connection')
         :'⏳ '+t('ממתין לחיבור חנויות','Waiting for store connection');
     });
-    /* the manual product-screen button stays in the results:
-       it is a results action, not an explanation */
+    /* No results -> no "open product screen" button on the main
+       screen (iPhone design fix 29.12.2026). The capability itself
+       is not deleted: the same button stays in the info screen
+       (iscMore), and it returns here when products exist. */
+    var hasProducts=!!(typeof iscResults!=='undefined'&&iscResults&&
+      iscResults.products&&iscResults.products.length);
+    if(!hasProducts)
+      rb.querySelectorAll('button[onclick*="iscManualProduct"]')
+        .forEach(function(b){b.remove();});
   }
 }
 var _renderIscBeforeShopClean=renderIsc;
@@ -267,6 +276,22 @@ if(typeof cmRunTests==='function'){
       !!$('shopInfoSheet')&&
       shopInfoHtml().indexOf(iscPctText())>-1&&
       typeof shopSpecialOrder==='function');
+    check(t('כרטיסי חנויות: שם ותג סטטוס נפרדים, בלי חפיפה',
+        'Store cards: name and status badge separate, no overlap'),
+      (strip.match(/shopStoreName/g)||[]).length===4&&
+      (strip.match(/shopStoreBadge/g)||[]).length===4);
+    var rbNow=$('iscResultsBox');
+    var hasProdNow=!!(typeof iscResults!=='undefined'&&iscResults&&
+      iscResults.products&&iscResults.products.length);
+    check(t('בלי תוצאות אין כפתור פתח מסך מוצר במסך הראשי',
+        'No results: no open-product-screen button on main screen'),
+      hasProdNow||!rbNow||
+      !rbNow.querySelector('button[onclick*="iscManualProduct"]'));
+    var ps=$('prodSearch');
+    check(t('שדה חיפוש מוצר: מה תרצה לקנות?',
+        'Product search placeholder set'),
+      !!ps&&(ps.placeholder==='מה תרצה לקנות?'||
+        ps.placeholder==='What would you like to buy?'));
     check(t('סל עם מספר פריטים ומנוע חיפוש אחוד נשמרו',
         'Cart with item count and unified search engine preserved'),
       typeof shopCartCount()==='number'&&!!$('shopCartBtn')&&

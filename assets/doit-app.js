@@ -817,7 +817,7 @@ var STATIC_I18N={
 'עיר, כתובת או מיקוד':['City, address or postal code','مدينة أو عنوان أو رمز بريدي'],
 'משימה חדשה…':['New task…','مهمة جديدة…'],'מוצא — למשל: תל שבע':['From — e.g. Tel Sheva','من — مثلًا: تل السبع'],
 'יעד — למשל: באר שבע':['To — e.g. Beersheba','إلى — مثلًا: بئر السبع'],
-'מה תרצה לקנות היום?':['What would you like to buy today?','ماذا تريد أن تشتري اليوم؟'],
+'מה תרצה לקנות?':['What would you like to buy?','ماذا تريد أن تشتري؟'],
 'למשל: תיקון מזגנים, התקנת מזגנים':['e.g. AC repair, AC installation','مثلًا: إصلاح مكيفات، تركيب مكيفات'],
 'למשל: רחוב הרצל 12':['e.g. 12 Herzl St','مثلًا: شارع هرتسل 12'],
 'למשל: ניקוי ספות':['e.g. sofa cleaning','مثلًا: تنظيف كنب'],
@@ -1021,7 +1021,7 @@ function applyLang(code){
   if($('svcSearch'))$('svcSearch').placeholder=t('חיפוש שירות…','Search a service…');
   if($('rFrom'))$('rFrom').placeholder=t('מוצא — למשל: תל שבע','From — e.g. Tel Sheva');
   if($('rTo'))$('rTo').placeholder=t('יעד — למשל: באר שבע','To — e.g. Beersheba');
-  if($('prodSearch'))$('prodSearch').placeholder=t('מה תרצה לקנות היום?','What would you like to buy today?');
+  if($('prodSearch'))$('prodSearch').placeholder=t('מה תרצה לקנות?','What would you like to buy?');
   if($('shopItem'))$('shopItem').placeholder=t('הוסף פריט…','Add an item…');
   if($('taskItem'))$('taskItem').placeholder=t('משימה חדשה…','New task…');
   if($('manualLoc'))$('manualLoc').placeholder=t('עיר, כתובת או מיקוד — למשל: תל שבע','City, address or postal code — e.g. Tel Sheva');
@@ -1334,7 +1334,7 @@ function toggleLang(){
 function renderCats(){
   $('catGrid').innerHTML=CATS.map(function(c){
     var n=SVC.filter(function(s){return s.cat===c.id}).length;
-    return '<button class="card catcard" onclick="openCat(\''+esc(c.id)+'\')"><span class="ic" style="background:'+esc(c.c)+'">'+esc(c.ic)+'</span><b>'+esc(t(c.he,c.en))+'</b><span>'+(n?n+' '+t('שירותים נטענו','services loaded'):t('ממתינה לייבוא שירותים','Awaiting service import'))+'</span></button>';
+    return '<button class="card catcard compactCard" onclick="openCat(\''+esc(c.id)+'\')"><span class="ic" style="background:'+esc(c.c)+'">'+esc(c.ic)+'</span><b>'+esc(t(c.he,c.en))+'</b><span>'+(n?n+' '+t('שירותים נטענו','services loaded'):t('ממתינה לייבוא שירותים','Awaiting service import'))+'</span></button>';
   }).join('');
   $('catChips').innerHTML='<button class="fchip '+(activeCat===''?'on':'')+'" onclick="setCat(\'\')">'+t('הכול','All')+'</button>'+
     CATS.map(function(c){return '<button class="fchip '+(activeCat===c.id?'on':'')+'" onclick="setCat(\''+esc(c.id)+'\')">'+esc(c.ic)+' '+esc(t(c.he,c.en))+'</button>'}).join('');
@@ -7416,22 +7416,54 @@ function bizGeoDistance(a,b){
   if(!a||!b||a.lat==null||a.lng==null||b.lat==null||b.lng==null)return null;
   return haversine(a.lat,a.lng,b.lat,b.lng);
 }
+/* Provider identity of a record: every stable id a source gave it
+   (record id, sourceId, db id, canonical OSM ref), namespaced so a
+   bare number from one provider never equals another provider's. */
+function bizProviderIds(b){
+  var out=[];
+  if(!b)return out;
+  [b.id,b.sourceId,b._osmRef].forEach(function(v){
+    var s=String(v||'').trim().toLowerCase();
+    if(s&&out.indexOf(s)<0)out.push(s);
+  });
+  if(b.dbId!=null&&String(b.dbId)!=='')out.push('dbid:'+b.dbId);
+  var ref=bizOsmRef(b);
+  if(ref&&out.indexOf(ref.ref)<0)out.push(ref.ref);
+  return out;
+}
 function isSameBiz(a,b){
   if(!a||!b)return false;
-  if(a.id&&b.id&&a.id===b.id)return true;
-  if(a.dbId&&b.dbId&&a.dbId===b.dbId)return true;
+  /* 1) same provider ID = same business, whatever the name shape */
+  var idsA=bizProviderIds(a),idsB=bizProviderIds(b);
+  for(var i=0;i<idsA.length;i++)if(idsB.indexOf(idsA[i])>-1)return true;
   var geo=bizGeoDistance(a,b);
   var sameName=bizNamesSimilar(a,b);
+  var exactName=bizNameVariants(a).some(function(n){
+    return bizNameVariants(b).indexOf(n)>-1});
   var phoneA=typeof normPhone==='function'?normPhone(a.phone):'';
   var phoneB=typeof normPhone==='function'?normPhone(b.phone):'';
   var samePhone=!!phoneA&&phoneA===phoneB;
   var addrA=normalizeSearch(a.address||''),addrB=normalizeSearch(b.address||'');
   var sameAddress=!!addrA&&addrA===addrB;
-  if(sameName&&sameAddress)return true;
-  if(sameName&&samePhone&&(geo==null||geo<=2000))return true;
-  if(sameName&&geo!=null&&geo<=250)return true;
-  if(samePhone&&geo!=null&&geo<=500)return true;
-  if(geo!=null&&geo<=40&&sameName)return true;
+  /* Branch guard: two records with different real addresses far
+     apart are different branches of a chain — a shared name or a
+     shared call-center phone must never merge them. */
+  var cityA=normalizeSearch(a.city||''),cityB=normalizeSearch(b.city||'');
+  var branchConflict=!!addrA&&!!addrB&&addrA!==addrB&&
+    ((geo!=null&&geo>300)||
+     (geo==null&&!!cityA&&!!cityB&&cityA!==cityB));
+  if(branchConflict)return false;
+  if(geo!=null&&geo>2000)return false;
+  /* 2) normalized name + address + phone (missing field on one side
+     is completed by the merge, a conflicting field blocks it) */
+  if(sameName&&sameAddress&&(!phoneA||!phoneB||samePhone))return true;
+  if(sameName&&samePhone&&(!addrA||!addrB||sameAddress))return true;
+  if(sameAddress&&samePhone)return true;
+  /* 3) exact normalized name with no conflicting address, phone or
+     location — the same business reported by two sources */
+  if(exactName&&(!phoneA||!phoneB||samePhone)&&
+     (geo==null||geo<=500))return true;
+  if(sameName&&geo!=null&&geo<=120)return true;
   return false;
 }
 /* All distinct sources of a record, flattened and de-duplicated.
@@ -8146,22 +8178,87 @@ function compareSelectionList(){
 function businessCardHtml(o){
   var phone=firstPhone(o.phone);
   var tel=phone.replace(/[^+0-9]/g,'');
+  if(o.biz){
+    /* Compact business card (29.12.2026): ~40-50% shorter.
+       Name prominent but moderate; distance · address · rating on
+       ONE line; phone · hours small on one line; Details /
+       Navigate / Compare on ONE action line (calling is the phone
+       link itself). Missing data: quiet "לא נמסר במקור". */
+    var naTxt=t('לא נמסר במקור','Not provided by source',
+      'غير مذكور في المصدر');
+    var ratingN=parseFloat(o.rating);
+    var line1=[];
+    if(o.distText)line1.push('📍 '+esc(o.distText));
+    line1.push(o.address?esc(o.address)
+      :'<span class="na">'+t('כתובת: ','Address: ')+naTxt+'</span>');
+    if(isFinite(ratingN)&&ratingN>0)
+      line1.push('⭐ '+esc(String(o.rating))+
+        (o.reviewCount?' ('+esc(String(o.reviewCount))+')':''));
+    var openNow=o.hours&&typeof aiOpenNow==='function'
+      ?aiOpenNow(o.hours):null;
+    var line2=[];
+    line2.push(phone&&tel
+      ?'📞 <a class="callLink" href="tel:'+esc(tel)+
+       '" onclick="event.stopPropagation()"><span dir="ltr">'+
+       esc(phone)+'</span></a>'
+      :'<span class="na">📞 '+t('טלפון: ','Phone: ')+
+       (o.contactPending?t('מחפש במקורות…','searching sources…'):naTxt)+
+       '</span>');
+    line2.push(o.hours?'🕘 '+esc(o.hours)+
+        (openNow===true?' · <span class="mcOpen">'+t('פתוח עכשיו','Open now')+'</span>'
+         :openNow===false?' · <span class="mcClosed">'+t('סגור עכשיו','Closed now')+'</span>':'')
+      :'<span class="na">🕘 '+t('שעות: ','Hours: ')+
+       (o.contactPending?t('מחפש במקורות…','searching sources…'):naTxt)+
+       '</span>');
+    if(o.typeLabel)line2.push(esc(o.typeLabel));
+    /* verification badge stays in details; card face stays compact */
+    var navBtn=o.navUrl
+      ?'<a class="mcLink" href="'+esc(o.navUrl)+
+       '" target="_blank" rel="noopener" onclick="event.stopPropagation()" aria-label="'+
+       esc(t('ניווט אל ','Directions to ')+o.name)+'">🧭 '+t('ניווט','Navigate')+'</a>'
+      :'<span class="mcLink off" aria-disabled="true">🧭 '+
+       t('אין ניווט','No directions')+'</span>';
+    return '<article class="modernCard bizCard compactCard"'+
+      (o.dataBiz!==undefined?' data-biz="'+o.dataBiz+'"':'')+
+      (o.onclick?' onclick="'+o.onclick+'"':'')+
+      ' title="'+esc(o.name+(o.address?' · '+o.address:''))+'">'+
+      '<div class="mcTop">'+
+        (o.photo&&/^https:\/\//.test(o.photo)
+          ?'<div class="mcIcon mcPhoto"><img src="'+esc(o.photo)+'" alt="" loading="lazy"></div>'
+          :'<div class="mcIcon" aria-hidden="true">'+esc(o.icon||'🏪')+'</div>')+
+        '<div class="mcMain"><h3 class="mcName">'+
+          (o.onclick?'<button type="button" class="mcNameBtn" onclick="event.stopPropagation();'+
+            o.onclick+'" aria-label="'+
+            esc((o.tapLabel||t('פרטי העסק','Business details'))+': '+o.name)+'">'+
+            esc(o.name)+'</button>':esc(o.name))+'</h3>'+
+          (o.subName?'<div class="mcSubName" dir="auto">'+esc(o.subName)+'</div>':'')+
+        '</div>'+
+        (o.favHtml?'<div class="mcSide">'+o.favHtml+'</div>':'')+
+      '</div>'+
+      '<div class="mcLine1" dir="auto">'+line1.join(' · ')+'</div>'+
+      '<div class="mcLine2" dir="auto">'+line2.join(' · ')+'</div>'+
+      '<div class="mcLinks compactActions">'+
+        '<button type="button" class="mcLink" onclick="event.stopPropagation();'+
+          o.onclick+'">'+t('פרטים','Details')+'</button>'+
+        navBtn+(o.compareHtml||'')+
+      '</div></article>';
+  }
   var rows='';
   if(o.address!==undefined&&o.phone!==undefined&&!o.address&&!(phone&&tel)){
     /* both missing: one honest compact row instead of two */
     rows+='<div class="mcRow mcAddrRow"><span class="ic" aria-hidden="true">📍</span><span class="val"><span class="na">'+
       (o.contactPending?t('מחפש כתובת וטלפון במקורות…','Searching sources for address & phone…','يبحث عن العنوان والهاتف…')
-                        :t('אין כתובת וטלפון','No address or phone','لا عنوان ولا هاتف'))+'</span></span></div>';
+                        :t('כתובת וטלפון: לא נמסר במקור','Address & phone: not provided by source','العنوان والهاتف: غير مذكور في المصدر'))+'</span></span></div>';
   }else{
     if(o.address!==undefined){
       rows+='<div class="mcRow mcAddrRow"><span class="ic" aria-hidden="true">📍</span><span class="val">'+
-        (o.address?esc(o.address):'<span class="na">'+t('כתובת לא זמינה','Address not available','العنوان غير متاح')+'</span>')+'</span></div>';
+        (o.address?esc(o.address):'<span class="na">'+t('כתובת: לא נמסר במקור','Address: not provided by source','العنوان: غير مذكور في المصدر')+'</span>')+'</span></div>';
     }
     if(o.phone!==undefined){
       rows+='<div class="mcRow mcPhoneRow"><span class="ic" aria-hidden="true">📞</span><span class="val">'+
         (phone&&tel?'<a class="callLink" href="tel:'+esc(tel)+'" onclick="event.stopPropagation()"><span dir="ltr">'+esc(phone)+'</span></a>'
                     :'<span class="na">'+(o.contactPending?t('מחפש טלפון במקורות…','Searching sources for a phone…','يبحث عن هاتف…')
-                                                            :t('טלפון לא זמין','Phone not available','الهاتف غير متاح'))+'</span>')+'</span></div>';
+                                                            :t('טלפון: לא נמסר במקור','Phone: not provided by source','الهاتف: غير مذكور في المصدر'))+'</span>')+'</span></div>';
     }
   }
   if(o.hours!==undefined){
@@ -8173,7 +8270,7 @@ function businessCardHtml(o){
     }else{
       rows+='<div class="mcRow"><span class="ic" aria-hidden="true">🕘</span><span class="val"><span class="na">'+
         (o.contactPending?t('מחפש שעות פתיחה במקורות…','Searching sources for opening hours…','يبحث عن ساعات العمل…')
-                          :t('שעות פתיחה לא זמינות','Opening hours not available','ساعات العمل غير متاحة'))+'</span></span></div>';
+                          :t('שעות פתיחה: לא נמסר במקור','Hours: not provided by source','ساعات العمل: غير مذكور في المصدر'))+'</span></span></div>';
     }
   }
   var rating=parseFloat(o.rating);
@@ -8203,7 +8300,7 @@ function businessCardHtml(o){
       '<button type="button" class="mcLink" onclick="event.stopPropagation();'+o.onclick+'">'+t('פרטים','Details')+'</button>'+
       navBtn+callBtn+(o.compareHtml||'')+'</div>';
   }
-  return '<article class="modernCard bizCard"'+
+  return '<article class="modernCard bizCard'+(o.compact?' compactCard':'')+'"'+
     (o.dataBiz!==undefined?' data-biz="'+o.dataBiz+'"':'')+
     (o.onclick?' onclick="'+o.onclick+'"':'')+
     ' title="'+esc(o.name+(o.address?' · '+o.address:''))+'">'+
@@ -8297,6 +8394,7 @@ function serviceCardHtml(s,rel){
   var statusLabel=s.status==='in'?t('זמין ב-DO IT','In DO IT'):s.status==='ext'?t('ספק חיצוני','External provider'):t('בקרוב','Coming soon');
   var cat=CATS.filter(function(x){return x.id===s.cat})[0];
   return businessCardHtml({
+    compact:true,
     name:t(s.he,s.en),icon:cat?cat.ic:'✦',
     typeLabel:catName(s.cat),badge:statusLabel,badgeCls:s.status==='in'?'ok':'',
     sub:(rel?rel+' · ':'')+((s.desc&&s.desc.he)?t(s.desc.he,s.desc.en||''):((typeof s.desc==='string'&&s.desc)?s.desc:t('בקש את השירות ו-DO IT יחפש עסקים אמיתיים קרובים — כתובת וטלפון יוצגו כשהם קיימים במקור.','Request it and DO IT searches real nearby businesses — address and phone show when the source carries them.'))),
@@ -11746,7 +11844,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&aiPanelOpen
 function wideHtml(type){
   var st=runWideSearch(type);
   var allSorted=sortWide(st.list.slice(),type);
-  var filtered=applyBizSort(allSorted.filter(bizFilterMatch));
+  var filtered=dedupeBiz(applyBizSort(allSorted.filter(bizFilterMatch))); /* dedupe before display */
   var shown=filtered.slice(0,bizShowLimit);
   enrichAddresses(shown,function(){if(plan&&plan.localType&&plan.localType.id===type.id)renderLocalPanel()});
   enrichContacts(shown,function(){if(plan&&plan.localType&&plan.localType.id===type.id)renderLocalPanel()});
@@ -11836,7 +11934,7 @@ function nameSearchHtml(ns){
   if(ns.status==='loading')
     return head+'<p style="font-weight:800;margin:8px 0"><span class="spin"></span>'+
       t('מחפש את העסק בשמו במקורות המחוברים…','Searching connected sources for that business name…')+'</p>';
-  var filteredNs=applyBizSort(ns.list.filter(bizFilterMatch));
+  var filteredNs=dedupeBiz(applyBizSort(ns.list.filter(bizFilterMatch))); /* dedupe before display */
   var shown=filteredNs.slice(0,bizShowLimit);
   enrichContacts(shown,function(){if(plan&&plan.nameSearch===ns)renderLocalPanel()});
   enrichAddresses(shown,function(){if(plan&&plan.nameSearch===ns)renderLocalPanel()});
@@ -12483,7 +12581,7 @@ function renderLocalPanel(){
   }
   /* 8 balls first on the results page; "show more" loads the next 8
      in place. The verification filter applies to the same list. */
-  var filteredExact=applyBizSort(st.exact.filter(bizFilterMatch));
+  var filteredExact=dedupeBiz(applyBizSort(st.exact.filter(bizFilterMatch))); /* dedupe before display */
   /* Near first, far held back: while near results exist, far ones do
      not pad the first screen ("אל תציג רחוק כשיש קרוב") — the show-more
      tap reveals them, with the held-back count stated honestly. */
@@ -12493,8 +12591,9 @@ function renderLocalPanel(){
      page when the exact type is empty, and complements the few exact
      results when fewer than three exist within 50 km. */
   var exactKeys={};st.exact.forEach(function(b){exactKeys[bizKeyOf(b)]=1});
-  var fbListRaw=((st.fallback&&st.fallback.list)||[])
-    .filter(function(b){return !exactKeys[bizKeyOf(b)]&&bizFilterMatch(b)});
+  var fbListRaw=dedupeBiz(((st.fallback&&st.fallback.list)||[])
+    .filter(function(b){return !exactKeys[bizKeyOf(b)]&&bizFilterMatch(b)&&
+      !st.exact.some(function(e){return isSameBiz(e,b)})}));
   var trimFb=trimFarBiz(fbListRaw);
   var fbList=trimFb.list;
   var fbShown=fbList.slice(0,bizShowLimit);
@@ -12668,7 +12767,7 @@ function openBizDetailsObj(b,idx){
   if(address&&b.city&&address.indexOf(b.city)===-1)address=address+', '+b.city;
   var phone=firstPhone(b.phone),tel=phone.replace(/[^+0-9]/g,'');
   var navUrl=bizNavUrl(b);
-  var na='<b class="naVal">'+t('לא זמין','Not available')+'</b>';
+  var na='<span class="naVal">'+t('לא נמסר במקור','Not provided by source','غير مذكور في المصدر')+'</span>';
   function row(label,valueHtml){
     return '<div class="kv"><span>'+label+'</span>'+valueHtml+'</div>';
   }
@@ -12684,12 +12783,15 @@ function openBizDetailsObj(b,idx){
       (b._relEvidenceHe?' · '+esc(t(b._relEvidenceHe,b._relEvidenceEn||b._relEvidenceHe)):'')+'</b>'):'')+
     row('📍 '+t('כתובת מלאה','Full address'),address?'<b>'+esc(address)+'</b>':na)+
     row('📞 '+t('מספר טלפון','Phone number'),phone&&tel?'<b><span dir="ltr">'+esc(phone)+'</span></b>':na)+
-    row('🗄️ '+t('מקור המידע','Data source'),bizAllSources(b).length?'<b>'+esc(bizAllSources(b).join(' · '))+'</b>':na)+
+    /* source and date in details ONLY when actually available —
+       no placeholder row, no invented update time */
+    (bizAllSources(b).length?row('🗄️ '+t('מקור המידע','Data source'),
+      '<b>'+esc(bizAllSources(b).join(' · '))+'</b>'):'')+
     row('✓ '+t('סטטוס אימות','Verification status'),'<b>'+esc(bizStatusLabel(b.status,b))+'</b>')+
-    row('🗓️ '+t('מקור וזמן עדכון','Source & update time'),'<b>'+
-      esc(b.updatedAt||(b.fetchedAt?String(b.fetchedAt).slice(0,10):t('מהמאגר הפנימי','from the internal database')))+
-      (b.fetchedAt?' · '+t('נשלף ','fetched ')+esc(String(b.fetchedAt).slice(11,16)):'')+
-      (b.completedFrom?' · '+esc(b.completedFrom):'')+'</b>')+
+    ((b.updatedAt||b.fetchedAt)?row('🗓️ '+t('זמן עדכון','Update time'),'<b>'+
+      esc(b.updatedAt||String(b.fetchedAt).slice(0,10))+
+      (b.fetchedAt&&String(b.fetchedAt).length>10?' · '+t('נשלף ','fetched ')+esc(String(b.fetchedAt).slice(11,16)):'')+
+      (b.completedFrom?' · '+esc(b.completedFrom):'')+'</b>'):'')+
     (b.country?row('🌍 '+t('מדינה','Country'),'<b>'+esc(b.country)+'</b>'):'');
   if(b.labelHe||b.labelEn)rows+=row('🧩 '+t('תחום','Category'),'<b>'+esc(t(b.labelHe||'',b.labelEn||b.labelHe||''))+'</b>');
   if(b.city&&!address)rows+=row('🏙️ '+t('עיר','City'),'<b>'+esc(b.city)+'</b>');
@@ -14898,6 +15000,41 @@ function runRelevanceTests(){
   rows.push({type:'dedupe-branches',expected:'2 branches kept',
     got:String(dedupeBiz([branchA,branchB]).length),
     ok:dedupeBiz([branchA,branchB]).length===2});
+  /* provider ID: same place from two sources, different name shapes
+     -> one card, sources merged */
+  var pidA=fx('שווארמה האחים',{id:'node/424242',source:'TEST SRC A'});
+  var pidB=fx('Shawarma Brothers',{sourceId:'node/424242',
+    phone:'050-1111111',source:'TEST SRC B'});
+  var pidMerged=dedupeBiz([pidA,pidB]);
+  rows.push({type:'dedupe-provider-id',expected:'1 merged, sources united',
+    got:String(pidMerged.length),
+    ok:pidMerged.length===1&&
+       bizAllSources(pidMerged[0]).length>=2&&!!pidMerged[0].phone});
+  /* normalized name + address + phone */
+  var napA=fx('פיצה  האחים!',{address:'הרצל 1, באר שבע',
+    phone:'050-2222222',source:'TEST SRC A'});
+  var napB=fx('פיצה האחים',{address:'הרצל 1 באר שבע',
+    phone:'0502222222',hours:'09:00-22:00',source:'TEST SRC B'});
+  var napMerged=dedupeBiz([napA,napB]);
+  rows.push({type:'dedupe-name-address-phone',expected:'1 merged',
+    got:String(napMerged.length),
+    ok:napMerged.length===1&&!!napMerged[0].hours});
+  /* branches: same chain name + shared call-center phone, different
+     addresses far apart -> both stay */
+  var brA=fx('סופר האחים',{address:'הרצל 1',city:'באר שבע',
+    phone:'08-0000000',lat:31.25,lng:34.79});
+  var brB=fx('סופר האחים',{address:'הנשיא 9',city:'באר שבע',
+    phone:'08-0000000',lat:31.29,lng:34.83});
+  rows.push({type:'dedupe-branches-shared-phone',expected:'2 kept',
+    got:String(dedupeBiz([brA,brB]).length),
+    ok:dedupeBiz([brA,brB]).length===2});
+  /* no duplicates survive dedupe: pairwise check on a mixed list */
+  var mixed=dedupeBiz([pidA,pidB,napA,napB,brA,brB,branchA,branchB]);
+  var dupLeft=false;
+  for(var mi=0;mi<mixed.length;mi++)for(var mj=mi+1;mj<mixed.length;mj++)
+    if(isSameBiz(mixed[mi],mixed[mj]))dupLeft=true;
+  rows.push({type:'dedupe-no-duplicates-left',expected:'0 duplicate pairs',
+    got:String(mixed.length),ok:!dupLeft});
   rows.push({type:'radius-enough',expected:'no expand',
     got:String(shouldExpandRadius(3,0,RADII)),ok:shouldExpandRadius(3,0,RADII)===false});
   rows.push({type:'radius-thin',expected:'expand',
@@ -17624,7 +17761,7 @@ function renderMasterReport(){
 function renderHubs(){
   var grid=$('hubGrid'),home=$('homeHubs');
   if(grid)grid.innerHTML=HUBS.map(function(h){
-    return '<button type="button" class="card" style="text-align:start;cursor:pointer" onclick="openHub(\''+h.id+'\')" aria-label="'+esc(t(h.he,h.en))+'">'+
+    return '<button type="button" class="card compactCard hubCard" style="text-align:start;cursor:pointer" onclick="openHub(\''+h.id+'\')" aria-label="'+esc(t(h.he,h.en))+'">'+
       '<h3 style="margin-top:0">'+h.ic+' '+esc(t(h.he,h.en))+'</h3>'+
       '<p class="sub" style="margin:0">'+esc(t(h.dHe,h.dEn))+'</p></button>';
   }).join('');
@@ -20732,7 +20869,7 @@ function vacSelfTest(){
         r2.duplicate===true&&st.log.length>=4;})());
   check(t('מסך קניות: כותרת, שדה חיפוש וכפתור כנדרש','Shopping screen: required title, search field and button'),
     (document.body.innerHTML.indexOf('מרכז הקניות של DO IT')>-1||document.body.innerHTML.indexOf('DO IT Shopping Center')>-1)&&
-    !!$('prodSearch')&&($('prodSearch').placeholder.indexOf('מה תרצה לקנות היום?')>-1||$('prodSearch').placeholder.indexOf('What would you like to buy today?')>-1)&&
+    !!$('prodSearch')&&($('prodSearch').placeholder.indexOf('מה תרצה לקנות?')>-1||$('prodSearch').placeholder.indexOf('What would you like to buy?')>-1)&&
     (document.body.innerHTML.indexOf('חפש מוצרים')>-1||document.body.innerHTML.indexOf('Search products')>-1));
   check(t('מתחת לחיפוש: פופולריים, קטגוריות, אחרונים, מומלצים, תוצאות מאוחד','Below search: popular, categories, recent, recommended, unified results'),
     (function(){var h=iscHtml();
@@ -22478,6 +22615,10 @@ function iscDedupe(list){var seen={},out=[];
     var variant=iscNorm(p.variant||p.model||'');
     var k=iscNorm(p.name)+'|'+variant;
     var offer={store:p.store||'',supplier:p.supplier||p.seller||'',
+      productId:p.productId||p.id||'',id:p.id||p.productId||'',
+      supplierId:p.supplierId||null,taxes:p.taxes==null?null:p.taxes,
+      externalUrl:p.externalUrl||'',variant:p.variant||p.model||'',
+      terms:p.terms||'',name:p.name||'',
       price:p.price||'',currency:p.currency||'',source:p.source||'',
       shipping:p.shipping||'',delivery:p.delivery||'',
       stock:p.stock||'',rating:p.rating||'',image:p.image||'',
@@ -23101,7 +23242,8 @@ function iscResultsHtml(){
   var connStores=storeRows.filter(function(r){return r.status==='active'&&!r.error;});
   var waitStores=storeRows.filter(function(r){return !(r.status==='active'&&!r.error);});
   function storeNames(list){return list.map(function(r){
-    var st=iscStore(r.store);return esc(st?st.name:r.store);}).join(' · ');}
+    var st=iscStore(r.store);
+    return esc(st?st.name:r.store==='doit'?t('מוכרי DO IT','DO IT sellers'):r.store);}).join(' · ');}
   if(serverFailed)
     h+='<div><span class="iscPayStatus">⏳ '+
       t('ממתין לחיבור שרת המסחר — החיפוש החיצוני לא בוצע',
