@@ -1,4 +1,13 @@
 // DO IT do-it-booking — Supabase Edge Function (version 11.2, 2026-12-29).
+// Fix 29.12.2026 (status mapping): the live orders_status_check
+// constraint on public.orders allows ONLY pending / confirmed /
+// in_progress / completed / cancelled. sync_legacy_orders used to
+// write client states like draft/created/pending_send/waiting,
+// which the constraint rejects (23514, database_http_400). Every
+// client status is now mapped to an allowed value (default
+// pending); the original claim stays in payload.client_claimed_status.
+// A client can never set confirmed: confirmed is written only when
+// the server row already has provider_confirmed=true.
 // Fix 29.12.2026: sync_legacy_orders returned HTTP 500
 // (database_http_400) on insert into public.orders. The sync now
 // sends only columns that exist in the live schema, sets
@@ -25,11 +34,41 @@ const ACTIONS = ["health", "capabilities", "create_order",
   "list_orders", "create_payment", "payment_webhook",
   "sync_legacy_orders"];
 // Legacy public.orders sync (v11.2): the client may only describe its
-// own request. Order status beyond these client-safe states, provider
-// confirmation and any payment state are server-owned: a client claim
-// of confirmed/paid/done is stored as a claim, never as fact.
-const LEGACY_CLIENT_STATUSES = ["draft", "created", "pending_send",
-  "waiting", "cancelled"];
+// own request. Provider confirmation and any payment state are
+// server-owned: a client claim of confirmed/paid/done is stored as a
+// claim (payload.client_claimed_status), never as fact.
+// The live orders_status_check constraint allows ONLY these five
+// values in public.orders.status — anything else fails the write
+// with 23514. mapLegacyOrderStatus is the single place that decides
+// the written status, so no path can emit a disallowed value:
+//   provider_confirmed on the server row -> keep the server status
+//     if allowed, else "confirmed" (approval already exists).
+//   server status in_progress/completed  -> preserved (server-owned
+//     progress; a client sync cannot fake or downgrade it).
+//   client cancelled/canceled/cancel_requested -> "cancelled".
+//   everything else (draft, created, pending_send, waiting,
+//     pending, quote_ready, customer_approved, change_requested,
+//     confirmed, in_progress, completed, paid, done, unknown,
+//     empty) -> "pending".
+// In particular a client claim of "confirmed" maps to "pending"
+// unless the server row already carries provider approval.
+const ORDERS_ALLOWED_STATUSES = ["pending", "confirmed",
+  "in_progress", "completed", "cancelled"];
+function mapLegacyOrderStatus(claimed: string, server: any): string {
+  const serverStatus = server && typeof server.status === "string"
+    ? server.status.trim().toLowerCase() : "";
+  if (server && server.provider_confirmed) {
+    return ORDERS_ALLOWED_STATUSES.includes(serverStatus)
+      ? serverStatus : "confirmed";
+  }
+  if (serverStatus === "in_progress" || serverStatus === "completed") {
+    return serverStatus;
+  }
+  const claim = claimed.trim().toLowerCase();
+  if (claim === "cancelled" || claim === "canceled" ||
+      claim === "cancel_requested") return "cancelled";
+  return "pending";
+}
 const hits = new Map<string, number[]>();
 
 function env(name: string) {
@@ -295,9 +334,9 @@ export async function handler(req: Request) {
           when_text: text(o.when, 200),
           price_text: text(o.price, 100),
           location_text: text(o.location, 200),
-          status: confirmed ? server.status
-            : (LEGACY_CLIENT_STATUSES.includes(claimed)
-              ? claimed : "waiting"),
+          // Only orders_status_check values may be written; the
+          // client claim itself is kept in payload below.
+          status: mapLegacyOrderStatus(claimed, server),
           provider_confirmed: confirmed,
           payload: {
             biz: text(o.biz, 200), what: text(o.what, 500),
@@ -334,7 +373,11 @@ export async function handler(req: Request) {
             await rest("orders?id=eq." + encodeURIComponent(raced.id) +
               "&owner=eq." + encodeURIComponent(user.id), "PATCH", {
               ...row,
-              status: raced.provider_confirmed ? raced.status : row.status,
+              // Same mapping against the raced row: its status is
+              // never copied verbatim (it could itself violate
+              // orders_status_check), and confirmed still requires
+              // provider_confirmed on that row.
+              status: mapLegacyOrderStatus(claimed, raced),
               provider_confirmed: !!raced.provider_confirmed,
             }, "return=representation");
           }
