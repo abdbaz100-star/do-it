@@ -129,29 +129,85 @@ if(window.MutationObserver){
 /* ---------- anonymous supplier status (counts only, no names) ---------- */
 function uniSourceCounts(){
   var total=(typeof ISC_STORES!=='undefined')?ISC_STORES.length:0;
-  var active=0;
+  var active=0,error=0;
   if(typeof ISC_STORES!=='undefined')
     ISC_STORES.forEach(function(st){
       var s=(typeof shopShortStatus==='function')
         ?shopShortStatus(st):null;
       if(s&&s.cls==='active')active++;
+      else if(s&&s.cls==='error')error++;
     });
-  return{total:total,active:active,waiting:Math.max(0,total-active)};
+  return{total:total,active:active,error:error,
+    waiting:Math.max(0,total-active-error)};
 }
+/* One compact status tag only. It is a small pill, never a
+   heading/card, and it disappears when the results area carries
+   the single zero-results / technical-failure message, so the
+   waiting message is never duplicated on one screen. */
 function uniSourcesStatusText(){
   var c=uniSourceCounts();
   if(c.active>0)
     return '● '+t(c.active+' מקורות בינלאומיים מחוברים',''+c.active+' international sources connected',''+c.active+' مصادر دولية متصلة')+
-      (c.waiting?' · ⏳ '+t(c.waiting+' ממתינים לחיבור',''+c.waiting+' waiting to connect',''+c.waiting+' بانتظار الاتصال'):'');
-  return '⏳ '+t('מקורות בינלאומיים ממתינים לחיבור מורשה','International sources are waiting for an authorized connection','المصادر الدولية بانتظار اتصال مصرح');
+      (c.waiting?' · ⏳ '+t(c.waiting+' ממתינים לחיבור',''+c.waiting+' waiting to connect',''+c.waiting+' بانتظار الاتصال'):'')+
+      (c.error?' · ⚠️ '+t(c.error+' בתקלה',''+c.error+' in error',''+c.error+' بها عطل'):'');
+  if(c.error>0)
+    return '⚠️ '+t('תקלה בחיבור למקורות הבינלאומיים','International source connection error','عطل في اتصال المصادر الدولية');
+  return '⏳ '+t('החנויות הבינלאומיות ממתינות לחיבור מורשה','International stores waiting for connection','المتاجر الدولية بانتظار الاتصال');
 }
-/* Market screen strip: one DO IT card instead of store cards. */
-shopSuppliersHtml=function(){
+function uniShopState(result){
   var c=uniSourceCounts();
-  return '<div class="uniSources" role="status">'+
-    '<b>🌍 '+t('מוצרים מכל העולם — בתוך DO IT','Products from all over the world — inside DO IT','منتجات من كل العالم — داخل DO IT')+'</b>'+
-    '<span class="iscStatus '+(c.active?'active':'wait')+'">'+
-    esc(uniSourcesStatusText())+'</span></div>';
+  if(!result)return{kind:'waiting',counts:c,products:0};
+  var products=(result.products||[]).length;
+  var rows=(result.stores||[]).filter(function(r){
+    return r.store&&r.store!=='doit';});
+  var activeRows=rows.filter(function(r){
+    return r.status==='active'&&!r.error;}).length;
+  var errorRows=rows.filter(function(r){
+    return r.status==='error';}).length;
+  var waitingRows=rows.filter(function(r){
+    return r.status!=='active'&&r.status!=='error';}).length;
+  var serverFailed=!!result.serverError||result.serverOk===false;
+  /* A communication failure is not zero results. The same holds
+     when every external source that answered reported an error
+     and none is active: the search did not complete. */
+  if(serverFailed||(errorRows>0&&activeRows===0&&!products))
+    return{kind:'technical',counts:c,products:products,
+      activeRows:activeRows,errorRows:errorRows,waitingRows:waitingRows};
+  if(products>0)
+    return{kind:'results',counts:c,products:products,
+      activeRows:activeRows,errorRows:errorRows,waitingRows:waitingRows};
+  return{kind:'zero',counts:c,products:0,
+    activeRows:activeRows,errorRows:errorRows,waitingRows:waitingRows,
+    waiting:waitingRows>0||c.waiting>0||activeRows===0};
+}
+function uniZeroResultsText(state){
+  state=state||uniShopState();
+  if(state.waiting)
+    return t('לא נמצאו כרגע מוצרים ממקורות מחוברים. החיבורים הבינלאומיים עדיין בתהליך.',
+      'No products were found right now from connected sources. The international connections are still in progress.',
+      'لم يتم العثور حاليًا على منتجات من مصادر متصلة. الاتصالات الدولية ما زالت قيد التنفيذ.');
+  return t('לא נמצאו כרגע מוצרים ממקורות מחוברים.',
+    'No products were found right now from connected sources.',
+    'لم يتم العثور حاليًا على منتجات من مصادر متصلة.');
+}
+function uniTechnicalText(){
+  return t('החיפוש נכשל טכנית. נסה שוב.',
+    'The search failed for a technical reason. Try again.',
+    'فشل البحث لسبب تقني. حاول مرة أخرى.');
+}
+function uniStatusTagHtml(){
+  var c=uniSourceCounts();
+  var cls=c.active?'active':(c.error?'error':'wait');
+  return '<span class="iscStatus shopStatusTag '+cls+'" '+
+    'data-shop-status-tag="1" role="status">'+
+    esc(uniSourcesStatusText())+'</span>';
+}
+shopSuppliersHtml=function(){
+  if(typeof shopSearching!=='undefined'&&shopSearching)return '';
+  var state=uniShopState(
+    (typeof iscResults!=='undefined')?iscResults:null);
+  if(state.kind==='zero'||state.kind==='technical')return '';
+  return '<div class="uniSources">'+uniStatusTagHtml()+'</div>';
 };
 /* Info screen: commission + waiting state, still no supplier names. */
 shopSuppliersLongHtml=function(){
@@ -160,9 +216,9 @@ shopSuppliersLongHtml=function(){
       'One search across every connected, authorized international source — all inside DO IT, with no jump to external stores.',
       'بحث واحد في كل المصادر الدولية المتصلة والمصرحة — كل شيء داخل DO IT.')+
     '</div><p class="sub" style="margin:6px 0 0">'+
-    esc(uniSourcesStatusText())+'. '+
     t('מקור שממתין להסכם או להרשאה לא מחזיר תוצאות עד החיבור המורשה — לא מוצגים מוצרים, מחירים או זמינות מומצאים.',
-      'A source waiting for an agreement or permission returns no results until the authorized connection exists — no invented products, prices or availability are shown.')+
+      'A source waiting for an agreement or permission returns no results until the authorized connection exists — no invented products, prices or availability are shown.',
+      'المصدر الذي ينتظر اتفاقًا أو تصريحًا لا يعيد نتائج حتى الاتصال المصرح — لا تُعرض منتجات أو أسعار أو توفر مخترع.')+
     '</p><p class="sub" style="margin:6px 0 0">💰 '+
     t('עמלת DO IT: '+iscPctText()+' בשקיפות — מחיר ספק + עמלה = מחיר DO IT. משלוח ומסים מוצגים בנפרד עד אימות, ואין חיוב או שליחה לספק לפני אישור מפורש שלך על הצעה סופית מאומתת.',
       'DO IT commission: '+iscPctText()+' transparently — supplier price + commission = DO IT price. Shipping and taxes stay separate until verified, and there is no charge or supplier dispatch before your explicit approval of a final verified quote.')+
@@ -258,9 +314,12 @@ function uniWorldSignature(){
   var prods=(typeof iscResults!=='undefined'&&iscResults&&
     iscResults.products)?iscResults.products.length:-1;
   var cart=(typeof shopCartCount==='function')?shopCartCount():0;
-  return [uniWorld.status,uniWorld.q,prods,cart,
+  var c=uniSourceCounts();
+  var state=uniShopState(
+    (typeof iscResults!=='undefined')?iscResults:null);
+  return [uniWorld.status,uniWorld.q,prods,cart,state.kind,
     document.documentElement.lang||'',
-    uniSourceCounts().active].join('|');
+    c.active,c.waiting,c.error].join('|');
 }
 var uniWorldSig='';
 function uniRenderWorld(force){
@@ -276,22 +335,34 @@ function uniRenderWorld(force){
   if(!force&&sig===uniWorldSig&&g.world.innerHTML)return;
   uniWorldSig=sig;
   var cart=(typeof shopCartCount==='function')?shopCartCount():0;
+  var done=uniWorld.status==='done'&&typeof iscResults!=='undefined'&&
+    iscResults&&uniWorld.q&&
+    normalizeSearch(iscResults.q||'')===normalizeSearch(uniWorld.q);
+  var state=done?uniShopState(iscResults):null;
+  /* The compact tag appears once: before a search and with real
+     results. On zero/technical outcomes the single clear state
+     message below replaces it — no duplicate waiting text. */
+  var showTag=!done||state.kind==='results';
   var head='<div class="uniGroupHead uniWorldHead">'+
     '<div><div class="uniGroupTitle">🌍 '+
     t('מוצרים מכל העולם','Products from all over the world','منتجات من كل العالم')+
-    '</div><div class="uniGroupSub">'+esc(uniSourcesStatusText())+
-    ' · '+t('מחיר DO IT כולל עמלה '+iscPctText(),
-      'DO IT price includes the '+iscPctText()+' commission',
-      'سعر DO IT يشمل عمولة '+iscPctText())+'</div></div>'+
+    '</div>'+(showTag
+      ?'<div class="uniGroupSub uniTagRow">'+uniStatusTagHtml()+
+       ' <span>'+t('מחיר DO IT כולל עמלה '+iscPctText(),
+          'DO IT price includes the '+iscPctText()+' commission',
+          'سعر DO IT يشمل عمولة '+iscPctText())+'</span></div>'
+      :'<div class="uniGroupSub">'+
+       t('מחיר DO IT כולל עמלה '+iscPctText(),
+          'DO IT price includes the '+iscPctText()+' commission',
+          'سعر DO IT يشمل عمولة '+iscPctText())+'</div>')+
+    '</div>'+
     '<button type="button" class="mini uniCartBtn" onclick="uniOpenCart()">🛒 '+
     t('הסל שלי','My cart','سلتي')+' ('+cart+')</button></div>';
   var body='';
   if(uniWorld.status==='loading'){
     body='<p class="sub uniWorldState"><span class="spin"></span> '+
       t('מחפש מוצרים מכל העולם…','Searching products worldwide…','جارٍ البحث عن منتجات من كل العالم…')+'</p>';
-  }else if(uniWorld.status==='done'&&typeof iscResults!=='undefined'&&
-      iscResults&&uniWorld.q&&
-      normalizeSearch(iscResults.q||'')===normalizeSearch(uniWorld.q)){
+  }else if(done){
     var rows=(typeof iscSortedProducts==='function')
       ?iscSortedProducts():[];
     if(rows.length){
@@ -299,22 +370,20 @@ function uniRenderWorld(force){
         return iscProductCard(r.p,r.i);}).join('')+'</div>'+
         '<p class="sub uniWorldNote">'+
         t('בחירה, סל, הזמנה ומעקב מתבצעים בתוך DO IT. הזמנה אינה מאושרת לפני אישור אמיתי, ואין חיוב בלי אישור מפורש שלך.',
-          'Choosing, cart, ordering and tracking happen inside DO IT. An order is not confirmed before a real confirmation, and there is no charge without your explicit approval.')+
+          'Choosing, cart, ordering and tracking happen inside DO IT. An order is not confirmed before a real confirmation, and there is no charge without your explicit approval.',
+          'الاختيار والسلة والطلب والتتبع تتم داخل DO IT. الطلب غير مؤكد قبل تأكيد حقيقي، ولا خصم دون موافقتك الصريحة.')+
         '</p>';
-    }else if(iscResults.serverError||iscResults.serverOk===false){
-      body='<p class="sub uniWorldState">⏳ '+
-        t('החיפוש הבינלאומי לא בוצע כרגע — נסה שוב. לא מוצגים מוצרים מומצאים.',
-          'The international search was not performed right now — try again. No invented products are shown.')+
+    }else if(state.kind==='technical'){
+      body='<p class="sub uniWorldState shopStateMsg is-technical" '+
+        'data-shop-state="technical" role="alert">⚠️ '+
+        esc(uniTechnicalText())+
         '</p><div class="bizActions"><button type="button" class="mini" '+
         'onclick="uniSearchWorld()">🔎 '+t('נסה שוב','Try again','حاول مجددًا')+
         '</button></div>';
     }else{
-      body='<p class="sub uniWorldState">'+
-        (uniSourceCounts().active
-          ?t('לא נמצא מוצר מתאים ממקור מחובר.','No matching product from a connected source.')
-          :t('אין עדיין מקור בינלאומי מחובר ומורשה, לכן לא מוצגים מוצרים או מחירים. ברגע שיתחבר מקור, התוצאות יופיעו כאן אוטומטית.',
-            'No international source is connected and authorized yet, so no products or prices are shown. Once a source connects, results will appear here automatically.'))+
-        '</p>';
+      body='<p class="sub uniWorldState shopStateMsg is-zero" '+
+        'data-shop-state="zero" role="status">'+
+        esc(uniZeroResultsText(state))+'</p>';
     }
   }else{
     body='<div class="bizActions"><button type="button" class="mini" '+
@@ -528,8 +597,28 @@ function uniRunTests(){
   check(t('מקור לא מחובר לא מוצג כמחובר ואין מוצר מומצא',
       'An unconnected source is not shown as connected; no invented product'),
     uniSourceCounts().active===0
-      ?strip.indexOf('⏳')>-1
+      ?strip.indexOf('⏳')>-1||strip.indexOf('⚠️')>-1||strip==='' 
       :strip.indexOf('●')>-1);
+  var zeroState=uniShopState({products:[],serverOk:true,stores:[
+    {store:'amazon',status:'waiting_key',products:[]}]});
+  var techState=uniShopState({products:[],serverOk:false,
+    serverError:'network',stores:[]});
+  var errorState=uniShopState({products:[],serverOk:true,stores:[
+    {store:'amazon',status:'error',products:[]}]});
+  check(t('הבחנה: אפס תוצאות ≠ כשל טכני ≠ ממתין לחיבור',
+      'Distinct states: zero results ≠ technical failure ≠ waiting'),
+    zeroState.kind==='zero'&&zeroState.waiting===true&&
+    techState.kind==='technical'&&errorState.kind==='technical'&&
+    uniShopState(null).kind==='waiting');
+  check(t('אפס תוצאות: הודעה ברורה אחת, בלי מוצר מומצא',
+      'Zero results: one clear message, no invented product'),
+    uniZeroResultsText(zeroState).length>10&&
+    uniTechnicalText().length>5&&
+    uniZeroResultsText(zeroState)!==uniTechnicalText());
+  check(t('הודעת המתנה כתגית קומפקטית אחת בלבד',
+      'Waiting message as one compact tag only'),
+    (uniStatusTagHtml().match(/data-shop-status-tag/g)||[]).length===1&&
+    uniStatusTagHtml().indexOf('<b>')<0);
   return rows;
 }
 if(typeof cmRunTests==='function'){

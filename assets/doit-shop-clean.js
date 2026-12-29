@@ -16,7 +16,8 @@ var shopSuppliersLongHtml=shopSuppliersHtml;
 
 function shopShortStatus(st){
   var cap=(typeof intlCap==='function')?intlCap(st.id):null;
-  if(cap&&cap.search&&cap.state==='active')
+  if(cap&&(cap.searchState?cap.searchState==='active'
+      :cap.search&&cap.state==='active'))
     return {cls:'active',label:t('● מחובר','● Connected','● متصل')};
   if(st.status==='active'&&st.lastCheck&&st.lastCheck.ok)
     return {cls:'active',label:t('● מחובר','● Connected','● متصل')};
@@ -164,23 +165,42 @@ function shopCleanDom(){
       $('shopInfoChips').innerHTML='';
       $('shopInfoChips').appendChild(parsed);
     }
+    /* One state message only in the results area. The compact
+       waiting tag above the results is hidden by
+       shopSuppliersHtml() on zero/technical outcomes, and the
+       old waiting pills / connected-store lists are removed
+       here, so waiting is never shown twice on this screen.
+       Zero results, technical failure and waiting-for-connection
+       stay three distinct states; nothing is invented. */
+    var shopState=(typeof uniShopState==='function')
+      ?uniShopState((typeof iscResults!=='undefined')?iscResults:null)
+      :null;
+    rb.querySelectorAll('.iscPayStatus').forEach(function(pill){
+      var wrap=pill.parentNode;
+      pill.remove();
+      if(wrap&&wrap.tagName==='DIV'&&!wrap.textContent.trim())
+        wrap.remove();
+    });
     rb.querySelectorAll('p.sub').forEach(function(p){
       var txt=p.textContent||'';
-      if(/חנויות מחוברות|Connected stores/.test(txt))p.remove();
-      else if(/Browser received no commerce-server|\(HTTP \d+\)/.test(txt))
-        p.remove(); /* technical detail; short status pill stays */
-      else if(/לא נמצא מוצר מתאים|No matching product/.test(txt))
-        p.textContent=t('אין תוצאות כרגע.','No results right now.',
-          'لا نتائج حاليًا.');
-      else if(/לא ניתן לדעת|Cannot tell/.test(txt))
-        p.textContent=t('החיפוש לא בוצע. נסה שוב.',
-          'The search was not performed. Try again.');
-    });
-    rb.querySelectorAll('.iscPayStatus').forEach(function(pill){
-      var txt=pill.textContent||'';
-      pill.textContent=/שרת|server/i.test(txt)
-        ?'⏳ '+t('ממתין לחיבור שרת','Waiting for server connection')
-        :'⏳ '+t('ממתין לחיבור חנויות','Waiting for store connection');
+      if(/חנויות מחוברות|Connected stores|חנויות ממתינות|Stores waiting/.test(txt))
+        p.remove();
+      else if(/Browser received no commerce-server|\(HTTP \d+\)|לא קיבל תשובה משרת המסחר|did not answer/.test(txt)&&
+          !/לא ניתן לדעת|Cannot tell|لا يمكن معرفة/.test(txt))
+        p.remove(); /* raw technical detail stays off this screen */
+      else if(shopState&&shopState.kind==='zero'&&
+          /לא נמצא מוצר מתאים|No matching product|لم يُعثر على منتج/.test(txt)){
+        p.className='sub shopStateMsg is-zero';
+        p.setAttribute('data-shop-state','zero');
+        p.setAttribute('role','status');
+        p.textContent=uniZeroResultsText(shopState);
+      }else if(shopState&&shopState.kind==='technical'&&
+          /לא ניתן לדעת|Cannot tell|لا يمكن معرفة/.test(txt)){
+        p.className='sub shopStateMsg is-technical';
+        p.setAttribute('data-shop-state','technical');
+        p.setAttribute('role','alert');
+        p.textContent='⚠️ '+uniTechnicalText();
+      }
     });
     /* No results -> no "open product screen" button on the main
        screen (iPhone design fix 29.12.2026). The capability itself
@@ -204,11 +224,14 @@ var _iscSearchBeforeShopClean=iscSearch;
 iscSearch=function(){
   _iscSearchBeforeShopClean();
   var rb=$('iscResultsBox');
-  if(rb&&/מחפש במקביל|Searching in parallel/.test(rb.textContent||'')){
+  if(rb&&/מחפש במקביל|Searching in parallel|جارٍ البحث بالتوازي/.test(rb.textContent||'')){
     var qEl=iscQueryEl(),q=qEl?qEl.value.trim():'';
-    rb.innerHTML='<h3>🔎 '+esc(q)+'</h3><p class="sub">⏳ '+
+    rb.innerHTML='<h3>🔎 '+esc(q)+'</h3><p class="sub shopStateMsg is-searching" '+
+      'data-shop-state="searching" role="status">⏳ '+
       t('מחפש…','Searching…','جارٍ البحث…')+'</p>';
   }
+  /* Searching message replaces the waiting tag meanwhile. */
+  if(typeof renderShopEntry==='function')renderShopEntry();
 };
 /* Adding to the cart (or submitting its order) opens the cart so
    the customer sees it; the cart button toggles it. */
@@ -267,7 +290,9 @@ if(typeof cmRunTests==='function'){
         var s=shopShortStatus(st);
         var active=s.cls==='active';
         var cap=(typeof intlCap==='function')?intlCap(st.id):null;
-        var reallyActive=!!(cap&&cap.search&&cap.state==='active')||
+        var reallyActive=!!(cap&&(cap.searchState
+            ?cap.searchState==='active'
+            :cap.search&&cap.state==='active'))||
           !!(st.status==='active'&&st.lastCheck&&st.lastCheck.ok);
         return active===reallyActive;
       }));
@@ -291,7 +316,14 @@ if(typeof cmRunTests==='function'){
     check(t('שדה חיפוש מוצר: מה תרצה לקנות?',
         'Product search placeholder set'),
       !!ps&&(ps.placeholder==='מה תרצה לקנות?'||
-        ps.placeholder==='What would you like to buy?'));
+        ps.placeholder==='What would you like to buy?'||
+        ps.placeholder==='ماذا تريد أن تشتري؟'));
+    check(t('ערבית: placeholder וכותרת קניות בערבית, לא באנגלית',
+        'Arabic: shopping placeholder & title in Arabic, not English'),
+      typeof uiLang!=='undefined'&&uiLang!=='ar'
+        ? t('מה תרצה לקנות?','What would you like to buy?')!==''
+        : (!!ps&&ps.placeholder==='ماذا تريد أن تشتري؟'&&
+           t('🛍️ קניות','🛍️ Shopping').indexOf('التسوق')>-1));
     check(t('סל עם מספר פריטים ומנוע חיפוש אחוד נשמרו',
         'Cart with item count and unified search engine preserved'),
       typeof shopCartCount()==='number'&&!!$('shopCartBtn')&&
