@@ -9332,7 +9332,7 @@ function openMeteoGeocode(query){
    keep answering and the live search is never presented as having
    worked when it did not. */
 var SUPABASE_SEARCH_URL='https://neukkqqaasjuwntksihz.supabase.co/functions/v1/do-it-search';
-var SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5ldWtrcXFhYXNqdXdudGtzaWh6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyNTQ5NDksImV4cCI6MjExMzgzMDk0OX0.t6HuuguY6wBXFTmBaDf0lPv0QuJn7FTAVfm9Ep69UFA'; /* public anon key — client-safe by design */
+var SUPABASE_ANON_KEY='sb_publishable_ksVm5bzm7ZFsfmsN6390vQ_A7Cn4osI'; /* public anon key — client-safe by design */
 function supabaseCityHint(){
   if(!userLoc)return '';
   var label=String(userLoc.label||'').replace(/\s*\(GPS\)\s*/,'').trim();
