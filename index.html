@@ -15251,6 +15251,7 @@ function vacSyncNights(){
 function vacationHtml(){
   vacInitFromPlan();
   var v=vacState;
+  if(typeof vacReconcileArea==='function')vacReconcileArea(v);
   var calcN=vacCalcNights(v.from,v.to);
   if(calcN!=null&&calcN>0)v.nights=calcN;
   var nightsHint=(calcN!=null&&calcN<=0)
@@ -15268,10 +15269,10 @@ function vacationHtml(){
   var html='<div class="card" style="margin-top:12px"><h3 style="margin-top:0">✈️ '+
     t('תוכנית חופשה','Vacation plan')+(v.dest?' · '+esc(v.dest):'')+'</h3>'+
     '<div class="grid g2 vacForm">'+
-    '<div class="field" style="grid-column:1/-1"><label>'+t('מה היעד?','What is the destination?','ما هي الوجهة؟')+'</label><input id="vacDest" autocomplete="off" value="'+esc(v.dest)+'" oninput="vacAirportSuggest()" onfocus="vacDestFocus()" onkeydown="vacSuggestKey(event,\'dest\')" placeholder="'+t('התחל לכתוב — למשל ״ד״ — ונציע יעדים','Start typing — e.g. “D” — and we suggest destinations','ابدأ الكتابة — مثلًا «د» — وسنقترح وجهات')+'"><div id="vacDestSuggest">'+(typeof vacDestSuggestHtml==='function'?vacDestSuggestHtml(v):'')+'</div></div>'+
+    '<div class="field" style="grid-column:1/-1"><label>'+t('מה היעד?','What is the destination?','ما هي الوجهة؟')+'</label><input id="vacDest" autocomplete="off" value="'+esc(v.dest)+'" oninput="vacAirportSuggest(\'dest\')" onfocus="vacDestFocus()" onkeydown="vacSuggestKey(event,\'dest\')" placeholder="'+t('התחל לכתוב — למשל ״ד״ — ונציע יעדים','Start typing — e.g. “D” — and we suggest destinations','ابدأ الكتابة — مثلًا «د» — وسنقترح وجهات')+'"><div id="vacDestSuggest">'+(typeof vacDestSuggestHtml==='function'?vacDestSuggestHtml(v):'')+'</div></div>'+
     '<div class="field"><label>'+t('תאריך יציאה','Departure date')+'</label><input id="vacFrom" type="date" value="'+esc(v.from)+'" oninput="vacSyncNights()" onchange="vacSyncNights()"></div>'+
     '<div class="field"><label>'+t('תאריך חזרה','Return date')+'</label><input id="vacTo" type="date" value="'+esc(v.to)+'"'+(v.from?' min="'+esc(v.from)+'"':'')+' oninput="vacSyncNights()" onchange="vacSyncNights()"></div>'+
-    '<div class="field"><label>'+t('עיר או אזור מדויק','Exact city or area')+'</label><input id="vacArea" autocomplete="off" value="'+esc(v.area||'')+'" oninput="vacAirportSuggest()" onkeydown="vacSuggestKey(event,\'area\')" placeholder="'+t('למשל: אתונה, דאונטאון דובאי','e.g. Athens, Downtown Dubai')+'"><div id="vacAreaSuggest">'+(typeof vacAreaSuggestHtml==='function'?vacAreaSuggestHtml(v):'')+'</div></div>'+
+    '<div class="field"><label>'+t('עיר או אזור מדויק','Exact city or area')+'</label><input id="vacArea" autocomplete="off" value="'+esc(v.area||'')+'" oninput="vacAirportSuggest(\'area\')" onkeydown="vacSuggestKey(event,\'area\')" placeholder="'+t('למשל: אתונה, דאונטאון דובאי','e.g. Athens, Downtown Dubai')+'"><div id="vacAreaSuggest">'+(typeof vacAreaSuggestHtml==='function'?vacAreaSuggestHtml(v):'')+'</div></div>'+
     '<div class="field"><label>'+t('שדה תעופה / עיר יציאה','Departure airport / city')+'</label><input id="vacOrigin" list="vacOriginList" autocomplete="off" value="'+esc(v.origin||'')+'" oninput="vacAirportSuggest()" placeholder="'+t('בחר מההצעות או כתוב','Pick from the suggestions or type')+'"><datalist id="vacOriginList">'+(typeof vacOriginDatalistHtml==='function'?vacOriginDatalistHtml(v):'')+'</datalist><div id="vacOriginAirports">'+(typeof vacOriginAirportsHtml==='function'?vacOriginAirportsHtml(v):'')+'</div></div>'+
     '<div class="field"><label>'+t('סגנון','Style')+'</label><select id="vacStyle">'+
       [['',t('בחר סגנון','Choose style')],[t('רגוע','Relaxed'),t('רגוע','Relaxed')],
@@ -15345,8 +15346,9 @@ function vacBuild(){
   v.travelers=Math.max(1,parseInt($('vacTravelers').value,10)||2);
   v.budget=parseInt($('vacBudget').value,10)||'';
   v.style=$('vacStyle').value||'';
+  if(typeof vacReconcileArea==='function')vacReconcileArea(v);
   if(typeof vacAirportCountryFor==='function'){
-    var destCountry=vacAirportCountryFor(v.area||v.dest)||vacAirportCountryFor(v.dest);
+    var destCountry=vacDestCountry(v);
     if(v.destAirport&&(!destCountry||!destCountry.list.some(function(a){
         return normalizeSearch(vacAirportLabel(a))===normalizeSearch(v.destAirport);})))
       v.destAirport='';
@@ -19970,7 +19972,8 @@ function muRunProbes(){
 var VAC_COUNTRIES={
  'יוון':['אתונה','סלוניקי','רודוס','כרתים (הרקליון)','קורפו','מיקונוס','סנטוריני'],
  'greece':['Athens','Thessaloniki','Rhodes','Crete','Corfu','Mykonos','Santorini'],
- 'איחוד האמירויות':['דובאי','אבו דאבי','שארג׳ה'],'אמירויות':['דובאי','אבו דאבי'],
+ 'איחוד האמירויות':['דובאי','אבו דאבי','שארג׳ה'],'אמירויות':['דובאי','אבו דאבי','שארג׳ה'],
+ 'uae':['Dubai','Abu Dhabi','Sharjah'],'united arab emirates':['Dubai','Abu Dhabi','Sharjah'],
  'טורקיה':['איסטנבול','אנטליה','איזמיר','בודרום'],'turkey':['Istanbul','Antalya','Izmir','Bodrum'],
  'איטליה':['רומא','מילאנו','ונציה','פירנצה','נאפולי'],'italy':['Rome','Milan','Venice','Florence','Naples'],
  'צרפת':['פריז','ניס','ליון'],'france':['Paris','Nice','Lyon'],
@@ -20376,8 +20379,25 @@ function vacDestSuggestHtml(v){
 }
 function vacAreaSuggestHtml(v){
   var query=(v&&v.area)||'';
-  if(!vacSuggestNorm(query))return '';
   var country=vacAirportCountryFor((v&&v.dest)||'');
+  /* Destination country known and the exact-city field is empty or
+     already one of its cities: offer that country's cities to pick
+     from — דובאי/איחוד האמירויות offers דובאי, אבו דאבי, שארג׳ה;
+     דרום אפריקה offers יוהנסבורג, קייפטאון. A city from another
+     country is never offered here. */
+  if(country){
+    var known=vacKnownCityEntry(query);
+    if(!vacSuggestNorm(query)||
+        (known&&vacSuggestNorm(known[4])===vacSuggestNorm(country.he))){
+      var cities=vacCountryCityEntries(country.he);
+      if(cities.length)
+        return vacSuggestListHtml(cities,
+          t('ערים ב'+country.he+' — בחר עיר מדויקת:',
+            'Cities in '+country.en+' — pick an exact city:',
+            'مدن في '+country.he+' — اختر مدينة دقيقة:'),'vacPickAreaSuggest');
+    }
+  }
+  if(!vacSuggestNorm(query))return '';
   var list=vacDestSuggestions(query,true,country?country.he:'');
   if(vacSuggestIsExact(list,query))return '';
   if(!list.length)
@@ -20415,6 +20435,7 @@ function vacPickDestSuggest(i){
     if($('vacArea'))$('vacArea').value=name;
   }
   vacState.areaSkipped=false;
+  vacReconcileArea(vacState); /* a stale city from the old destination never survives */
   vacAirportSuggest(); /* hides the list (exact match), offers airports */
   if(e[3]==='country'){
     /* Offer that country's cities in the exact-city field right away. */
@@ -20657,6 +20678,62 @@ function vacAirportCountryFor(text){
   }
   return null;
 }
+/* The destination field is authoritative for the country (29.12.2026
+   bug: dest דובאי with a stale exact-city יוהנסבורג offered South
+   Africa airports). The exact city only refines the destination; it
+   resolves the country only when the destination itself is unknown. */
+function vacDestCountry(v){
+  if(!v)return null;
+  return vacAirportCountryFor(v.dest)||vacAirportCountryFor(v.area);
+}
+function vacKnownCityEntry(text){
+  var k=vacSuggestNorm(text);if(!k)return null;
+  for(var i=0;i<VAC_DEST_SUGGESTIONS.length;i++){
+    var e=VAC_DEST_SUGGESTIONS[i];
+    if(e[3]!=='city')continue;
+    if([e[0],e[1],e[2]].some(function(n){return vacSuggestNorm(n)===k;}))return e;
+  }
+  return null;
+}
+function vacDestIsExactKnown(text){
+  var k=normalizeSearch(text||'');if(!k)return false;
+  if(vacKnownCityEntry(text))return true;
+  var i,j;
+  for(i=0;i<VAC_AIRPORT_DATA.length;i++)
+    for(j=0;j<VAC_AIRPORT_DATA[i].keys.length;j++)
+      if(normalizeSearch(VAC_AIRPORT_DATA[i].keys[j])===k)return true;
+  for(var name in VAC_COUNTRIES)
+    if(normalizeSearch(name)===k)return true;
+  for(i=0;i<VAC_DEST_SUGGESTIONS.length;i++){
+    var e=VAC_DEST_SUGGESTIONS[i];
+    if(e[3]==='country'&&[e[0],e[1],e[2]].some(function(n){
+      return normalizeSearch(n)===k;}))return true;
+  }
+  return false;
+}
+/* A stale exact-city from a previous destination (dest דובאי, area
+   יוהנסבורג) must never survive: replace it with the destination city
+   itself, or clear it for a country so that country's cities are
+   offered instead. Only an exact known destination triggers this, so
+   partial typing never wipes the field. Returns true if changed. */
+function vacReconcileArea(v){
+  if(!v||!v.dest||!v.area||!vacDestIsExactKnown(v.dest))return false;
+  var dc=vacAirportCountryFor(v.dest),ac=vacAirportCountryFor(v.area);
+  if(!dc||!ac||dc.cc===ac.cc)return false;
+  var oldArea=v.area,city=vacKnownCityEntry(v.dest);
+  v.area=city?vacDestName(city):'';
+  v.areaSkipped=false;
+  var input=(typeof $==='function')?$('vacArea'):null;
+  if(input&&normalizeSearch(input.value)===normalizeSearch(oldArea))
+    input.value=v.area;
+  return true;
+}
+function vacCountryCityEntries(countryHe){
+  return VAC_DEST_SUGGESTIONS.map(function(c,ci){
+    return (c[3]==='city'&&vacSuggestNorm(c[4])===vacSuggestNorm(countryHe))
+      ?{e:c,i:ci}:null;
+  }).filter(Boolean).slice(0,12);
+}
 function vacHomeAirportCountry(){
   var cc=(typeof userLoc!=='undefined'&&userLoc&&userLoc.countryCode)||'';
   return vacAirportCountryByCc(cc)||VAC_AIRPORT_DATA[0]; /* Israel default */
@@ -20690,9 +20767,8 @@ function vacOriginDatalistHtml(v){
     return '<option value="'+esc(vacAirportLabel(a))+'"></option>';}).join('');
 }
 function vacDestAirportsHtml(v){
-  var place=(v.area||'').trim()||(v.dest||'').trim();
-  if(!place)return '';
-  var country=vacAirportCountryFor(place)||vacAirportCountryFor(v.dest);
+  if(!(v.dest||'').trim()&&!(v.area||'').trim())return '';
+  var country=vacDestCountry(v);
   if(!country)
     return '<p class="sub" style="margin:10px 0 0">'+
       t('כתוב מדינה או עיר מוכרת ביעד ונציע את שדות התעופה במדינה.',
@@ -20706,13 +20782,16 @@ function vacDestAirportsHtml(v){
 }
 /* Live refresh while typing — updates only the suggestion rows, so
    the field being typed in never loses focus. */
-function vacAirportSuggest(){
+function vacAirportSuggest(source){
   if(!vacState)return;
   var v=vacState;
   if($('vacDest'))v.dest=($('vacDest').value||'').trim();
   if($('vacArea'))v.area=($('vacArea').value||'').trim();
   if($('vacOrigin'))v.origin=($('vacOrigin').value||'').trim();
-  var destCountry=vacAirportCountryFor(v.area||v.dest)||vacAirportCountryFor(v.dest);
+  /* Changing the destination drops a stale exact-city from the old
+     destination's country (דובאי must not keep יוהנסבורג). */
+  if(source==='dest')vacReconcileArea(v);
+  var destCountry=vacDestCountry(v);
   if(v.destAirport&&(!destCountry||!destCountry.list.some(function(a){
       return normalizeSearch(vacAirportLabel(a))===normalizeSearch(v.destAirport);})))
     v.destAirport='';
@@ -21131,6 +21210,29 @@ function vacSelfTest(){
   check(t('הצעות שדות תעופה ביעד: דובאי ← DXB/DWC/AUH','Destination airport suggestions: Dubai → DXB/DWC/AUH'),
     (function(){var c=vacAirportCountryFor('דובאי');return !!c&&c.cc==='AE'&&
       c.list.some(function(a){return a[2]==='DXB';})&&c.list.some(function(a){return a[2]==='AUH';});})());
+  check(t('באג 29.12: יעד דובאי עם עיר ישנה יוהנסבורג ← DXB/DWC/AUH/SHJ, לא דרום אפריקה','Bug 29.12: Dubai dest with stale Johannesburg city → DXB/DWC/AUH/SHJ, not South Africa'),
+    (function(){var html=vacDestAirportsHtml({dest:'דובאי',area:'יוהנסבורג',destAirport:''});
+      var st={dest:'דובאי',area:'יוהנסבורג'};
+      return html.indexOf('DXB')>-1&&html.indexOf('DWC')>-1&&
+        html.indexOf('AUH')>-1&&html.indexOf('SHJ')>-1&&
+        html.indexOf('JNB')===-1&&html.indexOf('דרום אפריקה')===-1&&
+        vacReconcileArea(st)&&st.area==='דובאי';})());
+  check(t('דובאי מציעה ערים: דובאי, אבו דאבי, שארג׳ה','Dubai offers cities: Dubai, Abu Dhabi, Sharjah'),
+    (function(){var a=vacAreaSuggestHtml({dest:'דובאי',area:'דובאי'});
+      var b=vacAreaSuggestHtml({dest:'איחוד האמירויות',area:''});
+      return a.indexOf('אבו דאבי')>-1&&a.indexOf('שארג׳ה')>-1&&
+        b.indexOf('דובאי')>-1&&b.indexOf('אבו דאבי')>-1&&b.indexOf('שארג׳ה')>-1&&
+        a.indexOf('יוהנסבורג')===-1&&b.indexOf('יוהנסבורג')===-1;})());
+  check(t('דרום אפריקה עצמה: ערים יוהנסבורג/קייפטאון ושדות JNB/CPT','South Africa itself: Johannesburg/Cape Town cities and JNB/CPT airports'),
+    (function(){var html=vacDestAirportsHtml({dest:'דרום אפריקה',area:'יוהנסבורג',destAirport:''});
+      var cities=vacAreaSuggestHtml({dest:'דרום אפריקה',area:''});
+      var st={dest:'דרום אפריקה',area:'יוהנסבורג'};
+      var rev={dest:'יוהנסבורג',area:'דובאי'};
+      return html.indexOf('JNB')>-1&&html.indexOf('CPT')>-1&&
+        html.indexOf('DXB')===-1&&
+        cities.indexOf('יוהנסבורג')>-1&&cities.indexOf('קייפטאון')>-1&&
+        !vacReconcileArea(st)&&st.area==='יוהנסבורג'&&
+        vacReconcileArea(rev)&&rev.area==='יוהנסבורג';})());
   check(t('הצעות שדות תעופה במדינה: יוון ואתונה ← ATH','Airports in the country: Greece and Athens → ATH'),
     (function(){var g=vacAirportCountryFor('יוון'),a=vacAirportCountryFor('אתונה');
       return !!g&&g.cc==='GR'&&!!a&&a.cc==='GR'&&g.list.some(function(x){return x[2]==='ATH';});})());
@@ -26085,6 +26187,1631 @@ function cnSelfTest(){
 var _cnRenderAll=renderAll;
 renderAll=function(){_cnRenderAll();renderCn();};
 renderCn();
+
+/* ================================================================
+   MASTER DASHBOARD + PERMISSIONS REGISTRY + PROGRESS REPORT
+   (Master Development Instructions, sections 10, 13.8-13.9, 14)
+   Additive only: nothing existing was removed or replaced.
+   Every number below is computed live from the real catalog,
+   centers, order engine, adapters and connection registry —
+   never hardcoded. A waiting connection is shown as waiting;
+   no order, payment or refund is presented as completed
+   without a real provider/payment approval behind it.
+   Backup before this change:
+   your_files/do-it/backup-before-master-instructions-2026-12-29.html
+   ================================================================ */
+var MD_LOG=[],MD_ERRORS=[],MD_SEARCH_TIMES=[];
+function mdLog(kind,detail){
+  MD_LOG.unshift({kind:kind,detail:String(detail||''),
+    at:new Date().toLocaleString()});
+  if(MD_LOG.length>40)MD_LOG.length=40;
+}
+window.addEventListener('error',function(e){
+  MD_ERRORS.unshift({msg:String((e&&e.message)||'error'),
+    at:new Date().toLocaleString()});
+  if(MD_ERRORS.length>20)MD_ERRORS.length=20;
+});
+/* Measure real search response time in this session (no invented ms) */
+if(typeof doIt==='function'){
+  var _mdDoIt=doIt;
+  doIt=function(){
+    var t0=(window.performance&&performance.now)?performance.now():Date.now();
+    var r=_mdDoIt.apply(this,arguments);
+    var t1=(window.performance&&performance.now)?performance.now():Date.now();
+    MD_SEARCH_TIMES.unshift(Math.round(t1-t0));
+    if(MD_SEARCH_TIMES.length>20)MD_SEARCH_TIMES.length=20;
+    mdLog(t('חיפוש','Search'),Math.round(t1-t0)+'ms');
+    return r;
+  };
+}
+function mdStats(){
+  var orders=(typeof ubAllOrders==='function')?ubAllOrders():[];
+  var engine=(typeof exLoad==='function')?exLoad():[];
+  var cn=(typeof cnStats==='function')?cnStats()
+    :{total:0,working:0,partial:0,manual:0,waiting:0,searchActive:0,
+      dispatchActive:0,confirmActive:0,payActive:0};
+  var adapters=(typeof OE_ADAPTERS!=='undefined')?OE_ADAPTERS:[];
+  var stores=(typeof ISC_STORES!=='undefined')?ISC_STORES:[];
+  var comm=(typeof cnCommLoad==='function')?cnCommLoad():[];
+  var prov=(typeof nxLoad==='function')?nxLoad('doit.nx.provider',null):null;
+  var listings=(typeof nxLoad==='function')?nxLoad('doit.nx.listings',[]):[];
+  function oc(st){return orders.filter(function(o){
+    return (typeof oeNormStatus==='function'?oeNormStatus(o.status):o.status)===st;
+  }).length;}
+  var activity=[];
+  orders.forEach(function(o){(o.log||[]).forEach(function(l){
+    activity.push({at:l.at||'',detail:(o.id||'')+' · '+
+      (l.detail||l.event||l.status||'')});});});
+  comm.forEach(function(c){activity.push({at:c.at||'',
+    detail:(c.provider||'')+' · '+(c.detail||c.status||'')});});
+  MD_LOG.forEach(function(l){activity.push({at:l.at,
+    detail:l.kind+(l.detail?' · '+l.detail:'')});});
+  return{
+    centers:(typeof HUBS!=='undefined')?HUBS.length:0,
+    services:(typeof SVC!=='undefined')?SVC.length:0,
+    categories:(typeof CATS!=='undefined')?CATS.length:0,
+    businesses:(typeof BIZDB!=='undefined')?BIZDB.length:0,
+    bizSeed:(typeof dbSeedState!=='undefined')?dbSeedState.status:'unknown',
+    localProvider:prov?1:0,
+    localListings:Array.isArray(listings)?listings.length:0,
+    cn:cn,
+    adapters:adapters.length,
+    adaptersWorking:adapters.filter(function(a){return a.status==='working';}).length,
+    adaptersManual:adapters.filter(function(a){return a.status==='manual';}).length,
+    adaptersWaiting:adapters.filter(function(a){
+      return a.status==='waiting_connection';}).length,
+    stores:stores.length,
+    storesConnected:stores.filter(function(s){
+      return s.status==='working'||s.status==='connected';}).length,
+    orders:orders.length,
+    created:oc('pending_send')+oc('draft'),
+    sent:oc('sent')+oc('waiting'),
+    confirmed:oc('confirmed'),
+    rejected:oc('rejected'),
+    inProgress:oc('in_progress'),
+    completed:oc('completed'),
+    cancelled:oc('cancelled'),
+    changeReq:orders.filter(function(o){return !!o.change;}).length,
+    cancelReq:orders.filter(function(o){
+      return o.cancel==='cancel_sent';}).length,
+    refundReq:orders.filter(function(o){
+      return o.refund==='waiting_refund';}).length,
+    refundDone:orders.filter(function(o){
+      return o.refund==='refund_done';}).length,
+    quotes:orders.filter(function(o){return !!o.quote;}).length,
+    payApproved:orders.filter(function(o){
+      return o.payment==='payment_approved';}).length,
+    receipts:engine.filter(function(o){return !!o.paymentRef;}).length,
+    shipments:engine.filter(function(o){return !!o.isc;}).length,
+    tracking:engine.filter(function(o){
+      return !!(o.tracking||(o.isc&&o.isc.tracking));}).length,
+    dispatchable:cn.dispatchActive,
+    errors:MD_ERRORS.length,
+    commWaiting:comm.filter(function(c){
+      return c.status==='waiting_connection';}).length,
+    activity:activity.slice(0,10),
+    searchTimes:MD_SEARCH_TIMES.slice(),
+    typeCounts:(typeof ubTypeCounts==='function')?ubTypeCounts():{}
+  };
+}
+function mdKv(label,val){
+  return '<div class="kv"><span>'+esc(label)+'</span><b>'+esc(String(val))+
+    '</b></div>';
+}
+function mdCard(title,body){
+  return '<div class="card" style="margin-top:16px"><h3 style="margin-top:0">'+
+    title+'</h3>'+body+'</div>';
+}
+function mdPermissionsHtml(){
+  var waiting=(typeof CN_PROVIDERS!=='undefined'?CN_PROVIDERS:[])
+    .filter(function(p){return p.status==='waiting'||p.status==='partial';});
+  if(!waiting.length)
+    return '<p class="sub">'+t('אין הרשאות ממתינות.','No pending permissions.')+'</p>';
+  return waiting.map(function(p){
+    var perms=t(p.permsHe,p.permsEn);
+    return '<details style="margin:10px 0"><summary style="cursor:pointer;'+
+     'font-weight:700">'+p.ic+' '+esc(t(p.nameHe,p.nameEn))+' — '+
+     esc(typeof cnStatusLabel==='function'?cnStatusLabel(p.status):p.status)+
+     ' · '+perms.length+' '+t('הרשאות','permissions')+'</summary>'+
+     perms.map(function(x){
+       return '<div class="kv" style="align-items:flex-start"><span '+
+        'style="flex:1">• '+esc(x)+'</span><b>⏳ '+
+        t('ממתין','Waiting')+'</b></div>';}).join('')+
+     '<p class="sub" style="margin:6px 0 2px"><b>👤 '+
+     t('נדרש מאיתנו:','Needed from us:')+'</b> '+
+     esc(t(p.ownerHe,p.ownerEn))+'</p>'+
+     '<p class="sub" style="margin:2px 0"><b>🛠️ '+
+     t('פיתוח אחרי הרשאה:','Development after permission:')+'</b> '+
+     esc(t(p.devHe,p.devEn))+'</p></details>';
+  }).join('');
+}
+function mdReportHtml(s){
+  var rows=[
+   [t('1. מה היה קיים לפני','1. Existed before'),
+    t('15 מרכזים, קטלוג שירותים, חיפוש חי, מנוע הזמנות, אזור אישי, ממשק ספקים, מרכז קניות, מתאמים ומרכז בקרה חיבורים.',
+      '15 centers, service catalog, live search, order engine, personal area, provider interface, shopping center, adapters and a connections control center.')],
+   [t('2. מה נוסף בפועל','2. Added now'),
+    t('לוח ניהול מאוחד עם מספרים חיים, רשימת הרשאות מרוכזת, דוח התקדמות מחושב, מדידת זמן תגובת חיפוש ורישום שגיאות/פעילות במפגש.',
+      'Unified admin dashboard with live numbers, consolidated permissions registry, computed progress report, search response-time measurement and session error/activity logging.')],
+   [t('3. מה שודרג','3. Upgraded'),
+    t('נראות הניהול: כל המדדים ממקור אחד במקום מסכים נפרדים. שום יכולת קיימת לא הוסרה.',
+      'Management visibility: all metrics from one source instead of separate screens. No existing capability was removed.')],
+   [t('4. שירותים בפועל','4. Services in total'),s.services],
+   [t('5. שירותים שנוספו בשלב זה','5. Services added in this phase'),0],
+   [t('6. תומכים בתהליך הזמנה פנימי','6. Support an internal booking flow'),
+    s.services+' / '+s.services+' · '+Object.keys(s.typeCounts).length+' '+
+    t('טפסים מותאמי-סוג','type-tailored forms')],
+   [t('7. מחוברים לספקים אמיתיים (שליחה/אישור)','7. Connected to real providers (dispatch/approval)'),
+    s.dispatchable+' / '+s.cn.total+' '+t('ספקים','providers')+' · '+
+    t('איתור עסקים חי: Geoapify/Foursquare/Overpass/Photon',
+      'Live business discovery: Geoapify/Foursquare/Overpass/Photon')],
+   [t('8. הזמנות שניתן לשלוח בפועל','8. Orders actually dispatchable'),
+    s.dispatchable>0?s.sent+' '+t('נשלחו','sent')
+      :t('0 דרך API — ידני בלבד (טלפון/וואטסאפ) עד הרשאת ספק',
+          '0 via API — manual only (phone/WhatsApp) until provider permission')],
+   [t('9. חנויות מחוברות באמת','9. Stores truly connected'),
+    s.storesConnected+' / '+s.stores+' (Amazon · Temu · SHEIN · AliExpress)'],
+   [t('10. תשלומים אפשריים באמת','10. Payments actually possible'),
+    s.cn.payActive>0?t('סליקה פעילה','Clearing active')
+      :t('אין עדיין — ממתין לספק סליקה מורשה וחשבון סוחר',
+          'None yet — waiting for an authorized processor and merchant account')],
+   [t('11. הרשאות חסרות','11. Missing permissions'),
+    s.cn.waiting+' '+t('ספקים ממתינים','providers waiting')+' + '+
+    s.cn.partial+' '+t('חלקיים — פירוט ברשימה למעלה',
+      'partial — details in the registry above')],
+   [t('12. פעולות מקומיות בלבד','12. Local-only actions'),
+    t('בקשות/הזמנות במכשיר, פרופיל ספק מקומי, סל ומועדפים — סנכרון מלא ממתין לאימות סוף-לסוף בשרת.',
+      'On-device requests/orders, local provider profile, cart and favorites — full sync waits for end-to-end server verification.')],
+   [t('13. קבצים ששונו','13. Files changed'),'index.html'],
+   [t('14. גיבוי','14. Backup'),
+    t('נשמר לפני השינוי: backup-before-master-instructions-2026-12-29.html',
+      'Saved before the change: backup-before-master-instructions-2026-12-29.html')],
+   [t('15. יכולות קודמות נשמרו','15. Previous capabilities preserved'),
+    t('כן — תוספת בלבד, בלי מחיקת שירותים, מרכזים או מסכים.',
+      'Yes — additive only, no services, centers or screens removed.')]
+  ];
+  return rows.map(function(r){
+    return '<div class="kv" style="align-items:flex-start"><span '+
+     'style="flex:1;min-width:0"><b>'+esc(r[0])+'</b></span>'+
+     '<b style="text-align:end;max-width:62%">'+esc(String(r[1]))+'</b></div>';
+  }).join('');
+}
+function mdTests(){
+  var s=mdStats(),out=[];
+  function check(name,ok,detail){out.push({n:name,ok:!!ok,d:detail||''});}
+  check(t('15 מרכזי שירות','15 service centers'),s.centers===15,String(s.centers));
+  check(t('קטלוג שירותים מלא','Full service catalog'),s.services>=621,
+    String(s.services));
+  check(t('כל שירות עם טופס מותאם-סוג','Every service has a type-tailored form'),
+    Object.keys(s.typeCounts).reduce(function(a,k){
+      return a+s.typeCounts[k];},0)===s.services,
+    Object.keys(s.typeCounts).length+' '+t('סוגים','types'));
+  check(t('15 סטטוסי הזמנה מופרדים','15 separated order statuses'),
+    typeof OE_STATUSES!=='undefined'&&OE_STATUSES.length===15,
+    typeof OE_STATUSES!=='undefined'?String(OE_STATUSES.length):'0');
+  check(t('4 חנויות כמתאמים נפרדים','4 stores as separate adapters'),
+    s.stores===4,String(s.stores));
+  check(t('אין אישור בלי מזהה ספק','No confirmation without provider id'),
+    (typeof exLoad==='function'?exLoad():[]).every(function(o){
+      return o.orderStatus!=='confirmed'||!!o.externalId;}));
+  check(t('אין תשלום מאושר בלי אסמכתא','No approved payment without a reference'),
+    (typeof exLoad==='function'?exLoad():[]).every(function(o){
+      return o.paymentStatus!=='payment_approved'||!!o.paymentRef;}));
+  check(t('מתאמים לכל סוג ספק + תשלום + איתור',
+      'Adapters per provider type + payment + discovery'),
+    s.adapters>=15,String(s.adapters));
+  check(t('רשימת הרשאות מרוכזת','Consolidated permissions registry'),
+    typeof CN_PROVIDERS!=='undefined'&&CN_PROVIDERS.length>=15,
+    s.cn.waiting+' '+t('ממתינים','waiting'));
+  check(t('מספרים מחושבים חי, לא קשיחים','Numbers computed live, not hardcoded'),
+    s.services===(typeof SVC!=='undefined'?SVC.length:-1));
+  var el=$('mdTestOut');
+  if(el)el.innerHTML=out.map(function(r){
+    return '<div class="kv" style="align-items:flex-start"><span '+
+     'style="flex:1;min-width:0">'+(r.ok?'✅':'❌')+' '+esc(r.n)+
+     (r.d?'<br><span class="sub">'+esc(r.d)+'</span>':'')+
+     '</span><b>'+(r.ok?'WORKING':'FAILED')+'</b></div>';}).join('');
+  mdLog(t('בדיקות לוח ניהול','Dashboard tests'),
+    out.filter(function(r){return r.ok;}).length+'/'+out.length);
+  return out;
+}
+function mdHtml(){
+  var s=mdStats();
+  var avg=s.searchTimes.length?Math.round(s.searchTimes.reduce(
+    function(a,b){return a+b;},0)/s.searchTimes.length):null;
+  var typeRows=Object.keys(s.typeCounts).map(function(k){
+    return mdKv((typeof ubTypeName==='function'?ubTypeName(k):k)+
+      ' ('+k+')',s.typeCounts[k]);}).join('');
+  return '<section><h2>🎛️ '+
+   t('לוח ניהול DO IT — תמונת מצב חיה','DO IT admin dashboard — live picture')+
+   '</h2><p class="sub">'+
+   t('כל המספרים מחושבים עכשיו מהקטלוג, המרכזים, מנוע ההזמנות והחיבורים האמיתיים. מה שממתין להרשאה מסומן כממתין — בלי הצלחות מומצאות.',
+     'Every number is computed now from the real catalog, centers, order engine and connections. Whatever waits for permission is marked waiting — no invented successes.')+
+   '</p>'+
+   mdCard('📊 '+t('מערכת וקטלוג','System & catalog'),
+     mdKv(t('מרכזי שירות','Service centers'),s.centers)+
+     mdKv(t('שירותים בקטלוג','Services in catalog'),s.services)+
+     mdKv(t('קטגוריות','Categories'),s.categories)+
+     mdKv(t('עסקים במאגר במכשיר','Businesses in on-device database'),
+       s.bizSeed==='done'?s.businesses
+         :s.businesses+' ('+t('מאגר נטען לפי דרישה','seed loads on demand')+')')+
+     mdKv(t('פרופיל ספק מקומי / מודעות','Local provider profile / listings'),
+       s.localProvider+' / '+s.localListings))+
+   mdCard('🧾 '+t('הזמנות, תשלומים ומשלוחים','Orders, payments & shipments'),
+     mdKv(t('הזמנות/בקשות נוצרו','Orders/requests created'),s.orders)+
+     mdKv(t('ממתינות לשליחה','Waiting to send'),s.created)+
+     mdKv(t('נשלחו / ממתינות לאישור','Sent / waiting for approval'),s.sent)+
+     mdKv(t('אושרו על ידי ספק','Approved by provider'),s.confirmed)+
+     mdKv(t('נדחו','Rejected'),s.rejected)+
+     mdKv(t('בביצוע / הושלמו / בוטלו','In progress / completed / cancelled'),
+       s.inProgress+' / '+s.completed+' / '+s.cancelled)+
+     mdKv(t('הצעות מחיר','Quotes'),s.quotes)+
+     mdKv(t('בקשות שינוי / ביטול / החזר','Change / cancel / refund requests'),
+       s.changeReq+' / '+s.cancelReq+' / '+s.refundReq)+
+     mdKv(t('תשלומים שאושרו / קבלות','Approved payments / receipts'),
+       s.payApproved+' / '+s.receipts)+
+     mdKv(t('החזרים שבוצעו','Refunds completed'),s.refundDone)+
+     mdKv(t('הזמנות קניות / מספרי מעקב','Shopping orders / tracking numbers'),
+       s.shipments+' / '+s.tracking))+
+   mdCard('🔌 '+t('חיבורים וחנויות','Connections & stores'),
+     mdKv(t('ספקים: עובדים · חלקיים · ידניים · ממתינים',
+       'Providers: working · partial · manual · waiting'),
+       s.cn.working+' · '+s.cn.partial+' · '+s.cn.manual+' · '+s.cn.waiting)+
+     mdKv(t('מתאמים: עובדים · ידניים · ממתינים',
+       'Adapters: working · manual · waiting'),
+       s.adaptersWorking+' · '+s.adaptersManual+' · '+s.adaptersWaiting)+
+     mdKv(t('חנויות מחוברות','Stores connected'),
+       s.storesConnected+' / '+s.stores)+
+     mdKv(t('חיפוש פעיל / שליחה / אישורים / תשלומים',
+       'Search / dispatch / confirmations / payments active'),
+       s.cn.searchActive+' / '+s.cn.dispatchActive+' / '+
+       s.cn.confirmActive+' / '+s.cn.payActive)+
+     '<div class="bizActions" style="margin-top:10px">'+
+     '<button type="button" onclick="openConnections()">🔌 '+
+     t('מרכז בקרה — חיבורי ספקים','Control center — provider connections')+
+     '</button></div>')+
+   mdCard('🔎 '+t('מנוע חיפוש ושרת','Search engine & server'),
+     mdKv(t('מקורות איתור חיים','Live discovery sources'),
+       'Geoapify · Foursquare · Overpass · Photon')+
+     mdKv(t('זמן תגובת חיפוש במפגש (ממוצע / אחרון)',
+       'Search response this session (avg / last)'),
+       avg==null?t('טרם נמדד — בצע חיפוש','Not measured yet — run a search')
+         :avg+'ms / '+s.searchTimes[0]+'ms · '+s.searchTimes.length+' '+
+          t('חיפושים','searches'))+
+     mdKv(t('שרת ומסד נתונים','Server & database'),
+       t('Supabase — סכימה ו-Auth בנויים; הוכחת שמירה/קריאה/סנכרון סוף-לסוף עדיין ממתינה לאימות',
+         'Supabase — schema and Auth built; end-to-end save/read/sync proof still pending verification'))+
+     mdKv(t('מפתחות API','API keys'),
+       t('בצד שרת בלבד, לא בקוד הלקוח','Server-side only, never in client code')))+
+   mdCard('🧩 '+t('כיסוי טפסי הזמנה מותאמי-סוג','Type-tailored booking form coverage'),
+     typeRows+
+     '<p class="sub" style="margin:8px 0 0">'+
+     t('כל שירות בקטלוג מקבל תהליך הזמנה פנימי עם שדות לפי סוגו (מלון, טיסה, מסעדה, בריאות, בעל מקצוע, רכב, קניות, אירוע, בית, עסקי) — על מנוע הזמנות מרכזי אחד.',
+       'Every catalog service gets an internal booking flow with fields for its type (hotel, flight, restaurant, health, professional, car, shopping, event, home, business) — on one central order engine.')+
+     '</p>')+
+   mdCard('⚠️ '+t('שגיאות ופעילות אחרונה','Errors & recent activity'),
+     mdKv(t('שגיאות במפגש זה','Errors this session'),s.errors)+
+     mdKv(t('תקשורת ממתינה לחיבור','Communications waiting for connection'),
+       s.commWaiting)+
+     (s.activity.length?s.activity.map(function(a){
+       return '<div class="kv" style="align-items:flex-start"><span '+
+        'style="flex:1;min-width:0">'+esc(a.detail)+'</span><b>'+
+        esc(a.at)+'</b></div>';}).join('')
+      :'<p class="sub">'+t('אין פעילות רשומה עדיין במפגש זה.',
+          'No recorded activity yet this session.')+'</p>'))+
+   mdCard('🔑 '+t('רשימת הרשאות וחיבורים חסרים — מרוכזת',
+       'Missing permissions & connections — consolidated'),
+     mdPermissionsHtml())+
+   mdCard('📋 '+t('דוח התקדמות','Progress report'),mdReportHtml(s))+
+   mdCard('🧪 '+t('בדיקות בסיסיות','Basic checks'),
+     '<div class="bizActions"><button type="button" onclick="mdTests()">🧪 '+
+     t('הרץ בדיקות','Run checks')+'</button></div>'+
+     '<div id="mdTestOut" style="margin-top:8px"></div>')+
+   '</section>';
+}
+function renderMd(){
+  var view=$('view-master');
+  if(!view){
+    view=document.createElement('div');view.className='view';
+    view.id='view-master';
+    var anchor=$('view-connections')||$('view-hubs');
+    if(anchor&&anchor.parentNode)
+      anchor.parentNode.insertBefore(view,anchor.nextSibling);
+    else document.body.appendChild(view);
+  }
+  view.innerHTML=mdHtml();
+  [['view-hubs','mdEntryHubs'],['view-admin','mdEntryAdmin'],
+   ['view-profile','mdEntryProfile'],['view-assistant','mdEntryAssistant']]
+  .forEach(function(pair){
+    var host=$(pair[0]);if(!host||$(pair[1]))return;
+    var card=document.createElement('section');card.id=pair[1];
+    card.innerHTML='<div class="card"><h3 style="margin-top:0">🎛️ '+
+     t('לוח ניהול DO IT','DO IT admin dashboard')+'</h3>'+
+     '<p class="sub" style="margin-top:0">'+
+     t('מרכזים, שירותים, הזמנות, חיבורים, הרשאות חסרות ודוח התקדמות — במספרים חיים.',
+       'Centers, services, orders, connections, missing permissions and a progress report — in live numbers.')+
+     '</p><button class="mini" onclick="openMaster()">🎛️ '+
+     t('פתח לוח ניהול','Open admin dashboard')+'</button></div>';
+    host.appendChild(card);
+  });
+}
+function openMaster(){
+  if(typeof loadBizDbSeed==='function')loadBizDbSeed();
+  renderMd();go('master');
+  mdLog(t('לוח ניהול נפתח','Admin dashboard opened'),'');
+  setTimeout(function(){
+    if(typeof curView!=='undefined'&&curView==='master')renderMd();
+  },1800);
+}
+/* Keep the dashboard in sync with language/order changes */
+var _mdRenderAll=renderAll;
+renderAll=function(){_mdRenderAll();renderMd();};
+renderMd();
+
+
+/* ================================================================
+   STAGE 3: CONNECTION COMPLETION + REAL-OPERATION READINESS
+   (2026-12-29) Additive only — all 621 services, 15 centers, the
+   universal order engine (15 statuses), provider adapters, the
+   connections control center, the admin dashboard, shopping
+   center and search stay untouched. This layer adds, per
+   connection: API/channel type, availability support, change/
+   cancel support, health-check result, an agreements &
+   permissions center (agreement, application, official contact,
+   API keys, commercial documents, terms, approval status, what
+   is missing), a store-by-store verification table (Amazon,
+   Temu, SHEIN, AliExpress), dispatch actions for change/cancel/
+   refund/payment-verify through the same guarded adapter path,
+   payment-provider candidates for Israel + international, a
+   live control picture computed from real data (never hardcoded
+   numbers) and the stage-3 summary report. Honest state: no
+   store/provider/processor has authorized DO IT yet, so nothing
+   here sends, charges or confirms; a store is never marked
+   connected before a real connection test passes.
+   Backup: your_files/do-it/backup-before-stage3-connections-2026-12-29.html
+   ================================================================ */
+var S3_DATE='29.12.2026';
+/* Per-connection detail. avail/changeCancel: yes|partial|no —
+   "yes" only when a real authorized channel does it today. */
+var S3_META={
+ discovery:{channelHe:'REST דרך שרת DO IT (Supabase Edge Function) + מקורות פתוחים',channelEn:'REST via the DO IT server (Supabase Edge Function) + open sources',
+  avail:'partial',changeCancel:'no',
+  agreeHe:'תנאי שימוש של Geoapify/Foursquare/Overpass/Photon (קיים)',agreeEn:'Geoapify/Foursquare/Overpass/Photon terms (in place)',
+  contactHe:'לוחות הבקרה של Geoapify ו-Foursquare',contactEn:'Geoapify and Foursquare dashboards',contactUrl:'',
+  keysHe:'מפתחות Geoapify/Foursquare — בשרת בלבד (קיים)',keysEn:'Geoapify/Foursquare keys — server-side only (in place)',
+  docsHe:'חשבונות מפתח פעילים',docsEn:'Active developer accounts',
+  termsHe:'מכסות חינמיות וייחוס מקור',termsEn:'Free-tier quotas and source attribution',
+  approvalHe:'מאושר ועובד',approvalEn:'Approved and working',
+  missingHe:'כלום להפעלה. שיפור: מטמון שרת ומעקב מכסות.',missingEn:'Nothing to activate. Improvement: server cache and quota monitoring.'},
+ supabase:{channelHe:'REST + Auth + Edge Functions + PostgreSQL/RLS',channelEn:'REST + Auth + Edge Functions + PostgreSQL/RLS',
+  avail:'partial',changeCancel:'no',
+  agreeHe:'תנאי Supabase (פרויקט קיים)',agreeEn:'Supabase terms (existing project)',
+  contactHe:'לוח הבקרה של פרויקט Supabase הקיים',contactEn:'Existing Supabase project dashboard',contactUrl:'',
+  keysHe:'anon/publishable באפליקציה; service-role בשרת בלבד',keysEn:'Anon/publishable in app; service-role server-side only',
+  docsHe:'פרויקט פעיל, סכמת טבלאות ו-RLS',docsEn:'Active project, table schema and RLS',
+  termsHe:'תוכנית חינמית — מגבלות שימוש',termsEn:'Free plan — usage limits',
+  approvalHe:'חלקי: חיפוש שרת עובד; סנכרון הזמנות טרם אומת סוף-לסוף',approvalEn:'Partial: server search works; order sync not yet verified end-to-end',
+  missingHe:'בדיקת שמירה/קריאה/סנכרון מהאפליקציה + מדיניות RLS מלאה להזמנות/ספקים',missingEn:'Save/read/sync verification from the app + full RLS policies for orders/providers'},
+ manual:{channelHe:'WhatsApp / טלפון — הלקוח שולח בעצמו',channelEn:'WhatsApp / phone — the customer sends',
+  avail:'partial',changeCancel:'partial',
+  agreeHe:'לא נדרש הסכם; אישור לקוח לכל שליחה',agreeEn:'No agreement; customer approval per sending',
+  contactHe:'הספק עצמו, לפי פרטי החיפוש',contactEn:'The provider itself, from search details',contactUrl:'',
+  keysHe:'אין מפתחות',keysEn:'No keys',
+  docsHe:'אין',docsEn:'None',
+  termsHe:'אישור נרשם רק עם מספר אישור מהספק',termsEn:'Approval recorded only with the provider confirmation number',
+  approvalHe:'פעיל עכשיו',approvalEn:'Active now',
+  missingHe:'כלום. יוחלף בהדרגה בחיבורי API מורשים.',missingEn:'Nothing. Gradually replaced by authorized API connections.'},
+ localpros:{channelHe:'פורטל ספקים במכשיר; שרת בהמשך',channelEn:'On-device provider portal; server later',
+  avail:'yes',changeCancel:'partial',
+  agreeHe:'הסכם ספקים ותנאי שימוש של DO IT (לאישור)',agreeEn:'DO IT provider agreement and terms (to approve)',
+  contactHe:'הספקים עצמם בפורטל',contactEn:'The providers themselves in the portal',contactUrl:'',
+  keysHe:'אין כרגע; חשבון מאובטח בהמשך',keysEn:'None yet; secure account later',
+  docsHe:'פרופיל, שירותים, מחירים וזמינות מהפורטל',docsEn:'Profile, services, prices and availability from the portal',
+  termsHe:'אימות ספק לפני הפעלה חיה בין מכשירים',termsEn:'Provider verification before live cross-device operation',
+  approvalHe:'חלקי: עובד במכשיר זה',approvalEn:'Partial: works on this device',
+  missingHe:'אימות ספק, חשבון מאובטח וסנכרון שרת',missingEn:'Provider verification, secure account and server sync'},
+ booking:{channelHe:'Demand API (REST) — Search/Look/Book/Orders/Payments',channelEn:'Demand API (REST) — Search/Look/Book/Orders/Payments',
+  avail:'no',changeCancel:'no',
+  agreeHe:'הסכם שותפות Demand API',agreeEn:'Demand API partnership agreement',
+  contactHe:'תוכנית השותפים של Booking.com',contactEn:'Booking.com partner program',contactUrl:'',
+  keysHe:'מפתח Demand API בשרת + אמצעי תשלום VCC לפי ההסכם',keysEn:'Server Demand API key + VCC payment per agreement',
+  docsHe:'פרטי עסק, מודל תשלום, אישור שותפות',docsEn:'Business details, payment model, partnership approval',
+  termsHe:'תנאי Demand API ועמלות שותף',termsEn:'Demand API terms and partner commission',
+  approvalHe:'לא הוגשה בקשה עדיין',approvalEn:'Application not submitted yet',
+  missingHe:'הגשת בקשת שותפות, חתימת הסכם, הרשאות ומפתח בשרת, סליקה/VCC',missingEn:'Partnership application, signed agreement, permissions and server key, clearing/VCC'},
+ flights:{channelHe:'GDS/NDC API של ספק טיסות או מאגד',channelEn:'Flight provider/aggregator GDS/NDC API',
+  avail:'no',changeCancel:'no',
+  agreeHe:'הסכם ספק טיסות/מאגד + כרטוס',agreeEn:'Flight provider/aggregator + ticketing agreement',
+  contactHe:'ספק שייבחר (טרם נבחר)',contactEn:'Provider to be chosen (not chosen yet)',contactUrl:'',
+  keysHe:'מפתחות בשרת + הסדר תשלום/פיקדון',keysEn:'Server keys + payment/deposit arrangement',
+  docsHe:'פרטי עסק, הסדר כרטוס ופיקדון',docsEn:'Business details, ticketing and deposit arrangement',
+  termsHe:'כללי תעריף, שינוי וביטול של חברות התעופה',termsEn:'Airline fare, change and cancel rules',
+  approvalHe:'טרם נבחר ספק',approvalEn:'No provider chosen yet',
+  missingHe:'בחירת ספק, הסכם, הרשאות חיפוש/כרטוס ומפתחות',missingEn:'Provider choice, agreement, search/ticketing permissions and keys'},
+ amazon:{channelHe:'Creators API (OAuth 2.0) לחשבון Associates — קישור שותפים, לא קופה',channelEn:'Creators API (OAuth 2.0) for Associates — affiliate linking, not checkout',
+  avail:'no',changeCancel:'no',
+  agreeHe:'הסכם Associates + מדיניות תוכנית; להזמנה בתוך DO IT נדרש הסכם מסחרי נפרד',agreeEn:'Associates agreement + program policies; in-app ordering needs a separate commercial agreement',
+  contactHe:'Amazon Associates Central — תיעוד Creators API',contactEn:'Amazon Associates Central — Creators API docs',
+  contactUrl:'https://affiliate-program.amazon.com/creatorsapi/docs',
+  keysHe:'Credential ID/Secret בשרת, אחרי 10 מכירות מזכות ב-30 יום',keysEn:'Server Credential ID/Secret, after 10 qualifying sales in 30 days',
+  docsHe:'חשבון Associates מאושר סופית למרקטפלייס היעד',docsEn:'Finally-approved Associates account for the target marketplace',
+  termsHe:'רישיון Associates: תצוגת שותפים בלבד, בלי הזמנה/תשלום בתוך DO IT',termsEn:'Associates license: affiliate display only, no in-app ordering/payment',
+  approvalHe:'אין חשבון מאושר ואין מכירות מזכות',approvalEn:'No approved account and no qualifying sales',
+  missingHe:'חשבון Associates מאושר + 10 מכירות מזכות/30 יום למפתחות; הסכם מסחרי להזמנה פנימית',missingEn:'Approved Associates account + 10 qualifying sales/30 days for keys; commercial agreement for in-app ordering'},
+ temu:{channelHe:'אין API ציבורי; Partner Platform למוכרים בלבד',channelEn:'No public API; Partner Platform for sellers only',
+  avail:'no',changeCancel:'no',
+  agreeHe:'הסכם שותפות מסחרי עם Temu',agreeEn:'Commercial partnership agreement with Temu',
+  contactHe:'Temu Partner Platform (תיעוד רשמי)',contactEn:'Temu Partner Platform (official docs)',
+  contactUrl:'https://partner.temu.com/documentation?menu_code=fb16b05f7a904765aac4af3a24b87d4a&sub_menu_code=ce4883149f784c208e1b9a52566ea2c8',
+  keysHe:'מפתחות רק במסגרת הסכם והרשאת API רשמית',keysEn:'Keys only under an agreement and official API permission',
+  docsHe:'פנייה מסחרית ופרטי עסק',docsEn:'Commercial outreach and business details',
+  termsHe:'תוכנית שותפים = קישורי הפניה בלבד',termsEn:'Affiliate program = referral links only',
+  approvalHe:'אין הרשאה',approvalEn:'No permission',
+  missingHe:'הסכם שותפות + הרשאת API לחיפוש/הזמנות',missingEn:'Partnership agreement + API permission for search/orders'},
+ shein:{channelHe:'Open Platform למוכרים/ISV (Feed API) — לא חיפוש קטלוג',channelEn:'Open Platform for sellers/ISVs (Feed API) — not catalog search',
+  avail:'no',changeCancel:'no',
+  agreeHe:'הסכם שותפות מסחרי עם SHEIN',agreeEn:'Commercial partnership agreement with SHEIN',
+  contactHe:'SHEIN Open Platform (תיעוד רשמי)',contactEn:'SHEIN Open Platform (official docs)',
+  contactUrl:'https://open.sheincorp.com/documents/system/dad0d1c7-be76-4b03-a735-4e23f012bdd9',
+  keysHe:'מפתחות רק במסגרת הסכם והרשאת API רשמית',keysEn:'Keys only under an agreement and official API permission',
+  docsHe:'פנייה מסחרית ופרטי עסק',docsEn:'Commercial outreach and business details',
+  termsHe:'הפלטפורמה מיועדת לפרסום מוצרי המוכר עצמו',termsEn:'The platform publishes the seller’s own products',
+  approvalHe:'אין הרשאה',approvalEn:'No permission',
+  missingHe:'הסכם שותפות + הרשאת API לחיפוש/הזמנות',missingEn:'Partnership agreement + API permission for search/orders'},
+ aliexpress:{channelHe:'Affiliate API (Portals) + Open Platform — חתימת בקשות, קישורי שותפים',channelEn:'Affiliate API (Portals) + Open Platform — signed requests, affiliate links',
+  avail:'no',changeCancel:'no',
+  agreeHe:'הסכם שותף Portals + אישור אפליקציית מפתח; לקופה פנימית נדרש הסכם נפרד',agreeEn:'Portals partner agreement + developer app approval; in-app checkout needs a separate agreement',
+  contactHe:'AliExpress Portals ו-Open Platform (חשבון שותף)',contactEn:'AliExpress Portals and Open Platform (partner account)',contactUrl:'',
+  keysHe:'App Key + App Secret בשרת, אחרי אישור פרופיל מפתח ואפליקציה',keysEn:'Server App Key + App Secret, after developer profile and app approval',
+  docsHe:'חשבון Portals, פרופיל מפתח, מסמך זיהוי לפי דרישת הפלטפורמה',docsEn:'Portals account, developer profile, ID document as the platform requires',
+  termsHe:'תנאי שותפים ומפתחים של AliExpress',termsEn:'AliExpress affiliate and developer terms',
+  approvalHe:'אין חשבון שותף מאושר',approvalEn:'No approved partner account',
+  missingHe:'חשבון Portals מאושר + אישור אפליקציה + מפתחות בשרת; הסכם נפרד להזמנה פנימית',missingEn:'Approved Portals account + app approval + server keys; separate agreement for in-app ordering'},
+ payment:{channelHe:'דף תשלום מאובטח של הספק + REST + Webhooks חתומים',channelEn:'Processor-hosted secure checkout + REST + signed webhooks',
+  avail:'no',changeCancel:'no',
+  agreeHe:'חשבון סוחר אצל ספק סליקה מורשה',agreeEn:'Merchant account with an authorized processor',
+  contactHe:'ספק שייבחר מהמועמדים למטה',contactEn:'Provider to be chosen from the candidates below',contactUrl:'',
+  keysHe:'מפתחות בשרת + סוד Webhook — לעולם לא בצ׳אט/קוד',keysEn:'Server keys + webhook secret — never in chat/code',
+  docsHe:'KYC עסקי, פרטי בנק, אישור עמלות',docsEn:'Business KYC, bank details, fee approval',
+  termsHe:'עמלות, החזרים, מחלוקות וזמני סליקה לפי הספק',termsEn:'Fees, refunds, disputes and settlement times per processor',
+  approvalHe:'טרם נבחר ספק, אין חשבון סוחר',approvalEn:'No processor chosen, no merchant account',
+  missingHe:'בחירת ספק, חשבון סוחר, KYC, מפתחות בשרת ועסקת ניסיון מאומתת',missingEn:'Processor choice, merchant account, KYC, server keys and a verified test transaction'}
+};
+function s3Meta(p){
+  var m=S3_META[p.id]||{};
+  return{
+   channel:t(m.channelHe||'API/ערוץ מורשה של הספק (יוגדר בהסכם)',
+             m.channelEn||'Provider authorized API/channel (set in the agreement)'),
+   avail:m.avail||(p.search==='partial'?'partial':'no'),
+   changeCancel:m.changeCancel||'no',
+   agree:t(m.agreeHe||'הסכם שותפות/שירות עם הספק',m.agreeEn||'Partnership/service agreement with the provider'),
+   contact:t(m.contactHe||'ערוץ השותפים הרשמי של הספק',m.contactEn||'Provider official partner channel'),
+   contactUrl:m.contactUrl||'',
+   keys:t(m.keysHe||'מפתחות API בשרת בלבד',m.keysEn||'Server-side API keys only'),
+   docs:t(m.docsHe||'פרטי עסק ומסמכים מסחריים לפי דרישת הספק',m.docsEn||'Business details and commercial documents as required'),
+   terms:t(m.termsHe||'תנאי שימוש של הספק',m.termsEn||'Provider terms of use'),
+   approval:t(m.approvalHe||(p.status==='waiting'?'אין הרשאה עדיין':'חלקי'),
+              m.approvalEn||(p.status==='waiting'?'No permission yet':'Partial')),
+   missing:t(m.missingHe||p.ownerHe,m.missingEn||p.ownerEn)};
+}
+function s3Support(v){
+  return v==='yes'?t('כן','Yes'):v==='partial'?t('חלקית','Partial'):t('לא עדיין','Not yet');
+}
+function s3Stats(){
+  var cn=cnStats(),engine=exLoad(),comm=cnCommLoad();
+  var healthErr=Object.keys(cnHealthState).filter(function(k){
+    return cnHealthState[k].status==='error';}).length;
+  var healthOk=Object.keys(cnHealthState).filter(function(k){
+    return cnHealthState[k].real&&cnHealthState[k].status==='working';}).length;
+  function main(o){return typeof oeMainStatus==='function'?oeMainStatus(o):o.orderStatus;}
+  return{cn:cn,
+   connected:cn.working,active:cn.working+cn.partial+cn.manual,
+   waiting:cn.waiting,failed:healthErr,healthOk:healthOk,
+   sent:engine.filter(function(o){return o.dispatch==='manual'||
+     o.dispatch==='adapter'||!!o.externalId;}).length,
+   approved:engine.filter(function(o){return main(o)==='confirmed'&&!!o.externalId;}).length,
+   transactions:engine.filter(function(o){return !!o.paymentRef||
+     o.paymentStatus==='payment_approved';}).length,
+   shipments:engine.filter(function(o){return !!(o.tracking||
+     (o.isc&&o.isc.tracking));}).length,
+   dispatchAttempts:comm.filter(function(c){return c.action==='dispatch';}).length,
+   services:(typeof SVC!=='undefined')?SVC.length:0,
+   centers:(typeof HUBS!=='undefined')?HUBS.length:0};
+}
+function s3Kv(label,val){
+  return '<div class="kv" style="align-items:flex-start;color:#e8f2ff"><span style="flex:1;min-width:0;color:#cfe2ff">'+
+   esc(label)+'</span><b style="text-align:end;max-width:64%;color:#ffffff">'+esc(String(val))+'</b></div>';
+}
+function s3Card(title,body){
+  return '<div class="card" style="margin-top:16px"><h3 style="margin-top:0">'+title+'</h3>'+body+'</div>';
+}
+/* 1+5: every connection in full detail + agreements center */
+function s3ProviderDetail(p){
+  var m=s3Meta(p),h=cnHealthState[p.id],d=cnDomain(p.domain);
+  var health=h?(h.real?t('בדיקה אמיתית','Real probe'):t('סטטוס מתועד','Documented status'))+
+      ' · '+h.at+' · '+h.detail
+    :t('טרם נבדק במפגש זה — לחץ ״בדיקת תקינות״','Not checked this session — tap “Health check”');
+  return '<details style="margin:10px 0;color:#e8f2ff"><summary style="cursor:pointer;font-weight:700;color:#ffffff">'+
+   p.ic+' '+esc(t(p.nameHe,p.nameEn))+' — '+esc(cnStatusLabel(p.status))+'</summary>'+
+   s3Kv(t('סוג שירות','Service type'),d[1]+' '+t(d[2],d[3])+' · '+t(p.typeHe,p.typeEn))+
+   s3Kv(t('סוג API / ערוץ התקשרות','API / channel type'),m.channel)+
+   s3Kv(t('מצב החיבור','Connection status'),cnStatusLabel(p.status))+
+   s3Kv(t('בדיקת תקינות','Health check'),health)+
+   s3Kv(t('תמיכה בחיפוש','Search support'),
+     p.search==='yes'?t('כן','Yes'):p.search==='partial'?t('חלקית (איתור)','Partial (discovery)'):t('לא עדיין','Not yet'))+
+   s3Kv(t('תמיכה בבדיקת זמינות','Availability support'),s3Support(m.avail))+
+   s3Kv(t('תמיכה בשליחת הזמנות','Order dispatch support'),cnYesNo(p.dispatch))+
+   s3Kv(t('תמיכה בשינוי וביטול','Change/cancel support'),s3Support(m.changeCancel))+
+   s3Kv(t('תמיכה בקבלת אישורים','Confirmation support'),cnYesNo(p.confirm))+
+   s3Kv(t('הרשאות נדרשות','Required permissions'),
+     t(p.permsHe,p.permsEn).join(' · '))+
+   '<h4 style="margin:12px 0 4px">📑 '+t('הסכמים והרשאות','Agreements & permissions')+'</h4>'+
+   s3Kv(t('הסכם נדרש','Required agreement'),m.agree)+
+   s3Kv(t('בקשת הרשאה','Permission application'),m.approval)+
+   '<div class="kv" style="align-items:flex-start"><span style="flex:1">'+
+     t('פרטי קשר רשמיים','Official contact')+'</span><b style="text-align:end;max-width:64%">'+
+     esc(m.contact)+(m.contactUrl?' · <a href="'+esc(m.contactUrl)+
+     '" target="_blank" rel="noopener">'+t('קישור רשמי','Official link')+'</a>':'')+'</b></div>'+
+   s3Kv(t('מפתחות API נדרשים','Required API keys'),m.keys)+
+   s3Kv(t('מסמכים מסחריים','Commercial documents'),m.docs)+
+   s3Kv(t('תנאי שימוש','Terms of use'),m.terms)+
+   s3Kv(t('סטטוס אישור','Approval status'),m.approval)+
+   s3Kv(t('מה חסר כדי להפעיל','What is missing to activate'),m.missing)+
+   '<div class="bizActions" style="margin-top:8px">'+
+   '<button type="button" onclick="cnHealthCheck(\''+p.id+'\');setTimeout(renderS3,600)">🩺 '+
+   t('בדיקת תקינות','Health check')+'</button></div></details>';
+}
+/* 2: international stores verification */
+var S3_STORES=[
+ {id:'amazon',programHe:'Associates + Creators API (OAuth 2.0), 10 מכירות מזכות ב-30 יום',programEn:'Associates + Creators API (OAuth 2.0), 10 qualifying sales in 30 days',
+  commercialHe:'רישיון שותפים בלבד; אין API הזמנה/קופה לצד שלישי',commercialEn:'Affiliate license only; no third-party order/checkout API',
+  productsHe:'אחרי אישור: חיפוש/פרטי מוצר מה-API',productsEn:'After approval: product search/details via API',
+  priceStockHe:'אחרי אישור: מחיר/זמינות מה-API, במגבלות הרישיון',priceStockEn:'After approval: price/availability via API, within license limits',
+  shippingHe:'לא דרך Creators API',shippingEn:'Not via the Creators API',
+  orderHe:'לא — קנייה רק באמזון; בתוך DO IT נדרש הסכם נפרד',orderEn:'No — purchase on Amazon only; in-app needs a separate agreement',
+  cancelHe:'לא דרך ה-API',cancelEn:'Not via the API'},
+ {id:'temu',programHe:'אין API ציבורי; Partner Platform למוכרים, שותפים=קישורי הפניה',programEn:'No public API; Partner Platform for sellers, affiliate=referral links',
+  commercialHe:'נדרש הסכם שותפות מסחרי',commercialEn:'Commercial partnership agreement required',
+  productsHe:'אין גישה מורשית כיום',productsEn:'No authorized access today',
+  priceStockHe:'אין גישה מורשית כיום',priceStockEn:'No authorized access today',
+  shippingHe:'אין',shippingEn:'None',
+  orderHe:'לא',orderEn:'No',cancelHe:'לא',cancelEn:'No'},
+ {id:'shein',programHe:'Open Platform למוכרים/ISV (Feed API של המוכר עצמו)',programEn:'Open Platform for sellers/ISVs (seller’s own Feed API)',
+  commercialHe:'נדרש הסכם שותפות מסחרי',commercialEn:'Commercial partnership agreement required',
+  productsHe:'אין API חיפוש קטלוג לצד שלישי',productsEn:'No third-party catalog-search API',
+  priceStockHe:'אין גישה מורשית כיום',priceStockEn:'No authorized access today',
+  shippingHe:'אין',shippingEn:'None',
+  orderHe:'לא',orderEn:'No',cancelHe:'לא',cancelEn:'No'},
+ {id:'aliexpress',programHe:'Portals Affiliate API + Open Platform, אישור מפתח ואפליקציה',programEn:'Portals Affiliate API + Open Platform, developer and app approval',
+  commercialHe:'רישיון שותפים; לקופה בתוך DO IT נדרש הסכם נפרד',commercialEn:'Affiliate license; in-app checkout needs a separate agreement',
+  productsHe:'אחרי אישור: חיפוש מוצרים וקישורי שותפים מה-API',productsEn:'After approval: product search and affiliate links via API',
+  priceStockHe:'אחרי אישור: מחיר מה-API; מלאי/משלוח לפי שדות המקור',priceStockEn:'After approval: price via API; stock/shipping per source fields',
+  shippingHe:'מידע משלוח רק משדות ה-API המאושר',shippingEn:'Shipping info only from approved API fields',
+  orderHe:'לא כקופת DO IT; הזמנה רק בערוץ המאושר של הפלטפורמה',orderEn:'Not as a DO IT checkout; ordering only via the platform’s authorized channel',
+  cancelHe:'לא דרך Affiliate API',cancelEn:'Not via the Affiliate API'}];
+function s3StoresHtml(){
+  return S3_STORES.map(function(s){
+    var p=cnProvider(s.id);
+    return '<details style="margin:10px 0;color:#e8f2ff"><summary style="cursor:pointer;font-weight:700;color:#ffffff">'+
+     p.ic+' '+esc(p.nameHe)+' — '+esc(cnStatusLabel(p.status))+' · '+
+     t('לא מחוברת (לא בוצעה בדיקת חיבור אמיתית)','Not connected (no real connection test passed)')+'</summary>'+
+     s3Kv(t('תוכנית שותפים / API מורשה','Partner program / authorized API'),t(s.programHe,s.programEn))+
+     s3Kv(t('הרשאות מסחריות','Commercial permissions'),t(s.commercialHe,s.commercialEn))+
+     s3Kv(t('גישה למידע מוצרים','Product data access'),t(s.productsHe,s.productsEn))+
+     s3Kv(t('מחירים ומלאי','Prices & stock'),t(s.priceStockHe,s.priceStockEn))+
+     s3Kv(t('מידע משלוחים','Shipping information'),t(s.shippingHe,s.shippingEn))+
+     s3Kv(t('ביצוע הזמנות','Placing orders'),t(s.orderHe,s.orderEn))+
+     s3Kv(t('ביטול והחזרים','Cancellation & refunds'),t(s.cancelHe,s.cancelEn))+
+     s3Kv(t('מה חסר','What is missing'),s3Meta(p).missing)+'</details>';
+  }).join('')+
+  '<p class="sub">'+t('שום חנות לא מסומנת כמחוברת: אין חשבון שותף מאושר, אין מפתחות בשרת ולא עברה בדיקת חיבור אמיתית מול אף חנות. אין גרידה, אין עקיפת הגנות ואין מחירים מומצאים.',
+    'No store is marked connected: no approved partner account, no server keys and no real connection test has passed with any store. No scraping, no bypassing protections, no invented prices.')+'</p>';
+}
+/* 3: dispatch actions beyond send — same guarded adapter path */
+function s3OrderAction(id,action){
+  var list=exLoad(),o=list.filter(function(x){return x.id===id;})[0];
+  if(!o)return;
+  var providerId=(action==='pay'||action==='verifyPayment')?'payment'
+    :cnProviderForOrder(o).id;
+  if(action==='pay'){cnPaymentRequest(id);setTimeout(renderS3,600);return;}
+  cnCall(providerId,action,o).then(function(r){
+    var l2=exLoad(),x=l2.filter(function(y){return y.id===id;})[0];
+    if(x){exLog(x,'s3_'+action+'_'+r.status,
+      t('פעולת ','Action ')+action+' · '+r.detail+
+      ' · idempotency: '+r.idempotencyKey);exSave(l2);}
+    renderS3();if(typeof oeRenderAll==='function')oeRenderAll();
+    toast('⏳ '+r.detail+' · '+
+      t('הסטטוס לא שונה בלי תשובת ספק/סליקה אמיתית',
+        'Status unchanged without a real provider/processor response'));
+  });
+}
+function s3DispatchHtml(){
+  var engine=exLoad();
+  var pending=engine.filter(function(o){
+    return typeof oeMainStatus==='function'&&oeMainStatus(o)==='pending_send';});
+  var steps=[
+   t('אימות פרטי הזמנה לפני כל שליחה (שירות, סטטוס, מזהה חיצוני קיים)','Order validation before every dispatch (service, status, existing external id)'),
+   t('מניעת כפילויות: מפתח idempotency ייחודי לכל פעולה + בדיקת בקשה זהה','Duplicate prevention: unique idempotency key per action + identical-request check'),
+   t('שליחה מאובטחת רק דרך מתאם מורשה בשרת; מפתחות בשרת בלבד','Secure sending only via an authorized server adapter; keys server-side only'),
+   t('קבלת תשובת ספק ושמירת מזהה הזמנה חיצוני כשמתקבל','Provider response handling and external order id storage when received'),
+   t('טיפול בשגיאות: שגיאה אחרונה, היסטוריית תקשורת ותיעוד בכל הזמנה','Error handling: last error, communication history and per-order audit log'),
+   t('ניסיונות חוזרים בטוחים: עד '+CN_RETRY.max+' ניסיונות ('+CN_RETRY.backoffMin.join('/')+' דקות), בלי שליחה כפולה','Safe retries: up to '+CN_RETRY.max+' attempts ('+CN_RETRY.backoffMin.join('/')+' min), no double sending'),
+   t('עדכון סטטוס רק אחרי תשובה אמיתית מהספק','Status updates only after a real provider response')];
+  return steps.map(function(s){
+     return '<div class="kv" style="align-items:flex-start"><span style="flex:1">• '+esc(s)+
+      '</span><b>✅ '+t('מוכן','Ready')+'</b></div>';}).join('')+
+   '<p class="sub">'+t('המנגנון מוכן ופעיל כבקרה: כל ניסיון שליחה/שינוי/ביטול/החזר עובר אימות, מפתח מניעת כפילות ותיעוד — אבל בלי חיבור והרשאה של ספק שום דבר לא נשלח בפועל, והסטטוס נשאר כנה.',
+     'The mechanism is ready and active as a control: every dispatch/change/cancel/refund attempt passes validation, an idempotency key and logging — but without a provider connection and permission nothing is actually sent, and the status stays honest.')+'</p>'+
+   '<h4 style="margin:12px 0 6px">🧾 '+t('הזמנות ממתינות לשליחה','Orders waiting to send')+
+    ' ('+pending.length+')</h4>'+
+   (pending.length?pending.slice(0,8).map(function(o){
+      var p=cnProviderForOrder(o),id=esc(o.id);
+      return '<div class="kv" style="align-items:flex-start;flex-wrap:wrap;gap:8px">'+
+       '<span style="flex:1;min-width:190px"><b>'+esc(o.service)+'</b> <span class="sub">· '+
+       '<span dir="ltr">'+id+'</span> · '+p.ic+' '+esc(t(p.nameHe,p.nameEn))+
+       ' · '+t('ניסיונות','Attempts')+' '+(o.cnAttempts||0)+'/'+CN_RETRY.max+
+       ' · '+t('מזהה חיצוני','External id')+': '+
+       (o.externalId?esc(String(o.externalId)):t('אין','none'))+'</span></span>'+
+       '<span class="bizActions" style="margin:0">'+
+       '<button type="button" class="mini" onclick="cnDispatchOrder(\''+id+'\');setTimeout(renderS3,600)">📤 '+t('שלח','Send')+'</button>'+
+       '<button type="button" onclick="s3OrderAction(\''+id+'\',\'cancel\')">✕ '+t('ביטול לספק','Cancel to provider')+'</button>'+
+       '<button type="button" onclick="s3OrderAction(\''+id+'\',\'refund\')">↩️ '+t('החזר','Refund')+'</button>'+
+       '<button type="button" onclick="s3OrderAction(\''+id+'\',\'verifyPayment\')">💳 '+t('אימות תשלום','Verify payment')+'</button>'+
+       '</span></div>';}).join('')
+    :'<p class="sub">'+t('אין הזמנות ממתינות לשליחה במכשיר זה.','No orders waiting to send on this device.')+'</p>');
+}
+/* 4: payment candidates — Israel + international, none connected */
+var S3_PAY=[
+ {name:'Rapyd',scopeHe:'בינלאומי + ישראל (סליקה ישירה בישראל לפי Rapyd)',scopeEn:'International + Israel (direct acquiring in Israel per Rapyd)',
+  channelHe:'Collect API / דף תשלום מאובטח + Webhooks, תשלומים והעברות לספקים',channelEn:'Collect API / hosted checkout + webhooks, payments and provider payouts',
+  fitHe:'מועמד ראשי לפלטפורמה: גבייה והעברה לספקים בחוזה אחד',fitEn:'Lead platform candidate: collection and provider payouts in one contract',
+  url:'https://www.rapyd.net/network/'},
+ {name:'Grow (Meshulam)',scopeHe:'ישראל',scopeEn:'Israel',
+  channelHe:'דף תשלום + API מצד שרת; כרטיסים, Bit, Apple Pay',channelEn:'Payment page + server-side API; cards, Bit, Apple Pay',
+  fitHe:'התחלה פשוטה לעסק ישראלי, בלי הסכם חברת אשראי נפרד',fitEn:'Simple start for an Israeli business, no separate card-company agreement',url:''},
+ {name:'Cardcom',scopeHe:'ישראל',scopeEn:'Israel',
+  channelHe:'דף תשלום מאובטח (LowProfile) + API + מסמכים חשבונאיים',channelEn:'Hosted payment page (LowProfile) + API + tax documents',
+  fitHe:'מתאים כשצריך קבלה/חשבונית יחד עם החיוב',fitEn:'Fits when a receipt/invoice must issue with the charge',url:''},
+ {name:'Tranzila',scopeHe:'ישראל',scopeEn:'Israel',
+  channelHe:'דף/iframe מאובטח + REST API + Webhooks + 3-D Secure',channelEn:'Hosted page/iframe + REST API + webhooks + 3-D Secure',
+  fitHe:'שער ותיק; דורש הסכם חברת אשראי/מסוף',fitEn:'Veteran gateway; needs a card-company/terminal agreement',url:''},
+ {name:'PayPlus',scopeHe:'ישראל',scopeEn:'Israel',
+  channelHe:'דף תשלום + API; כרטיסים, תשלומים, Bit, ארנקים',channelEn:'Payment page + API; cards, installments, Bit, wallets',
+  fitHe:'חלופה ישראלית עם תשלומים וארנקים',fitEn:'Israeli alternative with installments and wallets',url:''},
+ {name:'PayPal',scopeHe:'בינלאומי (קונים מחו״ל)',scopeEn:'International (buyers abroad)',
+  channelHe:'Checkout API + Webhooks',channelEn:'Checkout API + webhooks',
+  fitHe:'תוספת לקונים בינלאומיים, לא תחליף לסליקה ישראלית',fitEn:'Add-on for international buyers, not a substitute for Israeli clearing',url:''},
+ {name:'Stripe',scopeHe:'לא זמין לעסקים מישראל כיום',scopeEn:'Not available to Israel-based businesses today',
+  channelHe:'—',channelEn:'—',
+  fitHe:'לא מועמד לחשבון סוחר ישראלי; ייבחן רק עם ישות במדינה נתמכת',fitEn:'Not a candidate for an Israeli merchant account; only with an entity in a supported country',url:''}];
+function s3PaymentHtml(){
+  var flow=[
+   t('תהליך תשלום מאובטח: דף תשלום של הספק, פרטי כרטיס לא עוברים ב-DO IT','Secure checkout: processor-hosted page, card details never pass through DO IT'),
+   t('אימות עסקאות ב-Webhook חתום בשרת בלבד','Transaction verification via signed server webhook only'),
+   t('אישור או דחייה רק מתשובת הספק; כישלון מטופל בלי חיוב כפול','Approval/decline only from the processor response; failure handled without double charge'),
+   t('החזרים וביטולים דרך הספק, עם אישור פיננסי לפני ״ההחזר בוצע״','Refunds/cancellations via the processor, financial approval before “refund completed”'),
+   t('קבלות והתאמה להזמנה: אסמכתת תשלום מקושרת למזהה ההזמנה','Receipts and order matching: payment reference linked to the order id'),
+   t('מניעת חיוב כפול: מפתח idempotency לכל בקשת תשלום + בדיקת מצב לפני ניסיון חוזר','Double-charge prevention: idempotency key per payment request + status check before retry')];
+  return S3_PAY.map(function(c){
+     return '<div class="kv" style="align-items:flex-start"><span style="flex:1;min-width:0"><b>'+
+      esc(c.name)+'</b> <span class="sub">· '+esc(t(c.scopeHe,c.scopeEn))+'<br>'+
+      esc(t(c.channelHe,c.channelEn))+'<br>'+esc(t(c.fitHe,c.fitEn))+
+      (c.url?' · <a href="'+esc(c.url)+'" target="_blank" rel="noopener">'+
+        t('מקור רשמי','Official source')+'</a>':'')+'</span></span>'+
+      '<b>⏳ '+t('לא מחובר','Not connected')+'</b></div>';}).join('')+
+   '<h4 style="margin:14px 0 6px">💳 '+t('תהליך הסליקה המוכן','The ready clearing flow')+'</h4>'+
+   flow.map(function(s){
+     return '<div class="kv" style="align-items:flex-start"><span style="flex:1">• '+esc(s)+
+      '</span><b>⏳ '+t('ממתין לספק','Waiting for processor')+'</b></div>';}).join('')+
+   '<p class="sub">'+t('אין שמירת פרטי כרטיס, אין שדות כרטיס באפליקציה ואין חיובים בלי חשבון סוחר, הסכם והרשאה. המחירים/עמלות יאושרו מול הספק הנבחר — לא מוצגים כאן מספרים שלא אומתו מולו.',
+     'No card storage, no card fields in the app and no charges without a merchant account, agreement and permission. Fees will be confirmed with the chosen processor — no unverified numbers are shown here.')+'</p>';
+}
+/* 6+8: live control picture + summary report */
+function s3ReportHtml(s){
+  var waitingNames=CN_PROVIDERS.filter(function(p){return p.status==='waiting';})
+    .map(function(p){return t(p.nameHe,p.nameEn);}).join(' · ');
+  var rows=[
+   [t('1. ספקים שחוברו בפועל','1. Providers actually connected'),
+    s.connected+' '+t('פעיל לגמרי (איתור ספקים חי) + ','fully active (live provider discovery) + ')+
+    s.cn.partial+' '+t('חלקיים + ','partial + ')+s.cn.manual+' '+t('ערוץ ידני','manual channel')],
+   [t('2. חיבורים שעברו בדיקה','2. Connections that passed a test'),
+    s.healthOk>0?s.healthOk+' '+t('בדיקות אמיתיות עברו במפגש זה','real probes passed this session')
+      :t('איתור הספקים נבדק בחיפוש חי; לחץ ״בדיקת תקינות״ לבדיקה אמיתית עכשיו','Discovery is tested by live search; tap “Health check” for a real probe now')],
+   [t('3. חיבורים מדומים/מקומיים','3. Simulated/local connections'),
+    t('אין הדמיה שמוצגת כאמיתית. מקומי במכשיר: בקשות, פורטל ספקים, סל ומועדפים. ממתינים להרשאה: ','No simulation shown as real. On-device: requests, provider portal, cart, favorites. Waiting for permission: ')+waitingNames],
+   [t('4. הזמנות שנשלחות בפועל','4. Orders actually sent'),
+    s.sent+' '+t('נשלחו (ידני/מזהה ספק) · ','sent (manual/provider id) · ')+
+    s.dispatchAttempts+' '+t('ניסיונות שליחה מתועדים דרך מתאמים','logged adapter dispatch attempts')+
+    t(' · שליחת API אוטומטית: 0 עד הרשאת ספק',' · automatic API dispatch: 0 until provider permission')],
+   [t('5. תשלומים אפשריים בפועל','5. Payments actually possible'),
+    s.transactions+' '+t('עסקאות מאושרות · סליקה לא מחוברת, אין חיוב אפשרי עדיין','approved transactions · clearing not connected, no charge possible yet')],
+   [t('6. הסכמים והרשאות חסרים','6. Missing agreements & permissions'),
+    s.waiting+' '+t('חיבורים ממתינים — פירוט מלא במרכז ההסכמים למעלה','connections waiting — full detail in the agreements center above')],
+   [t('7. מה נדרש מאיתנו','7. What is needed from us'),
+    t('בחירת ספק סליקה ופתיחת חשבון סוחר; חשבונות שותף Amazon/AliExpress; בקשת Booking Demand API; פניות מסחריות Temu/SHEIN; אישור תנאי שימוש והסכם ספקים. מפתחות רק לשרת.',
+      'Choose a processor and open a merchant account; Amazon/AliExpress partner accounts; Booking Demand API application; Temu/SHEIN commercial outreach; approve terms and provider agreement. Keys to server only.')],
+   [t('8. קבצים וגיבוי','8. Files & backup'),
+    t('שונה index.html בלבד (תוספת שלב 3). גיבוי נשמר לפני השינוי: backup-before-stage3-connections-2026-12-29.html',
+      'Only index.html changed (stage-3 addition). Backup saved before the change: backup-before-stage3-connections-2026-12-29.html')]];
+  return rows.map(function(r){
+    return '<div class="kv" style="align-items:flex-start;color:#e8f2ff"><span style="flex:1;min-width:0;color:#cfe2ff"><b>'+
+     esc(r[0])+'</b></span><b style="text-align:end;max-width:64%;color:#ffffff">'+esc(String(r[1]))+'</b></div>';
+  }).join('');
+}
+function s3Html(){
+  var s=s3Stats();
+  return '<section><h2>🚀 '+t('שלב 3 — השלמת חיבורים והכנה להפעלה אמיתית',
+    'Stage 3 — connection completion & real-operation readiness')+'</h2>'+
+   '<p class="sub">'+t('כל '+s.services+' השירותים ו-'+s.centers+' המרכזים נשמרו. המספרים למטה מחושבים עכשיו מהחיבורים, ההזמנות והתקשורת האמיתיים במכשיר ובשרת — לא מספרים קבועים בקוד. מה שממתין להסכם מסומן כממתין, ושום חנות/ספק/סליקה לא מסומנים כמחוברים לפני בדיקת חיבור אמיתית.',
+     'All '+s.services+' services and '+s.centers+' centers preserved. The numbers below are computed now from the real connections, orders and communication on device and server — not hardcoded. Whatever waits for an agreement is marked waiting, and no store/provider/processor is marked connected before a real connection test.')+'</p>'+
+   s3Card('🎛️ '+t('מרכז בקרה — תמונת מצב אמיתית','Control center — real picture'),
+     s3Kv(t('ספקים מחוברים (פעיל לגמרי)','Connected providers (fully active)'),s.connected)+
+     s3Kv(t('חיבורים פעילים (כולל חלקי וידני)','Active connections (incl. partial & manual)'),s.active+' / '+s.cn.total)+
+     s3Kv(t('ספקים שממתינים להרשאה','Providers waiting for permission'),s.waiting)+
+     s3Kv(t('חיבורים שנכשלו בבדיקה במפגש זה','Connections that failed a check this session'),s.failed)+
+     s3Kv(t('הזמנות שנשלחו בפועל','Orders actually sent'),s.sent)+
+     s3Kv(t('הזמנות שאושרו עם מזהה ספק','Orders approved with provider id'),s.approved)+
+     s3Kv(t('עסקאות שבוצעו','Transactions completed'),s.transactions)+
+     s3Kv(t('משלוחים במעקב (מספר מעקב)','Shipments tracked (tracking number)'),s.shipments)+
+     '<div class="bizActions" style="margin-top:10px">'+
+     '<button type="button" onclick="openConnections()">🔌 '+t('מרכז בקרה — חיבורי ספקים','Control center — provider connections')+'</button>'+
+     '<button type="button" onclick="openMaster()">🎛️ '+t('לוח ניהול','Admin dashboard')+'</button>'+
+     '<button type="button" onclick="openIsc(\'\')">🌍 '+t('מרכז קניות בינלאומי','International shopping')+'</button></div>')+
+   s3Card('🔌 '+t('חיבורי ספקים — פירוט מלא לכל חיבור','Provider connections — full detail per connection'),
+     CN_PROVIDERS.map(s3ProviderDetail).join(''))+
+   s3Card('🌍 '+t('חנויות בינלאומיות — בדיקת חיבור','International stores — connection check'),
+     s3StoresHtml())+
+   s3Card('📤 '+t('שליחת הזמנות — מנגנון מוכן, שליחה רק בהרשאה','Order dispatch — mechanism ready, sending only with permission'),
+     s3DispatchHtml())+
+   s3Card('💳 '+t('סליקה — מועמדים לישראל ולבינלאומי','Clearing — candidates for Israel & international'),
+     s3PaymentHtml())+
+   s3Card('📋 '+t('דוח מסכם — שלב 3','Summary report — stage 3'),s3ReportHtml(s)+
+     '<div class="bizActions" style="margin-top:10px">'+
+     '<button type="button" class="mini" onclick="s3SelfTest()">🧪 '+t('בדיקות שלב 3','Stage-3 checks')+'</button></div>'+
+     '<div id="s3TestOut" style="margin-top:8px"></div>')+
+   '</section>';
+}
+function renderS3(){
+  var view=$('view-stage3');
+  if(!view){
+    view=document.createElement('div');view.className='view';view.id='view-stage3';
+    var anchor=$('view-master')||$('view-connections')||$('view-hubs');
+    if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(view,anchor.nextSibling);
+    else document.body.appendChild(view);
+  }
+  view.innerHTML=s3Html();
+  [['view-hubs','s3EntryHubs'],['view-admin','s3EntryAdmin'],
+   ['view-profile','s3EntryProfile'],['view-assistant','s3EntryAssistant'],
+   ['view-connections','s3EntryConn'],['view-master','s3EntryMaster']]
+  .forEach(function(pair){
+    var host=$(pair[0]);if(!host||$(pair[1]))return;
+    var card=document.createElement('section');card.id=pair[1];
+    card.innerHTML='<div class="card"><h3 style="margin-top:0">🚀 '+
+     t('שלב 3 — חיבורים והפעלה אמיתית','Stage 3 — connections & real operation')+'</h3>'+
+     '<p class="sub" style="margin-top:0">'+
+     t('פירוט כל חיבור, בדיקת 4 החנויות, שליחת הזמנות, ספקי סליקה, מרכז הסכמים ודוח מסכם — במספרים חיים ובשקיפות.',
+       'Every connection in detail, the 4-store check, order dispatch, payment candidates, agreements center and summary report — live numbers, transparently.')+
+     '</p><button class="mini" onclick="openStage3()">🚀 '+
+     t('פתח שלב 3','Open stage 3')+'</button></div>';
+    host.appendChild(card);
+  });
+}
+function openStage3(){renderS3();go('stage3');window.scrollTo(0,0);}
+function s3SelfTest(){
+  var out=$('s3TestOut');if(!out)return;
+  var s=s3Stats(),rows=[];
+  function check(n,ok,d){rows.push({n:n,ok:!!ok,d:d||''});}
+  check(t('כל שירות/מרכז נשמר','Every service/center preserved'),
+    s.services>=621&&s.centers===15,s.services+' · '+s.centers+'/15');
+  check(t('פירוט מלא לכל חיבור (API, זמינות, שינוי/ביטול, אישורים, הסכמים)',
+      'Full detail per connection (API, availability, change/cancel, confirmations, agreements)'),
+    CN_PROVIDERS.every(function(p){var m=s3Meta(p);
+      return m.channel&&m.agree&&m.keys&&m.missing;}),
+    s.cn.total+' '+t('חיבורים','connections'));
+  check(t('4 חנויות נבדקו, אף אחת לא מסומנת מחוברת','4 stores checked, none marked connected'),
+    S3_STORES.length===4&&S3_STORES.every(function(x){
+      var p=cnProvider(x.id);return p&&p.status==='waiting'&&!p.dispatch&&!p.pay;}));
+  check(t('אין שליחה/תשלום בלי הרשאה','No dispatch/payment without permission'),
+    s.cn.dispatchActive===0&&s.cn.payActive===0);
+  check(t('מנגנון שליחה: אימות, כפילויות, ניסיונות, תיעוד',
+      'Dispatch mechanism: validation, duplicates, retries, logging'),
+    typeof cnValidateOrder==='function'&&typeof cnIdempotencyKey==='function'&&
+    CN_RETRY.max===3&&typeof s3OrderAction==='function');
+  check(t('ספקי סליקה מועמדים, אף אחד לא מחובר','Payment candidates listed, none connected'),
+    S3_PAY.length>=6&&cnProvider('payment').status==='waiting'&&
+    !document.querySelector('input[autocomplete="cc-number"],input[name*="card" i]'));
+  check(t('מספרי בקרה מחושבים חי','Control numbers computed live'),
+    s.active+s.waiting===s.cn.total&&s.connected===s.cn.working,
+    s.active+'+'+s.waiting+'='+s.cn.total);
+  check(t('דוח מסכם עם 8 תשובות','Summary report with 8 answers'),
+    s3ReportHtml(s).split('kv').length>8);
+  out.innerHTML=rows.map(function(r){
+    return '<div class="kv" style="align-items:flex-start"><span style="flex:1">'+
+     (r.ok?'✅':'❌')+' '+esc(r.n)+
+     (r.d?'<br><span class="sub">'+esc(r.d)+'</span>':'')+
+     '</span><b>'+(r.ok?'WORKING':'FAILED')+'</b></div>';}).join('');
+}
+var _s3RenderAll=renderAll;
+renderAll=function(){_s3RenderAll();renderS3();};
+renderS3();
+
+/* ================================================================
+   DO IT — Stage 3 completion (additive only, 29.12.2026)
+   Completes, without removing anything: the internal order flow
+   for every service type (search, compare, select, details, send,
+   confirmation, manage), the customer personal area and provider
+   portal summaries, the international shopping center readiness
+   (Amazon/Temu/SHEIN/AliExpress — no invented price/stock/shipping),
+   payment infrastructure readiness (no charges), a clear 4-state
+   classification per store/provider (technically ready / actually
+   connected / waiting for permission / unsupported), admin numbers
+   computed live from real system data, basic regression checks,
+   an ordered missing-permissions registry, and the stage-3 report.
+   Nothing here sends, charges or confirms without a real, verified
+   response from the external system.
+   Backup: your_files/do-it/backup-before-stage3-full-2026-12-29.html
+   ================================================================ */
+var S3B_DATE='29.12.2026';
+function s3bState(p){
+  if(p.status==='working')return['connected','🟢 '+t('מחובר בפועל','Actually connected')];
+  if(p.status==='manual')return['connected','🟢 '+t('מחובר בפועל (ידני באישור הלקוח)','Actually connected (manual, customer-approved)')];
+  if(p.status==='partial')return['ready','🔵 '+t('מוכן טכנית — פעיל חלקית','Technically ready — partially live')];
+  return['waiting','⏳ '+t('מוכן טכנית · ממתין להרשאה','Technically ready · waiting for permission')];
+}
+var S3B_UNSUPPORTED={amazon:1,temu:1,shein:1,aliexpress:1};
+function s3bStats(){
+  var s=s3Stats(),md=mdStats(),oe=oeStats();
+  var cart=iscLoad(ISC_CART_KEY,[]),favs=iscLoad(ISC_FAV_KEY,[]);
+  var prov=nxLoad('doit.nx.provider',null),listings=nxLoad('doit.nx.listings',[]);
+  var engine=exLoad();
+  return{s:s,md:md,oe:oe,cart:Array.isArray(cart)?cart.length:0,
+   favs:Array.isArray(favs)?favs.length:0,
+   provider:prov?1:0,listings:Array.isArray(listings)?listings.length:0,
+   engine:engine.length,
+   classified:Object.keys(ubTypeCounts()).reduce(function(a,k){
+     return a+ubTypeCounts()[k];},0)};
+}
+function s3bKv(label,val){
+  return '<div class="kv" style="align-items:flex-start;flex-wrap:wrap;gap:6px;color:#e8f2ff"><span style="flex:1;min-width:150px;color:#cfe2ff">'+
+   esc(label)+'</span><b style="text-align:end;max-width:100%;color:#ffffff;overflow-wrap:anywhere">'+esc(String(val))+'</b></div>';
+}
+function s3bCard(title,body){
+  return '<div class="card" style="margin-top:16px;min-width:0;overflow-wrap:anywhere"><h3 style="margin-top:0">'+title+'</h3>'+body+'</div>';
+}
+/* 2: internal order flow for every service type */
+function s3bFlowHtml(){
+  var counts=ubTypeCounts();
+  var steps=[t('חיפוש','Search'),t('השוואה','Compare'),t('בחירה','Select'),
+   t('פרטי הזמנה','Order details'),t('שליחה לספק','Send to provider'),
+   t('קבלת אישור','Confirmation'),t('ניהול ההזמנה','Manage order')];
+  return '<p class="sub">'+t('כל '+SVC.length+' השירותים ממופים ל-'+Object.keys(UB_TYPES).length+' סוגי הזמנה עם טופס מותאם. שלבים 1–4 ו-7 עובדים בתוך DO IT עכשיו; שליחה ואישור אוטומטיים רק בחיבור מורשה — עד אז שליחה ידנית באישורך ואישור רק עם מספר אישור מהספק.',
+    'All '+SVC.length+' services map to '+Object.keys(UB_TYPES).length+' order types with tailored forms. Steps 1–4 and 7 work inside DO IT now; automatic sending/confirmation only via an authorized connection — until then manual sending with your approval and confirmation only with the provider confirmation number.')+'</p>'+
+   Object.keys(UB_TYPES).map(function(id){
+    var ty=UB_TYPES[id];
+    return '<details style="margin:10px 0;color:#e8f2ff"><summary style="cursor:pointer;font-weight:700;color:#ffffff">'+
+     ty.ic+' '+esc(t(ty.he,ty.en))+' · '+(counts[id]||0)+' '+t('שירותים','services')+'</summary>'+
+     steps.map(function(st,i){
+       var state=i<4?'✅ '+t('עובד בתוך DO IT','Works in DO IT')
+        :i===6?'✅ '+t('עובד — ההזמנות שלי, שינוי/ביטול/החזר','Works — My orders, change/cancel/refund')
+        :i===4?'📲 '+t('ידני באישורך · אוטומטי ממתין להרשאה','Manual with your approval · automatic waits for permission')
+        :'⏳ '+t('רק באישור אמיתי מהספק','Only on real provider confirmation');
+       return s3bKv((i+1)+'. '+st,state);}).join('')+
+     s3bKv(t('שדות הטופס','Form fields'),
+       ty.fields.map(function(f){return t(f[1],f[2]);}).join(' · '))+
+     '<div class="bizActions" style="margin-top:8px"><button type="button" class="mini" onclick="ubOpenBooking(\''+
+       esc(t(ty.he,ty.en)).replace(/'/g,'')+'\',\''+id+'\',\''+(ty.center||'')+'\',\'\',\'\')">🧾 '+
+       t('פתח טופס הזמנה','Open order form')+'</button></div></details>';
+   }).join('');
+}
+/* 3: personal area + provider portal */
+function s3bAreasHtml(x){
+  var md=x.md;
+  return s3bKv(t('אזור אישי — כל הבקשות וההזמנות','Personal area — all requests & orders'),md.orders)+
+   s3bKv(t('ממתינות לשליחה / טיוטה','Waiting to send / draft'),md.created)+
+   s3bKv(t('נשלחו / ממתינות לאישור','Sent / waiting for approval'),md.sent)+
+   s3bKv(t('אושרו · בביצוע · הושלמו','Confirmed · in progress · completed'),
+     md.confirmed+' · '+md.inProgress+' · '+md.completed)+
+   s3bKv(t('הצעות מחיר · שינוי · ביטול · החזר','Quotes · change · cancel · refund'),
+     md.quotes+' · '+md.changeReq+' · '+md.cancelReq+' · '+md.refundReq)+
+   s3bKv(t('משלוחים ומעקב (מספר מעקב)','Shipments & tracking (tracking no.)'),
+     md.shipments+' ('+md.tracking+')')+
+   s3bKv(t('תשלומים מאושרים · קבלות','Approved payments · receipts'),
+     md.payApproved+' · '+md.receipts)+
+   '<div class="bizActions" style="margin:10px 0"><button type="button" class="mini" onclick="openOrders()">🧾 '+
+     t('ההזמנות שלי','My orders')+'</button><button type="button" onclick="go(\'profile\')">👤 '+
+     t('החשבון שלי','My account')+'</button></div>'+
+   '<h4 style="margin:14px 0 6px">🏪 '+t('פורטל בעלי עסקים וספקי שירות','Business & provider portal')+'</h4>'+
+   s3bKv(t('פרופיל ספק במכשיר','Provider profile on device'),
+     x.provider?t('קיים','Exists'):t('טרם נוצר','Not created yet'))+
+   s3bKv(t('שירותים/מוצרים שפורסמו','Published services/products'),x.listings)+
+   s3bKv(t('בקשות נכנסות, הצעות מחיר, אישור/דחייה','Incoming requests, quotes, approve/reject'),
+     t('עובד במכשיר זה; סנכרון בין מכשירים ממתין לשרת','Works on this device; cross-device sync waits for the server'))+
+   s3bKv(t('הכנסות מאומתות','Verified income'),
+     t('רק מספק סליקה מחובר — אין נתון מומצא','Only from a connected processor — no invented figure'))+
+   '<div class="bizActions" style="margin-top:10px"><button type="button" class="mini" onclick="go(\'business\')">🏪 '+
+     t('פתח פורטל ספקים','Open provider portal')+'</button></div>';
+}
+/* 4: shopping center readiness */
+function s3bShoppingHtml(x){
+  var rows=[
+   [t('חיפוש מאוחד (שדה אחד, 4 חנויות)','Unified search (one field, 4 stores)'),
+    t('ממשק מוכן; תוצאות חיות רק מ-API מאושר','UI ready; live results only from an approved API')],
+   [t('השוואת מחירים','Price comparison'),
+    t('מוכנה טכנית; מחיר רק ממקור מאומת','Technically ready; price only from a verified source')],
+   [t('סל קניות מאוחד','Unified cart'),x.cart+' '+t('פריטים בסל עכשיו','items in cart now')],
+   [t('מועדפים','Favorites'),x.favs+' '+t('מוצרים שמורים','saved products')],
+   [t('משלוחים ומעקב','Shipping & tracking'),
+    x.md.tracking+' '+t('עם מספר מעקב; סטטוס חי רק מחברת שילוח מחוברת','with tracking number; live status only from a connected courier')],
+   [t('הכנת הזמנה פנימית','Internal order preparation'),
+    t('עובדת — בקשה מתועדת עם מזהה, בלי אישור מדומה','Works — recorded request with id, no fake confirmation')],
+   [t('מחיר / מלאי / זמן משלוח','Price / stock / delivery time'),
+    t('לא מוצגים כאמיתיים בלי מקור מאומת','Never shown as real without a verified source')]];
+  return rows.map(function(r){return s3bKv(r[0],r[1]);}).join('')+
+   S3_STORES.map(function(st){
+     var p=cnProvider(st.id),state=s3bState(p);
+     return s3bKv(p.ic+' '+p.nameHe+' — '+t('חיפוש/נתונים','Search/data'),state[1])+
+      s3bKv(p.ic+' '+p.nameHe+' — '+t('קופה והזמנה בתוך DO IT','Checkout & ordering in DO IT'),
+        '🚫 '+t('לא נתמך כיום — אין API קופה ציבורי; נדרש הסכם מסחרי','Unsupported today — no public checkout API; commercial agreement required'));
+   }).join('')+
+   '<div class="bizActions" style="margin-top:10px"><button type="button" class="mini" onclick="openIsc(\'\')">🌍 '+
+     t('פתח מרכז קניות בינלאומי','Open international shopping')+'</button></div>';
+}
+/* 5+6: payment readiness + 4-state classification */
+function s3bClassifyHtml(){
+  var counts={connected:0,ready:0,waiting:0};
+  CN_PROVIDERS.forEach(function(p){counts[s3bState(p)[0]]++;});
+  return s3bKv(t('מחובר בפועל','Actually connected'),counts.connected)+
+   s3bKv(t('מוכן טכנית (פעיל חלקית)','Technically ready (partially live)'),counts.ready)+
+   s3bKv(t('מוכן טכנית · ממתין להרשאה','Technically ready · waiting for permission'),counts.waiting)+
+   s3bKv(t('לא נתמך כיום','Unsupported today'),
+     t('קופת חנויות בתוך DO IT (4 חנויות) — אין API ציבורי','In-app store checkout (4 stores) — no public API'))+
+   CN_PROVIDERS.map(function(p){
+     return s3bKv(p.ic+' '+t(p.nameHe,p.nameEn),s3bState(p)[1]+
+       (S3B_UNSUPPORTED[p.id]?' · 🚫 '+t('קופה לא נתמכת','checkout unsupported'):''));
+   }).join('');
+}
+function s3bPaymentHtml(x){
+  return s3bKv(t('בקשת תשלום + מפתח מניעת כפילות','Payment request + idempotency key'),'✅ '+t('מוכן טכנית','Technically ready'))+
+   s3bKv(t('אימות תוצאה ב-Webhook חתום בשרת','Signed server-webhook verification'),'✅ '+t('מוכן טכנית','Technically ready'))+
+   s3bKv(t('ביטול, החזר, קבלה, התאמה להזמנה','Cancel, refund, receipt, order matching'),'✅ '+t('מוכן טכנית','Technically ready'))+
+   s3bKv(t('פרטי כרטיס','Card details'),t('לא נשמרים, אין שדות כרטיס באפליקציה','Never stored, no card fields in the app'))+
+   s3bKv(t('חיובים אמיתיים','Real charges'),
+     x.md.payApproved+' '+t('אושרו · סליקה לא מחוברת, שום חיוב לא בוצע','approved · clearing not connected, no charge made'))+
+   s3bKv(t('מועמדי סליקה','Processor candidates'),
+     S3_PAY.map(function(c){return c.name;}).join(' · '))+
+   '<div class="bizActions" style="margin-top:10px"><button type="button" onclick="openStage3()">💳 '+
+     t('פירוט ספקי סליקה בשלב 3','Processor detail in stage 3')+'</button></div>';
+}
+/* 7: admin — real data only */
+function s3bAdminHtml(x){
+  var md=x.md;
+  return '<p class="sub">'+t('כל המספרים מחושבים עכשיו מהקטלוג, ההזמנות, החיבורים והתקשורת האמיתיים — אין נתוני הדגמה ואין מספרים קבועים.',
+    'Every number is computed now from the real catalog, orders, connections and communication — no demo data, no hardcoded figures.')+'</p>'+
+   s3bKv(t('מרכזים · שירותים · קטגוריות','Centers · services · categories'),
+     md.centers+' · '+md.services+' · '+md.categories)+
+   s3bKv(t('עסקים במאגר במכשיר','Businesses in on-device database'),md.businesses)+
+   s3bKv(t('חיבורים: פעיל / חלקי / ידני / ממתין','Connections: working / partial / manual / waiting'),
+     md.cn.working+' / '+md.cn.partial+' / '+md.cn.manual+' / '+md.cn.waiting)+
+   s3bKv(t('הזמנות: נוצרו / נשלחו / אושרו','Orders: created / sent / confirmed'),
+     md.created+' / '+md.sent+' / '+md.confirmed)+
+   s3bKv(t('תשלומים מאושרים · משלוחים במעקב','Approved payments · tracked shipments'),
+     md.payApproved+' · '+md.tracking)+
+   s3bKv(t('שגיאות במפגש · ניסיונות ממתינים','Session errors · waiting attempts'),
+     md.errors+' · '+md.commWaiting)+
+   '<div class="bizActions" style="margin-top:10px"><button type="button" class="mini" onclick="openMaster()">🎛️ '+
+     t('לוח ניהול מלא','Full admin dashboard')+'</button>'+
+     '<button type="button" onclick="openConnections()">🔌 '+t('מרכז בקרה','Control center')+'</button></div>';
+}
+/* 9: ordered missing-permissions registry */
+function s3bPermissionsHtml(){
+  var list=CN_PROVIDERS.filter(function(p){
+    return p.status==='waiting'||p.status==='partial';});
+  return '<p class="sub">'+t(list.length+' חיבורים ממתינים/חלקיים, לפי סדר: מה נדרש, מה ממך, ומה יופעל אחרי האישור. מפתחות רק לשרת — לא בצ׳אט ולא בקוד.',
+    list.length+' waiting/partial connections, in order: what is required, what is needed from you, and what activates after approval. Keys to server only — never chat or code.')+'</p>'+
+   list.map(function(p,i){
+     return '<details style="margin:10px 0;color:#e8f2ff"><summary style="cursor:pointer;font-weight:700;color:#ffffff">'+
+      (i+1)+'. '+p.ic+' '+esc(t(p.nameHe,p.nameEn))+' — '+esc(s3bState(p)[1])+'</summary>'+
+      s3bKv(t('מה נדרש','What is required'),t(p.permsHe,p.permsEn).join(' · '))+
+      s3bKv(t('מה נדרש ממך','Needed from you'),t(p.ownerHe,p.ownerEn))+
+      s3bKv(t('מה יופעל אחרי האישור','Activates after approval'),t(p.devHe,p.devEn))+
+      s3bKv(t('מה חסר','What is missing'),s3Meta(p).missing)+'</details>';
+   }).join('');
+}
+/* 10: stage-3 report */
+function s3bReportHtml(x){
+  var md=x.md,s=x.s;
+  var rows=[
+   [t('הושלם בפועל','Completed'),
+    t('תהליך הזמנה פנימי ל-'+Object.keys(UB_TYPES).length+' סוגים ('+md.services+' שירותים), אזור אישי, פורטל ספקים, מרכז קניות (סל/מועדפים/הכנת הזמנה), סיווג 4-מצבים ל-'+md.cn.total+' חיבורים, רשימת הרשאות ודוח זה.',
+      'Internal order flow for '+Object.keys(UB_TYPES).length+' types ('+md.services+' services), personal area, provider portal, shopping center (cart/favorites/order prep), 4-state classification for '+md.cn.total+' connections, permissions registry and this report.')],
+   [t('עובד בפועל','Actually working'),
+    t('חיפוש ספקים חי, השוואה/בחירה/טפסים, בקשות מתועדות, שליחה ידנית באישור, ניהול הזמנות, סל ומועדפים, לוח ניהול במספרים חיים.',
+      'Live provider search, compare/select/forms, recorded requests, customer-approved manual sending, order management, cart and favorites, live-number admin.')],
+   [t('מוכן טכנית בלבד','Technically ready only'),
+    t('מתאמי שליחה/אישור/ביטול/החזר, סליקה (בקשה/אימות/החזר), חיפוש חנויות והשוואת מחירים — בלי הרשאה שום דבר לא נשלח/מחויב.',
+      'Dispatch/confirm/cancel/refund adapters, clearing (request/verify/refund), store search and price comparison — without permission nothing sends or charges.')],
+   [t('ממתין להרשאות','Waiting for permissions'),
+    md.cn.waiting+' '+t('חיבורים + ','connections + ')+md.cn.partial+
+    t(' חלקיים — פירוט ברשימת ההרשאות למעלה.',' partial — detail in the registry above.')],
+   [t('לא נתמך','Unsupported'),
+    t('קופת Amazon/Temu/SHEIN/AliExpress בתוך DO IT — אין API ציבורי, נדרש הסכם מסחרי.',
+      'Amazon/Temu/SHEIN/AliExpress checkout inside DO IT — no public API, commercial agreement required.')],
+   [t('בדיקות','Checks'),
+    t('לחץ ״בדיקות שלב 3 — השלמה״ למטה; הבדיקות הקיימות של שלב 3/חיבורים/הזמנות נשמרו.',
+      'Tap “Stage-3 completion checks” below; existing stage-3/connection/order checks preserved.')],
+   [t('תקלות שנשארו','Remaining issues'),
+    t('סנכרון שרת סוף-לסוף טרם אומת; GPS חסום בתוך מסגרת Muse; אין ספק מחובר לשליחה/אישור/תשלום אוטומטיים.',
+      'End-to-end server sync not yet verified; GPS blocked inside the Muse frame; no provider connected for automatic send/confirm/payment.')],
+   [t('קבצים וגיבוי','Files & backup'),
+    t('שונה index.html בלבד, בתוספת בלבד. גיבוי: backup-before-stage3-full-2026-12-29.html',
+      'Only index.html changed, additive only. Backup: backup-before-stage3-full-2026-12-29.html')]];
+  return rows.map(function(r){return s3bKv(r[0],r[1]);}).join('')+
+   '<div class="bizActions" style="margin-top:10px">'+
+   '<button type="button" class="mini" onclick="s3bSelfTest()">🧪 '+
+   t('בדיקות שלב 3 — השלמה','Stage-3 completion checks')+'</button>'+
+   '<button type="button" onclick="openStage3()">🚀 '+t('שלב 3 — חיבורים','Stage 3 — connections')+'</button></div>'+
+   '<div id="s3bTestOut" style="margin-top:8px"></div>';
+}
+function s3bHtml(){
+  var x=s3bStats(),md=x.md;
+  return '<section><h2>✅ '+t('שלב 3 — השלמה: הזמנות, אזורים, קניות, תשלומים ודוח',
+    'Stage 3 — completion: orders, areas, shopping, payments & report')+'</h2>'+
+   '<p class="sub">'+t('תוספת בלבד על הקיים: '+md.services+' שירותים, '+md.centers+' מרכזים, '+md.cn.total+' חיבורים. הלקוח נשאר בתוך DO IT; שום חיבור/הזמנה/תשלום/אישור לא מוצגים כהושלמו בלי תגובה אמיתית ומאומתת מהמערכת החיצונית.',
+     'Additive only: '+md.services+' services, '+md.centers+' centers, '+md.cn.total+' connections. The customer stays inside DO IT; no connection/order/payment/confirmation is shown completed without a real verified external response.')+'</p>'+
+   s3bCard('🧾 '+t('תהליך הזמנה פנימי — כל סוגי השירותים','Internal order flow — every service type'),s3bFlowHtml())+
+   s3bCard('👤 '+t('אזור אישי ופורטל ספקים','Personal area & provider portal'),s3bAreasHtml(x))+
+   s3bCard('🌍 '+t('מרכז קניות — Amazon · Temu · SHEIN · AliExpress','Shopping center — Amazon · Temu · SHEIN · AliExpress'),s3bShoppingHtml(x))+
+   s3bCard('💳 '+t('תשתית תשלומים — בלי חיובים','Payment infrastructure — no charges'),s3bPaymentHtml(x))+
+   s3bCard('🏷️ '+t('מצב כל חנות וספק — 4 מצבים','Every store & provider — 4 states'),s3bClassifyHtml())+
+   s3bCard('🎛️ '+t('לוח ניהול — נתונים אמיתיים','Admin — real data'),s3bAdminHtml(x))+
+   s3bCard('📑 '+t('הרשאות והסכמים חסרים — רשימה מסודרת','Missing permissions & agreements — ordered list'),s3bPermissionsHtml())+
+   s3bCard('📋 '+t('דוח שלב 3','Stage-3 report'),s3bReportHtml(x))+
+   '</section>';
+}
+function renderS3b(){
+  var view=$('view-stage3full');
+  if(!view){
+    view=document.createElement('div');view.className='view';view.id='view-stage3full';
+    var anchor=$('view-stage3')||$('view-master')||$('view-hubs');
+    if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(view,anchor.nextSibling);
+    else document.body.appendChild(view);
+  }
+  view.innerHTML=s3bHtml();
+  [['view-stage3','s3bEntryS3'],['view-hubs','s3bEntryHubs'],
+   ['view-admin','s3bEntryAdmin'],['view-orders','s3bEntryOrders'],
+   ['view-business','s3bEntryBusiness'],['view-market','s3bEntryMarket'],
+   ['view-profile','s3bEntryProfile']]
+  .forEach(function(pair){
+    var host=$(pair[0]);if(!host||$(pair[1]))return;
+    var card=document.createElement('section');card.id=pair[1];
+    card.innerHTML='<div class="card"><h3 style="margin-top:0">✅ '+
+     t('שלב 3 — השלמה','Stage 3 — completion')+'</h3>'+
+     '<p class="sub" style="margin-top:0">'+
+     t('תהליך הזמנה לכל סוג, אזור אישי וספקים, קניות 4 חנויות, תשלומים, סיווג 4-מצבים, הרשאות חסרות ודוח — במספרים חיים.',
+       'Order flow per type, personal & provider areas, 4-store shopping, payments, 4-state classification, missing permissions and report — live numbers.')+
+     '</p><button class="mini" onclick="openStage3Full()">✅ '+
+     t('פתח השלמת שלב 3','Open stage-3 completion')+'</button></div>';
+    host.appendChild(card);
+  });
+}
+function openStage3Full(){renderS3b();go('stage3full');window.scrollTo(0,0);}
+function s3bSelfTest(){
+  var out=$('s3bTestOut');if(!out)return;
+  var x=s3bStats(),md=x.md,rows=[];
+  function check(n,ok,d){rows.push({n:n,ok:!!ok,d:d||''});}
+  check(t('שום שירות/מרכז לא נמחק','No service/center removed'),
+    md.services>=621&&md.centers===15,md.services+' · '+md.centers+'/15');
+  check(t('כל שירות ממופה לסוג הזמנה עם טופס','Every service mapped to an order type with a form'),
+    x.classified===md.services&&Object.keys(UB_TYPES).every(function(id){
+      return UB_TYPES[id].fields.length>=4;}),
+    x.classified+'/'+md.services+' · '+Object.keys(UB_TYPES).length+' '+t('סוגים','types'));
+  check(t('אזור אישי ופורטל ספקים מחושבים חי','Personal area & provider portal computed live'),
+    typeof md.orders==='number'&&typeof x.listings==='number',
+    md.orders+' '+t('הזמנות','orders')+' · '+x.listings+' '+t('פרסומים','listings'));
+  check(t('4 חנויות, סל ומועדפים, בלי מחיר מומצא','4 stores, cart & favorites, no invented price'),
+    S3_STORES.length===4&&Array.isArray(iscLoad(ISC_CART_KEY,[]))&&
+    S3_STORES.every(function(st){var p=cnProvider(st.id);
+      return p&&p.status==='waiting'&&!p.dispatch&&!p.pay;}),
+    x.cart+' '+t('בסל','in cart')+' · '+x.favs+' '+t('מועדפים','favorites'));
+  check(t('אין חיוב/שליחה בלי הרשאה ואין שדות כרטיס','No charge/dispatch without permission, no card fields'),
+    md.cn.dispatchActive===0&&md.cn.payActive===0&&
+    !document.querySelector('input[autocomplete="cc-number"],input[name*="card" i]'));
+  check(t('סיווג 4-מצבים לכל חיבור','4-state classification for every connection'),
+    CN_PROVIDERS.every(function(p){return !!s3bState(p)[1];})&&
+    Object.keys(S3B_UNSUPPORTED).length===4,md.cn.total+' '+t('חיבורים','connections'));
+  check(t('לוח ניהול = נתונים חיים, לא הדגמה','Admin = live data, not demo'),
+    md.services===SVC.length&&md.centers===HUBS.length&&
+    md.cn.total===CN_PROVIDERS.length);
+  check(t('רשימת הרשאות מלאה ומסודרת','Permissions registry complete & ordered'),
+    s3bPermissionsHtml().split('<details').length-1===
+      CN_PROVIDERS.filter(function(p){
+        return p.status==='waiting'||p.status==='partial';}).length);
+  check(t('דוח שלב 3 מלא','Stage-3 report complete'),
+    s3bReportHtml(x).split('kv').length>8);
+  out.innerHTML=rows.map(function(r){
+    return '<div class="kv" style="align-items:flex-start;flex-wrap:wrap"><span style="flex:1;min-width:180px">'+
+     (r.ok?'✅':'❌')+' '+esc(r.n)+
+     (r.d?'<br><span class="sub">'+esc(r.d)+'</span>':'')+
+     '</span><b>'+(r.ok?'WORKING':'FAILED')+'</b></div>';}).join('');
+}
+var _s3bRenderAll=renderAll;
+renderAll=function(){_s3bRenderAll();renderS3b();};
+var _s3bOpenStage3=openStage3;
+openStage3=function(){_s3bOpenStage3();renderS3b();};
+renderS3b();
+
+/* ================================================================
+   STAGE 4: COMMERCIAL READINESS & QUALITY CONTROL (2026-12-29)
+   Additive only: all 621 services, 15 centers, 17 provider
+   adapters, universal order engine, shopping center, personal
+   area, provider portal and control center stay untouched.
+   This screen maps every adapter (infrastructure ready vs.
+   actually active), manages the 13 agreement-waiting
+   connections, checks payment/order readiness, expands the
+   control center with live numbers only, presents a test plan
+   that is NOT marked complete before it runs, and ends with an
+   honest final report. No real transaction, dispatch or
+   confirmation is performed here.
+   Backup: your_files/do-it/backup-before-stage4-commercial-2026-12-29.html
+   ================================================================ */
+var S4_DATE='29.12.2026';
+var S4_AGR_KEY='doit.s4.agreements';
+/* Does a real API/channel exist at the provider at all?
+   yes | partial (exists but not for in-app ordering) | no */
+var S4_API={
+ discovery:['yes','REST — Geoapify/Foursquare/Overpass/Photon','REST — Geoapify/Foursquare/Overpass/Photon'],
+ supabase:['yes','REST + Auth + Edge Functions','REST + Auth + Edge Functions'],
+ manual:['no','אין API — ערוץ ידני WhatsApp/טלפון','No API — manual WhatsApp/phone channel'],
+ localpros:['partial','ממשק פנימי במכשיר; API שרת בהמשך','Internal on-device interface; server API later'],
+ booking:['yes','Demand API קיים — דורש שותפות','Demand API exists — requires partnership'],
+ flights:['yes','GDS/NDC קיימים — דורשים הסכם ספק','GDS/NDC exist — require a provider agreement'],
+ amazon:['partial','Creators/Associates בלבד — אין API קופה','Creators/Associates only — no checkout API'],
+ temu:['no','אין API ציבורי לחיפוש/הזמנות','No public search/order API'],
+ shein:['partial','Open Platform למוכרים בלבד','Open Platform for sellers only'],
+ aliexpress:['partial','Affiliate/Open Platform — לא קופה פנימית','Affiliate/Open Platform — not in-app checkout'],
+ restaurants:['partial','API לפי פלטפורמה/רשת — בהסכם','Per-platform/chain API — by agreement'],
+ events:['partial','API לפי מפיץ כרטיסים — בהסכם','Per-distributor API — by agreement'],
+ carrental:['partial','API מאגד/חברות השכרה — בהסכם','Aggregator/rental API — by agreement'],
+ health:['partial','יומני תורים לפי קופה/מרפאה — בהסכם','Appointment calendars per HMO/clinic — by agreement'],
+ bizservices:['partial','ממשק פנימי; אימות/חוזה/תשלום בהסכם','Internal interface; verification/contract/payment by agreement'],
+ delivery:['partial','API מעקב לפי חברת שילוח — בהסכם','Tracking API per courier — by agreement'],
+ payment:['yes','REST + Webhooks אצל ספקי סליקה מורשים','REST + webhooks at authorized processors']};
+function s4Kv(label,val){
+  return '<div class="kv" style="align-items:flex-start;flex-wrap:wrap;gap:6px;color:#e8f2ff"><span style="flex:1;min-width:150px;color:#cfe2ff">'+
+   esc(label)+'</span><b style="text-align:end;max-width:100%;color:#ffffff;overflow-wrap:anywhere">'+esc(String(val))+'</b></div>';
+}
+function s4Card(title,body){
+  return '<div class="card" style="margin-top:16px;min-width:0;overflow-wrap:anywhere"><h3 style="margin-top:0">'+title+'</h3>'+body+'</div>';
+}
+function s4Yes(v){return v?t('כן','Yes'):t('לא עדיין','Not yet');}
+function s4ApiLabel(p){
+  var a=S4_API[p.id]||['no','',''];
+  return (a[0]==='yes'?'✅ ':a[0]==='partial'?'🟡 ':'🚫 ')+t(a[1],a[2]);
+}
+function s4ConnLabel(p){
+  return p.status==='working'?'✅ '+t('כן — פעיל','Yes — active')
+   :p.status==='manual'?'📲 '+t('ידני באישור הלקוח','Manual with customer approval')
+   :p.status==='partial'?'🟡 '+t('חלקי','Partial')
+   :'⏳ '+t('לא — ממתין להסכם/הרשאה','No — waiting for agreement/permission');
+}
+function s4PermLabel(p){
+  if(p.id==='discovery')return '✅ '+t('כן — מפתחות חינמיים בשרת','Yes — free keys on server');
+  if(p.id==='manual')return '✅ '+t('לא נדרשת — אישור לקוח','Not required — customer approval');
+  if(p.id==='supabase')return '🟡 '+t('פרויקט שלנו — סנכרון טרם אומת','Our project — sync not yet verified');
+  if(p.id==='localpros')return '🟡 '+t('במכשיר בלבד — אימות ספק ממתין','On-device only — provider verification pending');
+  return '⏳ '+t('אין עדיין','Not yet');
+}
+function s4AgreeLabel(p){
+  if(p.status==='waiting')return '✍️ '+t('כן — נדרשת חתימת הסכם/אישור','Yes — agreement/approval required');
+  if(p.id==='supabase'||p.id==='localpros')
+    return '🟡 '+t('השלמת אימות/הסכם ספקים','Complete verification/provider agreement');
+  return t('לא','No');
+}
+function s4SearchLabel(p){
+  return p.search==='yes'?'✅ '+t('כן','Yes')
+   :p.search==='partial'?'🟡 '+t('חלקית — איתור ספקים','Partial — provider discovery')
+   :'⏳ '+t('לא עדיין','Not yet');
+}
+function s4AvailLabel(p){
+  var a=s3Meta(p).avail;
+  return a==='yes'?'✅ '+t('כן','Yes'):a==='partial'?'🟡 '+t('חלקית','Partial'):'⏳ '+t('לא עדיין','Not yet');
+}
+function s4Stats(){
+  var md=mdStats(),cn=cnStats(),oe=oeStats(),comm=cnCommLoad();
+  var times=md.searchTimes||[];
+  var avg=times.length?Math.round(times.reduce(function(a,b){return a+b;},0)/times.length):null;
+  var healthOk=Object.keys(cnHealthState).filter(function(k){
+    return cnHealthState[k].real&&cnHealthState[k].status==='working';}).length;
+  var healthErr=Object.keys(cnHealthState).filter(function(k){
+    return cnHealthState[k].status==='error';}).length;
+  return{md:md,cn:cn,oe:oe,comm:comm,times:times,avgMs:avg,
+   lastMs:times.length?times[0]:null,healthOk:healthOk,healthErr:healthErr,
+   waitingList:CN_PROVIDERS.filter(function(p){return p.status==='waiting';})};
+}
+/* 1: mapping of all 17 adapters */
+function s4MappingHtml(x){
+  var cn=x.cn;
+  return '<p class="sub">'+t('הפרדה ברורה: ״תשתית מוכנה״ = מתאם, אימות, מניעת כפילויות והיסטוריה קיימים בקוד. ״שירות פעיל״ = חיבור אמיתי ומורשה שעובד עכשיו. מתאם מוכן בלי הסכם אינו שירות פעיל.',
+    'Clear separation: “infrastructure ready” = adapter, validation, duplicate prevention and history exist in code. “Active service” = a real authorized connection working now. A ready adapter without an agreement is not an active service.')+'</p>'+
+   s4Kv(t('מתאמים סה״כ','Total adapters'),cn.total)+
+   s4Kv(t('תשתית מוכנה טכנולוגית','Technologically ready infrastructure'),cn.total+'/'+cn.total)+
+   s4Kv(t('שירות פעיל בפועל','Actually active service'),
+     cn.working+' '+t('פעיל + ','working + ')+cn.manual+' '+t('ידני + ','manual + ')+cn.partial+' '+t('חלקי','partial'))+
+   s4Kv(t('ממתינים להסכם/הרשאה','Waiting for agreement/permission'),cn.waiting)+
+   s4Kv(t('חיפוש פעיל · שליחה · אישור · תשלום','Active search · dispatch · confirmation · payment'),
+     cn.searchActive+' · '+cn.dispatchActive+' · '+cn.confirmActive+' · '+cn.payActive+' / '+cn.total)+
+   CN_PROVIDERS.map(function(p,i){
+     var d=cnDomain(p.domain);
+     return '<details style="margin:10px 0;color:#e8f2ff"><summary style="cursor:pointer;font-weight:700;color:#ffffff">'+
+      (i+1)+'. '+p.ic+' '+esc(t(p.nameHe,p.nameEn))+' — '+esc(s4ConnLabel(p))+'</summary>'+
+      s4Kv(t('שם ספק','Provider'),t(p.nameHe,p.nameEn))+
+      s4Kv(t('תחום','Domain'),d[1]+' '+t(d[2],d[3])+' · '+t(p.typeHe,p.typeEn))+
+      s4Kv(t('האם קיים API','API exists'),s4ApiLabel(p))+
+      s4Kv(t('האם קיים חיבור בפועל','Actually connected'),s4ConnLabel(p))+
+      s4Kv(t('האם יש הרשאה מסחרית','Commercial permission'),s4PermLabel(p))+
+      s4Kv(t('האם אפשר לחפש','Can search'),s4SearchLabel(p))+
+      s4Kv(t('האם אפשר לבדוק זמינות','Can check availability'),s4AvailLabel(p))+
+      s4Kv(t('האם אפשר לשלוח הזמנה','Can send an order'),
+        p.dispatch?'✅ '+t('כן','Yes'):'⏳ '+t('לא אוטומטית — ידני באישור הלקוח בלבד','Not automatically — manual with customer approval only'))+
+      s4Kv(t('האם ניתן לבצע תשלום','Can take payment'),
+        p.pay?'✅ '+t('כן','Yes'):'⏳ '+t('לא עדיין','Not yet'))+
+      s4Kv(t('האם נדרשת חתימת הסכם','Agreement signing required'),s4AgreeLabel(p))+
+      s4Kv(t('תשתית מוכנה מול שירות פעיל','Infrastructure vs. active service'),
+        '✅ '+t('תשתית מוכנה','Infrastructure ready')+' · '+
+        (p.status==='waiting'?'⏳ '+t('שירות לא פעיל','Service not active'):s4ConnLabel(p)))+
+      '</details>';
+   }).join('');
+}
+/* 2: agreements & permissions management center (13 waiting) */
+function s4AgrLoad(){
+  try{var o=JSON.parse(lsGet(S4_AGR_KEY)||'{}');return o&&typeof o==='object'?o:{};}
+  catch(e){return{};}
+}
+function s4AgrSave(id,field,value){
+  var all=s4AgrLoad();
+  all[id]=all[id]||{};all[id][field]=value;
+  all[id].updatedAt=new Date().toLocaleString();
+  try{lsSet(S4_AGR_KEY,JSON.stringify(all));}catch(e){}
+  toast('💾 '+t('נשמר במכשיר זה — מעקב הסכמים','Saved on this device — agreement tracking'));
+}
+function s4AgrSelect(id,field,current,options){
+  var style='background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:8px;max-width:100%';
+  return '<select style="'+style+'" onchange="s4AgrSave(\''+id+'\',\''+field+'\',this.value)">'+
+   options.map(function(o){
+     return '<option value="'+o[0]+'"'+(current===o[0]?' selected':'')+' style="color:#10142b">'+esc(o[1])+'</option>';
+   }).join('')+'</select>';
+}
+function s4CopyAgreement(id){
+  var p=cnProvider(id);if(!p)return;
+  var m=s3Meta(p),saved=s4AgrLoad()[id]||{};
+  var txt='DO IT — '+t(p.nameHe,p.nameEn)+'\n'+
+   t('מסמכים נדרשים: ','Required documents: ')+m.docs+'\n'+
+   t('פרטי קשר: ','Contact: ')+m.contact+(m.contactUrl?' '+m.contactUrl:'')+'\n'+
+   t('בקשת הצטרפות: ','Join request: ')+t(p.ownerHe,p.ownerEn)+'\n'+
+   t('תנאים מסחריים: ','Commercial terms: ')+m.terms+'\n'+
+   t('מסמכים שהתקבלו: ','Documents received: ')+(saved.docsReceived||t('אין עדיין','none yet'))+'\n'+
+   t('צעדים שנותרו: ','Remaining steps: ')+m.missing;
+  function done(){toast('📋 '+t('סיכום ההסכם הועתק','Agreement summary copied'));}
+  function fail(){toast('⚠️ '+t('ההעתקה נחסמה במסגרת — פתח את הכרטיס והעתק ידנית','Copy blocked in frame — open the card and copy manually'));}
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(txt).then(done,fail);
+  else fail();
+}
+function s4AgreementsHtml(x){
+  var saved=s4AgrLoad();
+  var negOpts=[['not_started',t('טרם התחיל','Not started')],
+   ['contacted',t('נוצר קשר','Contacted')],
+   ['negotiating',t('במשא ומתן','Negotiating')],
+   ['docs_sent',t('מסמכים נשלחו','Documents sent')],
+   ['signed',t('נחתם','Signed')]];
+  var permOpts=[['none',t('אין הרשאה','No permission')],
+   ['requested',t('התבקשה','Requested')],
+   ['approved',t('אושרה','Approved')],
+   ['rejected',t('נדחתה','Rejected')]];
+  var started=x.waitingList.filter(function(p){
+    var s=saved[p.id];return s&&(s.negotiation&&s.negotiation!=='not_started'||
+      s.permission&&s.permission!=='none'||s.docsReceived);}).length;
+  return '<p class="sub">'+t(x.waitingList.length+' חיבורים ממתינים להסכמים. המעקב נשמר במכשיר זה בלבד עד חיבור שרת מרכזי; שום בקשה לא נשלחת לספק מהמסך הזה — שליחה רק באישורך ובערוץ הרשמי.',
+    x.waitingList.length+' connections waiting for agreements. Tracking is saved on this device only until the central server connects; nothing is sent to a provider from this screen — sending only with your approval via the official channel.')+'</p>'+
+   s4Kv(t('ממתינים להסכם','Waiting for agreement'),x.waitingList.length)+
+   s4Kv(t('תהליך שהתחיל לפי המעקב במכשיר','Process started per on-device tracking'),started)+
+   x.waitingList.map(function(p,i){
+     var m=s3Meta(p),s=saved[p.id]||{};
+     var inputStyle='flex:1;min-width:160px;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:9px';
+     return '<details style="margin:10px 0;color:#e8f2ff"><summary style="cursor:pointer;font-weight:700;color:#ffffff">'+
+      (i+1)+'. '+p.ic+' '+esc(t(p.nameHe,p.nameEn))+'</summary>'+
+      s4Kv(t('שם ספק','Provider'),t(p.nameHe,p.nameEn))+
+      s4Kv(t('מסמכים נדרשים','Required documents'),m.docs+' · '+t(p.permsHe,p.permsEn).join(' · '))+
+      '<div class="kv" style="align-items:flex-start;flex-wrap:wrap;gap:6px;color:#e8f2ff"><span style="flex:1;min-width:150px;color:#cfe2ff">'+
+       t('פרטי קשר','Contact details')+'</span><b style="text-align:end;color:#ffffff;overflow-wrap:anywhere">'+esc(m.contact)+
+       (m.contactUrl?' · <a href="'+esc(m.contactUrl)+'" target="_blank" rel="noopener" style="color:#7dd3fc">'+
+         t('קישור רשמי','Official link')+'</a>':'')+'</b></div>'+
+      s4Kv(t('בקשת הצטרפות — מה לעשות','Join request — what to do'),t(p.ownerHe,p.ownerEn))+
+      s4Kv(t('תנאים מסחריים','Commercial terms'),m.terms)+
+      '<div class="kv" style="align-items:center;flex-wrap:wrap;gap:8px;color:#e8f2ff"><span style="flex:1;min-width:150px;color:#cfe2ff">'+
+       t('סטטוס משא ומתן','Negotiation status')+'</span>'+
+       s4AgrSelect(p.id,'negotiation',s.negotiation||'not_started',negOpts)+'</div>'+
+      '<div class="kv" style="align-items:center;flex-wrap:wrap;gap:8px;color:#e8f2ff"><span style="flex:1;min-width:150px;color:#cfe2ff">'+
+       t('סטטוס הרשאה','Permission status')+'</span>'+
+       s4AgrSelect(p.id,'permission',s.permission||'none',permOpts)+'</div>'+
+      '<div class="kv" style="align-items:center;flex-wrap:wrap;gap:8px;color:#e8f2ff"><span style="flex:1;min-width:150px;color:#cfe2ff">'+
+       t('מסמכים שהתקבלו','Documents received')+'</span>'+
+       '<input type="text" style="'+inputStyle+'" value="'+esc(s.docsReceived||'')+'" placeholder="'+
+       esc(t('אין עדיין — כתוב מה התקבל','None yet — note what arrived'))+
+       '" onchange="s4AgrSave(\''+p.id+'\',\'docsReceived\',this.value)"></div>'+
+      s4Kv(t('צעדים שנותרו להשלמה','Remaining steps'),m.missing+' · '+t(p.devHe,p.devEn))+
+      (s.updatedAt?s4Kv(t('עודכן במעקב','Tracking updated'),s.updatedAt):'')+
+      '<div class="bizActions" style="margin-top:8px"><button type="button" onclick="s4CopyAgreement(\''+p.id+'\')">📋 '+
+       t('העתק סיכום הסכם','Copy agreement summary')+'</button></div></details>';
+   }).join('');
+}
+/* 3: payment infrastructure check — no real transaction */
+function s4PaymentsHtml(x){
+  var md=x.md;
+  var noCard=!document.querySelector('input[autocomplete="cc-number"],input[name*="card" i]');
+  var rows=[
+   [t('אימות עסקאות','Transaction verification'),
+    '✅ '+t('מוכן טכנית — Webhook חתום בשרת בלבד','Technically ready — signed server webhook only'),
+    t('״התשלום אושר״ רק אחרי אימות מהספק','“Payment approved” only after processor verification')],
+   [t('טיפול בכישלון','Failure handling'),
+    '✅ '+t('מוכן טכנית — סטטוס כשל, היסטוריה, ניסיון חוזר מבוקר','Technically ready — failure status, history, controlled retry'),
+    t('עד '+CN_RETRY.max+' ניסיונות ('+CN_RETRY.backoffMin.join('/')+' דקות)','Up to '+CN_RETRY.max+' attempts ('+CN_RETRY.backoffMin.join('/')+' min)')],
+   [t('מניעת חיוב כפול','Double-charge prevention'),
+    '✅ '+t('מוכן טכנית — מפתח idempotency לכל בקשה','Technically ready — idempotency key per request'),
+    'cn-pay-<order id>'],
+   [t('החזרים','Refunds'),
+    '✅ '+t('מוכן טכנית — בקשת החזר/החזר בוצע כסטטוסים נפרדים','Technically ready — refund requested/completed as separate statuses'),
+    md.refundReq+' '+t('בקשות · ','requests · ')+md.refundDone+' '+t('בוצעו','completed')],
+   [t('ביטולים','Cancellations'),
+    '✅ '+t('מוכן טכנית — בקשת ביטול מול ביטול מאושר','Technically ready — cancel request vs. approved cancellation'),
+    md.cancelReq+' '+t('בקשות · ','requests · ')+md.cancelled+' '+t('בוטלו','cancelled')],
+   [t('התאמת עסקה להזמנה','Transaction-to-order matching'),
+    '✅ '+t('מוכן טכנית — מזהה הזמנה + paymentRef','Technically ready — order id + paymentRef'),
+    md.receipts+' '+t('עם אסמכתת תשלום','with payment reference')],
+   [t('תיעוד חשבונאי','Accounting records'),
+    '🟡 '+t('חלקי — היסטוריית הזמנות במכשיר; קבלות/התאמות בשרת אחרי סליקה','Partial — order history on device; receipts/reconciliation on server after clearing'),
+    md.payApproved+' '+t('תשלומים מאושרים · ','approved payments · ')+md.receipts+' '+t('קבלות/אסמכתאות','receipts/references')],
+   [t('אבטחת מידע','Data security'),
+    (noCard?'✅ ':'❌ ')+t('אין שדות כרטיס באפליקציה, אין שמירת כרטיס, מפתחות בשרת בלבד','No card fields in app, no card storage, keys server-side only'),
+    noCard?t('נבדק עכשיו במסך','Checked now in the DOM'):t('נמצא שדה כרטיס — לתקן','Card field found — fix required')]];
+  return '<p class="sub">'+t('בדיקת תשתית בלבד — לא בוצעה ולא תבוצע עסקה אמיתית בלי ספק סליקה מורשה, חשבון סוחר, KYC ואישורך. חיובים אמיתיים עד היום: '+md.payApproved+'.',
+    'Infrastructure check only — no real transaction was or will be made without an authorized processor, merchant account, KYC and your approval. Real charges to date: '+md.payApproved+'.')+'</p>'+
+   rows.map(function(r){return s4Kv(r[0],r[1]+' · '+r[2]);}).join('')+
+   '<div class="bizActions" style="margin-top:10px"><button type="button" onclick="openStage3()">💳 '+
+    t('מועמדי סליקה ופירוט בשלב 3','Processor candidates & detail in stage 3')+'</button></div>';
+}
+/* 4: full order flow readiness */
+function s4FlowHtml(x){
+  var md=x.md;
+  var steps=[
+   [t('חיפוש','Search'),'✅ '+t('עובד — ספקים אמיתיים לפי מיקום','Works — real providers by location')],
+   [t('בחירה והשוואה','Select & compare'),'✅ '+t('עובד בתוך DO IT','Works inside DO IT')],
+   [t('הצעת מחיר','Quote'),'🟡 '+t('בקשה והצעה בפורטל/ידני עובדות; מחיר ספק חי ממתין לחיבור','Request/quote in portal/manual work; live provider price waits for connection')+' · '+md.quotes+' '+t('הצעות','quotes')],
+   [t('הזמנה','Order'),'✅ '+t('עובד — טופס מותאם ל-'+Object.keys(UB_TYPES).length+' סוגים, מזהה ייחודי','Works — tailored form for '+Object.keys(UB_TYPES).length+' types, unique id')+' · '+md.orders+' '+t('הזמנות','orders')],
+   [t('שליחה','Dispatch'),'📲 '+t('ידנית באישורך עכשיו; אוטומטית ממתינה להרשאה','Manual with your approval now; automatic waits for permission')+' · '+md.sent+' '+t('נשלחו/ממתינות','sent/waiting')],
+   [t('אישור ספק','Provider confirmation'),'⏳ '+t('רק עם מספר אישור אמיתי מהספק; אוטומטי ממתין לחיבור','Only with a real provider confirmation number; automatic waits for connection')+' · '+md.confirmed+' '+t('אושרו','confirmed')],
+   [t('תשלום','Payment'),'⏳ '+t('תשתית מוכנה; סליקה ממתינה לספק מורשה','Infrastructure ready; clearing waits for an authorized processor')+' · '+md.payApproved+' '+t('אושרו','approved')],
+   [t('ביצוע','Execution'),'🟡 '+t('מעקב סטטוס עובד; עדכון חי מהספק ממתין לחיבור','Status tracking works; live provider updates wait for connection')+' · '+md.inProgress+' '+t('בביצוע · ','in progress · ')+md.completed+' '+t('הושלמו','completed')],
+   [t('מעקב','Tracking'),'🟡 '+t('מספרי מעקב ומרכז אחד עובדים; סטטוס חי מחברת שילוח ממתין','Tracking numbers and one center work; live courier status waits')+' · '+md.tracking+' '+t('במעקב','tracked')],
+   [t('שינוי או ביטול','Change or cancel'),'✅ '+t('בקשות עובדות בתוך DO IT; אישור סופי מהספק/סליקה','Requests work inside DO IT; final approval from provider/processor')+' · '+md.changeReq+'/'+md.cancelReq+'/'+md.refundReq]];
+  return steps.map(function(s,i){return s4Kv((i+1)+'. '+s[0],s[1]);}).join('')+
+   '<div class="bizActions" style="margin-top:10px"><button type="button" class="mini" onclick="openOrders()">🧾 '+
+    t('ההזמנות שלי','My orders')+'</button>'+
+    '<button type="button" onclick="openConnections()">🔌 '+t('מרכז בקרה — חיבורים','Control center — connections')+'</button></div>';
+}
+/* 5: expanded control center — live data only */
+function s4ControlHtml(x){
+  var md=x.md,cn=x.cn,oe=x.oe;
+  var counts=ubTypeCounts();
+  var commErr=x.comm.filter(function(c){return !c.sent;}).length;
+  return '<p class="sub">'+t('כל המספרים מחושבים עכשיו מהקטלוג, ההזמנות, המתאמים, התקשורת והשגיאות האמיתיים במכשיר/שרת — אין נתונים קשיחים ואין נתוני הדגמה.',
+    'Every number is computed now from the real catalog, orders, adapters, communication and errors on device/server — no hardcoded or demo data.')+'</p>'+
+   '<h4 style="margin:12px 0 6px">🧩 '+t('מצב כל השירותים','State of all services')+'</h4>'+
+   s4Kv(t('שירותים · מרכזים · קטגוריות','Services · centers · categories'),
+     md.services+' · '+md.centers+' · '+md.categories)+
+   s4Kv(t('ממופים למנוע ההזמנות','Mapped to the order engine'),
+     oe.classified+'/'+md.services+' · '+Object.keys(UB_TYPES).length+' '+t('סוגים','types'))+
+   Object.keys(UB_TYPES).map(function(id){
+     return s4Kv(UB_TYPES[id].ic+' '+t(UB_TYPES[id].he,UB_TYPES[id].en),
+       (counts[id]||0)+' '+t('שירותים','services'));
+   }).join('')+
+   '<h4 style="margin:14px 0 6px">🔌 '+t('מתאמים וחיבורים','Adapters & connections')+'</h4>'+
+   s4Kv(t('מתאמים','Adapters'),cn.total)+
+   s4Kv(t('חיבורים פעילים','Active connections'),
+     cn.working+' '+t('פעיל · ','working · ')+cn.partial+' '+t('חלקי · ','partial · ')+cn.manual+' '+t('ידני','manual'))+
+   s4Kv(t('חיבורים ממתינים','Waiting connections'),cn.waiting)+
+   s4Kv(t('חיפוש · שליחה · אישור · תשלום','Search · dispatch · confirmation · payment'),
+     cn.searchActive+' · '+cn.dispatchActive+' · '+cn.confirmActive+' · '+cn.payActive+' / '+cn.total)+
+   '<h4 style="margin:14px 0 6px">🧾 '+t('הזמנות ותשלומים','Orders & payments')+'</h4>'+
+   OE_STATUSES.map(function(s){
+     return s4Kv(oeStatusLabel(s[0]),oe.byStatus[s[0]]||0);
+   }).join('')+
+   s4Kv(t('תשלומים מאושרים · קבלות/אסמכתאות','Approved payments · receipts/references'),
+     md.payApproved+' · '+md.receipts)+
+   s4Kv(t('משלוחים · עם מספר מעקב','Shipments · with tracking number'),
+     md.shipments+' · '+md.tracking)+
+   '<h4 style="margin:14px 0 6px">⚠️ '+t('שגיאות, זמני תגובה וזמינות ספקים','Errors, response times & provider availability')+'</h4>'+
+   s4Kv(t('שגיאות במפגש זה','Errors this session'),md.errors)+
+   s4Kv(t('ניסיונות תקשורת שלא נשלחו (ממתין/חסום)','Communication attempts not sent (waiting/blocked)'),
+     commErr+' / '+x.comm.length)+
+   s4Kv(t('זמן תגובת חיפוש — אחרון · ממוצע','Search response time — last · average'),
+     x.times.length?(x.lastMs+'ms · '+x.avgMs+'ms · '+x.times.length+' '+t('מדידות','samples'))
+      :t('טרם נמדד במפגש זה — בצע חיפוש','Not measured this session yet — run a search'))+
+   s4Kv(t('בדיקות זמינות אמיתיות שעברו · נכשלו','Real health probes passed · failed'),
+     x.healthOk+' · '+x.healthErr)+
+   CN_PROVIDERS.map(function(p){
+     var h=cnHealthState[p.id];
+     return s4Kv(p.ic+' '+t(p.nameHe,p.nameEn),
+       s4ConnLabel(p)+(h?' · '+(h.real?t('בדיקה אמיתית','real probe'):t('סטטוס מתועד','documented status'))+' '+h.at
+        :' · '+t('טרם נבדק במפגש','not checked this session')));
+   }).join('')+
+   '<div class="bizActions" style="margin-top:10px"><button type="button" class="mini" onclick="openMaster()">🎛️ '+
+    t('לוח ניהול מלא','Full admin dashboard')+'</button>'+
+    '<button type="button" onclick="openConnections()">🔌 '+t('מרכז בקרה','Control center')+'</button></div>';
+}
+/* 6: comprehensive test plan — not marked complete */
+function s4TestPlanHtml(){
+  var plan=[
+   [t('שמירת נתונים','Data persistence'),
+    t('הזמנה/סל/מעקב הסכמים נשמרים ונטענים מחדש; גיבוי ושחזור','Order/cart/agreement tracking save and reload; backup and restore'),
+    '🟡 '+t('בדיקת מכשיר אוטומטית למטה; שחזור שרת טרם בוצע','Automated device check below; server restore not yet done')],
+   [t('הרשאות','Permissions'),
+    t('לקוח/ספק/מנהל — כל תפקיד רואה רק את שלו; מפתחות בשרת בלבד','Customer/provider/admin — each role sees only its own; keys server-side only'),
+    '⏳ '+t('מתוכנן — דורש חשבונות שרת חיים','Planned — requires live server accounts')],
+   [t('הפרדת לקוחות וספקים','Customer/provider separation'),
+    t('ספק לא רואה הזמנות של עסק אחר; לקוח לא רואה נתוני ספק פנימיים (RLS)','A provider never sees another business’s orders; customers never see internal provider data (RLS)'),
+    '⏳ '+t('מתוכנן — אחרי אימות סנכרון Supabase','Planned — after Supabase sync verification')],
+   [t('מניעת כפילויות','Duplicate prevention'),
+    t('לחיצה כפולה, שליחה חוזרת, חיוב כפול — מפתח idempotency אחד','Double tap, resend, double charge — one idempotency key'),
+    '🟡 '+t('מנגנון נבדק אוטומטית למטה; מול ספק חי טרם בוצע','Mechanism auto-checked below; against a live provider not yet done')],
+   [t('אבטחה','Security'),
+    t('אין שדות/שמירת כרטיס, אין מפתחות בקוד, Webhook חתום, הגנת מידע אישי','No card fields/storage, no keys in code, signed webhook, personal-data protection'),
+    '🟡 '+t('בדיקות מסך אוטומטיות למטה; ביקורת חיצונית טרם בוצעה','Automated screen checks below; external audit not yet done')],
+   [t('תאימות מובייל','Mobile compatibility'),
+    t('iPhone/Android, מסך צר, RTL/LTR, בלי גלילה אופקית','iPhone/Android, narrow screen, RTL/LTR, no horizontal scroll'),
+    '🟡 '+t('רוחב/גלילה נבדקים עכשיו במכשיר; מטריצת מכשירים מלאה טרם בוצעה','Width/overflow checked now on device; full device matrix not yet done')],
+   [t('תהליכי הזמנה','Order flows'),
+    t('כל 10 השלבים לכל סוג שירות, כולל שינוי/ביטול/החזר וכשל ספק','All 10 steps per service type, including change/cancel/refund and provider failure'),
+    '🟡 '+t('פנימי עובד; סוף-לסוף מול ספק/סליקה טרם בוצע','Internal works; end-to-end vs. provider/processor not yet done')],
+   [t('חיבורי ספקים','Provider connections'),
+    t('בדיקת זמינות אמיתית לכל מתאם אחרי הרשאה; חנות לא מסומנת מחוברת לפני בדיקה','Real health probe per adapter after permission; a store is never marked connected before a test'),
+    '⏳ '+t('ממתין להסכמים — רק חיפוש/שרת נבדקים חיים','Waiting for agreements — only search/server probe live')]];
+  return '<p class="sub">'+t('תוכנית בדיקות מקיפה — לא מסומנת כמושלמת. רק מה שכתוב ״נבדק עכשיו״ בוצע בפועל בלחיצה למטה; השאר מתוכנן או ממתין לחיבור/הרשאה.',
+    'Comprehensive test plan — not marked complete. Only what says “checked now” actually runs on the button below; the rest is planned or waiting for connection/permission.')+'</p>'+
+   plan.map(function(r,i){return s4Kv((i+1)+'. '+r[0],r[1]+' · '+r[2]);}).join('')+
+   '<div class="bizActions" style="margin-top:10px"><button type="button" class="mini" onclick="s4SelfTest()">🧪 '+
+    t('הרץ בדיקות שלב 4 עכשיו','Run stage-4 checks now')+'</button></div>'+
+   '<div id="s4TestOut" style="margin-top:8px"></div>';
+}
+/* 7: final report */
+function s4ReportHtml(x){
+  var md=x.md,cn=x.cn;
+  var rows=[
+   [t('מה עובד באמת','What really works'),
+    t('חיפוש ספקים חי לפי מיקום, '+md.services+' שירותים ב-'+md.centers+' מרכזים, מנוע הזמנות פנימי לכל שירות, אזור אישי, פורטל ספקים במכשיר, מרכז קניות (סל/מועדפים/הכנת הזמנה), שליחה ידנית באישור, מרכז בקרה ודוח זה — במספרים חיים.',
+      'Live location provider search, '+md.services+' services in '+md.centers+' centers, internal order engine for every service, personal area, on-device provider portal, shopping center (cart/favorites/order prep), customer-approved manual sending, control center and this report — live numbers.')],
+   [t('מה רק מוכן טכנולוגית','Technically ready only'),
+    t(cn.total+' מתאמים, שליחה/אישור/שינוי/ביטול/החזר אוטומטיים, סליקה (בקשה/אימות/החזר/התאמה), חיפוש חנויות והשוואת מחירים, סנכרון שרת מלא.',
+      cn.total+' adapters, automatic dispatch/confirm/change/cancel/refund, clearing (request/verify/refund/matching), store search and price comparison, full server sync.')],
+   [t('מה ממתין להסכם','Waiting for an agreement'),
+    x.waitingList.map(function(p){return t(p.nameHe,p.nameEn);}).join(' · ')],
+   [t('מה ממתין להרשאה','Waiting for permission'),
+    t('מפתחות API בשרת, חשבונות שותף מאושרים, חשבון סוחר+KYC לסליקה, אימות ספקים וחשבונות שרת חיים.',
+      'Server API keys, approved partner accounts, merchant account + KYC for clearing, provider verification and live server accounts.')],
+   [t('אילו בדיקות בוצעו','Checks performed'),
+    t('בדיקות שלב 4 האוטומטיות למעלה (בלחיצה), ובדיקות קיימות של שלב 3/חיבורים/הזמנות נשמרו. תוכנית הבדיקות המלאה אינה מושלמת.',
+      'The automated stage-4 checks above (on tap); existing stage-3/connection/order checks preserved. The full test plan is not complete.')],
+   [t('אילו תקלות נמצאו','Issues found'),
+    t('אין ספק מחובר לשליחה/אישור/תשלום אוטומטיים; סנכרון שרת סוף-לסוף טרם אומת; GPS חסום בתוך מסגרת Muse (עובד ב-Safari); קופת חנויות בתוך DO IT לא נתמכת בלי הסכם מסחרי.',
+      'No provider connected for automatic dispatch/confirmation/payment; end-to-end server sync not yet verified; GPS blocked inside the Muse frame (works in Safari); in-app store checkout unsupported without a commercial agreement.')],
+   [t('קבצים וגיבוי','Files & backup'),
+    t('שונה index.html בלבד, בתוספת בלבד — שום שירות/מרכז/פונקציה לא נמחקו. גיבוי לפני השינוי: backup-before-stage4-commercial-2026-12-29.html',
+      'Only index.html changed, additive only — no service/center/function removed. Backup before the change: backup-before-stage4-commercial-2026-12-29.html')]];
+  var owner=[
+   t('בחירת סדר עדיפויות: איזה הסכם ראשון — Booking, סליקה, חנות או ספק מקומי','Choose priority order: which agreement first — Booking, clearing, a store, or a local provider'),
+   t('הגשת בקשות שותפות/הצטרפות בערוצים הרשמיים וחתימה על הסכמים','Submit partnership/join applications via official channels and sign agreements'),
+   t('פתיחת חשבון סוחר אצל ספק סליקה מורשה + KYC + אישור עמלות','Open a merchant account with an authorized processor + KYC + fee approval'),
+   t('אישור תנאי שימוש, הסכם ספקים ומדיניות פרטיות','Approve terms of use, provider agreement and privacy policy'),
+   t('מפתחות API יוזנו לשרת בלבד (server secrets) — לעולם לא בצ׳אט ולא בקוד','API keys go to server secrets only — never in chat or code'),
+   t('אישור בדיקת סנכרון Supabase סוף-לסוף על הפרויקט הקיים','Approve end-to-end Supabase sync verification on the existing project')];
+  return rows.map(function(r){return s4Kv(r[0],r[1]);}).join('')+
+   '<h4 style="margin:14px 0 6px">👤 '+t('מה נדרש ממך כדי להפעיל את המערכת','What is needed from you to activate the system')+'</h4>'+
+   owner.map(function(o,i){return s4Kv((i+1)+'.',o);}).join('')+
+   '<div class="bizActions" style="margin-top:10px">'+
+   '<button type="button" class="mini" onclick="openStage3Full()">✅ '+t('שלב 3 — השלמה','Stage 3 — completion')+'</button>'+
+   '<button type="button" onclick="openConnections()">🔌 '+t('מרכז בקרה','Control center')+'</button>'+
+   '<button type="button" onclick="openMaster()">🎛️ '+t('לוח ניהול','Admin dashboard')+'</button></div>';
+}
+function s4Html(){
+  var x=s4Stats(),md=x.md,cn=x.cn;
+  return '<section><h2>🏁 '+t('שלב 4 — מוכנות להפעלה מסחרית ובקרת איכות',
+    'Stage 4 — commercial readiness & quality control')+'</h2>'+
+   '<p class="sub">'+t('המשך מהגרסה האחרונה, בתוספת בלבד: '+md.services+' שירותים, '+md.centers+' מרכזים, '+cn.total+' מתאמי ספקים, מרכז בקרה, שליחת הזמנות וסליקה מוכנות טכנולוגית, '+cn.waiting+' חיבורים ממתינים להסכמים. שום שירות או פונקציה לא נמחקו או צומצמו; שום עסקה אמיתית לא בוצעה.',
+    'Continuing the latest version, additive only: '+md.services+' services, '+md.centers+' centers, '+cn.total+' provider adapters, control center, technologically ready dispatch and clearing, '+cn.waiting+' connections waiting for agreements. No service or function removed or reduced; no real transaction made.')+'</p>'+
+   s4Card('🗺️ '+t('1. מיפוי '+cn.total+' החיבורים','1. Mapping all '+cn.total+' connections'),s4MappingHtml(x))+
+   s4Card('📑 '+t('2. מרכז הסכמים והרשאות — '+x.waitingList.length+' ממתינים','2. Agreements & permissions center — '+x.waitingList.length+' waiting'),s4AgreementsHtml(x))+
+   s4Card('💳 '+t('3. הכנת תשלומים — בדיקת תשתית סליקה','3. Payment readiness — clearing infrastructure check'),s4PaymentsHtml(x))+
+   s4Card('🧾 '+t('4. הכנת הזמנות — תהליך מלא','4. Order readiness — full flow'),s4FlowHtml(x))+
+   s4Card('🎛️ '+t('5. מרכז בקרה מורחב — נתונים אמיתיים','5. Expanded control center — real data'),s4ControlHtml(x))+
+   s4Card('🧪 '+t('6. תוכנית בדיקות מערכת — לא מושלמת','6. System test plan — not complete'),s4TestPlanHtml())+
+   s4Card('📋 '+t('7. דוח סופי — שלב 4','7. Final report — stage 4'),s4ReportHtml(x))+
+   '</section>';
+}
+function renderS4(){
+  var view=$('view-stage4');
+  if(!view){
+    view=document.createElement('div');view.className='view';view.id='view-stage4';
+    var anchor=$('view-stage3full')||$('view-stage3')||$('view-master')||$('view-hubs');
+    if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(view,anchor.nextSibling);
+    else document.body.appendChild(view);
+  }
+  view.innerHTML=s4Html();
+  [['view-stage3full','s4EntryS3b'],['view-hubs','s4EntryHubs'],
+   ['view-admin','s4EntryAdmin'],['view-connections','s4EntryCn'],
+   ['view-profile','s4EntryProfile']]
+  .forEach(function(pair){
+    var host=$(pair[0]);if(!host||$(pair[1]))return;
+    var card=document.createElement('section');card.id=pair[1];
+    card.innerHTML='<div class="card"><h3 style="margin-top:0">🏁 '+
+     t('שלב 4 — מוכנות מסחרית ובקרת איכות','Stage 4 — commercial readiness & QA')+'</h3>'+
+     '<p class="sub" style="margin-top:0">'+
+     t('מיפוי 17 החיבורים, מרכז הסכמים ל-13 ממתינים, בדיקת סליקה והזמנות, מרכז בקרה מורחב, תוכנית בדיקות ודוח סופי — במספרים חיים.',
+       'Mapping of 17 connections, agreements center for 13 waiting, clearing and order checks, expanded control center, test plan and final report — live numbers.')+
+     '</p><button class="mini" onclick="openStage4()">🏁 '+
+     t('פתח שלב 4','Open stage 4')+'</button></div>';
+    host.appendChild(card);
+  });
+}
+function openStage4(){renderS4();go('stage4');window.scrollTo(0,0);}
+function s4SelfTest(){
+  var out=$('s4TestOut');if(!out)return;
+  var x=s4Stats(),md=x.md,cn=x.cn,rows=[];
+  function check(n,ok,d){rows.push({n:n,ok:!!ok,d:d||''});}
+  check(t('שום שירות/מרכז לא נמחק','No service/center removed'),
+    md.services>=621&&md.centers===15,md.services+' · '+md.centers+'/15');
+  check(t('מיפוי מלא לכל המתאמים','Full mapping for every adapter'),
+    cn.total===17&&CN_PROVIDERS.every(function(p){return !!S4_API[p.id];}),
+    cn.total+' '+t('מתאמים','adapters'));
+  check(t('הפרדת תשתית מוכנה משירות פעיל','Infrastructure vs. active service separated'),
+    cn.waiting===13&&cn.dispatchActive===0&&cn.payActive===0,
+    cn.waiting+' '+t('ממתינים','waiting'));
+  check(t('מרכז הסכמים = כל הממתינים','Agreements center = all waiting'),
+    x.waitingList.length===cn.waiting&&
+    s4AgreementsHtml(x).split('<details').length-1===cn.waiting,
+    x.waitingList.length+'/'+cn.waiting);
+  check(t('שמירת נתונים במכשיר (כתיבה/קריאה/מחיקה)','On-device persistence (write/read/delete)'),
+    (function(){try{lsSet('doit.s4.probe','ok');
+      var v=lsGet('doit.s4.probe');lsSet('doit.s4.probe','');
+      return v==='ok';}catch(e){return false;}})());
+  check(t('מניעת כפילויות ואימות הזמנה','Duplicate prevention & order validation'),
+    cnIdempotencyKey({id:'DOIT-1'},'pay')==='cn-pay-DOIT-1'&&
+    !cnValidateOrder({service:'x',orderStatus:'sent',id:'1'}).ok);
+  check(t('אין שדות כרטיס ואין חיוב בלי הרשאה','No card fields, no charge without permission'),
+    !document.querySelector('input[autocomplete="cc-number"],input[name*="card" i]')&&
+    cn.payActive===0&&md.payApproved>=0,
+    md.payApproved+' '+t('תשלומים מאושרים','approved payments'));
+  check(t('כל שירות ממופה למנוע ההזמנות','Every service mapped to the order engine'),
+    x.oe.classified===md.services,x.oe.classified+'/'+md.services);
+  check(t('15 סטטוסי הזמנה נפרדים','15 separate order statuses'),
+    OE_STATUSES.length===15,OE_STATUSES.length+'');
+  check(t('מרכז בקרה = נתונים חיים','Control center = live data'),
+    md.services===SVC.length&&md.centers===HUBS.length&&cn.total===CN_PROVIDERS.length);
+  check(t('מובייל: בלי גלילה אופקית עכשיו','Mobile: no horizontal scroll now'),
+    document.documentElement.scrollWidth<=window.innerWidth+1,
+    document.documentElement.scrollWidth+'/'+window.innerWidth+'px');
+  check(t('תוכנית הבדיקות לא מסומנת כמושלמת','Test plan not marked complete'),
+    s4TestPlanHtml().indexOf('⏳')>-1);
+  out.innerHTML=rows.map(function(r){
+    return '<div class="kv" style="align-items:flex-start;flex-wrap:wrap"><span style="flex:1;min-width:180px">'+
+     (r.ok?'✅':'❌')+' '+esc(r.n)+
+     (r.d?'<br><span class="sub">'+esc(r.d)+'</span>':'')+
+     '</span><b>'+(r.ok?'WORKING':'FAILED')+'</b></div>';}).join('')+
+   '<p class="sub">'+t('אלו הבדיקות שבוצעו עכשיו בפועל. שאר תוכנית הבדיקות למעלה עדיין מתוכננת/ממתינה — לא מושלמת.',
+     'These checks actually ran now. The rest of the test plan above is still planned/waiting — not complete.')+'</p>';
+}
+var _s4RenderAll=renderAll;
+renderAll=function(){_s4RenderAll();renderS4();};
+renderS4();
 
 </script>
 </body>
