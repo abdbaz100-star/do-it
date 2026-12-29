@@ -206,6 +206,9 @@ function frSqlText(){
   return [
 '-- DO IT full-repair server upgrade (additive; run in Supabase SQL Editor)',
 '-- Existing tables are not dropped. Sensitive tables have RLS and no anon grants.',
+'-- v11.1: booking tables are READ-OWN only for clients; all writes go',
+'-- through the do-it-booking Edge Function (service_role). Source of',
+'-- truth: assets/booking/booking.sql + assets/deploy-v11/DEPLOYMENT.md.',
 'create extension if not exists pgcrypto;',
 'create table if not exists public.booking_orders (',
 '  id uuid primary key default gen_random_uuid(),',
@@ -272,13 +275,11 @@ function frSqlText(){
 'alter table public.security_audit_log enable row level security;',
 'alter table public.rate_limits enable row level security;',
 'drop policy if exists booking_orders_own on public.booking_orders;',
-'create policy booking_orders_own on public.booking_orders for all',
-'  using (auth.uid()=owner or public.do_it_is_admin())',
-'  with check (auth.uid()=owner or public.do_it_is_admin());',
+'create policy booking_orders_own on public.booking_orders for select',
+'  to authenticated using (auth.uid()=owner);',
 'drop policy if exists booking_events_own on public.booking_events;',
-'create policy booking_events_own on public.booking_events for all',
-'  using (auth.uid()=owner or public.do_it_is_admin())',
-'  with check (auth.uid()=owner or public.do_it_is_admin());',
+'create policy booking_events_own on public.booking_events for select',
+'  to authenticated using (auth.uid()=owner);',
 'drop policy if exists payment_transactions_own on public.payment_transactions;',
 'create policy payment_transactions_own on public.payment_transactions for select',
 '  using (auth.uid()=owner or public.do_it_is_admin());',
@@ -290,8 +291,8 @@ function frSqlText(){
 '  using (public.do_it_is_admin());',
 'revoke all on public.booking_orders, public.booking_events,',
 '  public.payment_transactions, public.provider_connections,',
-'  public.security_audit_log, public.rate_limits from anon;',
-'grant select, insert, update on public.booking_orders, public.booking_events to authenticated;',
+'  public.security_audit_log, public.rate_limits from anon, authenticated;',
+'grant select on public.booking_orders, public.booking_events to authenticated;',
 'grant select on public.payment_transactions, public.provider_connections to authenticated;',
 '-- Writes to payments/audit/rate limits/provider state: service_role in Edge Functions only.',
 '-- Never put the service_role key in browser code or chat.'
@@ -299,7 +300,8 @@ function frSqlText(){
 }
 function frBookingFunctionText(){
   return [
-'// DO IT do-it-booking Edge Function (deploy in Supabase; secrets server-side only)',
+'// DO IT do-it-booking Edge Function — OLD EMBEDDED COPY, do not deploy.',
+'// Deploy only assets/booking/do-it-booking.ts (v11.1) per DEPLOYMENT.md.',
 '// Default: dispatch/payment disabled until provider agreements and env flags exist.',
 'import { serve } from "https://deno.land/std@0.224.0/http/server.ts";',
 'const allowedOrigins=(Deno.env.get("ALLOWED_ORIGINS")||"https://abdbaz100-star.github.io").split(",").map(x=>x.trim()).filter(Boolean);',
