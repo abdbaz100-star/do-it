@@ -26,7 +26,12 @@ var uniWorld={q:'',status:'idle'}; /* idle | loading | done */
 var uniSuppressToast=false;
 var UNI_STORE_RE=/\b(Amazon|Temu|SHEIN|AliExpress)\b/gi;
 var UNI_STORE_HREF_RE=/(amazon|temu|shein|aliexpress)\./i;
-var UNI_INTERNAL='#view-admin,#view-connections,#view-master,#view-bizdb';
+/* .worldKeepNames: the owner's DO IT WORLD spec (29.12.2026) lists
+   Amazon / AliExpress / Temu / SHEIN by name as services 162–165 of
+   the international center, so those four service names stay visible
+   inside that marked area only. Everywhere else the hide-supplier-
+   names rule is unchanged. */
+var UNI_INTERNAL='#view-admin,#view-connections,#view-master,#view-bizdb,.worldKeepNames';
 
 /* ---------- hide external supplier names from the customer ---------- */
 
