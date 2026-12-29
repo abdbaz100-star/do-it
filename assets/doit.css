@@ -1,0 +1,1701 @@
+:root{--bg:#eef1f8;--card:#fff;--ink:#10142b;--muted:#5b6280;--line:#dde2f0;--navy:#0d1230;--violet:#6c3bff;--lime:#c9f16f;--teal:#00bfa6;--orange:#ff7a45;--soft:#e7e2ff;--shadow:0 18px 45px rgba(16,20,43,.12)}
+@media(prefers-color-scheme:dark){:root{--bg:#090d1f;--card:#141a36;--ink:#f2f4ff;--muted:#a7add0;--line:#28305c;--navy:#05081a;--soft:#241d4d;--shadow:0 18px 45px rgba(0,0,0,.4)}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:Rubik,system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+button,input,select,textarea{font:inherit}button{cursor:pointer;min-height:40px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+/* top bar */
+.top{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.topin{display:flex;align-items:center;gap:10px;padding:10px 0}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:26px;letter-spacing:.5px}
+.logoMark{width:42px;height:42px;border-radius:13px;background:var(--violet);color:#fff;display:grid;place-items:center;font-size:20px;box-shadow:0 8px 20px rgba(108,59,255,.4)}
+.logo small{display:block;font-size:9px;font-weight:700;color:var(--muted);letter-spacing:.2px;white-space:nowrap;direction:ltr;text-align:end}
+.spacer{flex:1}
+.pillbtn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:800}
+.iconbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:19px;position:relative}
+.dot{position:absolute;top:8px;inset-inline-end:10px;width:9px;height:9px;border-radius:50%;background:var(--orange)}
+.topnav{display:none;gap:4px}
+@media(min-width:860px){.topnav{display:flex}.topnav button{border:0;background:transparent;color:var(--muted);font-weight:800;padding:8px 12px;border-radius:999px}.topnav button.on{background:var(--soft);color:var(--ink)}}
+/* hero */
+.hero{background:var(--navy);color:#fff;border-radius:30px;margin-top:16px;padding:34px 22px 26px;position:relative;overflow:hidden}
+.hero:before{content:"";position:absolute;width:340px;height:340px;border-radius:50%;border:52px solid rgba(108,59,255,.35);top:-190px;inset-inline-end:-110px}
+.hero:after{content:"";position:absolute;width:110px;height:110px;border-radius:50%;background:var(--lime);opacity:.10;bottom:-70px;inset-inline-start:38%}
+.hero>*{position:relative;z-index:1}
+.eyebrow{display:inline-block;background:rgba(201,241,111,.16);color:var(--lime);border:1px solid rgba(201,241,111,.4);padding:5px 13px;border-radius:999px;font-weight:800;font-size:13px}
+.hero h1{font-size:clamp(36px,8vw,64px);line-height:1.05;margin:16px 0 8px;font-weight:900}
+.hero h1 .hl{color:var(--lime)}
+.hero p{color:#c6cbf0;font-size:17px;margin:0 0 22px;max-width:620px;line-height:1.55}
+.askbox{background:#fff;border-radius:22px;padding:10px;display:flex;flex-direction:column;gap:10px;box-shadow:0 24px 50px rgba(0,0,0,.35)}
+.askrow{display:flex;gap:8px;align-items:stretch}
+#ask{flex:1;border:0;outline:0;font-size:17px;padding:12px 10px;color:#10142b;background:transparent;min-width:0;resize:none}
+.voicebtn{width:52px;border-radius:16px;border:0;background:#efeaff;color:var(--violet);font-size:22px;flex:none}
+.voicebtn.listening{background:var(--orange);color:#fff}
+.doitbtn{border:0;border-radius:16px;background:var(--violet);color:#fff;font-weight:900;font-size:19px;padding:15px;letter-spacing:.4px}
+.doitbtn:active{transform:scale(.985)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:9px 15px;font-weight:700;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:24px}
+.stat{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:14px 8px;text-align:center}
+.stat b{display:block;font-size:clamp(20px,5vw,30px);color:var(--lime)}
+.stat span{font-size:12px;color:#c6cbf0;font-weight:700}
+@media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}}
+/* sections/views */
+.view{display:none}.view.on{display:block}
+section{margin-top:30px}
+h2{font-size:clamp(24px,5vw,34px);margin:0 0 6px;font-weight:900}
+.sub{color:var(--muted);margin:0 0 18px;line-height:1.55}
+.grid{display:grid;gap:14px}
+@media(min-width:700px){.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:699px){.g2,.g3,.g4{grid-template-columns:1fr 1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow)}
+.catcard{text-align:start;width:100%;color:var(--ink)}
+.catcard .ic{width:50px;height:50px;border-radius:16px;display:grid;place-items:center;font-size:24px;margin-bottom:12px}
+.catcard b{font-size:16px;display:block;line-height:1.3}
+.catcard span{color:var(--muted);font-size:13px;font-weight:700}
+.tag{display:inline-block;font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:999px}
+.tag.in{background:rgba(0,191,166,.15);color:#008a78}.tag.ext{background:rgba(255,122,69,.16);color:#d9541e}.tag.soon{background:var(--soft);color:var(--violet)}
+@media(prefers-color-scheme:dark){.tag.in{color:#3fe0c8}.tag.ext{color:#ffa27d}}
+.svc b{display:block;font-size:16.5px;margin-bottom:5px}
+.svc p{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 12px}
+.svcfoot{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mini{border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:800;padding:9px 16px}
+.ghost{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;font-weight:800;padding:9px 16px}
+.searchrow{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.searchrow input,.searchrow select,.field input,.field select,.field textarea{flex:1;min-width:170px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:15px;padding:13px 15px;font-size:16px}
+.fchips{display:flex;gap:8px;flex-wrap:wrap;padding-bottom:8px}
+.fchips::-webkit-scrollbar{display:none}
+.fchip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:9px 16px;font-weight:800}
+.fchip.on{background:var(--violet);border-color:var(--violet);color:#fff}
+.progress{height:10px;background:var(--line);border-radius:999px;overflow:hidden;margin:14px 0}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--violet),var(--teal));border-radius:999px;transition:width .4s}
+.note{background:var(--soft);border-radius:16px;padding:14px 16px;line-height:1.6;font-size:14.5px}
+.recent{display:flex;flex-wrap:wrap;gap:8px}
+.recent button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 15px;font-weight:700}
+.empty{color:var(--muted);border:1.5px dashed var(--line);border-radius:18px;padding:22px;text-align:center;line-height:1.6}
+/* raider */
+.raiderHero{background:linear-gradient(135deg,#0d1230,#2a1660);color:#fff;border-radius:28px;padding:28px 22px;margin-top:16px}
+.raiderHero h2{color:#fff}.raiderHero .sub{color:#c6cbf0}
+.routebox{display:grid;gap:10px;margin-top:16px}
+@media(min-width:700px){.routebox{grid-template-columns:1fr 1fr auto}}
+.routebox input{border:0;border-radius:15px;padding:14px 16px;font-size:16px;color:#10142b}
+.routebox button{border:0;border-radius:15px;background:var(--lime);color:#10142b;font-weight:900;padding:14px 24px;font-size:16px}
+/* forms */
+.field{margin-bottom:13px}.field label{display:block;font-weight:800;margin-bottom:7px;font-size:14.5px}
+.field input,.field select,.field textarea{width:100%}
+textarea{min-height:110px;resize:vertical}
+.bigbtn{width:100%;border:0;border-radius:16px;background:var(--violet);color:#fff;font-weight:900;font-size:17px;padding:15px}
+.task{display:flex;gap:12px;align-items:center;padding:13px 0;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+.task .box{width:30px;height:30px;flex:none;border-radius:10px;border:2px solid var(--line);background:transparent;color:#fff;font-weight:900}
+.task.done .box{background:var(--teal);border-color:var(--teal)}
+.task.done .tt{text-decoration:line-through;color:var(--muted)}
+.switchrow{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 0;border-bottom:1px dashed var(--line)}
+.switchrow:last-child{border-bottom:0}.switchrow span{color:var(--muted);font-size:14px;display:block;margin-top:2px}
+.tgl{width:56px;height:32px;flex:none;border-radius:999px;border:0;background:var(--line);position:relative}
+.tgl:after{content:"";position:absolute;top:4px;inset-inline-start:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.25s}
+.tgl.on{background:var(--teal)}.tgl.on:after{transform:translateX(-24px)}
+html[dir=ltr] .tgl.on:after{transform:translateX(24px)}
+/* bottom nav */
+.bnav{position:fixed;bottom:0;left:0;right:0;z-index:60;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(16px);border-top:1px solid var(--line);padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.bnavin{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+.bnav button{border:0;background:transparent;color:var(--muted);font-weight:800;font-size:12px;padding:9px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:58px}
+.bnav button .bi{font-size:21px;line-height:1}
+.bnav button.on{color:var(--violet)}
+.toast{position:fixed;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:13px 20px;border-radius:22px;font-weight:800;font-size:15px;line-height:1.5;opacity:0;pointer-events:none;transition:.3s;z-index:300;width:max-content;max-width:min(92vw,480px);text-align:center;box-shadow:var(--shadow)}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.modal{position:fixed;inset:0;background:rgba(5,8,26,.62);z-index:250;display:none;align-items:flex-end;justify-content:center}
+.modal.on{display:flex}
+.sheet{background:var(--card);color:var(--ink);width:100%;max-width:640px;border-radius:28px 28px 0 0;padding:26px 22px calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-height:86vh;overflow:auto}
+@media(min-width:700px){.modal{align-items:center}.sheet{border-radius:28px}}
+.sheet h3{margin:0 0 8px;font-size:24px}.sheet p{color:var(--muted);line-height:1.65}
+footer{margin:44px 0 10px;text-align:center;color:var(--muted);font-size:13.5px;line-height:1.7}
+/* ===== DO IT PREMIUM home (opening screen, 28.12.2026) =====
+   The green sphere stays as a small brand mark; the screen itself is
+   the full PREMIUM home: logo, headline, big search with voice,
+   SOS, the most-important squares, bottom nav. Phone location is
+   requested automatically on open — no location row on this screen. */
+body.splash-open{overflow:hidden}
+#splash{position:fixed;inset:0;z-index:200;overflow-y:auto;color:#fff;
+ background:
+  radial-gradient(ellipse 70% 42% at 88% -6%,rgba(34,197,94,.34),rgba(34,197,94,0) 62%),
+  radial-gradient(ellipse 80% 50% at 6% 8%,rgba(45,212,191,.26),rgba(45,212,191,0) 60%),
+  radial-gradient(ellipse 90% 60% at 50% 112%,rgba(108,59,255,.30),rgba(108,59,255,0) 62%),
+  linear-gradient(165deg,#081638 0%,#0a2150 46%,#0b3b5e 100%);
+ transition:opacity .45s ease,visibility .45s}
+#splash.gone{opacity:0;visibility:hidden;pointer-events:none}
+.homePremium{max-width:600px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top,0px)) 18px calc(118px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.hpTop{display:flex;align-items:center;gap:12px}
+.hpBrand{display:flex;align-items:center;gap:11px;min-width:0}
+.hpSphere{flex:none;width:54px;height:54px;border-radius:50%;
+ background:radial-gradient(circle at 32% 26%,#bbf7d0 0%,#4ade80 30%,#16a34a 62%,#065f2e 100%);
+ box-shadow:0 14px 28px rgba(6,78,38,.5),inset -8px -10px 18px rgba(2,40,18,.45),inset 6px 8px 14px rgba(220,252,231,.35)}
+.hpLogo{font-size:34px;font-weight:900;letter-spacing:1px;line-height:1;white-space:nowrap}
+@media(max-width:560px){.hpSphere{width:44px;height:44px}.hpLogo{font-size:27px}.hpPremium{font-size:9.5px;letter-spacing:2px;padding:3px 8px 3px 10px}.hpBrand{gap:8px}.hpTop{gap:8px}}
+.hpPremium{font-size:11px;font-weight:900;letter-spacing:3px;color:#5eead4;border:1px solid rgba(94,234,212,.55);border-radius:999px;padding:4px 10px 4px 13px;background:rgba(45,212,191,.12)}
+.hpLang{margin-inline-start:auto;flex:none;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:8px 16px;font-weight:900}
+.hpTitle{font-size:clamp(36px,9.5vw,54px);line-height:1.08;font-weight:900;margin:34px 0 10px;letter-spacing:-.5px}
+.hpTitle .hl{color:#5eead4}
+.hpSub{font-size:17.5px;line-height:1.55;color:#c3d4f2;margin:0 0 24px;font-weight:600}
+.hpSearch{display:flex;align-items:center;gap:8px;background:#fff;border-radius:24px;padding:8px;box-shadow:0 26px 54px rgba(4,14,40,.45)}
+.hpSearch:focus-within{box-shadow:0 26px 54px rgba(4,14,40,.45),0 0 0 4px rgba(94,234,212,.5)}
+#splashAsk{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#10142b;font-size:19px;font-weight:700;padding:14px 14px;font-family:inherit;line-height:1.35;resize:none;overflow:hidden;max-height:132px;min-height:54px;height:54px;box-sizing:border-box}
+@media(max-width:560px){.hpSearch{flex-wrap:wrap}#splashAsk{flex:1 1 100%;order:-1;padding:12px 12px 4px}.hpSearch .hpSearchBtn{flex:1}}
+#splashAsk::placeholder{color:#6d7494;font-weight:700;opacity:1}
+/* Every search bar: Hebrew/Arabic text and caret start at the right,
+   English at the left. The dir attribute is set by syncSearchDir()
+   (typed language first, interface language when empty) — never
+   dir="auto", which falls back to LTR on an empty field and put the
+   Hebrew placeholder and caret on the left (28.12.2026 screenshot). */
+#splashAsk,#ask,#resultsAsk,#svcSearch,#prodSearch,#dbSearch,#langSearch,#aiAskInput,#manualLoc,#localManualLoc,#routeManualLoc,#navManualLoc,#rFrom,#rTo{text-align:start}
+.hpSearch.nudge{animation:barNudge .45s ease}
+@keyframes barNudge{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}88%{transform:translateX(2px)}}
+.hpSearchBtn{flex:none;border:0;border-radius:18px;background:linear-gradient(120deg,#16a34a,#0ea5a4);color:#fff;font-weight:900;font-size:17px;padding:15px 24px;box-shadow:0 12px 26px rgba(22,163,74,.4)}
+/* voice search microphone — clear and prominent in every search bar */
+.micBtn{flex:none;width:54px;height:54px;border-radius:18px;border:0;display:grid;place-items:center;
+ background:linear-gradient(145deg,#0ea5a4,#0f766e);color:#fff;box-shadow:0 12px 26px rgba(14,165,164,.45);
+ -webkit-tap-highlight-color:transparent}
+.micBtn svg{width:26px;height:26px;fill:currentColor}
+.micBtn.listening{background:linear-gradient(145deg,#ff7a45,#e11d48);animation:micPulse 1s ease-in-out infinite}
+/* spoken-language selector next to every mic: עב / عربي / EN */
+.voiceLangBtn{flex:none;min-width:52px;height:54px;padding:0 10px;border-radius:18px;border:1.5px solid rgba(14,165,164,.45);background:#e8f6f3;color:#0f766e;font-weight:900;font-size:15px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.voiceLangBtn:active{transform:scale(.96)}
+.resultsBar .voiceLangBtn{height:50px;min-width:48px;border-radius:999px;background:#e8f6f3;color:#0f766e;font-size:14px;padding:0 8px}
+#view-results .resultsBar .voiceLangBtn{height:38px;min-width:44px}
+.resultsBar .micBtn{width:50px;height:50px;padding:0;border-radius:50%}
+.resultsBar .micBtn svg{width:24px;height:24px}
+.resultsBar .rbIcon:not(.micBtn){width:50px;height:50px;padding:0;border-radius:50%;background:#e8f6f3;font-size:20px;display:grid;place-items:center}
+@keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(225,29,72,.55)}50%{box-shadow:0 0 0 14px rgba(225,29,72,0)}}
+.hpLabel{margin:26px 0 12px;font-size:15px;font-weight:900;color:#93b8e8;letter-spacing:.4px}
+/* DO IT SOS (idea 2, 28.12.2026): urgent help, one tap from home */
+.sosBtn{display:flex;align-items:center;gap:14px;width:100%;margin-top:16px;border:0;cursor:pointer;text-align:start;
+ background:linear-gradient(120deg,#dc2626,#b91c1c);color:#fff;border-radius:22px;padding:16px 18px;
+ box-shadow:0 18px 38px rgba(220,38,38,.45);-webkit-tap-highlight-color:transparent}
+.sosBtn:active{transform:scale(.99)}
+.sosBtn .sosIc{flex:none;width:52px;height:52px;border-radius:50%;background:#fff;color:#dc2626;display:grid;place-items:center;font-size:27px}
+.sosBtn b{display:block;font-size:21px;font-weight:900;line-height:1.2}
+.sosBtn small{display:block;font-size:13.5px;font-weight:700;color:#fecaca;margin-top:2px;line-height:1.4}
+.hero .sosBtn{margin-top:14px}
+.sosGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.sosOpt{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:18px;padding:16px 12px;font-weight:900;font-size:16.5px;line-height:1.3;cursor:pointer;min-height:74px}
+.sosOpt .sosOptIc{display:block;font-size:27px;margin-bottom:5px}
+.sosOpt small{display:block;font-weight:700;font-size:12.5px;color:var(--muted);margin-top:3px}
+.sosNums{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0 4px}
+.sosNum{flex:1 1 120px;display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;
+ background:#dc2626;color:#fff;border-radius:16px;padding:12px 10px;font-weight:900}
+.sosNum b{font-size:24px;line-height:1.1;direction:ltr}
+.sosNum span{font-size:13px;font-weight:800;color:#fecaca}
+.hpCats{display:flex;flex-wrap:wrap;gap:9px}
+.hpCats button{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.09);color:#fff;border-radius:999px;padding:11px 17px;font-weight:800;font-size:15px;backdrop-filter:blur(6px)}
+.hpAi{margin-top:26px;background:linear-gradient(145deg,rgba(108,59,255,.32),rgba(14,165,164,.22));border:1px solid rgba(167,139,250,.45);border-radius:24px;padding:18px}
+.hpAiHead{font-size:19px;font-weight:900}
+.hpAi p{margin:8px 0 14px;color:#dbe7ff;line-height:1.55;font-weight:600}
+.hpAiChips{display:flex;flex-wrap:wrap;gap:8px}
+.hpAiChips button{border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:9px 15px;font-weight:800;font-size:14px}
+/* Most-important squares (28.12.2026, user-marked): the quick-category
+   chips and the DO IT AI card were removed from the opening screen and
+   replaced by 8 square tiles with the most important things. Every
+   tile opens a real existing area or runs a real search; all services,
+   categories and the AI assistant (bottom Ai button) stay as they were. */
+.hpTiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%;max-width:100%}
+.hpTile{aspect-ratio:1/1;min-width:0;border:1px solid rgba(255,255,255,.22);border-radius:20px;color:#fff;cursor:pointer;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 4px;text-align:center;
+ box-shadow:0 12px 26px rgba(4,14,40,.4),inset 0 1px 0 rgba(255,255,255,.25);-webkit-tap-highlight-color:transparent}
+.hpTile:active{transform:scale(.96)}
+.hpTile:focus-visible{outline:3px solid #5eead4;outline-offset:2px}
+.hpTile .ti{font-size:26px;line-height:1.05}
+.hpTile b{font-size:13.5px;font-weight:900;line-height:1.2;max-width:100%;overflow-wrap:anywhere}
+.hpTile small{font-size:10px;font-weight:700;color:rgba(255,255,255,.85);line-height:1.25;max-width:100%;overflow-wrap:anywhere}
+.hpTile:nth-child(1){background:linear-gradient(150deg,#f97316,#ea580c)}
+.hpTile:nth-child(2){background:linear-gradient(150deg,#2563eb,#1d4ed8)}
+.hpTile:nth-child(3){background:linear-gradient(150deg,#0ea5a4,#0f766e)}
+.hpTile:nth-child(4){background:linear-gradient(150deg,#e11d48,#be123c)}
+.hpTile:nth-child(5){background:linear-gradient(150deg,#0284c7,#0369a1)}
+.hpTile:nth-child(6){background:linear-gradient(150deg,#7c3aed,#6d28d9)}
+.hpTile:nth-child(7){background:linear-gradient(150deg,#16a34a,#15803d)}
+.hpTile:nth-child(8){background:linear-gradient(150deg,#475569,#334155)}
+@media(max-width:360px){
+ .hpTiles{gap:8px}
+ .hpTile{border-radius:16px;padding:6px 2px}
+ .hpTile .ti{font-size:24px}
+ .hpTile b{font-size:12.5px}
+ .hpTile small{display:none}
+}
+
+/* --- simple pass 2: no glow anywhere, flat tracking, centered nav --- */
+*{filter:none!important}
+.hpSphere{display:grid;place-items:center;color:#fff;font-weight:900}
+.hpSphere::after{content:"✓";font-size:16px;line-height:1}
+.catcard .ic,.ic{background:var(--soft)!important;border:1px solid var(--line)!important;color:var(--ink)!important}
+#homeHubs button,.chips button{background:var(--card)!important;border:1px solid var(--line)!important;color:var(--ink)!important}
+#liveTrack{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:16px;padding:16px}
+#liveTrack .ltDot{background:var(--accent2)!important}
+#liveTrack .ltRoute{background:var(--soft)!important;border:1px solid var(--line)!important;height:36px}
+#liveTrack .ltRoute::before{background:var(--accent)!important}
+#liveTrack .ltRoute::after{content:""!important}
+#view-home .card .sub{display:none!important}
+.locstatus{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--muted);font-size:13px;line-height:1.5}
+.hpTile b{overflow-wrap:normal;word-break:keep-all;hyphens:none;text-align:center}
+.hpNav{display:flex!important;justify-content:center;align-items:center;gap:72px;left:0;right:0;bottom:0;width:100%;max-width:none;margin:0;border:0;border-top:1px solid var(--line)!important;border-radius:0;padding:6px 16px calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.hpNav button{flex:none;margin:0;min-height:48px}
+.bnav{left:0!important;right:0!important;width:auto!important;transform:none!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.bnavin{display:flex!important;justify-content:center;align-items:center;gap:72px;max-width:none}
+.bnav button{flex:none}
+@media(max-width:699px){.hpTile b{font-size:11px;letter-spacing:-.2px}}
+
+/* --- simple pass 3: nav transform, tile fit, reachable retry --- */
+.hpNav{transform:none!important;left:0!important;right:0!important;width:100%!important}
+.locstatus{display:block;overflow:visible;-webkit-line-clamp:none}
+@media(max-width:699px){.hpTile{padding-inline:2px!important}.hpTile b{font-size:10px!important}}
+@media(prefers-reduced-motion:reduce){.hpTile:active{transform:none}}
+.hpNav{position:fixed;left:10px;right:10px;bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+ max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);
+ background:rgba(10,24,64,.82);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.2);
+ border-radius:26px;box-shadow:0 18px 44px rgba(4,14,40,.5);overflow:hidden}
+.hpNav button{border:0;background:transparent;color:#b9cdf2;font-weight:800;font-size:12px;padding:9px 2px 8px;margin:5px 3px;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:54px}
+.hpNav button .bi{font-size:21px;line-height:1}
+.hpNav button.on{color:#5eead4;background:rgba(45,212,191,.16)}
+@media(prefers-reduced-motion:reduce){#splash{transition:none}.hpSearch.nudge,.micBtn.listening{animation:none}}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px dashed var(--line)}
+.kv:last-child{border-bottom:0}.kv span{color:var(--muted)}
+.hiddenFile{display:none}.reportCard{margin-bottom:14px}.matchMeta{opacity:.78;font-size:12.5px;font-weight:700}
+/* ===== location-based smart search ===== */
+.locbar{margin-top:16px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:14px}
+.locbar h3{margin:0 0 4px;font-size:17px;color:#fff}
+.locbar p{margin:0 0 12px;font-size:14px;color:#c6cbf0}
+.locrow{display:flex;gap:8px;flex-wrap:wrap}
+.locrow input{flex:1;min-width:170px;border:0;border-radius:14px;padding:12px 14px;font-size:16px;color:#10142b}
+.locbtn{border:0;border-radius:14px;background:var(--lime);color:#10142b;font-weight:900;padding:12px 18px}
+.locbtn.alt{background:#fff;color:#10142b}
+.locbtn:disabled{opacity:.55;cursor:wait}
+.locstatus{margin-top:10px;font-weight:800;font-size:14.5px;color:#fff;line-height:1.55}
+.locstatus .dim{color:#c6cbf0;font-weight:600}
+/* the same status line inside the light results panel must be dark —
+   white-on-light made the location error invisible on the phone */
+.gpsRetryBtn{display:inline-flex;align-items:center;gap:6px;margin-top:10px;border:0;border-radius:999px;background:var(--lime);color:#10142b;font-weight:900;font-size:15px;padding:11px 22px;min-height:44px;box-shadow:0 10px 22px rgba(0,0,0,.22)}
+.gpsRetryBtn:active{transform:scale(.97)}
+.gpsRetryBtn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.gpsDiag{display:block;margin-top:8px;font-size:12.5px;font-weight:600;line-height:1.55;opacity:.85}
+.localPanel .locstatus,#localChoices .locstatus{color:var(--ink)}
+.localPanel .locstatus .dim,#localChoices .locstatus .dim{color:var(--muted)}
+#localChoices .recent button,#locChoices .recent button{color:var(--ink)}
+.localPanel{margin-top:18px;border:1.5px solid var(--line);border-radius:20px;padding:16px;background:color-mix(in srgb,var(--card) 60%,var(--soft))}
+.localPanel h4{margin:0 0 6px;font-size:19px}
+.radiusRow{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.radiusChip{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:7px 14px;font-weight:800;font-size:13.5px;min-height:36px}
+.radiusChip.on{background:var(--violet);border-color:var(--violet);color:#fff}
+.radiusChip.done{border-color:var(--teal);color:#008a78}
+/* Results map: a persistent host re-attached into this slot on every
+   render, so re-renders and radius changes never rebuild the visible
+   map (that rebuild was the flicker/"dancing" and the world view).
+   A new view mounts in a hidden layer above and crossfades in with
+   one smooth zoom once its tiles have painted. */
+#localMapSlot{height:340px;border-radius:18px;overflow:hidden;border:1px solid var(--line);margin:12px 0;background:var(--soft);position:relative}
+.localMapHost{position:absolute;inset:0}
+.localMapLayer{position:absolute;inset:0;will-change:transform,opacity}
+@media(prefers-reduced-motion:reduce){.localMapLayer{transition:none!important}}
+.pin{width:30px;height:30px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:var(--violet);color:#fff;display:grid;place-items:center;font-weight:900;font-size:13px;border:2px solid #fff;box-shadow:0 6px 16px rgba(16,20,43,.35)}
+.pin span{transform:rotate(45deg)}
+.pin--me{background:#0a6b32;font-size:15px}
+.pin--on{background:var(--orange);scale:1.18}
+/* ===== ONE central sphere component for every search result, in every
+   category: nearby businesses, registry services and provider profiles
+   all render through businessCardHtml() with this single design. ===== */
+#localCard{background:transparent;border:0;box-shadow:none;padding:6px 0 0}
+/* ===== one dedicated results page per search ===== */
+.resultsHead{margin-top:18px}
+.backBtn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 18px;font-weight:900;min-height:46px}
+.resultsTitle{font-size:clamp(30px,7vw,46px);margin:16px 0 6px;font-weight:900;line-height:1.15;overflow-wrap:anywhere}
+.resultsBar{display:flex;gap:8px;margin:16px 0 6px;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:6px;box-shadow:var(--shadow)}
+.resultsBar input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font-size:17px;font-weight:700;padding:10px 14px}
+.resultsBar button{flex:none;border:0;border-radius:999px;background:#16a34a;color:#fff;font-weight:900;padding:12px 24px;font-size:16px}
+.optionBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.bigOption{min-height:58px;border-radius:999px;border:2px solid var(--violet);background:var(--card);color:var(--violet);font-weight:900;font-size:17px;padding:14px 12px}
+.bigOption:active{transform:scale(.98)}
+@media(hover:hover){.bigOption:hover{background:var(--violet);color:#fff}}
+.bigOption:focus-visible,.backBtn:focus-visible,.resultsBar button:focus-visible{outline:3px solid rgba(108,59,255,.45);outline-offset:2px}
+@media(max-width:420px){.bigOption{font-size:15.5px;padding:13px 8px}.resultsBar button{padding:12px 18px}}
+/* AC: two small rectangles below the green shop circles */
+.acRects{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.acRect{min-height:64px;border-radius:16px;border:2px solid #16a34a;background:var(--card);color:#0a6b32;font-weight:900;font-size:16.5px;line-height:1.25;padding:12px 10px;text-align:center;box-shadow:0 8px 20px rgba(10,107,50,.14)}
+.acRect small{display:block;margin-top:3px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.acRect:active{transform:scale(.98)}
+@media(hover:hover){.acRect:hover{background:#16a34a;color:#fff}.acRect:hover small{color:rgba(255,255,255,.85)}}
+.acRect:focus-visible{outline:3px solid rgba(22,163,74,.5);outline-offset:2px}
+@media(prefers-color-scheme:dark){.acRect{color:#4ade80}}
+@media(max-width:420px){.acRect{font-size:15.5px;min-height:60px}}
+/* loading placeholders: same premium sphere, same size, while real shops load */
+.skelSphere{width:100%;max-width:280px;aspect-ratio:1/1;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:900;font-size:15px;line-height:1.35;text-align:center;padding:16%;background:radial-gradient(ellipse 52% 38% at 30% 22%,rgba(255,255,255,.24),rgba(255,255,255,0) 64%),radial-gradient(circle at 30% 22%,#86efac 0%,#4ade80 13%,#22c55e 32%,#159947 53%,#0a6b32 73%,#064e26 88%,#032d16 100%);box-shadow:inset -38px -28px 66px rgba(2,40,18,.55),inset 28px 26px 54px rgba(220,252,231,.2),inset 0 -22px 36px rgba(134,239,172,.34),0 30px 38px -18px rgba(6,78,38,.48);animation:skelPulse 1.2s ease-in-out infinite alternate}
+@keyframes skelPulse{from{opacity:.65}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.skelSphere{animation:none}}
+/* ===== PREMIUM CIRCULAR BUSINESS RESULTS =====
+   THE permanent search-result design for every shop and provider in
+   DO IT, in all 33 categories — one shared component
+   (businessCardHtml), never a per-category design. Each business is
+   its own perfectly round 3D sphere (square box, aspect-ratio 1/1,
+   flex:none — it can never squash into an ellipse), with real volume:
+   diffuse body, terminator shading, fresnel rim, bounce light, glossy
+   specular core and a soft ground shadow, in the same green family as
+   the opening sphere. Results stack in one vertical, evenly spaced
+   column of uniform-size spheres that the user scrolls through.
+   Inside the sphere ONLY three details, in this order: 1) business
+   name, large and bold, 2) address (tappable — opens navigation),
+   3) phone number (tappable — direct dial). No detail sits outside
+   the sphere. Sorting (nearest first when location is known) still
+   happens in the search engine; the sphere itself stays clean. */
+/* 8 round balls per results page: 2 columns × 4 rows on a phone,
+   4 columns × 2 rows on wider screens — all 8 visible by scrolling
+   a short page, never one giant ball per screen. */
+.bizGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px;justify-items:center;margin:20px 0 10px}
+@media(min-width:760px){.bizGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 18px}}
+/* the registry browser keeps a compact multi-column grid of the same
+   sphere; search results always use the vertical premium column */
+#svcGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 14px;justify-items:center}
+@media(min-width:680px){#svcGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 22px}}
+@media(min-width:1020px){#svcGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.sphereCard{width:100%;max-width:280px;flex:none;margin-inline:auto;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;color:var(--ink)}
+#svcGrid .sphereCard{width:100%;max-width:300px}
+.sphereCard[onclick]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bizSphere{--lx:30%;--ly:22%;position:relative;isolation:isolate;container-type:inline-size;width:100%;aspect-ratio:1/1;border-radius:50%;flex:none;flex-shrink:0;user-select:none;-webkit-user-select:none;
+background:
+ radial-gradient(ellipse 52% 38% at var(--lx) var(--ly),rgba(255,255,255,.26),rgba(255,255,255,0) 64%),
+ radial-gradient(ellipse 70% 46% at 78% 96%,rgba(45,212,191,.20),rgba(45,212,191,0) 66%),
+ radial-gradient(circle at var(--lx) var(--ly),#86efac 0%,#4ade80 13%,#22c55e 32%,#159947 53%,#0a6b32 73%,#064e26 88%,#032d16 100%);
+box-shadow:
+ 0 34px 44px -20px rgba(6,78,38,.50),
+ 0 12px 22px -10px rgba(6,78,38,.32),
+ inset -40px -30px 70px rgba(2,40,18,.56),
+ inset 30px 28px 58px rgba(220,252,231,.21),
+ inset 28px 0 48px rgba(187,247,208,.11),
+ inset -30px 0 50px rgba(2,36,16,.43),
+ inset 0 -24px 40px rgba(134,239,172,.36),
+ inset 0 0 0 1px rgba(255,255,255,.20),
+ inset 0 4px 10px rgba(255,255,255,.55);
+transition:transform .22s ease,box-shadow .22s ease}
+/* result spheres get a slightly stronger gloss than the opening ball */
+.bizSphere .sphereGloss{opacity:.62}
+.bizSphere .sphereSpark{opacity:.95}
+@media(hover:hover){.sphereCard[onclick]:hover .bizSphere{transform:translateY(-4px) scale(1.012)}}
+.sphereCard[onclick]:active .bizSphere{transform:scale(.985)}
+.sphereCard.map-selected .bizSphere{transform:scale(1.02);box-shadow:
+ 0 0 0 4px var(--orange),
+ 0 34px 44px -20px rgba(6,78,38,.50),
+ inset -40px -30px 70px rgba(2,40,18,.56),
+ inset 30px 28px 58px rgba(220,252,231,.21),
+ inset 0 -24px 40px rgba(134,239,172,.36),
+ inset 0 0 0 1px rgba(255,255,255,.20),
+ inset 0 4px 10px rgba(255,255,255,.55)}
+/* the only three details inside the sphere, scaled with the ball (cqw):
+   1) name — large, bold, the first thing seen, 2) address, 3) phone */
+.bizSphereText{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.8cqw;padding:13% 12% 11%}
+.sphereName{margin:0;width:100%;max-width:100%;text-align:center;color:#fff;font-weight:900;font-size:clamp(15px,10.2cqw,27px);line-height:1.15;letter-spacing:-.2px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 0 rgba(4,80,38,.35),0 3px 12px rgba(2,44,20,.55)}
+.sphereAddr{margin:0;width:100%;max-width:100%;text-align:center;color:rgba(255,255,255,.96);font-weight:600;font-size:clamp(11.5px,7.2cqw,18px);line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 7px rgba(2,44,20,.6)}
+.sphereAddr svg{width:1em;height:1em;vertical-align:-.14em;margin-inline-end:.28em}
+.sphereAddr.na{color:rgba(255,255,255,.82)}
+/* the address itself is the navigation button */
+.sphereAddrLink{color:#fff;text-decoration:none;border-radius:14px;padding:.28em .55em;margin:-.28em -.55em;-webkit-tap-highlight-color:transparent;transition:background .15s ease}
+.sphereAddrLink .navArrow{font-weight:900;opacity:.9}
+.sphereAddrLink:active{background:rgba(255,255,255,.22)}
+@media(hover:hover){.sphereAddrLink:hover{background:rgba(255,255,255,.16)}}
+.sphereAddrLink:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.spherePhone{margin-top:1cqw;max-width:100%;min-height:42px;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.4em;background:#fff;color:#0a6b32;font-weight:900;font-size:clamp(13px,8cqw,21px);line-height:1;padding:.6em .95em;border-radius:999px;text-decoration:none;white-space:nowrap;box-shadow:0 14px 28px rgba(2,44,20,.42),inset 0 1px 0 #fff;transition:transform .15s ease}
+.spherePhone svg{width:1.05em;height:1.05em;flex:none}
+.spherePhone:active{transform:scale(.95)}
+.spherePhone:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.spherePhone.long{font-size:clamp(13px,6.8cqw,19px)}
+.spherePhone.na{background:rgba(255,255,255,.2);color:#fff;border:1.5px dashed rgba(255,255,255,.6);box-shadow:none;cursor:default;font-size:clamp(13px,6.8cqw,18px);font-weight:800}
+/* registry-service spheres only: favorite star inside the ball's edge,
+   so nothing at all sits outside any sphere */
+.sphereFav{position:absolute;z-index:4;top:4.5%;inset-inline-end:12%;width:clamp(30px,11cqw,40px);aspect-ratio:1/1;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#0a6b32;display:grid;place-items:center;font-size:clamp(16px,6.5cqw,21px);box-shadow:0 8px 18px rgba(2,44,20,.38),inset 0 1px 0 #fff;cursor:pointer}
+.sphereFav:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.sphereGround{flex:none;width:62%;height:14px;margin-top:9px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(5,46,22,.45) 0%,rgba(5,46,22,.2) 48%,rgba(5,46,22,0) 72%);filter:blur(8px)}
+/* ===== business-card taps =====
+   The whole sphere opens the business details. The text layer itself
+   never swallows the tap: it is pointer-transparent, and only the
+   real controls inside it (name = details, address = navigation,
+   phone = dial) take their own tap. A missing phone/address is not
+   a dead control — the tap falls through to the details sheet,
+   which states "לא זמין" honestly. */
+.bizSphereText{pointer-events:none}
+.bizSphereText a,.bizSphereText button{pointer-events:auto}
+.bizSphereText .spherePhone.na{pointer-events:none}
+.sphereName,.sphereAddr{flex:none}
+.sphereNameBtn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;width:100%;border:0;background:transparent;color:inherit;font-family:inherit;font-size:clamp(15px,10.2cqw,27px);line-height:1.15;font-weight:900;letter-spacing:-.2px;text-shadow:inherit;text-align:center;padding:2px 0;min-height:0;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:14px}
+#view-results .sphereNameBtn{font-size:clamp(11.5px,10.2cqw,19px)}
+#view-results .sphereAddrLink{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sphereNameBtn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.sphereCard[onclick]:focus-within .bizSphere{box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 0 6px #16a34a,0 34px 44px -20px rgba(6,78,38,.50),inset -40px -30px 70px rgba(2,40,18,.56),inset 30px 28px 58px rgba(220,252,231,.21),inset 0 -24px 40px rgba(134,239,172,.36)}
+/* business details sheet: clear feedback that the tap worked */
+body.sheet-open{overflow:hidden}
+.modal.on .sheet{animation:sheetUp .28s ease}
+@keyframes sheetUp{from{transform:translateY(26px);opacity:.4}to{transform:translateY(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.modal.on .sheet{animation:none}}
+.bizDetailTag{margin-bottom:10px}
+.sheet .kv b{overflow-wrap:anywhere;text-align:end;max-width:64%}
+.sheet .kv .naVal{color:var(--muted);font-weight:700}
+.bizDetailActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.bizDetailActions .detailBtn{display:flex;align-items:center;justify-content:center;gap:7px;min-height:54px;border-radius:16px;border:0;padding:13px 10px;font-weight:900;font-size:16px;text-decoration:none;text-align:center;line-height:1.25}
+.bizDetailActions .detailBtn.call{background:#16a34a;color:#fff;box-shadow:0 12px 24px rgba(22,163,74,.32)}
+.bizDetailActions .detailBtn.nav{background:var(--violet);color:#fff;box-shadow:0 12px 24px rgba(108,59,255,.30)}
+.bizDetailActions .detailBtn:active{transform:scale(.97)}
+.bizDetailActions .detailBtn:focus-visible{outline:3px solid rgba(22,163,74,.55);outline-offset:2px}
+.bizDetailActions .detailBtn.off{background:var(--soft);color:var(--muted);border:1.5px dashed var(--line);box-shadow:none;cursor:not-allowed}
+.bizDetailBack{width:100%;margin-top:10px;min-height:50px}
+.bizActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.bizActions a,.bizActions button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;font-weight:800;padding:10px 17px;text-decoration:none;font-size:14px;display:inline-flex;align-items:center;min-height:44px}
+.bizActions a.primary{background:var(--violet);border-color:var(--violet);color:#fff}
+.localGroup{margin:22px 0 4px;font-size:17px;text-align:center}
+.srcNote{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:14px}
+/* ===== dedicated Orders / Quotes page (28.12.2026) =====
+   A booking/quote request lives on its own page — business details,
+   the request form, WhatsApp/copy sending and status tracking.
+   It never enters the search bar and never triggers a search. */
+.ordersPage{margin-top:18px}
+.ordersTop{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.ordersBiz,.ordersForm,.ordersTrackCard{margin-top:14px}
+.ordersBiz h3{margin:6px 0 4px;font-size:clamp(22px,5vw,28px);overflow-wrap:anywhere}
+.ordersForm h3,.ordersTrackCard h3{margin:0 0 12px;font-size:20px}
+.ordersActions{display:grid;gap:10px;margin-top:14px}
+@media(min-width:620px){.ordersActions{grid-template-columns:1.4fr 1fr 1fr}}
+.ordersActions button,.ordersActions a{min-height:54px;border-radius:16px;font-weight:900;font-size:16px;display:flex;align-items:center;justify-content:center;gap:7px;text-decoration:none;padding:13px 10px;text-align:center}
+.ordersActions button:active,.ordersActions a:active{transform:scale(.98)}
+.ordersWa{background:#16a34a;color:#fff;border:0;box-shadow:0 12px 24px rgba(22,163,74,.32)}
+.ordersCopy{background:var(--violet);color:#fff;border:0;box-shadow:0 12px 24px rgba(108,59,255,.30)}
+.ordersCall{border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.orderItem{padding:13px 0;border-bottom:1px dashed var(--line)}
+.orderItem:last-child{border-bottom:0}
+.orderSteps{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.orderStep{border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:800}
+.orderStep.done{background:rgba(0,191,166,.16);border-color:var(--teal);color:#008a78}
+@media(prefers-color-scheme:dark){.orderStep.done{color:#3fe0c8}}
+/* ===== ONE-SCREEN RESULTS =====
+   All 8 result balls + the related option buttons fit one phone
+   screen: balls are sized by viewport height (dvh), the results
+   header is compact, and spacing is tight. Name/address/phone stay
+   inside each ball, scaled with it (cqw). */
+#view-results .resultsHead{margin-top:8px}
+#view-results .backBtn{padding:6px 14px;min-height:36px;font-size:14px}
+#view-results .resultsTitle{font-size:clamp(22px,6vw,32px);margin:8px 0 2px}
+#view-results .brainLine{margin-top:8px;padding:8px 11px;font-size:13.5px;border-radius:14px;gap:6px}
+#view-results .resultsBar{margin:8px 0 2px;padding:4px}
+#view-results .resultsBar input{font-size:15.5px;padding:7px 12px}
+#view-results .resultsBar button{padding:8px 18px;font-size:15px}
+#view-results .bizGrid{gap:8px 10px;margin:8px 0 2px}
+#view-results .sphereCard{width:min(34vw,10.5dvh,112px);max-width:112px}
+#view-results .skelSphere{width:min(34vw,10.5dvh,112px);max-width:112px;font-size:11.5px}
+#view-results .verifyRow{margin:8px 0 2px}
+#view-results .radiusChip{padding:5px 10px;font-size:12px;min-height:30px}
+a.acRect{display:flex;flex-direction:column;align-items:center;justify-content:center;text-decoration:none}
+#view-results .sphereGround{height:7px;margin-top:4px}
+#view-results .bizSphereText{gap:1.6cqw;padding:10% 10% 9%}
+#view-results .sphereName{font-size:clamp(11.5px,10.2cqw,19px)}
+#view-results .sphereAddr{font-size:clamp(9.5px,7.2cqw,13.5px);line-height:1.3;-webkit-line-clamp:1}
+#view-results .spherePhone{min-height:24px;font-size:clamp(10.5px,8cqw,15px);padding:.5em .8em}
+#view-results .spherePhone.long,#view-results .spherePhone.na{font-size:clamp(10px,6.8cqw,13.5px)}
+#view-results .srcNote{font-size:11.5px;line-height:1.45;margin-top:8px}
+#view-results .acRects{gap:8px;margin-top:8px}
+#view-results .acRect{min-height:50px;padding:8px 8px;font-size:15px}
+#view-results .acRect small{font-size:11.5px;margin-top:1px}
+#view-results .optionBtns{gap:8px;margin-top:8px}
+#view-results .bigOption{min-height:48px;padding:9px 10px;font-size:15px}
+#view-results .locrow{margin-top:8px}
+
+#view-results .resultsHead .sub{display:none}
+#view-results .resultsHead{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px}
+#view-results .resultsTitle{flex:1;min-width:0;margin:4px 0}
+#view-results .brainLine,#view-results .resultsBar,#view-results #brainAlt,#view-results #resultsSuggest{flex:0 0 100%}
+
+#view-results .brainLine{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:6px 10px}
+#view-results .brainLine::-webkit-scrollbar{display:none}
+#view-results .brainLine>*{flex:none}
+#view-results .brainFb button{padding:5px 10px;font-size:12.5px;min-height:32px}
+#view-results #localCard h3{font-size:17px!important;margin-top:8px!important}
+#view-results #localCard p{margin-top:2px!important;margin-bottom:2px}
+#view-results .locbtn,#view-results .locrow .ghost{padding:8px 12px;font-size:13.5px;min-height:38px}
+#view-results .locrow input{min-height:38px;padding:8px 12px;font-size:14px}
+#view-results .acRect{min-height:46px}
+#view-results .optHead{display:none}
+@media(min-width:760px){#view-results .sphereCard,#view-results .skelSphere{width:min(20vw,24dvh,190px);max-width:190px}}
+
+/* ===== Smart AI search: understanding line, live suggestions, clarification ===== */
+.brainLine{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 0;background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:12px 14px;font-size:15px;line-height:1.45}
+.brainLine b{color:var(--violet)}
+.brainChip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px}
+.brainFb{margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap}
+.brainFb button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 13px;font-weight:800;font-size:13px;min-height:38px}
+.brainFb button:focus-visible,.suggestChip:focus-visible{outline:3px solid rgba(22,163,74,.5);outline-offset:2px}
+.suggestRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.correctionNote{margin-top:10px;padding:10px 14px;border-radius:14px;background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:700}
+.correctionAlts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;font-weight:600}
+.suggestRow:empty{display:none}
+.suggestChip{border:1.5px solid #16a34a;background:var(--card);color:#0a6b32;border-radius:999px;padding:9px 16px;font-weight:800;font-size:14.5px;min-height:42px}
+@media(prefers-color-scheme:dark){.suggestChip{color:#4ade80}}
+.clarifyCard{margin-top:22px}
+.clarifyCard h3{margin:0 0 4px;font-size:20px}
+/* ===== place / city destination: real road route (Raider) ===== */
+.routeCard{margin-top:18px}
+.routeCard h3{margin:0 0 4px;font-size:21px}
+.routeFromTo{font-weight:800;font-size:16px;line-height:1.6;margin:8px 0 0;overflow-wrap:anywhere}
+.routeStats{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}
+.routeStat{flex:1 1 140px;background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:12px 14px;text-align:center}
+.routeStat b{display:block;font-size:clamp(22px,6vw,30px);color:var(--violet);line-height:1.15}
+.routeStat span{color:var(--muted);font-size:13px;font-weight:700}
+#routeMap{height:340px;border-radius:18px;overflow:hidden;border:1px solid var(--line);margin:12px 0;background:var(--soft)}
+#routeMap:empty{display:none}
+@media(max-width:560px){#routeMap{height:290px}}
+.routeActions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.routeGoBtn{flex:1 1 200px;border:0;border-radius:999px;background:#16a34a;color:#fff;font-weight:900;font-size:18px;padding:15px 22px;min-height:54px;box-shadow:0 12px 26px rgba(22,163,74,.35)}
+.routeGoBtn:active{transform:scale(.98)}
+.routeAltBtn{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;font-weight:800;font-size:14.5px;padding:11px 18px;min-height:46px;text-decoration:none;display:inline-flex;align-items:center}
+.routeSecondary{margin-top:12px;background:none;border:0;color:var(--violet);font-weight:800;font-size:14.5px;padding:8px 4px;text-decoration:underline;text-underline-offset:3px}
+.destList{display:grid;gap:10px;margin-top:12px}
+.destBtn{text-align:start;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;padding:13px 16px;font-weight:800;font-size:16px;line-height:1.45;width:100%}
+.destBtn small{display:block;color:var(--muted);font-weight:700;font-size:13px;margin-top:2px;overflow-wrap:anywhere}
+.destBtn:active{transform:scale(.99)}
+@media(hover:hover){.destBtn:hover{border-color:var(--violet)}}
+/* ===== Raider live navigation: full-screen driving screen =====
+   Top instruction bar, live map filling the screen between the bars,
+   bottom ETA bar. No origin/destination fields here — the route is
+   already computed; this screen only guides. */
+#navScreen{position:fixed;inset:0;z-index:200;background:var(--navy);display:flex;flex-direction:column}
+#navScreen[hidden]{display:none}
+#navTop{background:linear-gradient(135deg,#0d1230,#1d1450);color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 12px;display:flex;gap:14px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:5}
+#navArrow{flex:none;width:74px;height:74px;border-radius:22px;background:#16a34a;display:grid;place-items:center;font-size:44px;font-weight:900;line-height:1;box-shadow:0 10px 24px rgba(22,163,74,.45)}
+#navInstr{flex:1;min-width:0}
+#navDist{font-size:clamp(26px,7vw,38px);font-weight:900;line-height:1.1}
+#navText{font-size:clamp(17px,4.6vw,22px);font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+#navRoad{color:#b9c0ea;font-size:14px;font-weight:700;margin-top:2px;overflow-wrap:anywhere}
+#navMute{flex:none;width:52px;height:52px;border-radius:50%;border:1.5px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);color:#fff;font-size:23px}
+#navMute.off{opacity:.55}
+#navBanner{display:none;background:#fff3cd;color:#664d03;font-weight:800;font-size:14.5px;line-height:1.45;padding:10px 16px;z-index:5}
+@media(prefers-color-scheme:dark){#navBanner{background:#3d3205;color:#ffe08a}}
+#navBanner.show{display:block}
+#navMapWrap{position:relative;flex:1;min-height:0;background:#e9e5da;overflow:hidden}
+@media(prefers-color-scheme:dark){#navMapWrap{background:#171a21}}
+/* The layer is deliberately oversized (210% of the wrap, centered):
+   the camera moves by CSS-transforming this layer between remounts,
+   so already-rendered tiles scale/shift instantly while crisp tiles
+   load behind them — never an empty band. 210% (55% margin a side)
+   covers the follow/pinch transform range with ~23% fewer tile
+   pixels to download and paint than the old 240% layer. */
+.navMapLayer{position:absolute;inset:-55%;transition:transform .85s linear,opacity .28s ease;will-change:transform}
+@media(prefers-reduced-motion:reduce){.navMapLayer{transition:none}}
+.navMapLayer.back{opacity:0;pointer-events:none}
+/* Shown only while the very first map of a session is still
+   painting; once roads are on screen it never comes back —
+   zoom/pan/follow keep the rendered map visible and load the
+   next view behind it. */
+#navMapLoading{position:absolute;z-index:5;top:12px;inset-inline-start:50%;transform:translateX(50%);background:rgba(13,18,48,.88);color:#fff;font-weight:800;font-size:14px;padding:8px 16px;border-radius:999px;pointer-events:none;white-space:nowrap}
+html[dir="ltr"] #navMapLoading{transform:translateX(-50%)}
+#navMapLoading[hidden]{display:none}
+/* One zoom control set only: DO IT's own +/-/◎ buttons. The map's
+   built-in navigation control is disabled at mount and hidden here
+   as a backstop, so it can never duplicate or slide in cut off. */
+#navMapWrap .maplibregl-ctrl-group{display:none!important}
+/* Attribution stays visible inside the wrap despite the oversized
+   layer: the visible edges sit at 55/210 ≈ 26.2% of the layer. */
+#navMapWrap .maplibregl-ctrl-bottom-left{bottom:26.2%;left:26.2%}
+#navMapWrap .maplibregl-ctrl-bottom-right{bottom:26.2%;right:26.2%}
+/* Gesture surface over the map (28.12.2026): pinch to zoom, drag to
+   pan, wheel on desktop. It sits above the map tiles but below the
+   vehicle arrow and the +/-/◎ buttons, so no UI layer blocks touch
+   on the map; the bottom strip stays open so the map attribution
+   remains visible and tappable. The vehicle arrow is projected
+   from the live camera center/zoom, so it stays on the roads while
+   the user pans and zooms. */
+#navShield{position:absolute;inset:0 0 46px 0;z-index:3;touch-action:none;cursor:grab}
+#navShield:active{cursor:grabbing}
+.navMapLayer{transform-origin:50% 50%}
+#navVehicle{position:absolute;left:0;top:0;z-index:4;width:54px;height:54px;margin:-27px 0 0 -27px;pointer-events:none;transition:transform .85s linear;will-change:transform;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
+@media(prefers-reduced-motion:reduce){#navVehicle{transition:none}}
+#navSide{position:absolute;z-index:6;inset-inline-end:12px;top:12px;display:flex;flex-direction:column;gap:10px}
+#navSide button{width:50px;height:50px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:22px;font-weight:900;box-shadow:var(--shadow)}
+/* Computing / error states are a bottom sheet over the map, never a
+   full-screen cover: the map (user + destination) stays visible
+   while the route is computed, and a failure never hides it. */
+#navState{position:absolute;inset:auto 0 0 0;z-index:7;display:none;justify-items:center;padding:10px 12px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));pointer-events:none}
+#navState.show{display:grid}
+.navStateCard{pointer-events:auto;background:var(--card);color:var(--ink);border-radius:22px;padding:18px 18px 16px;max-width:560px;width:100%;max-height:52vh;overflow-y:auto;text-align:center;box-shadow:var(--shadow);line-height:1.55}
+.navStateCard h3{margin:0 0 8px;font-size:22px}
+.navStateCard p{margin:0 0 6px;color:var(--muted);font-weight:600}
+.navStateCard .routeActions{justify-content:center}
+#navBottom{background:var(--card);color:var(--ink);border-top:1px solid var(--line);padding:10px 16px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));display:flex;flex-direction:column;gap:6px;z-index:5}
+.navBottomRow{display:flex;gap:14px;align-items:center}
+#navSummary{flex:1;min-width:0;color:var(--muted);font-size:13px;font-weight:700;line-height:1.5;overflow-wrap:anywhere}
+#navSummary b{color:var(--ink)}
+#navBizBtn{flex:none;border:1.5px solid #16a34a;background:transparent;color:#0a6b32;border-radius:999px;font-weight:900;font-size:14px;padding:8px 14px;min-height:40px}
+@media(prefers-color-scheme:dark){#navBizBtn{color:#4ade80}}
+#navBizBtn[hidden]{display:none}
+#navBizBtn:active{transform:scale(.98)}
+#navRouteOpts{display:none;flex-wrap:wrap;gap:8px;align-items:center}
+#navRouteOpts.show{display:flex}
+.navModeBtn{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;font-weight:900;font-size:14px;padding:8px 16px;min-height:40px}
+.navModeBtn.on{background:#16a34a;border-color:#16a34a;color:#fff}
+.navAltBtn{border:1.5px dashed #0b6bff;background:transparent;color:#0b6bff;border-radius:999px;font-weight:800;font-size:13.5px;padding:8px 14px;min-height:40px}
+@media(prefers-color-scheme:dark){.navAltBtn{color:#6db3ff;border-color:#6db3ff}}
+#navMapRetry{position:absolute;z-index:6;top:56px;inset-inline-start:50%;transform:translateX(50%);border:0;border-radius:999px;background:#dc2626;color:#fff;font-weight:900;font-size:14.5px;padding:11px 20px;min-height:46px;box-shadow:0 10px 24px rgba(0,0,0,.35);white-space:nowrap}
+html[dir="ltr"] #navMapRetry{transform:translateX(-50%)}
+#navMapRetry[hidden]{display:none}
+.navManualRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.navManualRow input{flex:1;min-width:160px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;font-size:16px}
+.navManualRow button{border:0;border-radius:14px;background:#16a34a;color:#fff;font-weight:900;font-size:15.5px;padding:12px 18px;min-height:48px}
+#navEta{flex:1;min-width:0}
+#navEta b{font-size:clamp(24px,6.5vw,34px);font-weight:900;line-height:1.1}
+#navRemain{font-weight:800;font-size:16.5px}
+#navDestLine{color:var(--muted);font-size:13.5px;font-weight:700;line-height:1.45;overflow-wrap:anywhere}
+#navStop{flex:none;border:0;border-radius:999px;background:#dc2626;color:#fff;font-weight:900;font-size:15.5px;padding:12px 18px;min-height:48px;box-shadow:0 10px 24px rgba(220,38,38,.35)}
+#navStop:active{transform:scale(.98)}
+.navCalDot{width:10px;height:10px;border-radius:50%;background:rgba(22,163,74,.55);border:2px solid #fff}
+/* advanced brain report: provider status + measured accuracy */
+.brainMetrics{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}
+@media(min-width:700px){.brainMetrics{grid-template-columns:repeat(4,1fr)}}
+.brainMetric{background:var(--soft);border-radius:16px;padding:14px 10px;text-align:center}
+.brainMetric b{display:block;font-size:clamp(20px,5vw,28px);color:var(--violet)}
+.brainMetric span{font-size:12.5px;color:var(--muted);font-weight:700;line-height:1.4;display:block}
+.failList{margin:8px 0 0;padding-inline-start:20px;color:var(--muted);line-height:1.7;font-size:14px;overflow-wrap:anywhere}
+.spin{display:inline-block;width:16px;height:16px;border:3px solid var(--line);border-top-color:var(--violet);border-radius:50%;animation:locSpin .8s linear infinite;vertical-align:-3px;margin-inline-end:7px}
+@keyframes locSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}.bizSphere,.spherePhone{transition:none}}
+@media(max-width:560px){#localMapSlot{height:290px}}
+/* ===== DO IT BUSINESS DATABASE — ISRAEL & REGION + LIVE WORLDWIDE SEARCH ===== */
+.dbStats{margin-top:14px}
+.dbStats .stat{background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+.dbStats .stat b{color:var(--violet)}
+.dbStats .stat span{color:var(--muted)}
+.dbRow{padding:14px 0;border-bottom:1px dashed var(--line)}
+.dbRow:last-child{border-bottom:0}
+.dbRow b{font-size:16.5px}
+.dbMeta{color:var(--muted);font-size:13.5px;line-height:1.6;margin-top:3px;overflow-wrap:anywhere}
+.dbMeta a{color:var(--violet);font-weight:800;text-decoration:none}
+.dbActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+.dbActions button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;font-weight:800;padding:7px 14px;font-size:13.5px}
+.dbActions button:active{transform:scale(.97)}
+.verifyRow{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0 2px;align-items:center}
+.verifyRow .vlabel{font-weight:800;font-size:13.5px;color:var(--muted)}
+button.radiusChip{cursor:pointer}
+.srcFailNote{margin-top:10px;background:rgba(255,170,0,.14);border:1px solid rgba(255,170,0,.45);border-radius:14px;padding:10px 14px;font-size:13.5px;line-height:1.55;font-weight:700}
+.moreWrap{margin-top:14px;text-align:center}
+.tag.ok{background:rgba(0,191,166,.15);color:#008a78}
+.tag.warn{background:rgba(255,170,0,.18);color:#9a6200}
+.tag.bad{background:rgba(255,80,80,.14);color:#c22e2e}
+@media(prefers-color-scheme:dark){.tag.ok{color:#3fe0c8}.tag.warn{color:#ffc95e}.tag.bad{color:#ff9a9a}}
+
+/* ===== MODERN UI UPGRADE (28.12.2026) =====
+   Business results are professional cards now — the small green
+   spheres are retired as the results design (the big opening sphere
+   stays: it is the brand). One card component for every business and
+   registry service: icon tile, bold name, type, distance, address,
+   phone, hours/rating only when the source carries them, source +
+   verification status, and call / navigate / details / favorite
+   actions. Nothing is invented: a missing field says so plainly. */
+html,body{overflow-x:clip}
+.topin{padding:7px 0;gap:8px;min-width:0}
+.topin>*{min-width:0}
+.logo,.pillbtn,.iconbtn{flex:none}
+.spacer{flex:1 1 0;min-width:0}
+@media(min-width:860px){
+.topnav{flex:1 1 auto;min-width:0;flex-wrap:wrap;justify-content:center;row-gap:2px}
+.topnav button{white-space:nowrap;padding:7px 9px;font-size:14px}
+}
+.logo{font-size:21px;gap:8px}
+.logoMark{width:36px;height:36px;border-radius:11px;font-size:17px}
+.logo small{font-size:8px}
+.pillbtn{padding:7px 13px;min-height:38px}
+.iconbtn{width:40px;height:40px;font-size:17px;flex:none}
+@media(max-width:420px){.logo{font-size:19px}.logo small{display:none}}
+.bizGrid{display:grid;grid-template-columns:1fr;gap:12px;justify-items:stretch;margin:14px 0 8px}
+@media(min-width:760px){.bizGrid{grid-template-columns:1fr 1fr;gap:14px}}
+#svcGrid{display:grid;grid-template-columns:1fr;gap:12px;justify-items:stretch}
+@media(min-width:680px){#svcGrid{grid-template-columns:1fr 1fr}}
+@media(min-width:1020px){#svcGrid{grid-template-columns:repeat(3,1fr)}}
+.modernCard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 6px 22px rgba(16,20,43,.07);display:flex;flex-direction:column;gap:10px;min-width:0;animation:cardIn .35s ease both}
+@keyframes cardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.modernCard{animation:none}}
+.modernCard[onclick]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+@media(hover:hover){.modernCard[onclick]:hover{border-color:color-mix(in srgb,var(--violet) 45%,var(--line));box-shadow:0 12px 30px rgba(16,20,43,.12)}}
+.modernCard.map-selected{border-color:var(--orange);box-shadow:0 0 0 2px var(--orange),0 12px 30px rgba(16,20,43,.14)}
+.mcTop{display:flex;gap:12px;align-items:flex-start}
+.mcIcon{flex:none;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px;background:linear-gradient(145deg,#e9f9ee,#d3f2dd);border:1px solid #bfe8cc}
+@media(prefers-color-scheme:dark){.mcIcon{background:linear-gradient(145deg,#12351f,#0d2a18);border-color:#1e4d2e}}
+.mcMain{flex:1;min-width:0}
+.mcName{margin:0;font-size:19px;font-weight:900;line-height:1.25;overflow-wrap:anywhere}
+.mcSubName{font-size:13px;font-weight:700;color:var(--muted);line-height:1.3;overflow-wrap:anywhere;margin-top:1px}
+.mcNameBtn{border:0;background:transparent;color:inherit;font:inherit;font-weight:900;text-align:start;padding:0;min-height:0;cursor:pointer;overflow-wrap:anywhere}
+.mcMeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:5px}
+.mcType{color:var(--muted);font-weight:700;font-size:13.5px}
+.mcDist{background:rgba(22,163,74,.13);color:#0a6b32;font-weight:900;font-size:13px;border-radius:999px;padding:3px 10px}
+@media(prefers-color-scheme:dark){.mcDist{color:#4ade80}}
+.mcBadge{font-weight:800;font-size:12px;border-radius:999px;padding:3px 10px;background:var(--soft);color:var(--violet)}
+.mcBadge.ok{background:rgba(0,191,166,.15);color:#008a78}
+.mcBadge.warn{background:rgba(255,170,0,.18);color:#9a6200}
+@media(prefers-color-scheme:dark){.mcBadge.ok{color:#3fe0c8}.mcBadge.warn{color:#ffc95e}}
+.mcFav{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:#f59e0b;font-size:20px;display:grid;place-items:center}
+.mcFav:active{transform:scale(.94)}
+.mcRows{display:flex;flex-direction:column;gap:5px;font-size:14.5px;line-height:1.5}
+.mcRow{display:flex;gap:8px;align-items:baseline;min-width:0}
+.mcRow .ic{flex:none;width:20px;text-align:center}
+.mcRow .val{overflow-wrap:anywhere;min-width:0}
+.mcRow .na{color:var(--muted);font-weight:600}
+.mcRow a{color:inherit;text-decoration:none;font-weight:700}
+.mcOpen{color:#0a6b32;font-weight:900}
+.mcClosed{color:#c22e2e;font-weight:900}
+@media(prefers-color-scheme:dark){.mcOpen{color:#4ade80}.mcClosed{color:#ff9a9a}}
+.mcSrc{color:var(--muted);font-size:12.5px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+.mcMatch{font-size:12px;font-weight:800;line-height:1.45;border-radius:12px;padding:6px 8px;background:rgba(22,163,74,.10);color:#0a6b32;overflow-wrap:anywhere}
+.mcMatch.gradeB{background:rgba(37,99,235,.10);color:#1d4ed8}.mcMatch.gradeC{background:rgba(245,158,11,.14);color:#92400e}.mcMatch.gradeD{background:rgba(220,38,38,.10);color:#991b1b}
+@media(prefers-color-scheme:dark){.mcMatch{color:#4ade80}.mcMatch.gradeB{color:#93c5fd}.mcMatch.gradeC{color:#fbbf24}.mcMatch.gradeD{color:#fca5a5}}
+.relDetails{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--card)}
+.relDetails summary{cursor:pointer;font-weight:900;min-height:36px;display:flex;align-items:center}
+.relRow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.45}
+.relRow .mini{min-height:36px}
+#view-results .mcMatch{font-size:11px;padding:5px 7px}
+#view-results .relDetails{color:#e6eaff;background:rgba(255,255,255,.06)}
+.mcActions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:auto}
+.mcActions.two{grid-template-columns:1fr 1fr}
+.mcActions.one{grid-template-columns:1fr}
+.mcBtn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:900;font-size:14.5px;text-decoration:none;padding:10px 6px;text-align:center}
+.mcBtn.call{background:#16a34a;border-color:#16a34a;color:#fff;box-shadow:0 8px 18px rgba(22,163,74,.28)}
+.mcBtn.nav{background:var(--violet);border-color:var(--violet);color:#fff;box-shadow:0 8px 18px rgba(108,59,255,.26)}
+.mcBtn:active{transform:scale(.97)}
+.mcBtn.off{background:var(--soft);color:var(--muted);border-style:dashed;box-shadow:none;cursor:not-allowed}
+.mcBtn:focus-visible,.mcFav:focus-visible,.mcNameBtn:focus-visible{outline:3px solid rgba(22,163,74,.55);outline-offset:2px}
+.skelCard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;min-height:150px}
+.skelCard i{display:block;border-radius:10px;background:linear-gradient(90deg,var(--soft) 25%,color-mix(in srgb,var(--soft) 55%,var(--card)) 50%,var(--soft) 75%);background-size:200% 100%;animation:skelShine 1.2s linear infinite}
+.skelCard i+i{margin-top:10px}
+@keyframes skelShine{from{background-position:180% 0}to{background-position:-20% 0}}
+@media(prefers-reduced-motion:reduce){.skelCard i{animation:none}}
+/* filter + sort bar over the real results */
+.filterBar{margin:12px 0 2px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 12px;box-shadow:0 6px 22px rgba(16,20,43,.06)}
+.filterBar .fbRow{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.filterBar .fbRow+.fbRow{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.filterBar .vlabel{font-weight:900;font-size:13px;color:var(--muted)}
+.filterBar .radiusChip{min-height:36px;padding:6px 13px;font-size:13px}
+.filterBar .radiusChip.on{background:#16a34a;border-color:#16a34a;color:#fff}
+/* compact DO IT AI recommendation strip (the assistant itself floats) */
+.aiRecStrip{margin-top:12px;background:linear-gradient(135deg,color-mix(in srgb,var(--violet) 10%,var(--card)),var(--card));border:1.5px solid color-mix(in srgb,var(--violet) 38%,var(--line));border-radius:18px;padding:13px 15px;line-height:1.6;font-size:15px}
+.aiRecStrip .mini{margin-inline-start:4px}
+.aiRecStrip .aiAskBtn{margin-top:9px;border:0;border-radius:999px;background:var(--violet);color:#fff;font-weight:900;padding:10px 18px;min-height:44px;box-shadow:0 10px 22px rgba(108,59,255,.3)}
+.aiRecStrip .aiAskBtn:active{transform:scale(.97)}
+/* AI 2.0: multi-task plan strip on the results page */
+.aiPlanStrip{margin-top:12px;background:rgba(124,77,255,.14);border:1.5px solid rgba(167,139,250,.55);border-radius:18px;padding:12px 14px;color:#eef1ff}
+.aiPlanStrip b.planTitle{color:#c4b5fd;font-size:14.5px}
+.aiPlanSteps{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.aiPlanSteps button{border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;font-weight:800;font-size:13.5px;padding:8px 13px;min-height:40px}
+.aiPlanSteps button.cur{background:#16a34a;border-color:#16a34a}
+.aiPlanSteps button.done{opacity:.75;text-decoration:line-through}
+.aiPlanSteps button:focus-visible{outline:3px solid rgba(94,234,212,.7);outline-offset:2px}
+/* DO IT AI floating assistant: small fixed button above the bottom
+   nav, panel opens on tap and closes on tap — never a big block
+   sitting on the results. */
+#aiFab{position:fixed;z-index:65;inset-inline-end:14px;bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:58px;height:58px;border-radius:50%;border:0;background:linear-gradient(145deg,#7c4dff,#5b21e8);color:#fff;font-weight:900;font-size:15px;letter-spacing:.3px;box-shadow:0 14px 30px rgba(91,33,232,.45);display:none;place-items:center;-webkit-tap-highlight-color:transparent}
+#aiFab.show{display:grid}
+#aiFab:active{transform:scale(.94)}
+#aiFab .aiFabIc{font-size:19px;line-height:1}
+#aiFab small{font-size:10.5px;font-weight:900;line-height:1}
+body.splash-open #aiFab{display:none!important}
+#aiPanel{position:fixed;z-index:66;inset-inline:12px;bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-width:520px;margin-inline:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:24px;box-shadow:0 24px 60px rgba(16,20,43,.35);padding:16px;max-height:min(72dvh,560px);overflow:auto;display:none}
+#aiPanel.open{display:block;animation:aiPanelIn .25s ease both}
+@keyframes aiPanelIn{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#aiPanel.open{animation:none}}
+#aiPanel .aiHead{display:flex;align-items:center;gap:10px}
+#aiPanel .aiHead h3{margin:0;font-size:19px;flex:1;min-width:0}
+#aiClose{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:17px;font-weight:900}
+#aiContext{color:var(--muted);font-weight:700;font-size:13.5px;line-height:1.55;margin:6px 0 0;overflow-wrap:anywhere}
+#aiBrainFb{font-size:13.5px;line-height:1.5;margin-top:8px;overflow-wrap:anywhere}
+#aiBrainFb:empty{display:none}
+#aiBrainFb b{color:var(--violet)}
+#aiBrainFb .aiFbBtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+#aiBrainFb .aiFbBtns button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;font-weight:800;font-size:12.5px;padding:6px 12px;min-height:36px}
+#aiChips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+#aiChips button{border:1.5px solid color-mix(in srgb,var(--violet) 45%,var(--line));background:var(--card);color:var(--violet);border-radius:999px;font-weight:800;font-size:13.5px;padding:8px 13px;min-height:40px}
+@media(hover:hover){#aiChips button:hover{background:var(--violet);color:#fff}}
+#aiAnswer{margin-top:12px}
+#aiAnswer:empty{display:none}
+#aiAnswer .note{margin-top:0}
+#aiPanel .locrow{margin-top:12px}
+#aiPanel .locrow input{border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+#aiAskBtn{border:0;border-radius:14px;background:var(--violet);color:#fff;font-weight:900;padding:12px 20px;min-height:48px}
+/* results search bar: voice + GPS next to the central field */
+.resultsBar{min-width:0;max-width:100%}
+.resultsBar input{flex:1 1 auto;width:100%}
+.resultsBar .rbIcon{flex:none;width:44px;padding:0;border:0;border-radius:999px;background:var(--soft);color:var(--violet);font-size:19px;display:grid;place-items:center}
+.resultsBar .rbIcon.listening{background:var(--orange);color:#fff}
+.resultsBar .rbSearch{flex:none;padding-inline:16px}
+@media(max-width:420px){.resultsBar .rbIcon{width:40px}.resultsBar .rbSearch{padding-inline:13px}}
+/* bottom nav: unified modern look, same five tabs and actions */
+.bnav button{border-radius:16px;margin:5px 3px;min-height:52px;transition:background .2s,color .2s}
+.bnav button.on{color:#0a6b32;background:rgba(22,163,74,.13)}
+@media(prefers-color-scheme:dark){.bnav button.on{color:#4ade80}}
+#view-results .resultsTitle{font-size:clamp(24px,6vw,36px)}
+/* ===== RESULTS PAGE — navy design (user mockup, 28.12.2026) =====
+   Dark navy panel with large rounded corners, DO IT + green
+   LIVE SEARCH brand row, dark search card (מה מחפשים? + the query
+   with its emoji + businesses near your location), a
+   "תוצאות / ממוינות לפי מרחק" title row, and white rounded
+   business cards: light icon tile, bold name, type · distance,
+   light-green קרוב badge, blue פרטים / ניווט / התקשרו links and a
+   favorite star. Same real data, filters, sorting, floating
+   DO IT AI and actions — presentation only, nothing invented. */
+#view-results{background:linear-gradient(180deg,#0e1838 0%,#0a1128 100%);border-radius:30px;padding:20px 16px 26px;margin:14px 0 10px;color:#eef1ff;box-shadow:0 24px 60px rgba(10,17,40,.35)}
+@media(min-width:760px){#view-results{padding:26px 28px 32px}}
+#view-results .resultsHead{margin-top:0;display:block}
+.resBrand{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.resBrandName{font-size:30px;font-weight:900;letter-spacing:.6px;color:#fff;line-height:1}
+.liveTag{display:inline-flex;align-items:center;gap:7px;background:rgba(34,197,94,.16);color:#4ade80;border:1px solid rgba(74,222,128,.4);border-radius:999px;padding:6px 13px;font-size:12px;font-weight:900;letter-spacing:1.2px;direction:ltr}
+.liveTag i{width:8px;height:8px;border-radius:50%;background:#4ade80;animation:livePulse 1.6s ease-in-out infinite}
+@keyframes livePulse{0%,100%{opacity:1}50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.liveTag i{animation:none}}
+.resSearchCard{background:#18264e;border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:15px 18px;margin-top:16px}
+.resSearchKicker{color:#97a5d6;font-size:13.5px;font-weight:700}
+.resSearchQ{font-size:clamp(23px,6vw,29px);font-weight:900;color:#fff;line-height:1.25;margin:3px 0 5px;overflow-wrap:anywhere}
+.resSearchLoc{color:#c3cbec;font-size:14.5px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+.resUnderstood{color:#5eead4;font-size:14.5px;font-weight:800;line-height:1.5;margin-top:3px;overflow-wrap:anywhere}
+/* clean vacation form: fields never overflow the card on a phone */
+.vacForm{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.vacForm>*{min-width:0}
+.vacForm input,.vacForm select{min-width:0}
+/* destination autocomplete: suggestions from the first letter typed */
+.vacSuggest{margin-top:8px;display:grid;gap:6px}
+.vacSuggestTitle{font-size:13px;font-weight:800;color:inherit;opacity:.8;margin:2px 2px 0}
+.vacSuggestItem{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;background:#eef1fb;color:#10142b;border:1px solid #dbe2f5;border-radius:14px;padding:10px 14px;font:inherit;text-align:start;cursor:pointer}
+.vacSuggestItem b{font-size:16px;font-weight:800;overflow-wrap:anywhere}
+.vacSuggestItem small{color:#5b6280;font-weight:700;font-size:12.5px;white-space:nowrap}
+.vacSuggestItem:active{background:#dcfce7;border-color:#16a34a}
+@media(hover:hover){.vacSuggestItem:hover{border-color:#16a34a;background:#f0fdf4}}
+.vacSuggestNone{font-size:13.5px;font-weight:700;color:inherit;opacity:.85;margin:4px 2px 0}
+#view-results .backBtn{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.28);color:#fff;margin-top:12px}
+#view-results .brainLine{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.13);color:#e6eaff}
+#view-results .brainLine b{color:#c4b5fd}
+#view-results .brainChip{background:rgba(255,255,255,.1);border-color:transparent;color:#fff}
+#view-results .brainFb button{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#fff}
+#view-results .resultsBar{background:#fff;border-color:transparent;flex-wrap:wrap;border-radius:24px}
+#view-results .resultsBar input{color:#10142b}
+.resultsBar textarea{flex:1 1 220px;min-width:0;min-height:40px;width:100%;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:17px;font-weight:700;line-height:1.35;padding:10px 14px;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
+#view-results .resultsBar textarea{color:#10142b;font-size:15.5px;padding:7px 12px}
+@media(max-width:640px){
+  #view-results .resultsBar{flex-wrap:wrap;border-radius:24px}
+  #view-results .resultsBar textarea{flex:1 1 100%;order:-1}
+  #view-results .resultsBar .rbSearch{margin-inline-start:auto}
+}
+#view-results .suggestChip{background:rgba(255,255,255,.08);color:#86efac}
+.resTitleRow{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:20px 2px 2px}
+.resTitleRow h3{font-size:24px;font-weight:900;color:#fff;margin:0;line-height:1.2}
+.resSortNote{color:#97a5d6;font-size:13.5px;font-weight:700;text-align:end}
+#view-results .sub,#view-results .srcNote,#view-results .matchMeta{color:#aeb8dd}
+#view-results .localGroup{color:#fff;text-align:start}
+#view-results .note{background:rgba(255,255,255,.08);color:#e6eaff}
+#view-results .card{--muted:#5b6280;--line:#e3e7f2;--soft:#eef1fb;--card:#fff;--ink:#10142b;background:#fff;color:#10142b}
+#view-results .card .sub,#view-results .card .srcNote,#view-results .card .matchMeta{color:#5b6280}
+#view-results .card .bigOption{background:#fff;color:var(--violet)}
+#view-results .card .ghost{background:#fff;color:#10142b;border-color:#e3e7f2}
+#view-results .card .note{background:#eef1fb;color:#10142b}
+#view-results .card .bizActions a,#view-results .card .bizActions button{background:#fff;border-color:#e3e7f2;color:#10142b}
+#view-results .filterBar{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.13);box-shadow:none}
+#view-results .filterBar .vlabel{color:#97a5d6}
+#view-results .radiusChip{background:transparent;border-color:rgba(255,255,255,.28);color:#dbe2fb}
+#view-results .radiusChip.on{background:#16a34a;border-color:#16a34a;color:#fff}
+#view-results .radiusChip.done{border-color:#2dd4bf;color:#5eead4}
+#view-results .aiRecStrip{background:rgba(124,77,255,.16);border-color:rgba(167,139,250,.45);color:#eef1ff}
+#view-results .acRect{background:rgba(255,255,255,.06);color:#86efac}
+#view-results .acRect small{color:#97a5d6}
+@media(hover:hover){#view-results .acRect:hover{background:#16a34a;color:#fff}#view-results .acRect:hover small{color:rgba(255,255,255,.85)}}
+#view-results .bigOption{background:rgba(255,255,255,.06);color:#c4b5fd}
+#view-results .bizActions a,#view-results .bizActions button{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25);color:#fff}
+#view-results .bizActions a.primary{background:var(--violet);border-color:var(--violet)}
+#view-results .locrow input{background:#fff;color:#10142b}
+#view-results .ghost{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25);color:#fff}
+#view-results .empty{color:#aeb8dd;border-color:rgba(255,255,255,.3)}
+#view-results .srcFailNote{background:rgba(255,170,0,.14);color:#ffd98a}
+/* white business cards on the navy panel, in both color schemes */
+#view-results .modernCard{--muted:#5b6280;--line:#e3e7f2;--soft:#eef1fb;--card:#fff;--ink:#10142b;background:#fff;color:#10142b;border-color:transparent;border-radius:22px;padding:16px 18px;box-shadow:0 12px 28px rgba(0,0,0,.32)}
+#view-results .mcIcon{width:54px;height:54px;border-radius:15px;background:#e9eef8;border-color:#dde5f2;font-size:28px}
+#view-results .mcName{font-size:20px}
+#view-results .mcFav{width:38px;height:38px;font-size:19px;background:#fff}
+.mcTypeDist{color:#5b6280;font-weight:700;font-size:14px}
+.mcSide{flex:none;margin-inline-start:auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.nearBadge{background:#dcf5e3;color:#15803d;font-weight:800;font-size:13px;border-radius:999px;padding:4px 13px;line-height:1.35;white-space:nowrap}
+.mcLinks{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #edf0f7;padding-top:5px;margin-top:auto}
+.mcLink{color:#2563eb;font-weight:900;font-size:16px;background:none;border:0;text-decoration:none;padding:8px 2px;min-height:42px;display:inline-flex;align-items:center}
+.mcLink:active{opacity:.65}
+.mcLink.off{color:#9aa3bd;cursor:not-allowed}
+.mcLink:focus-visible{outline:3px solid rgba(37,99,235,.5);outline-offset:2px;border-radius:8px}
+#view-results .skelCard{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12)}
+#view-results .skelCard i{background:linear-gradient(90deg,rgba(255,255,255,.09) 25%,rgba(255,255,255,.2) 50%,rgba(255,255,255,.09) 75%);background-size:200% 100%}
+#view-results #localMapSlot{border-color:rgba(255,255,255,.18)}
+/* ===== COMPACT ONE-PAGE RESULTS (user request 28.12.2026) =====
+   Smaller business cards and tighter spacing everywhere on the
+   results page, so the main results fit one phone screen with
+   as little scrolling as possible: compact brand/search header,
+   compact AI recommendation and filter bar, and short cards
+   (less padding, slightly smaller type, dense rows). Readability
+   and tap targets stay: card links keep a 40px touch height,
+   the floating DO IT AI shrinks a little so it covers less. */
+#view-results{padding:14px 12px 18px;margin:10px 0 8px;border-radius:24px}
+@media(min-width:760px){#view-results{padding:18px 22px 22px}}
+#view-results .resBrandName{font-size:23px}
+#view-results .liveTag{padding:4px 10px;font-size:11px}
+#view-results .resSearchCard{padding:10px 14px;margin-top:10px;border-radius:16px}
+#view-results .resSearchKicker{font-size:12px}
+#view-results .resSearchQ{font-size:clamp(20px,5.5vw,25px);margin:1px 0 2px;line-height:1.2}
+#view-results .resSearchLoc{font-size:13px;line-height:1.4}
+#view-results .resultsBar{margin:8px 0 0}
+#view-results .resultsBar input{font-size:15px;padding:6px 10px}
+#view-results .resultsBar button{padding:7px 14px;font-size:14.5px}
+#view-results .resultsBar .rbIcon{width:38px;padding:0}
+#view-results .backBtn{margin-top:8px;padding:5px 12px;min-height:34px;font-size:13.5px}
+#view-results .resTitleRow{margin:12px 2px 0}
+#view-results #localCard .resTitleRow h3{font-size:20px!important;margin:0!important}
+#view-results .resSortNote{font-size:12.5px}
+#view-results .aiRecStrip{margin-top:8px;padding:9px 12px;font-size:13.5px;line-height:1.45;border-radius:14px}
+#view-results .aiRecStrip .aiAskBtn{margin-top:6px;min-height:38px;padding:7px 14px;font-size:14px}
+#view-results .filterBar{margin:8px 0 0;padding:7px 9px;border-radius:14px}
+#view-results .filterBar .fbRow{gap:5px}
+#view-results .filterBar .fbRow+.fbRow{margin-top:6px;padding-top:6px}
+#view-results .filterBar .vlabel{font-size:12px}
+#view-results .filterBar .radiusChip{min-height:32px;padding:4px 10px;font-size:12.5px}
+#view-results .radiusRow{margin:8px 0;gap:5px}
+#view-results .bizGrid{gap:8px;margin:8px 0 2px}
+#view-results .modernCard{padding:10px 12px;gap:5px;border-radius:16px;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+#view-results .mcTop{gap:9px}
+#view-results .mcIcon{width:40px;height:40px;border-radius:12px;font-size:21px}
+#view-results #localCard .mcName,#view-results #resultsRegistry .mcName{font-size:16.5px!important;margin:0!important;line-height:1.2}
+#view-results .mcMeta{margin-top:2px;gap:4px}
+#view-results .mcTypeDist{font-size:12.5px}
+#view-results .mcBadge{font-size:11px;padding:2px 8px}
+#view-results .mcSide{gap:3px}
+#view-results .nearBadge{font-size:11.5px;padding:2px 9px}
+#view-results .mcFav{width:30px;height:30px;font-size:16px}
+#view-results .mcRows{gap:2px;font-size:13px;line-height:1.4}
+#view-results .mcRow{gap:6px}
+#view-results .mcRow .ic{width:16px;font-size:12px}
+#view-results .mcSrc{font-size:11px;line-height:1.35}
+@media(max-width:759px){#view-results .mcSrc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+#view-results .mcLinks{padding-top:2px}
+#view-results .mcLink{font-size:14.5px;min-height:40px;padding:5px 4px}
+#view-results .skelCard{padding:10px 12px;min-height:104px;border-radius:16px}
+#aiFab{width:52px;height:52px}
+/* one-line search card + collapsed filter summary row */
+#view-results .resSearchCard{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:0}
+#view-results .resSearchQ{margin:0}
+#view-results .backBtn{margin-top:6px;min-height:32px;padding:4px 12px}
+#view-results .resTitleRow{margin-top:10px}
+#view-results .aiRecStrip .aiAskBtn{display:inline-flex;align-items:center;margin-top:4px;margin-inline-start:6px;min-height:36px;padding:6px 13px}
+#view-results .filterBar .fbToggle{width:100%;text-align:start;background:none;border:0;color:#eef1ff;font-weight:900;font-size:13px;min-height:36px;padding:4px 2px;cursor:pointer}
+#view-results .filterBar .fbRow{margin-top:6px}
+#view-results .mcFav{min-height:30px}
+/* phone: two compact business cards per row, so 4–6 results are
+   visible in one screen together with the header and search */
+@media(max-width:759px){
+  #view-results #localCard .bizGrid{grid-template-columns:1fr 1fr;gap:8px}
+  #view-results #localCard .modernCard{padding:9px 10px;gap:4px}
+  #view-results #localCard .mcTop{gap:4px 7px;flex-wrap:wrap;align-items:center}
+  #view-results #localCard .mcIcon{width:28px;height:28px;border-radius:9px;font-size:16px;order:1}
+  #view-results #localCard .mcSide{order:2;margin-inline-start:auto}
+  #view-results #localCard .mcMain{order:3;flex:1 0 100%}
+  #view-results #localCard .mcName{font-size:15px!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #view-results #localCard .mcMeta{margin-top:1px}
+  #view-results #localCard .mcTypeDist{font-size:11.5px;white-space:normal;overflow-wrap:anywhere}
+  #view-results #localCard .mcBadge,#view-results #localCard .nearBadge{font-size:10.5px;padding:1px 6px;white-space:nowrap}
+  #view-results #localCard .mcFav{width:28px;height:28px;min-height:28px;font-size:15px}
+  #view-results #localCard .mcRows{font-size:12.5px;gap:1px}
+  #view-results #localCard .mcRow .val{white-space:normal;overflow-wrap:anywhere}
+  #view-results #localCard .mcLinks{gap:2px}
+  #view-results #localCard .mcLink{flex:1;justify-content:center;text-align:center;font-size:12.5px;padding:4px 1px;white-space:normal;overflow-wrap:anywhere}
+  #view-results #localCard .skelCard{min-height:132px}
+}
+/* ===== DO IT PREMIUM design language (28.12.2026) =====
+   Modern, clean, premium: deep blue + turquoise, rounded cards,
+   soft shadows, uniform icon tiles, smooth motion, clear type.
+   Presentation layer only — every function, service, API and
+   data source is untouched. The approved navy results panel and
+   the compact one-page cards stay; the green opening sphere
+   stays as the brand mark. */
+:root{--deep:#0a1e4a;--blue:#2456e6;--turq:#14b8a6;--turq2:#2dd4bf;
+  --shadow:0 14px 36px rgba(10,30,74,.12)}
+@media(prefers-color-scheme:dark){:root{--shadow:0 14px 36px rgba(0,0,0,.42)}}
+body{background:
+  radial-gradient(900px 480px at 85% -120px,color-mix(in srgb,var(--turq) 13%,transparent),transparent 60%),
+  radial-gradient(900px 520px at 8% -160px,color-mix(in srgb,var(--blue) 12%,transparent),transparent 60%),
+  var(--bg)}
+.view.on{animation:viewIn .32s ease both}
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+button{transition:transform .16s ease,background .2s ease,color .2s ease,border-color .2s ease,box-shadow .2s ease}
+button:active{transform:scale(.98)}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--turq) 65%,transparent);outline-offset:2px}
+input,select,textarea{transition:border-color .2s ease,box-shadow .2s ease}
+input:focus,select:focus,textarea:focus{border-color:var(--turq)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--turq) 18%,transparent)}
+/* top bar + logo */
+.top{background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(18px) saturate(1.4)}
+.logo{letter-spacing:.8px}
+.logoMark{background:linear-gradient(145deg,var(--blue),var(--turq));border-radius:14px;box-shadow:0 10px 24px rgba(20,120,200,.38)}
+.pillbtn,.iconbtn{box-shadow:0 4px 14px rgba(10,30,74,.08)}
+@media(hover:hover){.pillbtn:hover,.iconbtn:hover{border-color:var(--turq);color:var(--blue)}}
+.topnav button.on{background:color-mix(in srgb,var(--turq) 16%,transparent);color:var(--blue)}
+/* home hero */
+.hero{background:linear-gradient(150deg,#081638 0%,var(--deep) 46%,#0b3b5e 100%);border-radius:32px;box-shadow:0 30px 70px rgba(8,22,56,.38)}
+.hero:before{border-color:rgba(45,212,191,.20)}
+.hero:after{background:var(--turq2);opacity:.14}
+.heroBrand{font-size:15px;font-weight:900;letter-spacing:3.5px;color:#fff;margin-bottom:14px}
+html[dir=rtl] .heroBrand{text-align:right}
+.heroBrand span{color:var(--turq2);letter-spacing:4.5px}
+.eyebrow{background:rgba(45,212,191,.14);color:var(--turq2);border-color:rgba(45,212,191,.42)}
+.hero h1{letter-spacing:-.5px}
+.hero h1 .hl{color:var(--turq2)}
+.hero p{color:#c3d4f2}
+.askbox{border-radius:24px;box-shadow:0 26px 54px rgba(4,14,40,.42)}
+#ask{font-size:18px;font-weight:600}
+.voicebtn{background:color-mix(in srgb,var(--turq) 14%,#fff);color:#0f766e;border-radius:16px}
+.doitbtn,.bigbtn{background:linear-gradient(120deg,var(--blue),#0e7fd6 55%,var(--turq));box-shadow:0 14px 30px rgba(20,110,220,.34);border-radius:16px}
+.chip{backdrop-filter:blur(6px)}
+@media(hover:hover){.chip:hover{background:rgba(45,212,191,.20);border-color:rgba(45,212,191,.55)}}
+.locbar{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16);border-radius:22px;backdrop-filter:blur(8px)}
+.locbar p{color:#c3d4f2}
+.locbtn{background:linear-gradient(120deg,var(--turq),#0ea5a4);color:#fff;box-shadow:0 10px 24px rgba(20,184,166,.32)}
+.stat{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.13);border-radius:20px}
+.stat b{color:var(--turq2)}
+.stat span{color:#c3d4f2}
+/* cards, categories, services — every screen */
+.card{border-radius:24px;box-shadow:var(--shadow)}
+@media(hover:hover){.card.catcard:hover,.modernCard[onclick]:hover{transform:translateY(-2px)}}
+.catcard{transition:transform .18s ease,border-color .2s ease,box-shadow .2s ease}
+.catcard .ic{background:linear-gradient(145deg,color-mix(in srgb,var(--blue) 13%,var(--card)),color-mix(in srgb,var(--turq) 16%,var(--card)))!important;border:1px solid color-mix(in srgb,var(--turq) 28%,var(--line));border-radius:17px}
+.mini{background:linear-gradient(120deg,var(--blue),#0e7fd6);color:#fff;border-radius:13px;box-shadow:0 8px 20px rgba(20,110,220,.26)}
+.ghost{border-radius:13px}
+@media(hover:hover){.ghost:hover{border-color:var(--turq);color:var(--blue)}}
+.searchrow input,.searchrow select,.field input,.field select,.field textarea{border-radius:16px}
+.fchip.on{background:linear-gradient(120deg,var(--blue),var(--turq));border-color:transparent;color:#fff}
+.progress i{background:linear-gradient(90deg,var(--blue),var(--turq2))}
+.note{border-radius:18px}
+.recent button{box-shadow:0 4px 14px rgba(10,30,74,.07)}
+@media(hover:hover){.recent button:hover{border-color:var(--turq);color:var(--blue)}}
+.empty{border-radius:20px}
+h2{letter-spacing:-.3px}
+/* Raider + marketplace + profile/admin inherit the same language */
+.raiderHero{background:linear-gradient(145deg,#081638,var(--deep) 55%,#0b3b5e);border-radius:32px;box-shadow:0 30px 70px rgba(8,22,56,.34)}
+.raiderHero .sub{color:#c3d4f2}
+.routebox button{background:linear-gradient(120deg,var(--turq),#0ea5a4);color:#fff;box-shadow:0 12px 26px rgba(20,184,166,.32)}
+.tgl.on{background:var(--turq)}
+.task.done .box{background:var(--turq);border-color:var(--turq)}
+.kv b{color:var(--blue)}
+@media(prefers-color-scheme:dark){.kv b{color:#7dd3fc}}
+/* floating bottom navigation (mobile first) */
+.bnav{left:10px;right:10px;bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  border:1px solid var(--line);border-radius:26px;box-shadow:0 18px 44px rgba(10,30,74,.22);padding-bottom:0;overflow:hidden}
+.bnav button{border-radius:18px;margin:5px 3px;min-height:54px}
+.bnav button.on{color:var(--blue);background:color-mix(in srgb,var(--turq) 15%,transparent)}
+@media(prefers-color-scheme:dark){.bnav button.on{color:var(--turq2)}}
+body{padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+/* floating DO IT AI + chat panel */
+#aiFab{width:46px;height:46px;inset-inline-end:10px;background:linear-gradient(145deg,var(--blue),#0e7fd6 55%,var(--turq));box-shadow:0 14px 30px rgba(20,110,220,.42),0 0 0 3px rgba(255,255,255,.35);
+  bottom:calc(86px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#aiPanel{border-radius:26px;box-shadow:0 30px 70px rgba(8,22,56,.40);
+  bottom:calc(86px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+/* room to scroll the last cards fully clear of the floating AI */
+#view-results{padding-bottom:86px}
+/* no bottom menu on the results page — the results own the screen;
+   the floating AI drops to the freed bottom corner */
+body.on-results .bnav{display:none}
+body.on-results{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+body.on-results #aiFab,body.on-results #aiPanel{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#aiAskBtn{background:linear-gradient(120deg,var(--blue),var(--turq))}
+#aiChips button{border-color:color-mix(in srgb,var(--turq) 45%,var(--line));color:var(--blue)}
+@media(prefers-color-scheme:dark){#aiChips button{color:var(--turq2)}}
+@media(hover:hover){#aiChips button:hover{background:var(--blue);color:#fff}}
+/* results: approved navy panel, premium blue/turquoise accents,
+   compact cards unchanged in size */
+#view-results{background:linear-gradient(180deg,#0c1c48 0%,#081638 100%);box-shadow:0 28px 64px rgba(8,22,56,.42)}
+#view-results .liveTag{background:rgba(45,212,191,.15);color:var(--turq2);border-color:rgba(45,212,191,.45)}
+#view-results .liveTag i{background:var(--turq2)}
+#view-results .resSearchCard{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12)}
+#view-results .resSearchKicker{color:#93b8e8}
+#view-results .resSearchLoc{color:#c3d4f2}
+#view-results .resSortNote{color:#93b8e8}
+#view-results .mcIcon{background:linear-gradient(145deg,#e3ecfd,#d9f5ef);border-color:#cfe3f5}
+.mcPhoto{overflow:hidden;padding:0}
+.mcPhoto img{width:100%;height:100%;object-fit:cover;display:block}
+#view-results .nearBadge{background:#d9f5ef;color:#0f766e}
+#view-results .mcLink{color:var(--blue)}
+#view-results .aiRecStrip{background:rgba(36,86,230,.20);border-color:rgba(45,212,191,.42)}
+#view-results .aiRecStrip .mini{background:rgba(255,255,255,.14);color:#fff;box-shadow:none;padding:3px 10px;min-height:30px;border-radius:999px}
+#view-results .aiRecStrip .aiAskBtn{background:linear-gradient(120deg,var(--blue),var(--turq));box-shadow:0 10px 24px rgba(20,150,220,.36)}
+#view-results .radiusChip.on{background:linear-gradient(120deg,var(--blue),var(--turq));border-color:transparent}
+#view-results .resultsBar .rbSearch{background:linear-gradient(120deg,#16a34a,#0ea5a4)}
+/* sheets, toast, loading */
+.sheet{border-radius:30px 30px 0 0}
+@media(min-width:700px){.sheet{border-radius:30px}}
+.toast{background:var(--deep);color:#fff;box-shadow:0 18px 44px rgba(8,22,56,.40)}
+/* phone results fit: header + search + 4 compact cards in one screen */
+@media(max-width:759px){
+  #view-results{padding-top:10px}
+  #view-results .resBrandName{font-size:19px}
+  #view-results .liveTag{padding:3px 9px;font-size:10.5px}
+  #view-results .resSearchCard{margin-top:8px;padding:8px 12px}
+  #view-results .resSearchKicker{display:none}
+  #view-results .resSearchQ{font-size:20px}
+  #view-results .resSearchLoc{font-size:12.5px}
+  #view-results .resultsBar{margin-top:7px}
+  #view-results .backBtn{margin-top:5px;min-height:30px}
+  #view-results .resTitleRow{margin-top:8px}
+  #view-results #localCard .resTitleRow h3{font-size:19px!important}
+  #view-results .aiRecStrip{margin-top:7px;padding:8px 11px;font-size:13px;line-height:1.4}
+  #view-results .filterBar{margin-top:7px;padding:5px 9px}
+  #view-results .filterBar .fbToggle{min-height:34px}
+  #view-results #localCard .modernCard{padding:8px 9px;gap:3px}
+  #view-results #localCard .mcMeta{flex-wrap:wrap;overflow:visible}
+  #view-results #localCard .mcLink{min-height:38px}
+}
+
+/* ===== Smart Auto Language picker ===== */
+.langPickBtn{display:inline-flex;align-items:center;gap:7px;border-radius:999px;font-weight:900;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.langPickBtn .lpFlag{font-size:17px;line-height:1}
+.langPickBtn .lpChev{opacity:.65;font-size:12px}
+.hpLang.langPickBtn{padding:9px 14px;font-size:15px}
+#langBtn.langPickBtn{padding:8px 13px;font-size:14.5px}
+#navLangBtn{flex:none;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;padding:9px 12px;font-size:14px}
+@media(max-width:560px){#navLangBtn .lpName{display:none}#langBtn .lpName{max-width:74px;overflow:hidden;text-overflow:ellipsis}}
+#langMenu{position:fixed;inset:0;z-index:420;display:none;background:rgba(5,8,26,.45)}
+#langMenu.open{display:block}
+.langCard{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));inset-inline-end:12px;width:min(340px,calc(100vw - 24px));max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px));overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:24px;box-shadow:0 28px 64px rgba(4,14,40,.4);padding:18px}
+.langCardTop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.langCardBrand{font-size:21px;font-weight:900;letter-spacing:.4px}
+.smartLangTag{background:#dcf5e3;color:#15803d;border-radius:999px;padding:5px 12px;font-weight:900;font-size:13px;direction:ltr}
+@media(prefers-color-scheme:dark){.smartLangTag{background:rgba(34,197,94,.2);color:#4ade80}}
+.langCardLabel{margin:16px 0 4px;font-size:17px;font-weight:900}
+.langCardAuto{margin:0 0 12px;color:var(--muted);font-size:13.5px;font-weight:700;line-height:1.5}
+.langOpts{display:grid;gap:8px}
+.langOpt{display:flex;align-items:center;gap:11px;width:100%;text-align:start;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;padding:12px 14px;font-weight:900;font-size:16px;min-height:52px}
+.langOpt .loFlag{font-size:21px;line-height:1}
+.langOpt .loName{flex:1;min-width:0}
+.langOpt .loNote{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-top:2px}
+.langOpt.on{border-color:#16a34a;background:rgba(34,197,94,.1)}
+.langOpt .loCheck{color:#16a34a;font-weight:900}
+.langAutoBtn{margin-top:12px;width:100%;border:1.5px dashed var(--line);background:transparent;color:var(--ink);border-radius:16px;padding:12px 14px;font-weight:900;min-height:50px}
+.langAutoBtn.on{border-color:#16a34a;color:#15803d}
+@media(prefers-reduced-motion:reduce){
+  .view.on{animation:none}
+  button,.card,.catcard,input,select,textarea{transition:none}
+  button:active{transform:none}
+}
+/* ===== NEON DARK DESIGN (user-approved reference, 28.12.2026) =====
+   Deep navy, glowing neon borders, colorful category tiles, a big
+   orange AI button raised at the bottom centre, and a live-tracking
+   card. Hebrew RTL and the search/results flow are unchanged. */
+:root{--bg:#04081c;--card:#0a1230;--ink:#f4f7ff;--muted:#a9b8e8;--line:rgba(96,165,250,.35);
+ --navy:#060b26;--violet:#8b5cf6;--lime:#a3e635;--teal:#2dd4bf;--orange:#ff8a00;
+ --soft:#101c46;--shadow:0 18px 45px rgba(0,0,20,.55);color-scheme:dark}
+body{background:
+ radial-gradient(900px 500px at 85% -10%,rgba(37,99,235,.28),transparent 60%),
+ radial-gradient(800px 480px at 8% 8%,rgba(168,85,247,.20),transparent 60%),
+ radial-gradient(700px 520px at 50% 110%,rgba(255,138,0,.12),transparent 60%),
+ #04081c;color:var(--ink)}
+.top{background:rgba(4,8,28,.82);border-bottom:1px solid rgba(96,165,250,.30)}
+.hero{background:linear-gradient(160deg,rgba(13,27,76,.92),rgba(6,11,38,.96));
+ border:1.5px solid rgba(96,165,250,.55);border-radius:30px;
+ box-shadow:0 0 0 1px rgba(59,130,246,.25),0 24px 60px rgba(0,0,30,.6),0 0 42px rgba(37,99,235,.28)}
+.hero h1 .hl{color:#38bdf8;text-shadow:0 0 18px rgba(56,189,248,.65)}
+.askbox{background:#0a1230;border:1.5px solid rgba(96,165,250,.5);
+ box-shadow:0 0 26px rgba(37,99,235,.30),inset 0 0 18px rgba(37,99,235,.08)}
+#ask{color:var(--ink)}#ask::placeholder{color:#8ea3d8}
+.doitbtn{background:linear-gradient(120deg,#ff8a00,#ff5e00);color:#fff;
+ box-shadow:0 12px 30px rgba(255,110,0,.45),0 0 24px rgba(255,138,0,.35)}
+.card,.modernCard{background:linear-gradient(165deg,rgba(16,28,70,.92),rgba(7,13,40,.96));
+ border:1.5px solid rgba(96,165,250,.38);color:var(--ink);
+ box-shadow:0 14px 36px rgba(0,0,25,.5),inset 0 0 22px rgba(37,99,235,.06)}
+.sub,.mcSubName,.matchMeta{color:var(--muted)}
+.note{background:rgba(16,28,70,.85);border:1px solid rgba(96,165,250,.4);color:var(--ink)}
+.empty{border-color:rgba(96,165,250,.45);color:var(--muted)}
+.field input,.field select,.field textarea,.searchrow input,.searchrow select,
+.locrow input,.navManualRow input{background:#0a1230;color:var(--ink);
+ border:1.5px solid rgba(96,165,250,.45)}
+.field label{color:var(--ink)}
+.mini{background:linear-gradient(120deg,#2563eb,#06b6d4);color:#fff;border:0;
+ box-shadow:0 8px 22px rgba(37,99,235,.4)}
+.ghost,.pillbtn,.iconbtn,.backBtn{background:rgba(16,28,70,.9);color:var(--ink);
+ border:1.5px solid rgba(96,165,250,.45)}
+.radiusChip,.fchip{background:rgba(16,28,70,.9);color:var(--muted);
+ border:1.5px solid rgba(96,165,250,.4)}
+.radiusChip.on{background:linear-gradient(120deg,#ff8a00,#ff5e00);border-color:#ff8a00;color:#fff}
+.chip{background:rgba(16,28,70,.9);border:1.5px solid rgba(96,165,250,.5);color:#fff}
+/* colorful neon category + hub tiles, like the reference */
+#catGrid .catcard,#hubGrid .card{position:relative;overflow:hidden;text-align:start}
+#catGrid .catcard .ic{font-size:30px;background:rgba(4,8,28,.65)!important;
+ border:1.5px solid currentColor!important;border-radius:18px}
+#catGrid .catcard:nth-child(8n+1),#hubGrid .card:nth-child(8n+1),#homeHubs .chip:nth-child(8n+1){--neon:#22ff88}
+#catGrid .catcard:nth-child(8n+2),#hubGrid .card:nth-child(8n+2),#homeHubs .chip:nth-child(8n+2){--neon:#c084fc}
+#catGrid .catcard:nth-child(8n+3),#hubGrid .card:nth-child(8n+3),#homeHubs .chip:nth-child(8n+3){--neon:#38bdf8}
+#catGrid .catcard:nth-child(8n+4),#hubGrid .card:nth-child(8n+4),#homeHubs .chip:nth-child(8n+4){--neon:#ff8a00}
+#catGrid .catcard:nth-child(8n+5),#hubGrid .card:nth-child(8n+5),#homeHubs .chip:nth-child(8n+5){--neon:#fb7185}
+#catGrid .catcard:nth-child(8n+6),#hubGrid .card:nth-child(8n+6),#homeHubs .chip:nth-child(8n+6){--neon:#f43f5e}
+#catGrid .catcard:nth-child(8n+7),#hubGrid .card:nth-child(8n+7),#homeHubs .chip:nth-child(8n+7){--neon:#fbbf24}
+#catGrid .catcard:nth-child(8n+8),#hubGrid .card:nth-child(8n+8),#homeHubs .chip:nth-child(8n+8){--neon:#2dd4bf}
+#catGrid .catcard,#hubGrid .card{border-color:color-mix(in srgb,var(--neon) 55%,transparent);
+ box-shadow:0 0 20px color-mix(in srgb,var(--neon) 22%,transparent),inset 0 -3px 0 var(--neon)}
+#catGrid .catcard .ic{color:var(--neon);filter:drop-shadow(0 0 9px var(--neon))}
+#hubGrid .card h3{text-shadow:0 0 14px color-mix(in srgb,var(--neon) 65%,transparent)}
+#homeHubs{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
+#homeHubs .chip{background:linear-gradient(165deg,rgba(16,28,70,.95),rgba(7,13,40,.97));
+ border:1.5px solid color-mix(in srgb,var(--neon) 60%,transparent);color:#fff;
+ border-radius:18px;padding:15px 12px;font-size:15px;font-weight:900;text-align:center;
+ box-shadow:0 0 18px color-mix(in srgb,var(--neon) 22%,transparent),inset 0 -3px 0 var(--neon)}
+/* bottom bar with the big orange AI button raised at the centre */
+.bnav{background:linear-gradient(180deg,rgba(13,27,76,.96),rgba(5,9,32,.98));
+ border:1.5px solid rgba(96,165,250,.55);overflow:visible;
+ box-shadow:0 -6px 34px rgba(37,99,235,.35),0 0 30px rgba(37,99,235,.25)}
+.bnavin{grid-template-columns:repeat(6,1fr);align-items:end;overflow:visible}
+.bnav button{color:#a9b8e8;background:transparent}
+.bnav button.on{color:#38bdf8;background:rgba(56,189,248,.14);
+ text-shadow:0 0 12px rgba(56,189,248,.7)}
+.hpNav{grid-template-columns:repeat(6,1fr);align-items:end;overflow:visible;
+ background:linear-gradient(180deg,rgba(13,27,76,.96),rgba(5,9,32,.98));
+ border:1.5px solid rgba(96,165,250,.55);
+ box-shadow:0 -6px 34px rgba(37,99,235,.35),0 0 30px rgba(37,99,235,.25)}
+.hpSearch{background:#0a1230;border:1.5px solid rgba(96,165,250,.55);
+ box-shadow:0 0 28px rgba(37,99,235,.35),inset 0 0 18px rgba(37,99,235,.08)}
+#splashAsk{color:var(--ink);background:transparent}
+#splashAsk::placeholder{color:#8ea3d8}
+.bnav button.aiCenter,.hpNav button.aiCenter{position:relative;z-index:2;margin:0 auto;min-height:58px;
+ width:66px;height:66px;border-radius:50%;transform:translateY(-20px);
+ background:radial-gradient(circle at 32% 26%,#ffd28a 0%,#ffb020 34%,#ff8a00 62%,#f25c00 100%);
+ color:#fff;font-size:25px;font-weight:900;letter-spacing:.5px;
+ box-shadow:0 14px 34px rgba(255,110,0,.55),0 0 34px rgba(255,138,0,.55),
+  0 0 0 5px rgba(255,138,0,.18),0 0 0 10px rgba(56,189,248,.14)}
+.bnav button.aiCenter:active,.hpNav button.aiCenter:active{transform:translateY(-20px) scale(.96)}
+/* live tracking card */
+.liveTrack{margin-top:16px;border-radius:24px;padding:18px;
+ background:linear-gradient(160deg,rgba(10,20,58,.96),rgba(5,9,32,.98));
+ border:1.5px solid rgba(56,189,248,.55);
+ box-shadow:0 0 28px rgba(56,189,248,.25),inset 0 0 26px rgba(37,99,235,.10)}
+.liveTrack .ltHead{display:flex;align-items:center;gap:9px;font-weight:900;font-size:18px}
+.liveTrack .ltDot{width:12px;height:12px;border-radius:50%;background:#22ff88;
+ box-shadow:0 0 14px #22ff88;flex:none}
+.liveTrack .ltRoute{height:54px;margin:12px 0 4px;border-radius:16px;position:relative;
+ background:linear-gradient(120deg,rgba(37,99,235,.16),rgba(168,85,247,.12));
+ border:1px solid rgba(96,165,250,.35);overflow:hidden}
+.liveTrack .ltRoute:before{content:"";position:absolute;inset:auto 6% 34% 6%;height:4px;
+ border-radius:99px;background:linear-gradient(90deg,#38bdf8,#ff8a00);
+ box-shadow:0 0 16px rgba(255,138,0,.8)}
+.liveTrack .ltRoute:after{content:"🛵";position:absolute;inset-inline-end:8%;bottom:44%;font-size:26px;
+ filter:drop-shadow(0 0 10px rgba(255,138,0,.8))}
+.liveTrack .ltPin{position:absolute;inset-inline-start:6%;bottom:22%;font-size:22px;
+ filter:drop-shadow(0 0 10px rgba(56,189,248,.9))}
+.resultsBar{background:#0a1230;border:1.5px solid rgba(96,165,250,.5)}
+.resultsBar textarea{color:var(--ink);background:transparent}
+.mcName,.mcNameBtn{color:var(--ink)}
+.mcTypeDist{color:#7dd3fc}.mcRow .val{color:var(--ink)}.mcSrc{color:var(--muted)}
+.tag{background:rgba(56,189,248,.16);color:#bae6fd}
+#view-results .card{--muted:#a9b8e8;--line:rgba(96,165,250,.38);--soft:#101c46;
+ --card:#0a1230;--ink:#f4f7ff;color:#f4f7ff;
+ background:linear-gradient(165deg,rgba(16,28,70,.94),rgba(7,13,40,.97));
+ border:1.5px solid rgba(96,165,250,.42);
+ box-shadow:0 14px 36px rgba(0,0,25,.5),0 0 22px rgba(37,99,235,.16)}
+#view-results .card .sub,#view-results .card .srcNote,#view-results .card .matchMeta{color:#a9b8e8}
+#view-results .card .note{background:rgba(16,28,70,.9);color:#f4f7ff;
+ border:1px solid rgba(96,165,250,.4)}
+#view-results .card .ghost,#view-results .card .bigOption,
+#view-results .card .bizActions a,#view-results .card .bizActions button{
+ background:rgba(16,28,70,.92);color:#f4f7ff;border:1.5px solid rgba(96,165,250,.45)}
+#view-results .modernCard{background:linear-gradient(165deg,rgba(16,28,70,.94),rgba(7,13,40,.97));
+ border:1.5px solid rgba(96,165,250,.42);color:#f4f7ff}
+.mcIcon{background:rgba(4,8,28,.7)!important;border:1.5px solid rgba(56,189,248,.55)!important;
+ filter:drop-shadow(0 0 8px rgba(56,189,248,.45))}
+.mcLink{color:#38bdf8}.mcLink.off{color:#64748b}
+.nearBadge{background:rgba(34,255,136,.16);color:#4ade80}
+/* High-contrast result cards (28.12.2026 phone screenshot): the dark
+   neon card must never carry dark text. Business name, distance and
+   phone are the three facts the user scans first, so they are large,
+   bold and bright against the navy card in every color scheme. */
+#view-results .modernCard{--ink:#ffffff;--muted:#dbeafe;--line:rgba(147,197,253,.55);
+ background:linear-gradient(165deg,#16265e 0%,#0a173f 58%,#07102e 100%);
+ border:1.5px solid rgba(125,211,252,.72);color:#ffffff;
+ box-shadow:0 14px 36px rgba(0,0,25,.55),0 0 0 1px rgba(125,211,252,.18),0 0 24px rgba(37,99,235,.22)}
+#view-results .mcName,#view-results .mcNameBtn{color:#ffffff!important;opacity:1;text-shadow:0 1px 2px rgba(0,0,0,.55)}
+#view-results #localCard .mcName{font-size:17px!important;line-height:1.28}
+#view-results .mcSubName{color:#dbeafe!important;font-size:14px;font-weight:800;opacity:1}
+#view-results .mcTypeDist{color:#e0f2fe!important;font-size:14px;font-weight:900;opacity:1}
+#view-results .mcDistText{display:inline-flex;align-items:center;background:#facc15;color:#111827;
+ border-radius:999px;padding:3px 10px;font-size:15px;font-weight:1000;line-height:1.25;
+ box-shadow:0 4px 14px rgba(250,204,21,.28)}
+#view-results .mcBadge{opacity:1;font-weight:1000}
+#view-results .mcBadge.warn{background:#f59e0b;color:#111827}
+#view-results .mcBadge.ok{background:#22c55e;color:#052e16}
+#view-results .nearBadge{background:#22c55e;color:#052e16;font-weight:1000}
+#view-results .mcRows{color:#ffffff;font-size:14px}
+#view-results .mcRow .val{color:#ffffff!important;font-weight:800;opacity:1}
+#view-results .mcRow .na{color:#fde68a!important;font-weight:900;opacity:1}
+#view-results .mcAddrRow .val{color:#e0f2fe!important}
+#view-results .mcPhoneRow .val,#view-results .mcPhoneRow a{color:#ffffff!important;font-size:16px;font-weight:1000;letter-spacing:.2px}
+#view-results .mcPhoneRow a{text-decoration:underline;text-decoration-color:#4ade80;text-decoration-thickness:2px;text-underline-offset:3px}
+#view-results .mcSrc{color:#dbeafe!important;font-weight:800;opacity:1}
+#view-results .mcMatch{background:rgba(34,197,94,.24);color:#dcfce7;border:1px solid rgba(74,222,128,.55)}
+#view-results .mcMatch.gradeB{background:rgba(59,130,246,.28);color:#dbeafe;border-color:rgba(147,197,253,.65)}
+#view-results .mcMatch.gradeC{background:rgba(245,158,11,.28);color:#fef3c7;border-color:rgba(251,191,36,.7)}
+#view-results .mcMatch.gradeD{background:rgba(220,38,38,.28);color:#fee2e2;border-color:rgba(252,165,165,.7)}
+#view-results .mcLinks{border-top:1px solid rgba(147,197,253,.45)}
+#view-results .mcLink{color:#7dd3fc!important;font-weight:1000;opacity:1}
+#view-results .mcLink.callLink{color:#4ade80!important}
+#view-results .mcLink.off{color:#cbd5e1!important;opacity:1}
+#view-results .mcFav{background:#ffffff;color:#b45309;border-color:#facc15}
+#view-results .mcLinks{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}
+#view-results .mcLink{white-space:normal;word-break:normal;overflow-wrap:normal;
+ min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+#view-results .mcSrc{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere}
+#view-results .mcSrcShort,.mcSrcShort{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;overflow-wrap:normal!important}
+@media(max-width:759px){
+ #view-results #localCard .mcName{font-size:16.5px!important;-webkit-line-clamp:3}
+ #view-results .mcDistText{font-size:14.5px;padding:3px 9px}
+ #view-results #localCard .mcRows{font-size:13.5px;line-height:1.45}
+ #view-results .mcPhoneRow .val,#view-results .mcPhoneRow a{font-size:15.5px}
+ #view-results #localCard .mcLink{font-size:13.5px;min-height:42px}
+}
+/* No overlap inside the phone cards (28.12.2026 screenshot): the
+   business type gets its own full line, the distance/near/partial
+   badges wrap on the line under it, and the name wraps naturally
+   instead of a clamped box sitting over the rows below. */
+@media(max-width:759px){
+ #view-results #localCard .modernCard{gap:6px}
+ #view-results #localCard .mcName{display:block;-webkit-line-clamp:unset;overflow:visible;line-height:1.3}
+ #view-results #localCard .mcSubName{margin-top:2px;line-height:1.35}
+ #view-results #localCard .mcMeta{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;align-items:center}
+ #view-results #localCard .mcTypeDist{flex:1 0 100%;line-height:1.35}
+ #view-results #localCard .mcRows{margin-top:6px}
+}
+/* ===== Opening screen fits exactly one screen (28.12.2026) =====
+   Everything that was on the opening screen stays — brand, headline,
+   search with voice, SOS, quick categories, DO IT AI examples and the
+   bottom nav — sized and spaced to the viewport height so nothing is
+   cut off and the page does not scroll. Shorter screens get a tighter
+   step; landscape-height screens may scroll rather than crush text. */
+/* One opening page only (28.12.2026 screenshot): the splash covers
+   the LARGE viewport height, so when Safari's toolbar shrinks the
+   visible area nothing of the page behind it peeks out at the
+   bottom; the content column still fits the small (visible) height.
+   While the opening page is open, the app bars behind it are hidden
+   entirely and the page background matches the splash. */
+body.splash-open{background:#081638}
+body.splash-open .bnav,body.splash-open .top{display:none!important}
+#splash{overflow:hidden;height:100dvh;height:100lvh;min-height:100lvh;scrollbar-width:none;overscroll-behavior:none}
+#splash .homePremium{height:100dvh;height:100svh}
+#splash::-webkit-scrollbar{display:none;width:0;height:0}
+#splash .homePremium{height:100dvh;height:100svh;max-height:100svh;display:flex;flex-direction:column;
+ justify-content:space-between;gap:8px;
+ padding:calc(10px + env(safe-area-inset-top,0px)) 16px calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#splash .homePremium>*{flex:none;margin-top:0;margin-bottom:0}
+#splash .hpTop{gap:8px}
+#splash .hpBrand{gap:8px}
+#splash .hpSphere{width:40px;height:40px}
+#splash .hpLogo{font-size:25px}
+#splash .hpPremium{font-size:9px;letter-spacing:2px;padding:3px 8px 3px 10px}
+#splash .hpLang{padding:6px 12px;font-size:14px;min-height:38px}
+#splash .hpTitle{font-size:clamp(27px,min(7.4vw,4.8dvh),40px);line-height:1.05}
+#splash .hpSub{font-size:14px;line-height:1.35}
+#splash .hpSearch{flex-wrap:nowrap;gap:6px;padding:6px;border-radius:20px}
+#splash #splashAsk{flex:1 1 auto;order:0;font-size:16.5px;padding:10px 6px;
+ min-height:44px;height:44px;max-height:72px;overflow-y:auto}
+#splash #splashAsk::placeholder{font-size:14.5px}
+#splash .micBtn{width:44px;height:44px;border-radius:14px}
+#splash .micBtn svg{width:22px;height:22px}
+#splash .voiceLangBtn{min-width:44px;height:44px;border-radius:14px;font-size:14px;padding:0 6px}
+#splash .hpSearchBtn{flex:none;padding:10px 13px;font-size:16px;border-radius:14px;min-height:44px}
+#splash .sosBtn{gap:10px;padding:10px 14px;border-radius:18px}
+#splash .sosBtn .sosIc{width:40px;height:40px;font-size:21px}
+#splash .sosBtn b{font-size:17px}
+#splash .sosBtn small{font-size:11.5px;line-height:1.3}
+#splash .hpLabel{font-size:13.5px}
+#splash .hpCats{gap:7px}
+#splash .hpCats button{padding:7px 12px;font-size:13.5px;min-height:34px}
+#splash .hpAi{padding:12px 14px;border-radius:20px}
+#splash .hpAiHead{font-size:16.5px}
+#splash .hpAi p{margin:4px 0 8px;font-size:13.5px;line-height:1.4}
+#splash .hpAiChips{gap:6px}
+#splash .hpAiChips button{padding:6px 11px;font-size:12.5px;min-height:31px}
+#splash .hpNav button{min-height:50px;padding:6px 2px 5px;margin:4px 3px;font-size:11.5px}
+#splash .hpNav button .bi{font-size:19px}
+#splash .hpNav button.aiCenter{width:56px;height:56px;min-height:56px;font-size:22px;transform:translateY(-14px)}
+#splash .hpNav button.aiCenter:active{transform:translateY(-14px) scale(.96)}
+/* Bottom menu is בית + Ai only (user-marked 28.12.2026): a compact
+   centred pill on the opening screen and in the app alike. */
+.hpNav,.bnav{left:50%;right:auto;transform:translateX(-50%);
+ width:min(230px,calc(100% - 20px))}
+.hpNav{grid-template-columns:1fr 1fr}
+.bnavin{grid-template-columns:1fr 1fr;max-width:none}
+@media(max-height:760px){
+ #splash .homePremium{gap:6px;padding-top:calc(8px + env(safe-area-inset-top,0px));
+  padding-bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+ #splash .hpSphere{width:36px;height:36px}
+ #splash .hpLogo{font-size:23px}
+ #splash .hpLang{padding:5px 10px;font-size:13.5px;min-height:36px}
+ #splash .hpSub{font-size:13.5px}
+ #splash #splashAsk{font-size:16px;padding:8px;min-height:40px;height:40px}
+ #splash .micBtn{width:40px;height:40px}
+ #splash .voiceLangBtn{min-width:40px;height:40px}
+ #splash .hpSearchBtn{padding:8px 14px;min-height:40px}
+ #splash .sosBtn{padding:8px 12px}
+ #splash .sosBtn .sosIc{width:36px;height:36px;font-size:19px}
+ #splash .sosBtn b{font-size:16px}
+ #splash .sosBtn small{font-size:11px}
+ #splash .hpLabel{font-size:13px}
+ #splash .hpCats{gap:6px}
+ #splash .hpCats button{padding:6px 11px;font-size:13px;min-height:32px}
+ #splash .hpAi{padding:10px 12px}
+ #splash .hpAiHead{font-size:15.5px}
+ #splash .hpAi p{margin:3px 0 7px;font-size:13px}
+ #splash .hpAiChips button{padding:5px 10px;font-size:12px;min-height:29px}
+ #splash .hpNav button{min-height:47px}
+ #splash .hpNav button.aiCenter{width:52px;height:52px;min-height:52px;transform:translateY(-12px)}
+ #splash .hpNav button.aiCenter:active{transform:translateY(-12px) scale(.96)}
+}
+@media(max-height:640px){
+ #splash .homePremium{gap:5px;padding-top:calc(6px + env(safe-area-inset-top,0px));
+  padding-bottom:calc(72px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+ #splash .hpSphere{width:32px;height:32px}
+ #splash .hpLogo{font-size:21px}
+ #splash .hpPremium{font-size:8px;padding:2px 6px 2px 8px}
+ #splash .hpLang{padding:4px 9px;font-size:13px;min-height:34px}
+ #splash .hpTitle{font-size:clamp(23px,min(6.8vw,4.4dvh),30px)}
+ #splash .hpSub{font-size:12.5px}
+ #splash #splashAsk{font-size:15.5px;padding:7px;min-height:38px;height:38px}
+ #splash .micBtn{width:38px;height:38px;border-radius:12px}
+ #splash .voiceLangBtn{min-width:38px;height:38px;border-radius:12px;font-size:13px}
+ #splash .hpSearchBtn{padding:7px 12px;font-size:15px;border-radius:12px;min-height:38px}
+ #splash .sosBtn{padding:7px 11px}
+ #splash .sosBtn .sosIc{width:32px;height:32px;font-size:18px}
+ #splash .sosBtn b{font-size:15px}
+ #splash .sosBtn small{font-size:10.5px}
+ #splash .hpLabel{font-size:12.5px}
+ #splash .hpCats{gap:5px}
+ #splash .hpCats button{padding:5px 10px;font-size:12.5px;min-height:30px}
+ #splash .hpAi{padding:9px 11px}
+ #splash .hpAiHead{font-size:15px}
+ #splash .hpAi p{margin:3px 0 6px;font-size:12.5px;line-height:1.35}
+ #splash .hpAiChips{gap:5px}
+ #splash .hpAiChips button{padding:4px 9px;font-size:11.5px;min-height:27px}
+ #splash .hpNav button{min-height:44px;font-size:11px}
+ #splash .hpNav button .bi{font-size:17px}
+ #splash .hpNav button.aiCenter{width:48px;height:48px;min-height:48px;font-size:20px;transform:translateY(-10px)}
+ #splash .hpNav button.aiCenter:active{transform:translateY(-10px) scale(.96)}
+}
+@media(max-width:360px){
+ #splash .hpSphere{width:34px;height:34px}
+ #splash .hpLogo{font-size:22px}
+ #splash .hpPremium{font-size:8px;letter-spacing:1.5px;padding:2px 6px 2px 8px}
+ #splash .hpLang{padding:5px 9px;font-size:13px}
+ #splash .hpCats button{padding:6px 9px;font-size:12.5px}
+ #splash .hpAiChips button{padding:5px 9px;font-size:11.5px}
+}
+/* One screen on the phone as actually seen (28.12.2026 screenshot):
+   Safari's toolbars leave far less than the full device height, so
+   at these heights everything shrinks another step and the whole
+   opening screen — brand to bottom nav — stays inside the visible
+   screen. No scrolling, no side scrollbar, nothing under the nav. */
+#splash .hpSearch{width:100%}
+#splash .suggestRow{margin-top:0}
+#splash .suggestChip{min-height:30px;padding:5px 10px;font-size:12.5px}
+@media(max-height:720px){
+ #splash .homePremium{gap:5px;padding-top:calc(6px + env(safe-area-inset-top,0px));
+  padding-bottom:calc(70px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+ #splash .hpSphere{width:32px;height:32px}
+ #splash .hpLogo{font-size:21px}
+ #splash .hpPremium{font-size:8px;padding:2px 6px 2px 8px}
+ #splash .hpLang{padding:4px 9px;font-size:13px;min-height:34px}
+ #splash .hpTitle{font-size:clamp(24px,min(6.8vw,4.6svh),32px)}
+ #splash .hpSub{font-size:13px}
+ #splash .hpSearch{padding:5px}
+ #splash #splashAsk{font-size:16px;padding:7px;min-height:40px;height:40px}
+ #splash .micBtn{width:40px;height:40px;border-radius:12px}
+ #splash .voiceLangBtn{min-width:40px;height:40px;border-radius:12px;font-size:13px}
+ #splash .hpSearchBtn{padding:7px 12px;font-size:15px;border-radius:12px;min-height:40px}
+ #splash .sosBtn{padding:8px 12px}
+ #splash .sosBtn .sosIc{width:34px;height:34px;font-size:18px}
+ #splash .sosBtn b{font-size:16px}
+ #splash .sosBtn small{font-size:11px}
+ #splash .hpLabel{font-size:12.5px}
+ #splash .hpCats{gap:6px}
+ #splash .hpCats button{padding:5px 10px;font-size:12.5px;min-height:30px}
+ #splash .hpAi{padding:10px 12px}
+ #splash .hpAiHead{font-size:15px}
+ #splash .hpAi p{margin:3px 0 6px;font-size:12.5px;line-height:1.35}
+ #splash .hpAiChips{gap:5px}
+ #splash .hpAiChips button{padding:4px 9px;font-size:11.5px;min-height:27px}
+ #splash .hpNav button{min-height:44px;font-size:11px}
+ #splash .hpNav button .bi{font-size:17px}
+ #splash .hpNav button.aiCenter{width:50px;height:50px;min-height:50px;font-size:20px;transform:translateY(-10px)}
+ #splash .hpNav button.aiCenter:active{transform:translateY(-10px) scale(.96)}
+}
+@media(max-height:620px){
+ #splash .homePremium{gap:4px;padding-top:calc(5px + env(safe-area-inset-top,0px));
+  padding-bottom:calc(64px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+ #splash .hpSphere{width:28px;height:28px}
+ #splash .hpLogo{font-size:19px}
+ #splash .hpLang{min-height:31px;font-size:12.5px}
+ #splash .hpTitle{font-size:clamp(22px,min(6.4vw,4.2svh),28px)}
+ #splash .hpSub{font-size:12px}
+ #splash #splashAsk{min-height:36px;height:36px;font-size:15.5px}
+ #splash .micBtn{width:36px;height:36px}
+ #splash .voiceLangBtn{min-width:36px;height:36px}
+ #splash .hpSearchBtn{min-height:36px;font-size:14.5px}
+ #splash .sosBtn{padding:7px 11px}
+ #splash .sosBtn .sosIc{width:30px;height:30px;font-size:16px}
+ #splash .sosBtn b{font-size:15px}
+ #splash .sosBtn small{font-size:10.5px}
+ #splash .hpCats{gap:5px}
+ #splash .hpCats button{padding:4px 9px;font-size:12px;min-height:27px}
+ #splash .hpAi{padding:8px 11px}
+ #splash .hpAiHead{font-size:14px}
+ #splash .hpAi p{font-size:12px;margin:2px 0 5px}
+ #splash .hpAiChips button{padding:3px 8px;font-size:11px;min-height:25px}
+ #splash .hpNav button{min-height:40px}
+ #splash .hpNav button.aiCenter{width:46px;height:46px;min-height:46px;transform:translateY(-9px)}
+ #splash .hpNav button.aiCenter:active{transform:translateY(-9px) scale(.96)}
+}
+@media(max-height:520px){
+ #splash{overflow-y:auto}
+ #splash .homePremium{height:auto;min-height:100%;max-height:none;justify-content:flex-start;gap:8px}
+}
+/* ===== Back button (28.12.2026): one clear, always-visible way back
+   to the previous page, on every screen except the opening home.
+   It floats opposite the AI button (inline-start), above the bottom
+   menu; on the results page, where there is no bottom menu, it drops
+   to the freed bottom corner. The arrow points right in RTL and
+   flips to the left in LTR. */
+#backFab{position:fixed;z-index:64;inset-inline-start:12px;
+ bottom:calc(86px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+ display:none;align-items:center;gap:7px;min-height:52px;padding:12px 19px;
+ border-radius:999px;border:1.5px solid rgba(94,234,212,.7);
+ background:linear-gradient(120deg,#16a34a,#0ea5a4);color:#fff;
+ font-weight:900;font-size:16.5px;line-height:1;
+ box-shadow:0 14px 32px rgba(14,165,164,.45),0 0 0 3px rgba(255,255,255,.22);
+ -webkit-tap-highlight-color:transparent}
+#backFab.show{display:inline-flex}
+body.splash-open #backFab{display:none!important}
+body.on-results #backFab{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#backFab svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+html[dir="ltr"] #backFab svg{transform:scaleX(-1)}
+#backFab:active{transform:scale(.96)}
+#backFab:focus-visible{outline:3px solid #5eead4;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){#backFab:active{transform:none}}
+/* ===== iPhone / Safari flight & vacation form fix (29.12.2026) =====
+   One clean column on narrow screens instead of two cramped ones,
+   city/airport suggestion cards at one uniform width with height
+   fitted to their text, no word broken in the middle, and enough
+   scroll room at the end so the green back button and the Safari
+   bottom bar never cover a field or a result. Logical properties
+   only, so Hebrew stays full RTL and English full LTR. The existing
+   blue DO IT design and every function are unchanged. */
+body{overflow-x:clip;max-width:100%}
+#view-results{max-width:100%;padding-bottom:calc(158px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+body.on-results{padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.grid.g2.vacForm{gap:14px}
+.grid.g2.vacForm>.field{min-width:0;margin-bottom:0}
+.grid.g2.vacForm .field label{line-height:1.35;word-break:normal;overflow-wrap:break-word;hyphens:none;text-align:start}
+.grid.g2.vacForm input,.grid.g2.vacForm select,.grid.g2.vacForm textarea{
+ width:100%;max-width:100%;min-width:0;min-height:52px;font-size:16px;
+ text-align:start;padding:13px 15px;
+ scroll-margin-top:96px;scroll-margin-bottom:calc(150px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.grid.g2.vacForm input[type="date"]{-webkit-appearance:none;appearance:none;line-height:1.3}
+.grid.g2.vacForm input[type="date"]::-webkit-date-and-time-value{text-align:start;margin:0}
+.grid.g2.vacForm input[type="number"]{font-variant-numeric:tabular-nums}
+.vacSuggest{grid-template-columns:minmax(0,1fr);width:100%;max-width:100%}
+@media(min-width:700px){.vacSuggest{grid-template-columns:repeat(2,minmax(0,1fr))}.vacSuggestTitle{grid-column:1/-1}}
+.vacSuggestItem{width:100%;max-width:100%;min-width:0;min-height:54px;height:auto;line-height:1.35}
+.vacSuggestItem b{min-width:0;word-break:normal;overflow-wrap:break-word;hyphens:none;text-align:start}
+.vacSuggestItem small{white-space:normal;word-break:normal;overflow-wrap:break-word;text-align:end;flex:0 1 auto;line-height:1.35}
+.vacSuggestTitle,.vacSuggestNone{word-break:normal;overflow-wrap:break-word;line-height:1.45}
+.vacAirportChips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;margin-top:8px;width:100%;max-width:100%}
+.vacAirportChip{width:100%;max-width:100%;min-width:0;min-height:52px;height:auto;padding:11px 14px;
+ border-radius:16px;font-size:15px;line-height:1.35;text-align:center;
+ white-space:normal;word-break:normal;overflow-wrap:break-word;hyphens:none}
+#vacDestAirports .sub,#vacOriginAirports .sub{word-break:normal;overflow-wrap:break-word;line-height:1.5}
+/* while the iPhone keyboard is open the floating buttons step aside
+   so they can never cover the active field (class set in JS below) */
+body.kb-open #backFab,body.kb-open #aiFab{opacity:0;pointer-events:none}
+#backFab,#aiFab{transition:opacity .2s ease}
+@media(prefers-reduced-motion:reduce){#backFab,#aiFab{transition:none}}
+@media(max-width:640px){
+ .wrap{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+ #view-results{padding-left:12px;padding-right:12px;border-radius:24px;margin-top:10px}
+ #view-results .card{padding:16px 14px;border-radius:20px;max-width:100%}
+ .grid.g2.vacForm{grid-template-columns:minmax(0,1fr)}
+ .vacAirportChips{grid-template-columns:minmax(0,1fr)}
+ #backFab{min-height:48px;padding:10px 16px;font-size:15px;inset-inline-start:max(12px,env(safe-area-inset-left,0px))}
+ html[dir="rtl"] #backFab{inset-inline-start:max(12px,env(safe-area-inset-right,0px))}
+ .bigbtn{min-height:54px;scroll-margin-bottom:calc(150px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+}
+
+/* ===== International Shopping Center fix (29.12.2026) =====
+   One clear status per store (never a check mark next to an
+   hourglass), one-column search form on narrow screens, no overlap
+   with the floating back/AI buttons, full scroll to the end clear
+   of the Safari bottom bar and the Safe Area. Blue DO IT design
+   and every existing function are unchanged. */
+#view-market{padding-bottom:calc(176px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#view-market .searchrow input,#view-market .searchrow select{min-width:0}
+#iscBox .kv{flex-wrap:wrap;gap:4px 10px}
+#iscBox .kv b{overflow-wrap:anywhere;text-align:end}
+#iscBox .bizActions{flex-wrap:wrap}
+#iscBox .bizActions button{min-height:46px}
+#view-market input,#view-market select{scroll-margin-top:96px;scroll-margin-bottom:calc(160px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.iscStoresRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+.iscStoreBtn{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:start;
+ border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;
+ padding:12px 13px;font:inherit;cursor:pointer;min-width:0;min-height:52px}
+.iscStoreBtn .iscStoreName{font-weight:900;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.iscStoreBtn .iscSel{font-size:12.5px;font-weight:800;color:var(--muted)}
+.iscStoreBtn.on{border-color:var(--blue);box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 45%,transparent)}
+.iscStoreBtn.on .iscSel{color:var(--blue)}
+.iscStatus{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px;
+ font-size:12.5px;font-weight:900;line-height:1.35;white-space:normal}
+.iscStatus.wait{background:rgba(245,158,11,.16);color:#9a6200}
+.iscStatus.active{background:rgba(22,163,74,.15);color:#0a6b32}
+.iscStatus.error{background:rgba(220,38,38,.13);color:#b91c1c}
+@media(prefers-color-scheme:dark){.iscStatus.wait{color:#ffc95e}.iscStatus.active{color:#4ade80}.iscStatus.error{color:#ff9a9a}}
+.iscCanList{margin:6px 0 0;padding-inline-start:18px;line-height:1.55;font-size:14px}
+@media(max-width:640px){
+ #view-market .searchrow{flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+ #view-market .searchrow input,#view-market .searchrow select,#view-market .searchrow button{width:100%;max-width:100%;min-height:52px}
+ #iscBox .grid.g2,#iscBox .grid.g3{grid-template-columns:minmax(0,1fr)}
+ #view-market .grid.g3{grid-template-columns:minmax(0,1fr)}
+ .iscStoresRow{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #iscBox .card{padding:16px 14px;max-width:100%}
+ #aiPanel{inset-inline:max(10px,env(safe-area-inset-left,0px));max-height:min(66dvh,520px)}
+}
+@media(max-width:340px){.iscStoresRow{grid-template-columns:minmax(0,1fr)}}
+/* ===== Unified shopping center (29.12.2026): one search, one
+   results screen, one cart. No store picker on the customer
+   screen; every product card shows supplier price and the DO IT
+   price (supplier × 1.10) side by side. ===== */
+.iscProdGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:10px}
+.iscProd{border:1.5px solid var(--line);background:var(--card);border-radius:18px;padding:14px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.iscProdImg{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block;background:color-mix(in srgb,var(--blue) 8%,transparent)}
+.iscProdNoImg{width:100%;aspect-ratio:4/3;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+ background:color-mix(in srgb,var(--blue) 8%,transparent);color:var(--muted);font-size:13px;font-weight:700;text-align:center;padding:10px;box-sizing:border-box}
+.iscProdNoImg .ic{font-size:40px;line-height:1}
+.iscProdName{font-weight:900;font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+.iscProdDesc{color:var(--muted);font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.iscPriceBox{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:5px}
+.iscPriceRow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.iscPriceRow .lbl{color:var(--muted);font-size:13.5px;font-weight:700}
+.iscSupplierPrice{font-weight:800;font-size:16px}
+.iscDoItPrice{font-weight:900;font-size:21px;color:var(--blue)}
+.iscProdMeta{display:grid;gap:4px;font-size:13.5px}
+.iscProdMeta .kv{padding:2px 0}
+.iscOffers{border-top:1px dashed var(--line);padding-top:8px;display:grid;gap:6px}
+.iscOfferRow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13.5px;align-items:baseline}
+.iscProd .bizActions{margin-top:auto}
+.iscProd .bizActions button{min-height:46px}
+.iscTech{margin-top:18px;border:1.5px solid var(--line);border-radius:16px;padding:12px 14px}
+.iscTech>summary{cursor:pointer;font-weight:900;min-height:44px;display:flex;align-items:center}
+@media(max-width:640px){
+ .iscProdGrid{grid-template-columns:minmax(0,1fr)}
+ .iscProdImg,.iscProdNoImg{aspect-ratio:16/9}
+ .iscDoItPrice{font-size:20px}
+}
+
+/* ===== Unified shopping home / chips / sandbox (29.12.2026) ===== */
+.iscCatGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
+.iscCatBtn{min-height:52px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;font:inherit;font-weight:800;cursor:pointer;padding:11px 12px;word-break:normal;overflow-wrap:break-word}
+.iscChips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.iscChip{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 13px;font-size:13.5px;font-weight:800;max-width:100%;overflow-wrap:anywhere}
+.iscChip small{color:var(--muted);font-weight:700}
+button.iscChipBtn{font:inherit;font-size:13.5px;cursor:pointer;min-height:44px}
+#view-market button{scroll-margin-bottom:calc(160px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+@media(max-width:640px){.iscCatGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:340px){.iscCatGrid{grid-template-columns:minmax(0,1fr)}}

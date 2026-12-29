@@ -1,0 +1,153 @@
+/* ===== DO IT SIMPLE 2026-12-29 =====
+   One palette: dark navy + one accent. No glow, no gradients,
+   less text, one clear search, uniform flat cards.
+   Visual layer only: every service, center and function stays. */
+:root{color-scheme:dark;--bg:#08142e;--card:#0e1d3f;--ink:#f2f6ff;--muted:#9db1d6;--line:#22365f;--navy:#08142e;--violet:#2563eb;--lime:#3b82f6;--teal:#2563eb;--orange:#2563eb;--soft:#16294f;--shadow:none;--accent:#2563eb;--accent2:#3b82f6}
+@media(prefers-color-scheme:light){:root{--bg:#08142e;--card:#0e1d3f;--ink:#f2f6ff;--muted:#9db1d6;--line:#22365f;--navy:#08142e;--soft:#16294f;--shadow:none}}
+@media(prefers-color-scheme:dark){:root{--bg:#08142e;--card:#0e1d3f;--ink:#f2f6ff;--muted:#9db1d6;--line:#22365f;--navy:#08142e;--soft:#16294f;--shadow:none}}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--ink)}
+*,*::before,*::after{box-shadow:none!important;text-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+a{color:var(--accent2)}
+img{max-width:100%}
+button{min-height:44px}
+:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+/* --- less text: explanations step aside, controls stay --- */
+.eyebrow,.hpPremium,.heroBrand,.hpSub,.hpLabel,.hero>p,.stats,footer,
+.logo small,.locbar>p,.locbar>h3,#suggest,.hpTile small,.sosBtn small,
+section>.sub{display:none!important}
+.sub{color:var(--muted);font-size:14px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.note{font-size:13px;line-height:1.5;padding:10px 12px;border-radius:12px;background:var(--soft)!important;color:var(--muted)!important;border:1px solid var(--line)!important}
+h2{font-size:22px;font-weight:800;margin:0 0 12px}
+section{margin-top:24px}
+.wrap{max-width:880px;padding:0 14px}
+/* --- top bar --- */
+.top{background:var(--bg);border-bottom:1px solid var(--line)}
+.logo{font-size:20px}.logoMark{background:var(--accent);border-radius:10px;width:36px;height:36px;font-size:17px}
+.pillbtn,.iconbtn{background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.dot{background:var(--accent2)}
+.topnav button.on{background:var(--soft);color:var(--ink)}
+/* --- opening screen: title, one search, SOS, 8 tiles --- */
+#splash{background:var(--bg)!important;color:var(--ink)}
+#splash .homePremium{max-width:680px;margin:0 auto;justify-content:flex-start;gap:16px;padding-inline:16px}
+.hpSphere{background:var(--accent)!important;animation:none!important;width:34px;height:34px}
+.hpLogo{font-size:22px;color:var(--ink)}
+.hpLang{background:var(--card)!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:999px}
+.hpTitle{font-size:clamp(30px,7vw,42px);font-weight:800;margin-top:4dvh;color:var(--ink)}
+.hpTitle .hl,.hero h1 .hl{color:var(--accent2)}
+.hpSearch{background:#fff!important;border:0;border-radius:16px;padding:6px;display:flex;align-items:center;gap:6px;width:100%}
+#splash #splashAsk{color:#0b1a38!important;font-size:17px;font-weight:600}
+#splashAsk::placeholder{color:#5b6b8c}
+.micBtn,.voiceLangBtn{background:var(--soft)!important;color:var(--ink)!important;border:0;border-radius:12px}
+.hpSearch .micBtn,.hpSearch .voiceLangBtn{background:#e8eefb!important;color:#0b1a38!important}
+.micBtn.listening,.voicebtn.listening{background:var(--accent)!important;color:#fff!important}
+.hpSearchBtn,.doitbtn,.bigbtn,.routeGoBtn{background:var(--accent)!important;color:#fff!important;border:0;border-radius:12px;font-weight:800}
+.hpSearchBtn{padding:12px 20px;font-size:16px}
+.suggestRow:empty{display:none}
+.suggestChip{background:var(--card)!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:999px;padding:8px 14px;font-weight:700;min-height:40px}
+.sosBtn{background:var(--card)!important;border:1px solid #7f2d3a!important;color:var(--ink)!important;border-radius:16px;padding:12px 16px;width:100%;text-align:start}
+.sosBtn .sosIc{background:#3a1620!important;border-radius:10px}
+.hpTiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%}
+.hpTile{background:var(--card)!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:16px;padding:16px 6px;display:flex;flex-direction:column;align-items:center;gap:8px;min-height:92px}
+.hpTile .ti{font-size:26px;background:none!important}
+.hpTile b{font-size:14px;font-weight:700;line-height:1.25}
+.hpTile:active,.card:active{border-color:var(--accent2)!important}
+.hpNav,.bnav{background:var(--bg)!important;border-top:1px solid var(--line)!important;border-radius:0;left:0;right:0;max-width:none}
+.hpNav button,.bnav button{color:var(--muted)!important;background:transparent!important}
+.hpNav button.on,.bnav button.on{color:var(--ink)!important}
+.hpNav button.aiCenter,.aiCenter{background:var(--accent)!important;color:#fff!important;width:52px;height:52px;min-height:52px;border-radius:50%;transform:translateY(-8px);font-weight:900}
+/* --- home hero: same search, nothing else competing --- */
+.hero{background:transparent!important;border:0;border-radius:0;margin-top:8px;padding:20px 0 4px;overflow:visible}
+.hero::before,.hero::after{display:none!important}
+.hero h1{font-size:clamp(28px,6vw,40px);font-weight:800;margin:0 0 16px}
+.askbox{background:#fff!important;border-radius:16px;padding:6px}
+#ask{color:#0b1a38;font-size:17px}
+.askbox .micBtn,.askbox .voiceLangBtn{background:#e8eefb!important;color:#0b1a38!important}
+.doitbtn{padding:14px;font-size:17px;width:100%}
+.hero .sosBtn{margin-top:12px}
+.locbar{background:transparent!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0;padding:14px 0 0;margin-top:16px}
+.locbtn{background:var(--card)!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:12px;font-weight:700}
+.locbtn.alt{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important}
+input,select,textarea{font-size:16px}
+.locrow input,.field input,.field select,.field textarea,.searchrow input,#manualLoc{background:#0b1a38!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:12px;min-height:48px;padding:12px}
+.locrow input::placeholder,.field input::placeholder,#manualLoc::placeholder{color:#7186ad}
+/* --- uniform flat cards everywhere --- */
+.card,.catcard{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:16px;padding:16px;color:var(--ink)!important}
+.catcard{text-align:start}
+.card h3,.catcard b{font-size:16px}
+.ic{background:var(--soft)!important;color:var(--ink)!important;border-radius:12px}
+.grid{gap:10px}
+.chip,.fchip{background:var(--card)!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:999px;font-weight:700}
+.chip.on,.fchip.on{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
+.tag,.soon{background:var(--soft)!important;color:var(--muted)!important;border:1px solid var(--line)!important;border-radius:999px}
+.mini,.ghost,.detailBtn{background:transparent!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:12px;font-weight:700;padding:10px 16px}
+.bigbtn{padding:14px 20px;font-size:16px;width:auto}
+.bizActions button,.routeActions button{border-radius:12px}
+.empty{background:transparent!important;border:1px dashed var(--line)!important;color:var(--muted)!important;border-radius:16px;padding:20px;text-align:center}
+.kv{border-bottom:1px solid var(--line)}
+.progress{background:var(--soft)!important}.progress i,.progress>div{background:var(--accent)!important}
+.spin{border-color:var(--line)!important;border-top-color:var(--accent2)!important}
+/* --- fewer, smaller floating controls --- */
+body.splash-open #aiFab,body.splash-open #backFab{display:none!important}
+/* Direct navigation (29.12.2026): one clear back button to the main
+   screen on every inner page; the bottom Home/Ai menu belongs to the
+   home screen only, so no page shows two ways back. */
+body:not(.on-home) .bnav{display:none!important}
+#backFab{font-weight:900}
+.stayBar{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:10px 0}
+@media(min-width:480px){.stayBar{grid-template-columns:1fr 1fr}}
+.stayBar .field{margin:0}
+.stayBar .stayWide{grid-column:1/-1}
+@media(min-width:760px){.stayBar{grid-template-columns:2fr 1fr 1fr 1fr auto;align-items:end}}
+.flightLinks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.flightLinks a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;background:var(--soft,#eef1fb);color:var(--ink);font-weight:900;text-decoration:none;padding:10px}
+@media(max-width:420px){.flightLinks{grid-template-columns:1fr}}
+#aiFab{width:48px;height:48px;background:var(--accent)!important;color:#fff!important;border:0;border-radius:50%}
+#aiFab small{display:none}
+#backFab{background:var(--card)!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:999px;min-height:44px}
+#aiPanel,.sheet,.langCard{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:20px;color:var(--ink)}
+.modal{background:rgba(4,10,26,.7)}
+.toast{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+/* --- phone fit: iPhone + Android --- */
+@media(max-width:699px){
+ .g2,.g3,.g4{grid-template-columns:1fr 1fr}
+ .bizGrid{grid-template-columns:1fr!important}
+ .hpTiles{grid-template-columns:repeat(4,1fr);gap:8px}
+ .hpTile{min-height:84px;padding:12px 4px}.hpTile .ti{font-size:23px}.hpTile b{font-size:12.5px}
+ .locrow{flex-wrap:wrap}.locrow input{flex:1 1 100%}
+ .searchrow{flex-wrap:wrap}.searchrow input{flex:1 1 100%}
+ h2{font-size:20px}
+}
+@media(max-width:380px){.hpTile b{font-size:11.5px}.hpSearchBtn{padding:12px 14px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+/* ===== Simple shopping screen (29.12.2026, final simplification) =====
+   Customer sees: one search field, one search button, simple product
+   cards (product, supplier price, DO IT price +10%, buy button), one
+   cart, and a small payment-status line. Store lists, explanations,
+   filters, orders, tracking and connection details stay behind the
+   scenes in one collapsed section — nothing is deleted. No floating
+   AI button covers shopping content; the one back button stays and
+   the page scrolls fully clear of it and the Safari bottom bar. */
+body.on-market #aiFab,body.on-market #aiPanel{display:none!important}
+#view-market{padding-bottom:calc(120px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#view-market .shopHead{margin-bottom:4px}
+.iscPayStatus{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;
+ color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 12px;margin:2px 0 12px}
+#view-market .searchrow{gap:10px}
+#view-market .searchrow input{font-size:16px;min-height:54px}
+#view-market .searchrow button{min-height:54px;font-size:16px}
+@media(max-width:640px){
+ #view-market .searchrow{flex-direction:column}
+ #view-market .searchrow input,#view-market .searchrow button{flex:1 1 auto;width:100%}
+}
+.iscSimple{margin-top:6px}
+.iscSimple h3{margin:18px 0 8px;font-size:18px}
+.iscChipsRow{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 2px}
+.iscSortRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 2px}
+.iscSortRow select{min-height:46px;font-size:16px;max-width:100%}
+.iscProd .bizActions button{min-height:48px;flex:1 1 auto}
+.iscProdName{overflow-wrap:anywhere;word-break:normal}
+details.iscMore{margin-top:22px;border:1px solid var(--line);border-radius:16px;padding:6px 14px}
+details.iscMore>summary{cursor:pointer;font-weight:900;min-height:48px;display:flex;align-items:center}
+details.iscMore .card{box-shadow:none}
