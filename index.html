@@ -25388,7 +25388,7 @@ function iscOrders(){return exLoad().filter(function(o){return o.isc;});}
 function iscCreateOrder(){
   var cart=iscLoad(ISC_CART_KEY,[]);
   if(!cart.length){toast(t('הסל ריק','Cart is empty'));return;}
-  if(!iscApproved){toast(t('נדרש אישור מפורש שלך לפני יצירת הזמנה פנימית','Your explicit approval is required'));return;}
+  if(!iscApproved){toast(t('נדרש אישור מפורש שלך לפני הגשת בקשת הזמנה','Your explicit approval is required before submitting an order request'));return;}
   /* Price and availability are re-checked before the internal
      order is created; if something changed, the customer reviews
      the updated cart first. */
@@ -25415,7 +25415,7 @@ function iscCreateOrder(){
       details);
     if(r.dup){toast(t('הזמנה פנימית זהה כבר קיימת — לא נוצרת כפילות: ','Identical internal order exists — no duplicate: ')+r.dup.id);return;}
     var list=exLoad(),o=list.filter(function(x){return x.id===r.order.id;})[0];
-    if(o){o.isc={items:cart,stores:stores,totals:tot,tracking:null};
+    if(o){o.isc={items:cart,stores:stores,totals:tot,tracking:null};iscFlow(o);
       exLog(o,'isc_order_created',t('הזמנה פנימית נוצרה במרכז הקניות המאוחד אחרי בדיקת מחיר וזמינות מחדש. מקורות: ',
         'Internal order created in the unified shopping center after a price/availability re-check. Sources: ')+
         stores.map(function(st){return st==='any'?t('טרם נקבע','not set yet')
@@ -25429,8 +25429,8 @@ function iscCreateOrder(){
       .forEach(function(st){iscAdapterOrder(st,r.order);});
     iscSave(ISC_CART_KEY,[]);iscApproved=false;
     renderIsc();renderNxMarket();
-    toast(t('הזמנה פנימית נוצרה ✓ ','Internal order created ✓ ')+r.order.id+
-      t(' — ממתין לחיבור מורשה, לא שולם ולא אושר',' — waiting for authorized connection, not paid, not confirmed'));
+    toast(t('בקשת הזמנה נוצרה ✓ ','Order request created ✓ ')+r.order.id+
+      t(' — טרם חויבת. השלב הבא: אימות מול הספק',' — not charged yet. Next step: supplier verification'));
   });
 }
 function iscOrderAct(id,act){
@@ -25477,6 +25477,7 @@ function iscOrdersHtml(){
      '<div class="kv"><span>'+t('תשלום · ביטול · החזר','Payment · cancel · refund')+'</span><b>'+
        esc(exStatusLabel(o.paymentStatus))+' · '+(o.cancelStatus?esc(exStatusLabel(o.cancelStatus)):'—')+
        ' · '+(o.refundStatus?esc(exStatusLabel(o.refundStatus)):'—')+'</b></div>'+
+     iscFlowHtml(o)+
      '<div class="bizActions">'+
      '<button type="button" onclick="iscOrderAct(\''+o.id+'\',\'change\')">✏️ '+t('שינוי','Change')+'</button>'+
      (o.orderStatus!=='cancelled'?'<button type="button" onclick="iscOrderAct(\''+o.id+'\',\'cancel\')">✕ '+t('ביטול','Cancel')+'</button>':'')+
@@ -25488,6 +25489,301 @@ function iscOrdersHtml(){
          esc(l.at)+'</span></div>';}).join('')+'</details>':'')+
      '</div>';}).join('');
 }
+
+/* ===== Two-stage commerce flow (29.12.2026) =====
+   One unified order mechanism for every supplier:
+   1 unified search -> 2 internal order REQUEST (no charge, no
+   irreversible supplier commitment) -> 3 supplier verification
+   (stock, current price, shipping, delivery date, terms, hold/
+   valid offer) with the supplier reply kept as evidence ->
+   4 final quote ONLY from verified data (product + DO IT markup,
+   default +10%, shipping & taxes separate, final, delivery,
+   terms) approved by the customer -> 5 payment request, paid
+   ONLY on server-verified processor confirmation (a browser
+   success message is never payment proof) -> 6 supplier payment
+   ONLY after customer payment is verified (no credit arrangement
+   exists), supplier confirmation kept as evidence -> 7 customer
+   confirmation with order number, confirmed delivery date,
+   status and in-app tracking.
+   Hard gates: no order confirmation without supplier approval;
+   no charge without customer approval of the final quote; no
+   supplier payment before verified customer payment; no payment
+   confirmation without real evidence. If the supplier does not
+   confirm stock/price/delivery, no charge request is sent. A
+   supplier price change voids the approval and needs a new one.
+   Customer paid but supplier payment failed = exception state,
+   never shown as completed. Idempotency keys prevent duplicate
+   orders and duplicate charges. External stores (Amazon, Temu,
+   SHEIN, AliExpress) have no authorized connection yet, so their
+   verification honestly returns "waiting" evidence and the flow
+   stops before any quote or charge — nothing is invented.
+   On-device listings are verified against the real listing data. */
+var ISC_FLOW_STEPS=[['search','חיפוש','Search'],['request','בקשת הזמנה','Order request'],
+ ['verify','אימות ספק','Supplier verification'],['quote','הצעה סופית','Final quote'],
+ ['pay','תשלום לקוח','Customer payment'],['supplier_pay','תשלום לספק','Supplier payment'],
+ ['confirmed','אישור ומעקב','Confirmation & tracking']];
+var ISC_PAYMENT_CONNECTED=false; /* flips only with a real processor + server webhook */
+function iscFlow(o){
+  if(!o.isc)o.isc={items:[],stores:[],totals:null,tracking:null};
+  if(!o.isc.flow)o.isc.flow={stage:o.orderStatus==='cancelled'?'cancelled':'request',
+    evidence:[],quote:null,approval:null,payment:null,supplierPayment:null,
+    exceptions:[],verifying:false,createdAt:o.createdAt||''};
+  if(o.orderStatus==='cancelled'&&o.isc.flow.stage!=='confirmed')
+    o.isc.flow.stage='cancelled';
+  return o.isc.flow;}
+function iscFlowStepIdx(stage){
+  return {request:1,awaiting_supplier:2,quote_ready:3,quote_approved:3,
+    payment_requested:4,payment_verified:5,supplier_paid:6,confirmed:6,
+    exception:2,cancelled:1}[stage]||1;}
+function iscFlowStageLabel(stage){
+  var m={request:t('בקשת הזמנה — טרם חויבת, אין התחייבות לספק','Order request — not charged, no supplier commitment'),
+   awaiting_supplier:t('ממתין לאימות ספק — לא נשלחה בקשת חיוב','Waiting for supplier verification — no charge request sent'),
+   quote_ready:t('הצעה סופית מוכנה לאישורך','Final quote ready for your approval'),
+   quote_approved:t('ההצעה אושרה על ידך — טרם חויבת','Quote approved by you — not charged yet'),
+   payment_requested:t('בקשת תשלום נרשמה — ממתין לאימות שרת, לא שולם','Payment request recorded — waiting for server verification, not paid'),
+   payment_verified:t('תשלום לקוח אומת בשרת','Customer payment server-verified'),
+   supplier_paid:t('שולם לספק ואושר על ידו','Paid to supplier and confirmed by them'),
+   confirmed:t('הזמנה מאושרת','Order confirmed'),
+   exception:t('חריגה בטיפול — ההזמנה לא הושלמה','Exception being handled — order not completed'),
+   cancelled:t('בוטלה','Cancelled')};
+  return m[stage]||stage;}
+/* Supplier verification adapter. External stores: honest waiting
+   evidence until an authorized API/agreement exists. On-device
+   listings: verified against the real published listing. */
+function iscAdapterVerify(storeId,items){
+  var now=new Date().toLocaleString();
+  if(storeId==='doit'){
+    var listings=nxLoad(NX_LIST_KEY,[]),rows=[],ok=true,why=[];
+    items.forEach(function(x){
+      var l=listings.filter(function(y){return iscNorm(y.name)===iscNorm(x.name);})[0];
+      if(!l||!l.available){ok=false;
+        why.push(x.name+': '+t('הפרסום במכשיר לא זמין/לא נמצא','on-device listing unavailable/not found'));
+        rows.push({name:x.name,qty:x.qty,verified:false});return;}
+      var price=iscPriceNum(l.price);
+      if(price==null){ok=false;
+        why.push(x.name+': '+t('אין מחיר מאומת בפרסום','no verified price in listing'));
+        rows.push({name:x.name,qty:x.qty,verified:false});return;}
+      rows.push({name:x.name,qty:x.qty,verified:true,price:price,
+        currency:iscDetectCurrency({price:l.price,currency:l.currency}),
+        shipping:iscPriceNum(l.shipping),delivery:l.delivery||'',
+        stock:l.stock||t('זמין לפי הפרסום במכשיר','Available per on-device listing'),
+        terms:l.returns||'',hold:t('אין שמירת מלאי בפרסום במכשיר','No stock hold on on-device listings')});});
+    return Promise.resolve({store:storeId,verified:ok,at:now,
+      ref:'DEVICE-'+Date.now().toString(36).toUpperCase(),items:rows,
+      detail:ok?t('אומת מול הפרסום במכשיר: מלאי, מחיר עדכני, משלוח ומועד אספקה כפי שפורסמו.',
+                  'Verified against the on-device listing: stock, current price, shipping and delivery as published.')
+               :why.join(' · ')});
+  }
+  var st=iscStore(storeId);
+  return Promise.resolve({store:storeId,verified:false,at:now,
+    ref:'WAIT-'+Date.now().toString(36).toUpperCase(),items:[],
+    detail:(st?st.name:storeId)+': '+t('אין חיבור מורשה — לא התקבל אישור מלאי/מחיר/אספקה, ולכן לא תישלח בקשת חיוב.',
+      'no authorized connection — no stock/price/delivery confirmation received, so no charge request will be sent.')+
+      (st?' ('+iscStatusMeta(st).label+')':'')});
+}
+function iscLatestVerified(f){var by={};
+  f.evidence.forEach(function(e){if(e.verified)by[e.store]=e;});
+  return Object.keys(by).map(function(k){return by[k];});}
+function iscBuildQuote(o){
+  var f=iscFlow(o),byCur={},complete=true,delivery='',terms=[];
+  iscLatestVerified(f).forEach(function(e){
+    e.items.forEach(function(it){if(!it.verified)return;
+      var c=it.currency||'';
+      if(!byCur[c])byCur[c]={product:0,shipping:0,shippingKnown:true,taxes:null};
+      byCur[c].product+=it.price*it.qty;
+      if(it.shipping==null)byCur[c].shippingKnown=false;
+      else byCur[c].shipping+=it.shipping;
+      if(it.delivery)delivery=it.delivery;
+      if(it.terms&&terms.indexOf(it.terms)<0)terms.push(it.terms);});});
+  Object.keys(byCur).forEach(function(c){var g=byCur[c];
+    g.product=iscRoundCur(g.product,c);
+    g.doit=iscDoItPriceNum(g.product,c);
+    g.markup=iscRoundCur(g.doit-g.product,c);
+    g.shipping=iscRoundCur(g.shipping,c);
+    g.final=iscRoundCur(g.doit+(g.shippingKnown?g.shipping:0),c);
+    if(!g.shippingKnown||g.taxes==null)complete=false;});
+  return {byCur:byCur,markupPct:iscMarkupPct(),delivery:delivery,
+    terms:terms.join(' · '),complete:complete,builtAt:new Date().toLocaleString(),
+    hash:exHash(JSON.stringify(byCur)+delivery)};}
+function iscVerifyOrder(id){
+  var list=exLoad(),o=list.filter(function(x){return x.id===id;})[0];
+  if(!o||!o.isc)return;
+  var f=iscFlow(o);
+  if(f.verifying){toast(t('אימות כבר מתבצע — לא נשלחה בקשה כפולה','Verification already running — no duplicate sent'));return;}
+  if(['payment_verified','supplier_paid','confirmed','cancelled'].indexOf(f.stage)>-1)return;
+  var items=o.isc.items||[],stores=o.isc.stores&&o.isc.stores.length?o.isc.stores:['any'];
+  f.verifying=true;exSave(list);renderIsc();
+  Promise.all(stores.map(function(st){
+    return iscAdapterVerify(st,items.filter(function(x){return (x.store||'any')===st;}));}))
+  .then(function(results){
+    list=exLoad();o=list.filter(function(x){return x.id===id;})[0];if(!o)return;
+    f=iscFlow(o);f.verifying=false;
+    var prevHash=f.quote?f.quote.hash:'';
+    results.forEach(function(r){
+      f.evidence.push(r);
+      exLog(o,'supplier_verification_'+(r.verified?'ok':'waiting'),
+        '['+r.ref+'] '+r.detail);});
+    var allOk=results.length&&results.every(function(r){return r.verified;});
+    if(allOk){
+      f.quote=iscBuildQuote(o);
+      if(prevHash&&prevHash!==f.quote.hash){
+        f.approval=null;f.payment=null;
+        f.exceptions.push({type:'price_changed',at:new Date().toLocaleString(),
+          detail:t('מחיר הספק השתנה לפני הרכישה — האישור הקודם בוטל ונדרש אישור חדש להצעה המעודכנת.',
+                   'Supplier price changed before purchase — previous approval voided, new approval required.')});
+        exLog(o,'price_changed_reapproval',f.exceptions[f.exceptions.length-1].detail);}
+      f.stage='quote_ready';
+      exLog(o,'final_quote_ready',t('הצעה סופית חושבה רק מנתוני ספק מאומתים (תוספת DO IT ',
+        'Final quote computed only from verified supplier data (DO IT markup ')+
+        iscPctText()+t('). טרם חויבת.',' ). Not charged yet.'));
+      toast(t('הספק אומת ✓ ההצעה הסופית מוכנה לאישורך','Supplier verified ✓ final quote ready for your approval'));
+    }else{
+      f.stage='awaiting_supplier';f.quote=null;f.approval=null;
+      exLog(o,'no_charge_without_supplier',t('הספק לא אישר מלאי/מחיר/מועד אספקה — לא נשלחה בקשת חיוב.',
+        'Supplier did not confirm stock/price/delivery — no charge request sent.'));
+      toast(t('ממתין לאימות ספק — לא חויבת ולא נשלחה בקשת חיוב','Waiting for supplier verification — not charged, no charge request sent'));
+    }
+    exSave(list);renderIsc();renderNxMarket();
+  });
+}
+function iscApproveQuote(id){
+  var list=exLoad(),o=list.filter(function(x){return x.id===id;})[0];if(!o)return;
+  var f=iscFlow(o);
+  if(f.stage!=='quote_ready'||!f.quote){
+    toast(t('אין הצעה סופית מאומתת לאשר','No verified final quote to approve'));return;}
+  /* Price-change guard: re-verify on-device prices at approval. */
+  var items=(o.isc.items||[]).filter(function(x){return x.store==='doit';});
+  if(items.length){
+    var listings=nxLoad(NX_LIST_KEY,[]),changed=false;
+    var evItems=[];
+    iscLatestVerified(f).forEach(function(e){
+      e.items.forEach(function(it){evItems.push(it);});});
+    evItems.forEach(function(it){
+      var l=listings.filter(function(y){return iscNorm(y.name)===iscNorm(it.name);})[0];
+      if(!l||!l.available||iscPriceNum(l.price)!==it.price)changed=true;});
+    if(changed){toast(t('המחיר/הזמינות השתנו — מאמת מחדש, יידרש אישור חדש','Price/availability changed — re-verifying, new approval will be required'));
+      iscVerifyOrder(id);return;}
+  }
+  f.approval={at:new Date().toLocaleString(),quoteHash:f.quote.hash};
+  f.stage='quote_approved';
+  exLog(o,'customer_approved_quote',t('הלקוח אישר את ההצעה הסופית. עדיין לא בוצע חיוב.',
+    'Customer approved the final quote. No charge made yet.'));
+  exSave(list);renderIsc();renderNxMarket();
+  toast(t('ההצעה אושרה ✓ טרם חויבת','Quote approved ✓ not charged yet'));
+}
+function iscRequestPayment(id){
+  var list=exLoad(),o=list.filter(function(x){return x.id===id;})[0];if(!o)return;
+  var f=iscFlow(o);
+  if(f.payment&&f.payment.key){
+    toast(t('בקשת תשלום כבר קיימת — נמנע חיוב כפול: ','Payment request already exists — duplicate charge prevented: ')+f.payment.key);return;}
+  if(f.stage!=='quote_approved'||!f.approval){
+    toast(t('אין חיוב ללא אישור לקוח להצעה הסופית','No charge without customer approval of the final quote'));return;}
+  if(!f.quote||!f.quote.complete){
+    toast(t('המחיר הסופי לא שלם (משלוח/מסים טרם אומתו) — לא נשלחה בקשת חיוב',
+            'Final price incomplete (shipping/taxes not yet verified) — no charge request sent'));return;}
+  f.payment={key:'pay-'+exHash(o.id+'|'+f.quote.hash),
+    status:ISC_PAYMENT_CONNECTED?'sent_to_processor':'waiting_processor',
+    requestedAt:new Date().toLocaleString(),evidence:null};
+  f.stage='payment_requested';
+  exLog(o,'payment_request_recorded',t('בקשת תשלום נרשמה ['+f.payment.key+']. ',
+    'Payment request recorded ['+f.payment.key+']. ')+
+    (ISC_PAYMENT_CONNECTED?t('ממתין לאישור סליקה מאומת בשרת.','Waiting for server-verified processor confirmation.')
+      :t('ספק סליקה טרם מחובר — לא בוצע חיוב. הודעת הצלחה בדפדפן אינה אישור תשלום; רק אימות שרת (Webhook חתום) יסמן כשולם.',
+         'No payment processor connected yet — no charge made. A browser success message is not payment proof; only server verification (signed webhook) marks it paid.')));
+  exSave(list);renderIsc();renderNxMarket();
+  toast(t('בקשת התשלום נרשמה — טרם חויבת, ממתין לאימות שרת','Payment request recorded — not charged, waiting for server verification'));
+}
+/* Server-only entry point (signed processor webhook). Never called
+   from browser UI: a client-side success can never mark paid. */
+function iscPaymentServerVerified(id,payload){
+  if(!payload||payload.serverVerified!==true||!payload.ref)return false;
+  var list=exLoad(),o=list.filter(function(x){return x.id===id;})[0];if(!o)return false;
+  var f=iscFlow(o);
+  if(!f.payment||f.payment.key!==payload.key)return false;
+  f.payment.status='verified';f.payment.evidence=payload.ref;
+  f.stage='payment_verified';o.paymentStatus='paid';
+  exLog(o,'payment_server_verified','['+payload.ref+'] '+
+    t('תשלום הלקוח אומת בשרת. רק עכשיו מותר לשלם לספק.','Customer payment server-verified. Only now may the supplier be paid.'));
+  exSave(list);return true;}
+function iscPaySupplier(id){
+  var list=exLoad(),o=list.filter(function(x){return x.id===id;})[0];if(!o)return;
+  var f=iscFlow(o);
+  if(f.stage!=='payment_verified'){
+    toast(t('אין תשלום לספק לפני אימות תשלום הלקוח בשרת','No supplier payment before server-verified customer payment'));return;}
+  if(f.supplierPayment&&f.supplierPayment.key){
+    toast(t('תשלום לספק כבר נרשם — נמנעה כפילות','Supplier payment already recorded — duplicate prevented'));return;}
+  /* No authorized supplier-payment connection exists yet: this is
+     an exception to handle, never a completed order. */
+  f.stage='exception';
+  f.exceptions.push({type:'supplier_payment_failed',at:new Date().toLocaleString(),
+    detail:t('הלקוח שילם (מאומת בשרת) אך אין חיבור תשלום מורשה לספק — נדרש טיפול חריגה/החזר, ההזמנה לא הושלמה.',
+             'Customer paid (server-verified) but no authorized supplier-payment connection — exception/refund handling required, order not completed.')});
+  exLog(o,'supplier_payment_exception',f.exceptions[f.exceptions.length-1].detail);
+  exSave(list);renderIsc();renderNxMarket();
+}
+function iscQuoteHtml(o){
+  var f=iscFlow(o);if(!f.quote)return '';
+  var h='<div style="margin-top:8px"><b>🧾 '+t('הצעה סופית (מנתונים מאומתים)','Final quote (from verified data)')+'</b>';
+  Object.keys(f.quote.byCur).forEach(function(c){var g=f.quote.byCur[c];
+    h+='<div class="kv"><span>'+t('מחיר מוצר','Product price')+'</span><b>'+esc(iscMoney(g.product,c))+'</b></div>'+
+     '<div class="kv"><span>'+t('תוספת DO IT ','DO IT markup ')+iscPctText()+'</span><b>'+esc(iscMoney(g.markup,c))+'</b></div>'+
+     '<div class="kv"><span>'+t('משלוח','Shipping')+'</span><b>'+(g.shippingKnown?esc(iscMoney(g.shipping,c))
+        :t('טרם אומת','not verified yet'))+'</b></div>'+
+     '<div class="kv"><span>'+t('מסים','Taxes')+'</span><b>'+(g.taxes==null?t('טרם אומתו','not verified yet')
+        :esc(iscMoney(g.taxes,c)))+'</b></div>'+
+     '<div class="kv"><span><b>'+t('מחיר סופי','Final price')+(f.quote.complete?'':' ('+t('ידוע עד כה','known so far')+')')+'</b></span><b>'+
+        esc(iscMoney(g.final,c))+'</b></div>';});
+  h+='<div class="kv"><span>'+t('תאריך/זמן אספקה','Delivery')+'</span><b>'+
+      esc(f.quote.delivery||t('לא אומת','not verified'))+'</b></div>'+
+     (f.quote.terms?'<div class="kv" style="align-items:flex-start"><span>'+t('תנאי הזמנה','Order terms')+
+      '</span><b style="text-align:end">'+esc(f.quote.terms)+'</b></div>':'')+'</div>';
+  return h;}
+function iscFlowHtml(o){
+  var f=iscFlow(o),idx=iscFlowStepIdx(f.stage);
+  var h='<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px">'+
+   '<div style="display:flex;flex-wrap:wrap;gap:6px">'+
+   ISC_FLOW_STEPS.map(function(st,i){
+     var done=i<idx,cur=i===idx;
+     return '<span class="tag" style="'+(done?'background:#dcf5e3;color:#15803d'
+       :cur?'background:var(--blue,#2563eb);color:#fff':'background:var(--soft,#eef2ff);color:var(--muted)')+
+       '">'+(done?'✓ ':'')+(i+1)+'. '+esc(t(st[1],st[2]))+'</span>';}).join('')+'</div>'+
+   '<p class="sub" style="margin:8px 0 0"><b>'+esc(iscFlowStageLabel(f.stage))+'</b></p>';
+  if(f.stage==='exception'&&f.exceptions.length)
+    h+='<p class="sub" style="margin:6px 0 0">⚠️ '+esc(f.exceptions[f.exceptions.length-1].detail)+'</p>';
+  h+=iscQuoteHtml(o);
+  if(f.stage==='confirmed'||f.stage==='supplier_paid')
+    h+='<div class="kv"><span>'+t('מספר הזמנה','Order number')+'</span><b dir="ltr">'+esc(o.id)+
+       (o.externalId?' / '+esc(o.externalId):'')+'</b></div>'+
+       '<div class="kv"><span>'+t('אספקה מאושרת','Confirmed delivery')+'</span><b>'+
+       esc((f.quote&&f.quote.delivery)||t('לפי אישור הספק','per supplier confirmation'))+'</b></div>';
+  var btn='';
+  if(f.stage==='request'||f.stage==='awaiting_supplier'||f.stage==='exception')
+    btn='<button type="button" class="mini" '+(f.verifying?'disabled style="opacity:.55"':'')+
+      ' onclick="iscVerifyOrder(\''+o.id+'\')">'+(f.verifying?t('מאמת מול הספק…','Verifying with supplier…')
+      :f.stage==='request'?t('שלח לאימות מול הספק','Send for supplier verification')
+      :t('בדוק שוב מול הספק','Re-check with supplier'))+'</button>';
+  else if(f.stage==='quote_ready')
+    btn='<button type="button" class="mini" onclick="iscApproveQuote(\''+o.id+'\')">✓ '+
+      t('אני מאשר את ההצעה הסופית','I approve the final quote')+'</button>';
+  else if(f.stage==='quote_approved')
+    btn='<button type="button" class="mini" onclick="iscRequestPayment(\''+o.id+'\')">💳 '+
+      t('שלח בקשת תשלום','Send payment request')+'</button>';
+  else if(f.stage==='payment_verified')
+    btn='<button type="button" class="mini" onclick="iscPaySupplier(\''+o.id+'\')">🏭 '+
+      t('שלם לספק','Pay supplier')+'</button>';
+  if(btn)h+='<div class="bizActions">'+btn+'</div>';
+  if(f.evidence.length)
+    h+='<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">📎 '+
+     t('אסמכתאות ספק ותשלום','Supplier & payment evidence')+' ('+f.evidence.length+')</summary>'+
+     f.evidence.map(function(e){
+       return '<div class="kv" style="align-items:flex-start"><span style="flex:1">'+
+        (e.verified?'✅ ':'⏳ ')+'<b dir="ltr">'+esc(e.ref)+'</b><br><span class="sub">'+
+        esc(e.detail)+'</span></span><span class="sub">'+esc(e.at)+'</span></div>';}).join('')+
+     (f.payment?'<div class="kv"><span>'+t('בקשת תשלום','Payment request')+'</span><b dir="ltr">'+
+       esc(f.payment.key)+' · '+esc(f.payment.status)+'</b></div>':'')+
+     '</details>';
+  return h+'</div>';}
+
 /* --- Payments infrastructure (not active) --- */
 function iscPaymentsHtml(){
   var cur=($('iscCurrency')||{}).value||'ILS';
@@ -25681,6 +25977,14 @@ function iscSelfTest(){
     typeof iscAddToCart==='function'&&typeof iscAddFav==='function'&&Array.isArray(iscLoad(ISC_CART_KEY,[])));
   check(t('הזמנה פנימית בלי אישור מזויף','Internal order, no fake confirmation'),
     exLoad().every(function(o){return o.orderStatus!=='confirmed'||!!o.externalId;}));
+  check(t('תהליך דו-שלבי: אין חיוב בלי אימות ספק ואישור הצעה','Two-stage flow: no charge without supplier verification and quote approval'),
+    typeof iscVerifyOrder==='function'&&typeof iscApproveQuote==='function'&&
+    iscOrders().every(function(o){var f=o.isc&&o.isc.flow;
+      return !f||!f.payment||!!f.approval;}));
+  check(t('אין תשלום לספק לפני אימות תשלום לקוח בשרת','No supplier payment before server-verified customer payment'),
+    typeof iscPaySupplier==='function'&&typeof iscPaymentServerVerified==='function'&&
+    iscOrders().every(function(o){var f=o.isc&&o.isc.flow;
+      return !f||f.stage!=='supplier_paid'||(f.payment&&f.payment.status==='verified');}));
   check(t('אין תשלום פעיל ואין שדות כרטיס','No active payment, no card fields'),
     !document.querySelector('input[autocomplete="cc-number"],input[name*="card" i]'));
   check(t('כל 15 המרכזים נשמרו','All 15 centers preserved'),HUBS.length===15,HUBS.length+'/15');
@@ -25724,8 +26028,8 @@ function iscHtml(){
   h+=iscCartHtml();
   if(cart.length)
     h+='<div class="bizActions"><button type="button" class="'+(iscApproved?'mini':'')+'" onclick="iscApproved=!iscApproved;renderIsc()">'+
-     (iscApproved?'✓ ':'')+t('אני מאשר ליצור הזמנה פנימית מהסל','I approve creating an internal order from the cart')+'</button>'+
-     '<button type="button" class="mini" onclick="iscCreateOrder()">🧾 '+t('צור הזמנה בתוך DO IT','Create order in DO IT')+'</button></div>';
+     (iscApproved?'✓ ':'')+t('אני מאשר להגיש בקשת הזמנה מהסל (בלי חיוב)','I approve submitting an order request from the cart (no charge)')+'</button>'+
+     '<button type="button" class="mini" onclick="iscCreateOrder()">🧾 '+t('הגש בקשת הזמנה','Submit order request')+'</button></div>';
   if(orders.length)h+=iscOrdersHtml();
   /* Everything else stays available behind the scenes, collapsed:
      categories, popular/recent/recommended, filters, photo search,
