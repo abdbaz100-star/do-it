@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="assets/doit.css">
 
 <link rel="stylesheet" id="doit-simple" href="assets/doit-simple.css?v=20261229-amz">
+<link rel="stylesheet" href="assets/doit-world.css?v=20261229-world1">
 </head>
 <body class="splash-open">
 
@@ -64,6 +65,13 @@
       <button type="button" class="hpTile" onclick="splashGo('orders')"><span class="ti" aria-hidden="true">📋</span><b data-he="ההזמנות שלי" data-en="My orders">ההזמנות שלי</b><small data-he="מעקב ובקשות" data-en="Tracking &amp; requests">מעקב ובקשות</small></button>
       <button type="button" class="hpTile" onclick="splashGo('profile')"><span class="ti" aria-hidden="true">👤</span><b data-he="החשבון שלי" data-en="My account">החשבון שלי</b><small data-he="פרופיל והגדרות" data-en="Profile &amp; settings">פרופיל והגדרות</small></button>
     </div>
+    <!-- DO IT WORLD (29.12.2026, stage 1): new international center,
+         added below the 8 most-important squares — nothing removed. -->
+    <button type="button" class="worldBanner" onclick="splashGo('world')" aria-label="DO IT WORLD">
+      <span class="wbIc" aria-hidden="true">🌍</span>
+      <span><b dir="ltr">DO IT WORLD</b><small data-he="מרכז בינלאומי · 16 מחלקות · 221 שירותים — טיסות, מלונות, כרטיסים, קניות ועוד" data-en="International center · 16 departments · 221 services — flights, hotels, tickets, shopping and more">מרכז בינלאומי · 16 מחלקות · 221 שירותים — טיסות, מלונות, כרטיסים, קניות ועוד</small></span>
+      <span class="wbGo" aria-hidden="true">‹</span>
+    </button>
   </div>
   <!-- Bottom menu, user-marked 28.12.2026: בית + Ai only.
        שירותים / Raider / קניות / עוד were removed from the bottom
@@ -131,6 +139,11 @@
     <h2 data-he="מרכזי DO IT" data-en="DO IT Centers">מרכזי DO IT</h2>
     <p class="sub" data-he="חופשה, משפחה, חירום, בריאות, בית, למידה ועוד — 15 מרכזים, כל אחד עם פעולות אמיתיות וסטטוס כנה." data-en="Vacation, Family, Emergency, Health, Home, Learning and more — 15 centers, each with real actions and an honest status.">חופשה, משפחה, חירום, בריאות, בית, למידה ועוד — 15 מרכזים, כל אחד עם פעולות אמיתיות וסטטוס כנה.</p>
     <div class="chips" id="homeHubs" style="margin-top:4px"></div>
+    <button type="button" class="worldBanner" onclick="go('world')" aria-label="DO IT WORLD">
+      <span class="wbIc" aria-hidden="true">🌍</span>
+      <span><b dir="ltr">DO IT WORLD</b><small data-he="מרכז בינלאומי · 16 מחלקות · 221 שירותים בכל העולם" data-en="International center · 16 departments · 221 services worldwide">מרכז בינלאומי · 16 מחלקות · 221 שירותים בכל העולם</small></span>
+      <span class="wbGo" aria-hidden="true">‹</span>
+    </button>
     <div id="liveTrack"></div>
   </section>
 
@@ -166,6 +179,20 @@
   <div id="resultsRegistry"></div>
 </div>
 
+<!-- ===== DO IT WORLD: international center (29.12.2026, stage 1) =====
+     16 departments and the owner's 221 international services, added
+     on top of everything existing: the 15 centers, the 621-service
+     registry, search, cart and booking engine all stay untouched.
+     Departments and services render from assets/doit-world.js with an
+     honest connection status per department — no provider is shown
+     as connected before an agreement, permission and a real API
+     test, and no price or availability is invented. -->
+<div class="view" id="view-world">
+  <section>
+    <div id="worldRoot"></div>
+  </section>
+</div>
+
 <!-- ===== HUBS: the 15 DO IT centers =====
      Vacation, Control, Family, Emergency, Smart Deals, Marketplace,
      Business, Learning, Health, Home, Travel, Translate, Documents,
@@ -175,6 +202,11 @@
   <section>
     <h2 data-he="מרכזי DO IT" data-en="DO IT Centers">מרכזי DO IT</h2>
     <p class="sub" data-he="15 מרכזים במקום אחד. כל מרכז מחובר לפעולות אמיתיות באפליקציה, עם סטטוס כנה: מה עובד עכשיו ומה ממתין לחיבור." data-en="15 centers in one place. Each center connects to real actions in the app, with an honest status: what works now and what waits for a connection.">15 מרכזים במקום אחד. כל מרכז מחובר לפעולות אמיתיות באפליקציה, עם סטטוס כנה: מה עובד עכשיו ומה ממתין לחיבור.</p>
+    <button type="button" class="worldBanner" style="margin:0 0 14px" onclick="go('world')" aria-label="DO IT WORLD">
+      <span class="wbIc" aria-hidden="true">🌍</span>
+      <span><b dir="ltr">DO IT WORLD</b><small data-he="המרכז הבינלאומי החדש · 16 מחלקות · 221 שירותים — בנוסף ל-15 המרכזים" data-en="The new international center · 16 departments · 221 services — in addition to the 15 centers">המרכז הבינלאומי החדש · 16 מחלקות · 221 שירותים — בנוסף ל-15 המרכזים</small></span>
+      <span class="wbGo" aria-hidden="true">‹</span>
+    </button>
     <div class="grid g3" id="hubGrid"></div>
     <div id="hubDetail" style="margin-top:16px"></div>
     <h3 style="margin:22px 0 6px" data-he="יכולות גלובליות" data-en="Global capabilities">יכולות גלובליות</h3>
@@ -412,6 +444,10 @@
       </div>
     </div>
     <section>
+      <h2 dir="ltr" style="text-align:start">🌍 DO IT WORLD ADMIN</h2>
+      <div id="worldAdmin"></div>
+    </section>
+    <section>
       <h2 data-he="🧠 DO IT Brain — מנוע חיפוש מתקדם" data-en="🧠 DO IT Brain — advanced search engine">🧠 DO IT Brain — מנוע חיפוש מתקדם</h2>
       <p class="sub" data-he="סטטוס חיבורי ה-API כפי שהוא באמת, ומדידת דיוק חיה על מאות ביטויים בעברית ובאנגלית — כולל שגיאות כתיב, ניסוחים יומיומיים, פעולות שונות ובקשות לא ברורות." data-en="The real API connection status, and a live accuracy measurement over hundreds of Hebrew and English phrases — including typos, everyday wording, different actions and unclear requests.">סטטוס חיבורי ה-API כפי שהוא באמת, ומדידת דיוק חיה על מאות ביטויים בעברית ובאנגלית — כולל שגיאות כתיב, ניסוחים יומיומיים, פעולות שונות ובקשות לא ברורות.</p>
       <div class="card" id="brainReport"></div>
@@ -632,6 +668,7 @@
 <script src="assets/doit-commerce-intl.js"></script>
 <script src="assets/doit-shop-clean.js"></script>
 <script src="assets/doit-unified.js"></script>
+<script src="assets/doit-world.js?v=20261229-world1"></script>
 
 
 <script src="assets/doit-audit.js"></script>
