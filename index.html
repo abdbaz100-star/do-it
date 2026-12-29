@@ -248,6 +248,24 @@
       <input id="prodSearch" placeholder="מה תרצה לקנות?" aria-label="חיפוש מוצר" inputmode="search" enterkeyhint="search" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();shopSearch();}">
       <button type="button" class="mini" id="iscSearchBtn" onclick="shopSearch()" data-he="🔎 חפש" data-en="🔎 Search">🔎 חפש</button>
     </div>
+    <!-- Amazon affiliate link (29.12.2026, user request): connected
+         with the owner's Associates Tracking ID doitabdullah2-20.
+         This is a link connection only — buying, payment and
+         shipping happen on Amazon itself, and the Creators API
+         for in-app product search still waits for Amazon approval
+         (10 qualifying sales in 30 days). No product or price is
+         shown here, so nothing is invented. The search term typed
+         above is carried into the Amazon search by
+         assets/doit-amazon-affiliate.js. -->
+    <div class="amzCard" id="amzCard" data-amazon-affiliate="1">
+      <div class="amzHead">
+        <span class="amzName" dir="ltr">📦 Amazon</span>
+        <span class="iscStatus active amzBadge" id="amzBadge" data-he="● קישור מחובר" data-en="● Link connected">● קישור מחובר</span>
+      </div>
+      <p class="amzText" id="amzText" data-he="חפש וקנה ישירות ב-Amazon דרך הקישור של DO IT. אם כתבת מוצר למעלה, החיפוש ייפתח עליו." data-en="Search and buy directly on Amazon through the DO IT link. If you typed a product above, the search opens on it.">חפש וקנה ישירות ב-Amazon דרך הקישור של DO IT. אם כתבת מוצר למעלה, החיפוש ייפתח עליו.</p>
+      <a class="amzBtn" id="amzBtn" href="https://www.amazon.com/?tag=doitabdullah2-20" target="_blank" rel="noopener sponsored"><span id="amzBtnText" data-he="חפש וקנה ב-Amazon" data-en="Search &amp; buy on Amazon">חפש וקנה ב-Amazon</span> <span aria-hidden="true">↗</span></a>
+      <p class="amzDisclosure" id="amzDisclosure" data-he="גילוי נאות: כשותף Amazon, DO IT עשויה להרוויח מעמלות על רכישות מזכות דרך קישור זה. הקנייה, התשלום והמשלוח מתבצעים באתר Amazon. חיפוש מוצרים בתוך DO IT דרך ה-API של Amazon עדיין ממתין לאישור Amazon." data-en="Disclosure: As an Amazon Associate, DO IT may earn from qualifying purchases made through this link. Buying, payment and shipping happen on Amazon itself. In-app product search through the Amazon API still waits for Amazon approval.">גילוי נאות: כשותף Amazon, DO IT עשויה להרוויח מעמלות על רכישות מזכות דרך קישור זה. הקנייה, התשלום והמשלוח מתבצעים באתר Amazon. חיפוש מוצרים בתוך DO IT דרך ה-API של Amazon עדיין ממתין לאישור Amazon.</p>
+    </div>
     <div id="shopSuppliers" aria-live="polite"></div>
     <div class="shopActions">
       <button type="button" id="shopCartBtn" onclick="shopGoCart()">🛒 הסל שלי (0)</button>
@@ -626,6 +644,7 @@
 <script src="assets/doit-commerce-intl.js"></script>
 <script src="assets/doit-shop-clean.js"></script>
 <script src="assets/doit-unified.js"></script>
+<script src="assets/doit-amazon-affiliate.js"></script>
 
 
 <script src="assets/doit-audit.js"></script>
