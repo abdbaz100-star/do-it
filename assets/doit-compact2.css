@@ -1,0 +1,273 @@
+/* ===== DO IT COMPACT 2 (29.12.2026) — full-app tidy pass =====
+   One rhythm for every screen: shorter fields, paired rows,
+   one-line list rows, small headings, no duplicate blocks taking
+   space, bottom nav never covering content. Visual layer only:
+   every service, field, center and function stays. Loaded last
+   so it wins over the older layered styles. */
+:root{--c2-gap:8px;--c2-field:42px;--c2-radius:13px;
+  --c2-nav:calc(74px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+html{scroll-padding-bottom:var(--c2-nav)}
+body{line-height:1.45}
+.wrap,main.wrap{max-width:880px;padding-inline:12px;
+  padding-bottom:calc(var(--c2-nav) + 18px)!important}
+input,select,textarea,button{scroll-margin-bottom:calc(var(--c2-nav) + 12px);
+  scroll-margin-top:72px}
+:focus-visible{outline:2px solid var(--accent2,#3b82f6);outline-offset:1px}
+
+/* ---------- headings / sections: one small scale ---------- */
+.view h2{font-size:20px!important;line-height:1.25;margin:2px 0 6px!important}
+.view h3,.card>h3,.worldPanel>h3{font-size:15.5px!important;line-height:1.3;
+  margin:0 0 5px!important}
+.view h4{font-size:14px!important;margin:8px 0 4px!important}
+section{margin-top:12px!important}
+.view>p.sub,section>p.sub{font-size:13px!important;line-height:1.45;
+  margin:0 0 8px!important}
+.shellCrumb{padding:7px 2px 0!important;font-size:13.5px}
+.crumbBtn,.crumbHere{padding:4px 3px;min-height:32px}
+
+/* ---------- home: title, one search, quick row, 8 tiles ---------- */
+#splash .homePremium{gap:9px!important;justify-content:flex-start!important;
+  padding-top:calc(10px + env(safe-area-inset-top,0px))!important;
+  padding-bottom:calc(var(--c2-nav) + 14px)!important}
+#splash .hpTitle{font-size:clamp(27px,6.4vw,36px)!important;line-height:1.15;
+  margin:4px 0 2px!important}
+#splash .hpSearch{padding:5px!important;border-radius:15px!important}
+#splash #splashAsk{font-size:16px!important;min-height:42px;padding:9px 10px}
+#splash .hpSearchBtn{min-height:42px;padding:9px 18px!important;font-size:15.5px}
+#splash .micBtn,#splash .voiceLangBtn{width:42px;height:42px;min-height:42px}
+.tidyQuick{gap:8px!important;width:100%}
+.tidyQuick>*{min-width:0!important}
+.tidyQuick .giHomeBtn,.tidyQuick .sosBtn{min-height:48px!important;
+  padding:7px 11px!important;border-radius:14px!important;min-width:0;
+  overflow:hidden}
+.tidyQuick b{display:block;font-size:12.5px!important;line-height:1.2;
+  max-width:100%;min-width:0;white-space:normal;overflow-wrap:break-word}
+.tidyQuick .giHomeBtn>span,.tidyQuick .sosBtn>span{min-width:0;flex:1 1 auto}
+.tidyQuick .giHomeBtn>.giGo{flex:0 0 auto}
+#splash .hpTiles{gap:8px!important}
+#splash .hpTile{min-height:70px!important;padding:9px 4px!important;
+  gap:3px!important;border-radius:14px!important}
+#splash .hpTile .ti{font-size:24px!important;line-height:1}
+#splash .hpTile{min-width:0}
+#splash .hpTile b{font-size:11px!important;line-height:1.2;max-width:100%;
+  letter-spacing:-.2px;overflow-wrap:normal}
+#splash .hpTile small{display:none!important}
+#shellRecent .recent{margin-top:2px!important}
+#shellRecent .recent button{min-height:34px;padding:6px 12px;font-size:13px}
+
+/* ---------- bottom navigation: one bar, balanced, safe ---------- */
+.bnavin{gap:58px!important;
+  padding:5px 16px calc(5px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important}
+.bnavin button{min-width:56px;min-height:46px!important;font-size:13px;gap:1px}
+.bnavin .bi{font-size:18px!important}
+.bnavin button.aiCenter{width:48px!important;height:48px!important;
+  min-width:48px!important;min-height:48px!important;font-size:17px;
+  transform:translateY(-6px)}
+
+/* ---------- center header: title + counts on one line ---------- */
+.w8Head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 8px}
+.w8Head h2{font-size:19px!important;margin:0!important}
+.w8Head>p.sub{display:none!important}
+.w8Head>p{margin:0!important;margin-inline-start:auto!important;
+  display:flex;gap:5px;flex-wrap:wrap}
+.w8Head .worldPill{font-size:11px;padding:2px 8px}
+.w8WorldTag{font-size:11px!important;vertical-align:middle}
+
+/* ---------- one search row per center (input + button inline) ---------- */
+.worldSearch,.searchrow{display:flex!important;flex-direction:row!important;
+  flex-wrap:nowrap!important;gap:6px!important;margin:8px 0!important;
+  align-items:stretch}
+.worldSearch input,.searchrow>input{flex:1 1 auto;min-width:0;
+  min-height:var(--c2-field)!important;font-size:16px!important;
+  padding:8px 12px!important;border-radius:var(--c2-radius)!important}
+.worldSearch button,.searchrow>button{flex:0 0 auto;width:auto!important;
+  min-height:var(--c2-field)!important;padding:8px 18px!important;
+  font-size:15px!important;border-radius:var(--c2-radius)!important}
+.searchrow>select{flex:0 1 150px;min-width:0;min-height:var(--c2-field)!important}
+
+/* ---------- compact list rows everywhere (one component) ---------- */
+.shellList,.worldDeptGrid,.worldSvcGrid{border-radius:14px!important;
+  margin-top:8px!important}
+.shellRow{min-height:50px!important;padding:7px 12px!important;gap:10px!important}
+.shellRowIc{font-size:19px!important;width:26px!important}
+.shellRowMain b{font-size:14.5px!important;line-height:1.25}
+.shellRowMain small{font-size:12px!important;line-height:1.3;
+  -webkit-line-clamp:1!important}
+.shellRowMeta{font-size:11.5px!important}
+.shellGroup{margin-top:8px!important;border-radius:14px!important}
+.shellGroup>summary{min-height:46px!important;padding:10px 12px!important;
+  font-size:14.5px!important}
+.worldDept{display:grid!important;
+  grid-template-columns:30px minmax(0,1fr) auto;align-items:center;
+  column-gap:10px;row-gap:0;width:100%;text-align:start;
+  padding:7px 12px!important;min-height:52px!important;border-radius:0!important}
+.worldDept .wdIc{grid-row:1/span 2;font-size:20px!important;text-align:center}
+.worldDept b{font-size:14.5px!important;line-height:1.25;min-width:0}
+.worldDept small{grid-column:2;font-size:12px!important;line-height:1.3;
+  color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.worldDept .wdCount{grid-column:3;grid-row:1/span 2;font-size:11px!important;
+  color:var(--muted);white-space:nowrap;font-weight:700}
+.worldSvc{padding:8px 12px!important;min-height:44px!important;
+  font-size:14px!important;text-align:start}
+.worldSvc small{font-size:11.5px!important;color:var(--muted)}
+.worldRow{padding:7px 10px!important;margin-top:5px!important;
+  border-radius:12px!important;gap:8px!important;min-height:44px}
+.worldRow .wrMain b{font-size:14px!important}
+.worldRow .wrMain small{font-size:11.5px!important;line-height:1.3!important;
+  display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;
+  overflow:hidden}
+.card,.worldPanel{padding:10px 12px!important;margin-top:8px!important;
+  border-radius:14px!important}
+.modernCard,.compactCard{padding:8px 11px!important;margin-top:5px!important;
+  border-radius:13px!important}
+.grid{gap:8px!important}
+.note{padding:8px 11px!important;font-size:12.5px!important;line-height:1.45!important}
+.kv{padding:5px 0!important;font-size:13.5px}
+.empty{padding:14px!important;font-size:13.5px}
+details.iscMore,.tidyMore{margin-top:10px!important;border-radius:13px}
+details.iscMore>summary,.tidyMore>summary{min-height:42px!important;
+  font-size:13.5px}
+
+/* ---------- chips / tabs: one compact row style ---------- */
+.chips,.fchips,.worldChips,.svNav{display:flex;flex-wrap:wrap;gap:5px!important;
+  margin:7px 0!important}
+.chip,.fchip,.worldChip{min-height:33px!important;padding:5px 11px!important;
+  font-size:12.5px!important;border-radius:999px!important}
+.svNav{position:static!important;padding:0!important;background:transparent!important}
+.svNav .worldChip{flex:1 1 30%;text-align:center}
+.worldActions{display:flex;flex-wrap:wrap;gap:6px!important;margin-top:8px!important}
+.worldActions button{min-height:42px!important;padding:8px 14px!important;
+  font-size:14px!important;border-radius:12px!important}
+.bigbtn{min-height:44px!important;padding:9px 16px!important;font-size:15px!important;
+  border-radius:12px!important}
+.ghost,.mini{min-height:40px!important;padding:7px 13px!important;font-size:13.5px;
+  border-radius:11px!important}
+
+/* ---------- forms: paired fields, one height, clear labels ---------- */
+.field label,.worldForm label{font-size:11.5px!important;font-weight:700;
+  line-height:1.2;gap:2px!important;color:var(--muted);min-width:0}
+.view input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),
+.view select,.worldForm input,.worldForm select,.locrow input{
+  min-height:var(--c2-field)!important;padding:8px 11px!important;
+  font-size:16px!important;border-radius:11px!important;width:100%;
+  min-width:0;box-sizing:border-box;text-align:start}
+.view textarea{font-size:16px!important;padding:9px 11px!important;
+  border-radius:11px!important}
+.worldForm{display:grid!important;gap:7px 8px!important;margin:0!important}
+.tidyForm{gap:7px 8px!important}
+.routebox{gap:7px!important;margin-top:8px!important}
+.routebox>button{min-height:44px}
+.locbar{margin-top:10px!important;padding-top:10px!important}
+.locrow{gap:6px!important}
+.locbtn{min-height:42px!important;padding:8px 13px!important;font-size:13.5px}
+.hero{padding-top:6px!important}
+.hero h1{font-size:clamp(25px,5.6vw,34px)!important;margin:0 0 10px!important}
+.askbox{padding:5px!important;border-radius:15px!important}
+.askbox textarea{min-height:44px!important;font-size:16px!important}
+.doitbtn{min-height:46px!important;font-size:15.5px!important}
+
+/* ---------- vacation form: four short uniform rows ---------- */
+#svPanel{padding:9px 11px!important;margin-top:6px!important}
+#svPanel .svGroup{margin-top:6px!important;padding-top:0!important;border-top:0!important}
+#svPanel .svG1{margin-top:0!important}
+#svPanel .worldForm{gap:5px 7px!important}
+#svPanel .worldForm label{font-size:11.5px!important;gap:1px!important}
+#svPanel .worldForm input,#svPanel .worldForm select{
+  min-height:40px!important;padding:6px 9px!important;font-size:16px!important;
+  border-radius:10px!important}
+#svPanel .worldForm input[type=date]{font-size:15px!important;padding:6px 7px!important}
+#svPanel .svFlex{display:flex!important;align-items:center;gap:6px;flex-wrap:wrap;
+  margin-top:5px!important;font-size:12.5px!important;line-height:1.3;min-height:30px}
+#svPanel .svFlex input{width:19px;height:19px;flex:0 0 auto;margin:0}
+#svPanel #svFlexRange{font-size:11px!important}
+#svPanel .shellSumDetails{margin-top:3px!important}
+#svPanel .shellSumDetails>summary{font-size:12.5px!important;min-height:30px!important;
+  display:flex;align-items:center}
+#svPanel .svSummary{margin:5px 0 0!important;padding:6px 8px!important;gap:4px!important}
+#svPanel .worldActions{margin-top:7px!important;flex-wrap:nowrap!important}
+#svPanel .worldActions button{min-height:44px!important}
+#svPanel .worldActions .bigbtn{flex:1.7!important}
+#svPanel .worldActions .ghost,#svPanel .worldActions .worldChip{flex:1!important;
+  min-height:44px!important;font-size:13px!important}
+.shellUniSum{padding:9px 12px!important;font-size:14.5px!important;min-height:44px!important}
+.svDay>summary{min-height:42px!important}
+
+/* ---------- shopping / results: same compact rows ---------- */
+#view-market .searchrow input{min-height:46px!important}
+#view-market #iscSearchBtn{min-height:46px!important;padding:9px 20px!important}
+.shopStore{min-height:64px!important;padding:8px 6px!important;gap:4px!important}
+.shopStoreName{font-size:14.5px!important}
+.shopActions button{min-height:46px!important}
+.amzCard{padding:11px 12px!important;margin-top:8px!important}
+.amzBtn{min-height:46px!important;font-size:15.5px!important}
+#view-results{padding-bottom:calc(var(--c2-nav) + 16px)!important}
+#view-results .bizGrid{gap:6px!important;margin:8px 0!important}
+#view-results .compactCard{padding:7px 10px!important}
+#view-results .compactActions .mcLink{min-height:36px!important;font-size:12.5px!important}
+.iscProd{padding:8px 10px!important}
+.iscProdImg{height:104px!important}
+
+/* ---------- notices never cover the form ---------- */
+#doitOfflineBar{top:auto!important;
+  bottom:calc(var(--c2-nav) + 10px)!important;inset-inline:12px!important;
+  display:flex;align-items:center;gap:8px;text-align:start!important;
+  font-size:13px!important;line-height:1.4;padding:9px 12px!important;
+  border-radius:12px!important;z-index:320!important}
+#doitOfflineBar span{flex:1;min-width:0}
+#doitOfflineBar button{flex:0 0 auto;min-width:40px!important;min-height:40px!important;
+  margin-inline-start:0!important}
+.toast{bottom:calc(var(--c2-nav) + 10px)!important;padding:10px 16px!important;
+  font-size:14px!important;border-radius:14px!important;max-width:min(92vw,440px)}
+.sheet{max-height:calc(100dvh - 24px);overflow-y:auto;
+  padding-bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important}
+#aiPanel{max-height:calc(100dvh - var(--c2-nav) - 16px);overflow-y:auto}
+
+/* ---------- narrow phones ---------- */
+@media(max-width:560px){
+  .wrap,main.wrap{padding-inline:10px}
+  .bnavin{gap:44px!important}
+  .worldDept{grid-template-columns:26px minmax(0,1fr) auto;padding:7px 10px!important}
+  .worldDept .wdCount{font-size:10.5px!important}
+  .shellRow{padding:7px 10px!important}
+  #svPanel .svG4 .worldForm{
+    grid-template-columns:minmax(0,1.05fr) minmax(0,.8fr) minmax(0,1fr)!important}
+}
+@media(max-width:380px){
+  #splash .hpTile b{font-size:11px!important}
+  .tidyQuick b{font-size:12px!important}
+  .bnavin{gap:34px!important}
+  .worldSearch button,.searchrow>button{padding:8px 13px!important}
+}
+@media(min-width:760px){
+  #splash .hpTiles{gap:10px!important}
+  #splash .hpTile{min-height:78px!important}
+  .worldDept{min-height:54px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  html{scroll-behavior:auto!important}
+}
+
+/* top gap + header row fixes (probe-verified 29.12.2026) */
+main.wrap{padding-top:0!important}
+.topin{padding:6px 0!important;gap:8px}
+.shellCrumb{margin:0!important}
+.view>section:first-child{margin-top:6px!important}
+#splash{transition:opacity .15s ease!important}
+#splash.gone{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+.w8Head{flex-wrap:nowrap!important}
+.w8Head h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.w8Head>p{flex:0 0 auto}
+.w8Head .worldPill{font-size:10.5px;padding:2px 7px;white-space:nowrap}
+#svPanel .worldForm select{font-size:14.5px!important;padding-inline:7px!important}
+@media(max-width:560px){
+  .w8Head h2{font-size:17px!important}
+  .w8WorldTag{display:none!important}
+}
+body{padding-top:0!important}
+header.top{margin:0!important}
+main.wrap{margin-top:0!important}
+.shellCrumb{margin-top:0!important;padding-top:6px!important}
+.topin{flex-wrap:nowrap!important;min-height:50px;align-items:center}
+.logo small{display:none!important}
+#svPanel .svG4 .worldForm{grid-template-columns:minmax(0,1.3fr) minmax(0,.72fr) minmax(0,1fr)!important}
