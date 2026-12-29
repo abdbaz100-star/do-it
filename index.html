@@ -241,9 +241,16 @@
   <section>
     <h2 class="shopHead" data-he="🛍️ מרכז הקניות של DO IT" data-en="🛍️ DO IT Shopping Center">🛍️ מרכז הקניות של DO IT</h2>
     <div><span class="iscPayStatus" data-he="💳 תשלום: ממתין לחיבור סליקה" data-en="💳 Payment: waiting for processor connection">💳 תשלום: ממתין לחיבור סליקה</span></div>
+    <p class="sub" style="margin:8px 0 10px" data-he="חיפוש מוצר אחד — נחפש במקביל בכל הספקים המחוברים והמורשים, והתוצאות האחודות יופיעו כאן עם תמונה, מחיר, ספק וזמינות רק אם אומתו." data-en="One product search — searched in parallel in every connected, authorized supplier; unified results appear here with image, price, supplier and availability only when verified.">חיפוש מוצר אחד — נחפש במקביל בכל הספקים המחוברים והמורשים, והתוצאות האחודות יופיעו כאן עם תמונה, מחיר, ספק וזמינות רק אם אומתו.</p>
+    <label for="prodSearch" style="display:block;font-weight:800;margin-bottom:6px" data-he="🔎 חיפוש מוצר" data-en="🔎 Product search">🔎 חיפוש מוצר</label>
     <div class="searchrow">
-      <input id="prodSearch" placeholder="מה תרצה לקנות היום?" inputmode="search" enterkeyhint="search" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();shopSearch();}">
-      <button class="mini" style="padding:13px 26px" onclick="shopSearch()" data-he="🔎 חפש מוצרים" data-en="🔎 Search products">🔎 חפש מוצרים</button>
+      <input id="prodSearch" placeholder="למשל: iPhone 17, אוזניות, נעליים…" aria-label="חיפוש מוצר" inputmode="search" enterkeyhint="search" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();shopSearch();}">
+      <button type="button" class="mini" id="iscSearchBtn" style="padding:13px 26px" onclick="shopSearch()" data-he="🔎 חפש מוצרים" data-en="🔎 Search products">🔎 חפש מוצרים</button>
+    </div>
+    <div id="shopSuppliers" aria-live="polite"></div>
+    <div class="bizActions">
+      <button type="button" id="shopCartBtn" onclick="shopGoCart()">🛒 הסל שלי</button>
+      <button type="button" id="shopSpecialBtn" onclick="shopSpecialOrder()">🧾 הזמנה מיוחדת — טופס 12 שלבים</button>
     </div>
   </section>
   <details class="iscMore" id="shopListMore">
@@ -614,6 +621,7 @@
 <script src="assets/doit-commerce-server.js"></script>
 <script src="assets/doit-commerce-orders.js"></script>
 <script src="assets/doit-commerce-center.js"></script>
+<script src="assets/doit-shop-entry.js"></script>
 
 
 <script src="assets/doit-audit.js"></script>
