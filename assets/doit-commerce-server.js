@@ -44,9 +44,17 @@ function cmCall(action,payload,timeoutMs){
             'do-it-commerce is not deployed in Supabase yet (HTTP 404). No action was completed.')};
       }
       if(!r.ok||!data||data.success!==true){
+        var msg=(data&&data.message)||'';
+        if(!msg&&(r.status===401||r.status===403))
+          msg=t('אין הרשאה לשרת המסחר (HTTP '+r.status+') — לא בוצעה פעולה.',
+            'No authorization for the commerce server (HTTP '+r.status+') — no action was completed.');
+        else if(!msg&&r.status>=500)
+          msg=t('שרת המסחר החזיר שגיאה (HTTP '+r.status+') — לא בוצעה פעולה.',
+            'Commerce server returned an error (HTTP '+r.status+') — no action was completed.');
+        else if(!msg)msg='HTTP '+r.status;
         return {ok:false,status:r.status,
           code:(data&&data.error)||('http_'+r.status),data:data,
-          message:(data&&data.message)||('HTTP '+r.status)};
+          message:msg};
       }
       return {ok:true,status:r.status,data:data};
     });
@@ -107,6 +115,7 @@ function cmProbe(silent){
     }
     cmRecord('health',r.ok,CM.lastProbe.message,'HTTP '+r.status);
     if(typeof renderIsc==='function')renderIsc();
+    if(typeof renderS3b==='function')renderS3b();
     if(!silent)toast(CM.lastProbe.message);
     return CM.lastProbe;
   });
@@ -202,8 +211,13 @@ iscSearch=function(){
     var products=iscDedupe(fromStores.concat(
       local.filter(function(p){return p.kind!=='service';})));
     var services=local.filter(function(p){return p.kind==='service';});
+    CM.lastProbe={at:now,ok:r.ok,status:r.status,code:r.code||'',
+      message:r.ok?t('שרת המסחר ענה לחיפוש — תשובת הצלחה מאומתת.',
+        'Commerce server answered the search — verified success response.')
+        :r.message};
     iscResults={q:q,query:query,parsed:parsed,at:now,stores:storeResults,
       local:products,products:products,services:services,
+      serverOk:r.ok,serverStatus:r.status,serverCode:r.code||'',
       serverError:r.ok?'':r.message,
       connectedSources:storeResults.filter(function(s){
         return s.status==='active'&&!s.error;}).length};
@@ -219,7 +233,12 @@ iscSearch=function(){
     hist.unshift({q:q,at:now,found:products.length});
     iscSave(ISC_HIST_KEY,hist.slice(0,10));
     renderIsc();
-    toast(products.length
+    if(typeof renderS3b==='function')renderS3b();
+    toast(!r.ok&&products.length
+      ?t('נמצאו ','Found ')+products.length+
+        t(' במכשיר בלבד; שרת המסחר לא ענה — החיפוש החיצוני לא בוצע',
+          ' on this device only; commerce server did not answer — external search was not performed')
+      :products.length
       ?t('נמצאו ','Found ')+products.length+t(' מוצרים רלוונטיים במסך אחד',' relevant products on one screen')
       :(r.ok?t('לא נמצא מוצר רלוונטי ממקור מחובר — לא מוצגים מוצרים מומצאים',
           'No relevant product from a connected source — no invented products shown')

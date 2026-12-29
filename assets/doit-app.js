@@ -18091,8 +18091,13 @@ var MU_SQL=[
 "create policy services_write on public.services for all using (public.is_admin()) with check (public.is_admin());",
 "drop policy if exists requests_own on public.customer_requests;",
 "create policy requests_own on public.customer_requests for all using (auth.uid()=owner or public.is_admin()) with check (auth.uid()=owner or public.is_admin());",
-"drop policy if exists orders_own on public.orders;",
-"drop policy if exists orders_select on public.orders;",
+"-- Drop EVERY existing policy on public.orders, whatever its name",
+"-- or command (INSERT/UPDATE/DELETE/ALL write policies such as the",
+"-- live orders_insert/orders_update/orders_delete that survived",
+"-- name-only drops and failed VERIFY no_write_policy:orders, plus",
+"-- any stray SELECT policy), then recreate the single owner-read",
+"-- policy below. Policies only; no row is deleted.",
+"do $$ declare pol record; begin for pol in select policyname from pg_policies where schemaname='public' and tablename='orders' loop execute format('drop policy if exists %I on public.orders', pol.policyname); end loop; end $$;",
 "-- v11.2: legacy orders are READ-OWN only for clients. All writes go",
 "-- through the authorized do-it-booking server (service_role), which",
 "-- alone may set status/provider_confirmed/payment state.",
@@ -22981,11 +22986,42 @@ function iscResultsHtml(){
   var rows=iscSortedProducts();
   var h='<h3>🔎 '+esc(iscResults.q||iscResults.query)+' · '+rows.length+' '+
     t('מוצרים','products')+'</h3>'+iscParsedChips(iscResults.parsed);
-  if(!iscResults.connectedSources)
+  /* Communication failure is NOT zero results: if the commerce
+     server did not answer (network / 404 / 401 / 500 / timeout),
+     the external search did not run, so "no matching product"
+     must never be shown. That message is only for a verified
+     server answer with zero matching products. */
+  var serverFailed=!!iscResults.serverError||iscResults.serverOk===false;
+  var storeRows=iscResults.stores||[];
+  var connStores=storeRows.filter(function(r){return r.status==='active'&&!r.error;});
+  var waitStores=storeRows.filter(function(r){return !(r.status==='active'&&!r.error);});
+  function storeNames(list){return list.map(function(r){
+    var st=iscStore(r.store);return esc(st?st.name:r.store);}).join(' · ');}
+  if(serverFailed)
+    h+='<div><span class="iscPayStatus">⏳ '+
+      t('ממתין לחיבור שרת המסחר — החיפוש החיצוני לא בוצע',
+        'Waiting for commerce server connection — external search was not performed',
+        'بانتظار اتصال خادم التجارة — لم يتم البحث الخارجي')+'</span></div>'+
+      '<p class="sub">'+esc(iscResults.serverError||'')+
+      (iscResults.serverStatus?' (HTTP '+iscResults.serverStatus+')':'')+'</p>';
+  else if(!iscResults.connectedSources)
     h+='<div><span class="iscPayStatus">⏳ '+
       t('מקורות חיצוניים ממתינים לחיבור — מוצג רק מה שזמין, בלי מחירים מומצאים',
         'External sources wait for connection — only available items shown, no invented prices')+'</span></div>';
-  if(!rows.length)
+  if(storeRows.length)
+    h+='<p class="sub" style="margin:8px 0 0">✅ '+t('חנויות מחוברות','Connected stores')+': '+
+      (connStores.length?storeNames(connStores):t('אין כרגע','None yet'))+
+      '<br>⏳ '+t('חנויות ממתינות לחיבור','Stores waiting for connection')+': '+
+      (waitStores.length?storeNames(waitStores):t('אין','None'))+'</p>';
+  if(!rows.length&&serverFailed)
+    h+='<p class="sub">'+t('לא ניתן לדעת אם יש מוצר מתאים, כי שרת המסחר לא החזיר תשובה. נסה שוב אחרי חיבור השרת.',
+        'Cannot tell whether a matching product exists, because the commerce server did not answer. Try again once the server is connected.',
+        'لا يمكن معرفة إن وُجد منتج مناسب لأن خادم التجارة لم يرد.')+'</p>'+
+      '<div class="bizActions"><button type="button" class="mini" onclick="iscSearch()">🔎 '+
+      t('נסה חיפוש שוב','Retry search')+'</button>'+
+      '<button type="button" onclick="iscManualProduct()">🛍️ '+
+      t('פתח מסך מוצר','Open product screen')+'</button></div>';
+  else if(!rows.length)
     h+='<p class="sub">'+t('לא נמצא מוצר מתאים.','No matching product found.')+'</p>'+
       '<div class="bizActions"><button type="button" class="mini" onclick="iscManualProduct()">🛍️ '+
       t('פתח מסך מוצר','Open product screen')+'</button></div>';
@@ -27610,6 +27646,37 @@ function s3bKv(label,val){
   return '<div class="kv" style="align-items:flex-start;flex-wrap:wrap;gap:6px;color:#e8f2ff"><span style="flex:1;min-width:150px;color:#cfe2ff">'+
    esc(label)+'</span><b style="text-align:end;max-width:100%;color:#ffffff;overflow-wrap:anywhere">'+esc(String(val))+'</b></div>';
 }
+/* Stage 3 is marked complete (green) ONLY after a verified
+   success response from the commerce server (health/search with
+   success:true). No answer, network error, 404, 401 or 500 keeps
+   it waiting. Opening the screen never completes the action. */
+function s3CommerceVerified(){
+  return typeof CM!=='undefined'&&!!CM&&!!CM.lastProbe&&CM.lastProbe.ok===true;
+}
+function s3CommerceStatusText(){
+  if(s3CommerceVerified())
+    return '✅ '+t('שרת המסחר ענה — תשובת הצלחה מאומתת',
+      'Commerce server answered — verified success response',
+      'ردّ خادم التجارة — استجابة نجاح موثّقة');
+  if(typeof CM!=='undefined'&&CM&&CM.lastProbe&&CM.lastProbe.message)
+    return '⏳ '+t('ממתין לחיבור שרת המסחר','Waiting for commerce server connection',
+      'بانتظار اتصال خادم التجارة')+' — '+CM.lastProbe.message;
+  return '⏳ '+t('ממתין לחיבור שרת המסחר — טרם התקבלה תשובת הצלחה מאומתת',
+    'Waiting for commerce server connection — no verified success response yet',
+    'بانتظار اتصال خادم التجارة — لم تصل استجابة نجاح موثّقة بعد');
+}
+function s3bEntryCardHtml(){
+  return '<div class="card"><h3 style="margin-top:0">'+
+   (s3CommerceVerified()?'✅ ':'⏳ ')+
+   t('שלב 3 — השלמה','Stage 3 — completion')+'</h3>'+
+   '<p class="sub" style="margin-top:0">'+
+   t('תהליך הזמנה לכל סוג, אזור אישי וספקים, קניות 4 חנויות, תשלומים, סיווג 4-מצבים, הרשאות חסרות ודוח — במספרים חיים.',
+     'Order flow per type, personal & provider areas, 4-store shopping, payments, 4-state classification, missing permissions and report — live numbers.')+
+   '</p><p class="sub s3bEntryStatus" style="margin-top:0"><b>'+
+   esc(s3CommerceStatusText())+'</b></p>'+
+   '<button class="mini" onclick="openStage3Full()">🚀 '+
+   t('פתח מסך שלב 3 — השלמה','Open stage-3 completion screen')+'</button></div>';
+}
 function s3bCard(title,body){
   return '<div class="card" style="margin-top:16px;min-width:0;overflow-wrap:anywhere"><h3 style="margin-top:0">'+title+'</h3>'+body+'</div>';
 }
@@ -27789,8 +27856,10 @@ function s3bReportHtml(x){
 }
 function s3bHtml(){
   var x=s3bStats(),md=x.md;
-  return '<section><h2>✅ '+t('שלב 3 — השלמה: הזמנות, אזורים, קניות, תשלומים ודוח',
+  return '<section><h2>'+(s3CommerceVerified()?'✅ ':'⏳ ')+
+   t('שלב 3 — השלמה: הזמנות, אזורים, קניות, תשלומים ודוח',
     'Stage 3 — completion: orders, areas, shopping, payments & report')+'</h2>'+
+   '<p class="sub"><b>'+esc(s3CommerceStatusText())+'</b></p>'+
    '<p class="sub">'+t('תוספת בלבד על הקיים: '+md.services+' שירותים, '+md.centers+' מרכזים, '+md.cn.total+' חיבורים. הלקוח נשאר בתוך DO IT; שום חיבור/הזמנה/תשלום/אישור לא מוצגים כהושלמו בלי תגובה אמיתית ומאומתת מהמערכת החיצונית.',
      'Additive only: '+md.services+' services, '+md.centers+' centers, '+md.cn.total+' connections. The customer stays inside DO IT; no connection/order/payment/confirmation is shown completed without a real verified external response.')+'</p>'+
    s3bCard('🧾 '+t('תהליך הזמנה פנימי — כל סוגי השירותים','Internal order flow — every service type'),s3bFlowHtml())+
@@ -27817,16 +27886,11 @@ function renderS3b(){
    ['view-business','s3bEntryBusiness'],['view-market','s3bEntryMarket'],
    ['view-profile','s3bEntryProfile']]
   .forEach(function(pair){
-    var host=$(pair[0]);if(!host||$(pair[1]))return;
-    var card=document.createElement('section');card.id=pair[1];
-    card.innerHTML='<div class="card"><h3 style="margin-top:0">✅ '+
-     t('שלב 3 — השלמה','Stage 3 — completion')+'</h3>'+
-     '<p class="sub" style="margin-top:0">'+
-     t('תהליך הזמנה לכל סוג, אזור אישי וספקים, קניות 4 חנויות, תשלומים, סיווג 4-מצבים, הרשאות חסרות ודוח — במספרים חיים.',
-       'Order flow per type, personal & provider areas, 4-store shopping, payments, 4-state classification, missing permissions and report — live numbers.')+
-     '</p><button class="mini" onclick="openStage3Full()">✅ '+
-     t('פתח השלמת שלב 3','Open stage-3 completion')+'</button></div>';
-    host.appendChild(card);
+    var host=$(pair[0]);if(!host)return;
+    var card=$(pair[1]);
+    if(!card){card=document.createElement('section');card.id=pair[1];
+      host.appendChild(card);}
+    card.innerHTML=s3bEntryCardHtml();
   });
 }
 function openStage3Full(){renderS3b();go('stage3full');window.scrollTo(0,0);}
@@ -28253,7 +28317,7 @@ function s4ReportHtml(x){
    '<h4 style="margin:14px 0 6px">👤 '+t('מה נדרש ממך כדי להפעיל את המערכת','What is needed from you to activate the system')+'</h4>'+
    owner.map(function(o,i){return s4Kv((i+1)+'.',o);}).join('')+
    '<div class="bizActions" style="margin-top:10px">'+
-   '<button type="button" class="mini" onclick="openStage3Full()">✅ '+t('שלב 3 — השלמה','Stage 3 — completion')+'</button>'+
+   '<button type="button" class="mini" onclick="openStage3Full()">'+(s3CommerceVerified()?'✅ ':'⏳ ')+t('שלב 3 — השלמה','Stage 3 — completion')+'</button>'+
    '<button type="button" onclick="openConnections()">🔌 '+t('מרכז בקרה','Control center')+'</button>'+
    '<button type="button" onclick="openMaster()">🎛️ '+t('לוח ניהול','Admin dashboard')+'</button></div>';
 }

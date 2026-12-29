@@ -130,6 +130,16 @@ function cmRunTests(){
     ISC_STORES.every(function(st){
       return st.status!=='active'||(st.lastCheck&&st.lastCheck.ok);
     }));
+  check(t('שלב 3 ירוק רק אחרי תשובת הצלחה מאומתת משרת המסחר',
+      'Stage 3 green only after a verified commerce-server success'),
+    typeof s3CommerceVerified==='function'&&
+    s3CommerceVerified()===!!(CM.lastProbe&&CM.lastProbe.ok)&&
+    (s3CommerceVerified()||s3CommerceStatusText().indexOf('⏳')===0),
+    s3CommerceStatusText());
+  check(t('אפס תוצאות מובחן מכשל תקשורת בחיפוש',
+      'Zero results distinguished from communication failure'),
+    String(iscResultsHtml).indexOf('serverError')>-1&&
+    String(iscResultsHtml).indexOf('serverFailed')>-1);
   check(t('15 מרכזים וכל השירותים נשמרו','15 centers and all services preserved'),
     HUBS.length===15&&SVC.length>0,HUBS.length+'/15 · '+SVC.length);
   CM.tests={at:new Date().toLocaleString(),rows:rows,
