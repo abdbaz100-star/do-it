@@ -84,17 +84,17 @@ function svNights(){
   if(isNaN(a.getTime())||isNaN(b.getTime()))return null;
   return Math.round((b-a)/86400000);
 }
+/* Date shift in pure UTC: local midnight + toISOString() lost a
+   day in UTC+ time zones (return date stayed = departure). */
+function svShift(iso,days){
+  var p=String(iso||'').split('-');
+  if(p.length!==3)return iso;
+  var d=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]+days));
+  return d.toISOString().slice(0,10);
+}
 function svFlexRange(){
   if(!svState.flex||!svState.from||!svState.to)return '';
-  function shift(iso,days){
-    var d=new Date(iso+'T00:00:00');d.setDate(d.getDate()+days);
-    return d.toISOString().slice(0,10);
-  }
-  return shift(svState.from,-1)+' ← '+shift(svState.to,1);
-}
-function svShift(iso,days){
-  var d=new Date(iso+'T00:00:00');d.setDate(d.getDate()+days);
-  return d.toISOString().slice(0,10);
+  return svShift(svState.from,-1)+' ← '+svShift(svState.to,1);
 }
 function svBudgetLabel(){
   return svState.budgetScope==='hotel'
@@ -456,11 +456,7 @@ function svItineraryHtml(){
     t('טיול טבע או אזור סמוך + מסעדה בערב','Nature trip or nearby area + dinner','رحلة طبيعة + عشاء')];
   var rows='';
   for(var i=0;i<days;i++){
-    var date='';
-    if(svState.from){
-      var d=new Date(svState.from+'T00:00:00');d.setDate(d.getDate()+i);
-      date=' · '+d.toISOString().slice(0,10);
-    }
+    var date=svState.from?' · '+svShift(svState.from,i):'';
     var plan=i===0?
       t('נחיתה · הסעה למלון · צ׳ק-אין · מסעדה בערב','Landing · transfer to hotel · check-in · dinner','هبوط · نقل إلى الفندق · تسجيل وصول · عشاء'):
       (i===days-1&&n?

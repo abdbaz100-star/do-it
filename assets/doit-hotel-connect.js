@@ -74,6 +74,12 @@ function hcSyncForm(){
       hcState.childAges=svState.childAges.filter(function(a){return a!==''&&a!=null;}).join(', ');
   }
 }
+function hcShift(iso,days){
+  var p=String(iso||'').split('-');
+  if(p.length!==3)return iso;
+  return new Date(Date.UTC(+p[0],+p[1]-1,+p[2]+days))
+    .toISOString().slice(0,10);
+}
 function hcDatesChanged(){
   var ci=document.getElementById('hc_checkin'),
       co=document.getElementById('hc_checkout');
@@ -81,12 +87,10 @@ function hcDatesChanged(){
   var oldN=hcNights();
   hcState.checkin=ci.value;hcState.checkout=co.value;
   if(ci.value&&co.value&&hcNights()<=0){
-    var d=new Date(ci.value+'T00:00:00');
-    d.setDate(d.getDate()+(oldN&&oldN>0?oldN:1));
-    hcState.checkout=d.toISOString().slice(0,10);co.value=hcState.checkout;
+    hcState.checkout=hcShift(ci.value,oldN&&oldN>0?oldN:1);
+    co.value=hcState.checkout;
   }
-  if(ci.value){var m=new Date(ci.value+'T00:00:00');m.setDate(m.getDate()+1);
-    co.min=m.toISOString().slice(0,10);}
+  if(ci.value)co.min=hcShift(ci.value,1);
   /* flow back into SMART VACATION so every screen shows the same dates */
   if(typeof svState!=='undefined'){
     svState.from=hcState.checkin;svState.to=hcState.checkout;
@@ -793,7 +797,7 @@ function hcResultsHtml(){
   var nights=hcNights();
   h+='<div class="worldForm">'+
     '<label>'+t('צ׳ק-אין','Check-in','تسجيل الوصول')+'<input id="hc_checkin" type="date" value="'+hcEsc(hcState.checkin)+'" onchange="hcDatesChanged()"></label>'+
-    '<label>'+t('צ׳ק-אאוט','Check-out','تسجيل المغادرة')+'<input id="hc_checkout" type="date" value="'+hcEsc(hcState.checkout)+'"'+(hcState.checkin?' min="'+hcEsc((function(){var d=new Date(hcState.checkin+'T00:00:00');d.setDate(d.getDate()+1);return d.toISOString().slice(0,10);})())+'"':'')+' onchange="hcDatesChanged()"></label>'+
+    '<label>'+t('צ׳ק-אאוט','Check-out','تسجيل المغادرة')+'<input id="hc_checkout" type="date" value="'+hcEsc(hcState.checkout)+'"'+(hcState.checkin?' min="'+hcEsc(hcShift(hcState.checkin,1))+'"':'')+' onchange="hcDatesChanged()"></label>'+
     '<label>'+t('חדרים','Rooms','غرف')+'<input id="hc_rooms" type="number" min="1" max="10" value="'+hcState.rooms+'" oninput="hcPartyChanged()"></label>'+
     '<label>'+t('מבוגרים','Adults','بالغون')+'<input id="hc_adults" type="number" min="1" max="20" value="'+hcState.adults+'" oninput="hcPartyChanged()"></label>'+
     '<label>'+t('ילדים','Children','أطفال')+'<input id="hc_children" type="number" min="0" max="10" value="'+hcState.children+'" oninput="hcPartyChanged()"></label>'+

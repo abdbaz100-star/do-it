@@ -197,11 +197,15 @@ function shellHostForWorld(){
      exactly one center and wins over a stale w8Ctx — searching
      "toll roads" from another center used to open the previous
      department (global cart) inside My account. */
-  if(typeof moveState!=='undefined'&&moveState.dept){
-    var k=shellDeptCenter('move',moveState.dept);if(k)return k;
-  }
-  if(typeof worldState!=='undefined'&&worldState.dept){
-    var k2=shellDeptCenter('world',worldState.dept);if(k2)return k2;
+  var tab=(typeof worldState!=='undefined')?worldState.tab:'';
+  var order=tab==='move'?['move','world']:['world','move'];
+  for(var oi=0;oi<2;oi++){
+    var st=order[oi]==='move'
+      ?(typeof moveState!=='undefined'?moveState:null)
+      :(typeof worldState!=='undefined'?worldState:null);
+    if(st&&st.dept){
+      var kk=shellDeptCenter(order[oi],st.dept);if(kk)return kk;
+    }
   }
   if(typeof w8Ctx!=='undefined'&&w8Ctx&&SHELL_CENTER_VIEW[w8Ctx])
     return w8Ctx;
@@ -565,11 +569,286 @@ function shellMergeDeptRows(key){
 }
 /* vacation center: the smart-vacation form is the one search;
    the duplicate quick-action row steps aside */
+/* ---------- finishing dedupe (29.12.2026): entry cards once ----------
+   Seven management modules each injected the same entry card into
+   3–8 screens (37 cards: full repair alone sat in orders, account,
+   hubs, stage/checkout/connections/master and admin). The action
+   stays fully accessible in ONE central place — the management
+   area (view-admin, reached via החשבון שלי). No function, screen
+   or service is deleted; only the duplicate display cards go.
+   Renderers that re-inject on render are wrapped below, so a
+   removed duplicate never comes back on the next renderAll. */
+var SHELL_ENTRY_FAMILIES=['fr','cn','md','s3','s3b','s4','s4x'];
+var shellDedupedSeen={};
+function shellDedupeEntries(){
+  var admin=shellEl('view-admin');
+  if(!admin)return 0;
+  var removedNow=0;
+  SHELL_ENTRY_FAMILIES.forEach(function(fam){
+    var cards=[].slice.call(
+      document.querySelectorAll('[id^="'+fam+'Entry"]'));
+    if(!cards.length)return;
+    var keep=cards.filter(function(c){return admin.contains(c);})[0];
+    if(!keep){keep=cards[0];admin.appendChild(keep);}
+    cards.forEach(function(c){
+      if(c===keep)return;
+      if(!shellDedupedSeen[c.id]){
+        shellDedupedSeen[c.id]=1;
+        shellRemoved.push('duplicate entry card: '+c.id+
+          ' (kept once in management)');
+      }
+      c.remove();removedNow++;
+    });
+  });
+  return removedNow;
+}
+['renderCn','renderMd','renderS3','renderS3b','renderS4','renderS4x',
+ 'frInsertEntries'].forEach(function(name){
+  if(typeof window[name]!=='function')return;
+  var orig=window[name];
+  window[name]=function(){
+    var r=orig.apply(this,arguments);
+    shellDedupeEntries();
+    return r;
+  };
+});
+
+/* ---------- compact shopping (29.12.2026) ----------
+   One title and one product search (the center's own), then two
+   compact groups — international (the WORLD shopping department
+   with all its services + the four stores as one-line status
+   rows) and local (nearby shops through the same search, the
+   shopping list/info). The duplicate WORLD heading, second
+   service search, provider paragraph, orders button and the
+   separate waiting tag are gone as duplicates; every service,
+   store status, cart and info capability stays. */
+function shellShopLocal(){
+  var q=shellEl('prodSearch');
+  var v=q?q.value.trim():'';
+  var ask=shellEl('ask');
+  if(ask)ask.value=v||t('חנות','shop','متجر');
+  if(typeof doIt==='function')doIt();
+}
+function shellCompactShopping(){
+  var box=shellEl('w8-shopping');
+  if(!box)return;
+  var c=w8Center('shopping');
+  var depts=c?w8Depts(c):[];
+  var stores=(typeof ISC_STORES!=='undefined')?ISC_STORES:[];
+  /* Compact provider list: the four stores by name with their
+     real status each, inside .worldKeepNames — the marked area
+     where the owner's WORLD spec lists them by name (services
+     162–165), so the hide-supplier-names scrubber leaves them.
+     No store is shown connected without a successful API check;
+     Amazon shows its affiliate link as connected and its in-app
+     API as waiting, exactly as they are. */
+  function storeMeta(st){
+    if(st.id==='amazon')
+      return t('● קישור מחובר · API ממתין','● Link connected · API waiting',
+        '● الرابط متصل · API بانتظار');
+    return (typeof shopShortStatus==='function')
+      ?shopShortStatus(st).label:'';
+  }
+  box.innerHTML=
+    '<h3 class="shellMenuLabel">🌍 '+
+      t('בינלאומי','International','دولي')+'</h3>'+
+    '<div class="shellList">'+
+      depts.map(function(x){return w8DeptCard(x,'shopping');}).join('')+
+    '</div>'+
+    '<div class="shellList worldKeepNames">'+
+      stores.map(function(st){
+        return '<div class="shellRow shellStoreRow">'+
+          '<span class="shellRowIc" aria-hidden="true">'+st.ic+'</span>'+
+          '<span class="shellRowMain"><b dir="ltr">'+esc(st.name)+
+          '</b></span><span class="shellRowMeta">'+
+          esc(storeMeta(st))+'</span></div>';
+      }).join('')+
+      /* eBay added at the owner's request (29.12.2026) as a fifth
+         store, honestly waiting: no agreement, API permission or
+         connection test yet, so no products/prices from it. */
+      '<div class="shellRow shellStoreRow">'+
+        '<span class="shellRowIc" aria-hidden="true">🏷️</span>'+
+        '<span class="shellRowMain"><b dir="ltr">eBay</b></span>'+
+        '<span class="shellRowMeta">⏳ '+
+        t('ממתין להסכם / API','Waiting for agreement / API',
+          'بانتظار اتفاق / API')+'</span></div>'+
+    '</div>'+
+    '<h3 class="shellMenuLabel">📍 '+t('מקומי','Local','محلي')+'</h3>'+
+    '<div class="shellList">'+
+      shellRow('shellShopLocal()','📍',
+        t('חנויות ועסקים בקרבתך','Shops & businesses near you',
+          'متاجر وأعمال بالقرب منك'),
+        t('תוצאות מקומיות לפי מרחק, באותו חיפוש',
+          'Local results by distance, in the same search',
+          'نتائج محلية حسب المسافة، في نفس البحث'),'')+
+      shellRow('shopOpenInfo()','📝',
+        t('רשימת הקניות שלי ועוד','My shopping list & more',
+          'قائمة التسوق والمزيد'),
+        t('רשימה, מידע והזמנה מיוחדת','List, info & special order',
+          'قائمة ومعلومات وطلب خاص'),'')+
+    '</div>';
+  if(!shellDedupedSeen['shopping-compact']){
+    shellDedupedSeen['shopping-compact']=1;
+    shellRemoved.push('shopping duplicate WORLD heading + second search');
+  }
+}
+/* Finishing fix: opening a WORLD department/service clears a stale
+   MOVE department (and vice versa) so the workspace always opens
+   inside its own center. */
+if(typeof w8OpenDept==='function'){
+  var _shellW8OpenDept=w8OpenDept;
+  w8OpenDept=function(kind,dept,center){
+    if(kind==='move'&&typeof worldState!=='undefined')
+      worldState.dept=null;
+    if(kind!=='move'&&typeof moveState!=='undefined')
+      moveState.dept=null;
+    return _shellW8OpenDept.apply(this,arguments);
+  };
+}
+if(typeof worldOpenSvc==='function'){
+  var _shellWorldOpenSvc=worldOpenSvc;
+  worldOpenSvc=function(){
+    if(typeof moveState!=='undefined')moveState.dept=null;
+    return _shellWorldOpenSvc.apply(this,arguments);
+  };
+}
+if(typeof moveOpenSvc==='function'){
+  var _shellMoveOpenSvc=moveOpenSvc;
+  moveOpenSvc=function(){
+    if(typeof worldState!=='undefined')worldState.dept=null;
+    return _shellMoveOpenSvc.apply(this,arguments);
+  };
+}
+
+/* ---------- uniform vacation component (finishing) ----------
+   One shared component for every vacation result group (flights,
+   hotels, transfers, activities, packages, cart, planner, mine):
+   a compact row that expands on tap only. One summary, one tab
+   row, one primary search. Nothing removed — content moves into
+   the expandable body. */
+function shellUniRow(item){
+  if(!item||item.getAttribute('data-shell-uni'))return;
+  item.setAttribute('data-shell-uni','1');
+  var smalls=[].slice.call(item.querySelectorAll(':scope > small'));
+  if(!smalls.length)return;
+  var det=document.createElement('details');
+  det.className='shellUniDetails';
+  var sum=document.createElement('summary');
+  sum.textContent=t('פרטים','Details','تفاصيل');
+  det.appendChild(sum);
+  smalls.forEach(function(sm){det.appendChild(sm);});
+  item.appendChild(det);
+}
+function shellCompactVacation(){
+  var res=shellEl('svResults');
+  /* one summary only: the live form summary stays, the duplicate
+     results summary goes */
+  var dup=shellEl('svResSummary');
+  if(dup){
+    if(!shellMergedSeen['vacation-summary']){
+      shellMergedSeen['vacation-summary']=1;
+      shellRemoved.push('vacation duplicate summary');
+    }
+    dup.remove();
+  }
+  /* one collapsible summary */
+  var live=shellEl('svLiveSummary');
+  if(live&&!live.closest('details')){
+    var sd=document.createElement('details');
+    sd.className='shellSumDetails';sd.open=true;
+    var ss=document.createElement('summary');
+    ss.textContent=t('סיכום החופשה','Vacation summary','ملخص الإجازة');
+    live.parentNode.insertBefore(sd,live);
+    sd.appendChild(ss);sd.appendChild(live);
+  }
+  /* one primary search: planner becomes a small secondary chip */
+  document.querySelectorAll(
+    '#svPanel .worldActions button[onclick*="svOpenPlanner"]')
+    .forEach(function(b){b.className='worldChip';});
+  if(!res)return;
+  /* six tabs only: cart/total and my-vacation stay as sections
+     below (orders live in My orders), not duplicate tabs */
+  res.querySelectorAll('.svNav button').forEach(function(b){
+    var oc=b.getAttribute('onclick')||'';
+    if(oc.indexOf('svBuild')>-1||oc.indexOf('svMine')>-1)b.remove();
+  });
+  /* tab row opens the uniform component, then scrolls to it */
+  res.querySelectorAll('.svNav button').forEach(function(b){
+    var m=/getElementById\('([^']+)'\)/.exec(
+      b.getAttribute('onclick')||'');
+    if(m)b.setAttribute('onclick',
+      "shellOpenUni('"+m[1]+"')");
+  });
+  var first=true;
+  ['svFlights','svHotels','svTransfers','svActivities',
+   'svPackages','svBuild','svPlanner','svMine'].forEach(function(id){
+    var sec=shellEl(id);
+    if(!sec||sec.tagName==='DETAILS')return;
+    var det=document.createElement('details');
+    det.id=id;
+    det.className='worldPanel shellUni';
+    if(first||(window.__shellUniOpen&&window.__shellUniOpen[id]))
+      det.open=true;
+    first=false;
+    det.addEventListener('toggle',function(){
+      window.__shellUniOpen=window.__shellUniOpen||{};
+      window.__shellUniOpen[det.id]=det.open;
+    });
+    var h=sec.querySelector(':scope > h3');
+    var sum=document.createElement('summary');
+    sum.className='shellUniSum';
+    sum.innerHTML=h?h.innerHTML:id;
+    det.appendChild(sum);
+    [].slice.call(sec.childNodes).forEach(function(n){
+      if(n!==h)det.appendChild(n);
+    });
+    sec.parentNode.replaceChild(det,sec);
+  });
+  /* uniform expandable rows inside the groups */
+  res.querySelectorAll(
+    '#svTransfers .worldSvc,#svPackages .worldDept')
+    .forEach(shellUniRow);
+  /* activities: title stays a tap target opening its department,
+     description expands on tap */
+  res.querySelectorAll('#svActivities .worldDept').forEach(function(b){
+    if(b.getAttribute('data-shell-uni'))return;
+    var row=document.createElement('div');
+    row.className='worldDept shellUniRow';
+    row.setAttribute('data-shell-uni','1');
+    var btn=document.createElement('button');
+    btn.type='button';btn.className='shellUniBtn';
+    btn.setAttribute('onclick',b.getAttribute('onclick')||'');
+    var ic=b.querySelector('.wdIc'),tt=b.querySelector('b'),
+        cnt=b.querySelector('.wdCount');
+    btn.innerHTML=(ic?ic.outerHTML:'')+(tt?tt.outerHTML:'')+
+      (cnt?' <span class="wdCount">'+cnt.textContent+'</span>':'');
+    row.appendChild(btn);
+    var sm=b.querySelector('small');
+    if(sm){
+      var det=document.createElement('details');
+      det.className='shellUniDetails';
+      var sum=document.createElement('summary');
+      sum.textContent=t('פרטים','Details','تفاصيل');
+      det.appendChild(sum);det.appendChild(sm);
+      row.appendChild(det);
+    }
+    b.parentNode.replaceChild(row,b);
+  });
+}
+function shellOpenUni(id){
+  var el=shellEl(id);
+  if(!el)return;
+  if(el.tagName==='DETAILS')el.open=true;
+  el.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
 var _shellW8Render=w8Render;
 w8Render=function(key){
   var r=_shellW8Render.apply(this,arguments);
+  if(key==='shopping'){shellCompactShopping();return r;}
   shellMergeDeptRows(key);
   if(key==='vacation'){
+    shellCompactVacation();
     var box=shellEl('w8-vacation');
     if(box){
       var acts=box.querySelectorAll(':scope > .worldActions');
@@ -699,10 +978,45 @@ function shellReportHtml(){
     kv(t('תקלות שנמצאו ותוקנו','Faults found & fixed','أعطال أُصلحت'),
       '3')+
     '<p class="sub" style="margin:10px 0 0">'+
-    t('תוקן: חיפוש "כבישי אגרה" פתח מחלקה קודמת במרכז שגוי (moveOpen התעלם ממזהה המחלקה); כרטיס ההעדפות בחשבון נחתך במסך צר; תוצאות shellTest הוסתרו במסך הניהול. נשאר פתוח: כרטיס "תיקון מלא" מופיע בכמה מסכים (הזמנות, חשבון, ניהול) — כפילות תצוגה בלבד, לא הוסרה כדי לא לפגוע ביכולות.',
-      'Fixed: searching "toll roads" opened a stale department in the wrong center (moveOpen dropped the department id); the account preferences card was clipped on narrow screens; shellTest results were hidden in the admin screen. Still open: the "Full repair" entry card appears on several screens (orders, account, admin) — display duplication only, kept so no capability is lost.',
+    t('תוקן: חיפוש "כבישי אגרה" פתח מחלקה קודמת במרכז שגוי (moveOpen התעלם ממזהה המחלקה); כרטיס ההעדפות בחשבון נחתך במסך צר; תוצאות shellTest הוסתרו במסך הניהול.',
+      'Fixed: searching "toll roads" opened a stale department in the wrong center (moveOpen dropped the department id); the account preferences card was clipped on narrow screens; shellTest results were hidden in the admin screen.',
       'أُصلح: بحث الطرق ذات الرسوم، قص بطاقة الحساب، إخفاء نتائج الفحص.')+
-    '</p></div></section>';
+    '</p>'+
+    /* Finishing pass 29.12.2026: duplicate entry cards (full
+       repair and six more management modules) now live once, in
+       this management area; one bottom nav in the DOM; compact
+       shopping. The button below actually opens every center,
+       department and WORLD/MOVE service and runs search, order,
+       cancel, cart, back and home — counts come from the run. */
+    '<h3 style="margin:16px 0 6px">🏁 '+
+    t('גימור כפילויות + קניות קומפקטי — 29.12.2026',
+      'Duplicate finishing + compact shopping — 29.12.2026',
+      'إنهاء التكرارات + تسوق مدمج')+'</h3>'+
+    kv(t('כרטיס "תיקון מלא"','"Full repair" entry card','بطاقة الإصلاح'),
+      t('אחד, כאן בניהול','one, here in management','واحدة، هنا'))+
+    kv(t('כרטיסי כניסה כפולים שהוסרו','Duplicate entry cards removed',
+      'بطاقات مكررة أُزيلت'),
+      Object.keys(shellDedupedSeen).filter(function(k){
+        return /Entry/.test(k);}).length)+
+    kv(t('ניווט תחתון','Bottom navigation','تنقل سفلي'),
+      t('אחד','one','واحد'))+
+    kv(t('קניות','Shopping','تسوق'),
+      t('כותרת וחיפוש אחד, מקומי/בינלאומי, ספקים וסל קומפקטיים',
+        'one title & search, local/international, compact providers & cart',
+        'عنوان وبحث واحد'))+
+    kv(t('חופשה','Vacation','إجازة'),
+      t('תוצאות ופעילויות קומפקטיות, רכיב אחיד, תאריכים מסונכרנים',
+        'compact results & activities, uniform component, synced dates',
+        'نتائج مدمجة وتواريخ متزامنة'))+
+    kv(t('תצוגה','Display','العرض'),
+      t('כלל אחיד: רשימות, כרטיסים וכפתורים באותו גודל בכל המערכת',
+        'one rule: lists, cards and buttons the same size everywhere',
+        'قاعدة موحدة في كل النظام'))+
+    '<div class="worldActions"><button type="button" class="bigbtn" '+
+    'onclick="shellFinishTest()">▶ '+
+    t('הרץ בדיקת גימור מלאה','Run full finishing test','فحص إنهاء كامل')+
+    '</button></div><div id="shellFinishOut" aria-live="polite"></div>'+
+    '</div></section>';
 }
 function shellSelfTest(){
   var rows=[];
@@ -715,12 +1029,15 @@ function shellSelfTest(){
   check('WORLD preserved',c.world===221,c.world+'/221');
   check('MOVE preserved',c.move===257,c.move+'/257');
   check('one bottom nav',!!shellEl('bnav')&&
-    getComputedStyle(document.querySelector('.hpNav')).display==='none',
-    '');
-  check('top menu empty',!shellEl('topnav').children.length,'');
-  check('floating back/AI retired',
-    shellEl('backFab').style.display==='none'&&
-    shellEl('aiFab').style.display==='none','');
+    document.querySelectorAll('.bnav').length===1&&
+    !document.querySelector('.hpNav'),'');
+  check('top menu removed',!shellEl('topnav'),'');
+  check('floating back/AI removed',
+    !shellEl('backFab')&&!shellEl('aiFab'),'');
+  check('full repair entry once, in management',
+    document.querySelectorAll('[id^="frEntry"]').length===1&&
+    shellEl('view-admin').contains(shellEl('frEntryAdmin')),
+    document.querySelectorAll('[id^="frEntry"]').length+' card');
   Object.keys(SHELL_CENTER_VIEW).forEach(function(key){
     world8Open(key);
     var view=shellEl('view-'+SHELL_CENTER_VIEW[key]);
@@ -764,6 +1081,348 @@ function shellSelfTest(){
   return window.__shellTest;
 }
 
+/* ---------- finishing test: actual actions, counted ----------
+   Opens every center, every WORLD/MOVE department and every
+   WORLD/MOVE service in its own center (not just the first
+   department), then runs search, order, cancel, cart, shopping
+   and back/home for real. The test order/cart are restored to
+   their pre-test state afterwards, so no request is left behind.
+   Output: services/actions actually checked + open faults only. */
+function shellFinishTest(){
+  var out=shellEl('shellFinishOut');
+  var faults=[],actions=0,services=0,depts=0,centers=0,screens=0;
+  function fault(msg){if(faults.length<30)faults.push(msg);}
+  function act(name,fn){
+    actions++;
+    try{return fn();}catch(e){fault(name+': '+e.message);return null;}
+  }
+  function visible(el){
+    if(!el)return false;
+    var s=getComputedStyle(el),r=el.getBoundingClientRect();
+    return s.display!=='none'&&s.visibility!=='hidden'&&
+      r.width>0&&r.height>0;
+  }
+  if(out)out.innerHTML='<p class="sub" style="margin:12px 0 0">⏳ '+
+    t('בודק בפועל…','Checking for real…','جارٍ الفحص…')+'</p>';
+
+  /* duplicates / structure, from the loaded DOM */
+  act('one home',function(){
+    if(document.querySelectorAll('#splash .hpTile').length!==8)
+      fault('home tiles != 8');
+    var vh=shellEl('view-home');
+    if(vh&&visible(vh)&&document.body.classList.contains('splash-open'))
+      fault('second home visible');
+  });
+  act('one bottom nav',function(){
+    var navs=[].slice.call(document.querySelectorAll('.bnav,.hpNav'))
+      .filter(visible);
+    if(navs.length!==1)fault('visible bottom navs: '+navs.length);
+    if(shellEl('backFab')||shellEl('aiFab'))
+      fault('floating duplicate buttons remain');
+  });
+  SHELL_ENTRY_FAMILIES.forEach(function(fam){
+    act('entry '+fam,function(){
+      var cards=document.querySelectorAll('[id^="'+fam+'Entry"]');
+      if(cards.length!==1)
+        fault(fam+' entry cards: '+cards.length);
+      else if(!shellEl('view-admin').contains(cards[0]))
+        fault(fam+' entry not in management');
+    });
+  });
+  act('shopping compact',function(){
+    world8Open('shopping');
+    var view=shellEl('view-market');
+    var h2=view.querySelectorAll('h2');
+    if(h2.length!==1)fault('shopping titles: '+h2.length);
+    if(!shellEl('prodSearch')||shellEl('w8Q-shopping'))
+      fault('shopping search not single');
+    if(view.querySelectorAll('.shellStoreRow').length!==5)
+      fault('shopping provider rows != 5');
+    ['Amazon','Temu','SHEIN','AliExpress','eBay'].forEach(function(n){
+      if(view.textContent.indexOf(n)<0)
+        fault('shopping provider missing: '+n);
+    });
+    if(!shellEl('shopCartBtn'))fault('shopping cart button missing');
+    if(!shellEl('amzBtn')||!shellEl('amzDisclosure'))
+      fault('Amazon link/disclosure missing');
+    var seen={},dup=0;
+    view.querySelectorAll('button[onclick]').forEach(function(b){
+      var k=b.getAttribute('onclick')+'|'+b.textContent.trim();
+      if(seen[k])dup++;seen[k]=1;
+    });
+    if(dup)fault('shopping duplicate buttons: '+dup);
+  });
+
+  /* every center + management screens: opens, non-empty */
+  Object.keys(SHELL_CENTER_VIEW).forEach(function(key){
+    act('center '+key,function(){
+      world8Open(key);centers++;
+      var view=shellEl('view-'+SHELL_CENTER_VIEW[key]);
+      if(!view||!view.classList.contains('on'))
+        fault('center '+key+' did not open');
+      else if((view.innerText||'').trim().length<40)
+        fault('center '+key+' empty');
+      var crumb=shellEl('shellCrumb');
+      if(!crumb||crumb.textContent.indexOf(shellCenterName(key))<0)
+        fault('breadcrumb missing '+key);
+    });
+  });
+  ['assistant','hubs','business','admin','bizdb'].forEach(function(v){
+    act('screen '+v,function(){
+      go(v);screens++;
+      var view=shellEl('view-'+v);
+      if(!view||!view.classList.contains('on')||
+         (view.innerText||'').trim().length<40)
+        fault('screen '+v+' empty/not open');
+    });
+  });
+  /* registry: every loaded service rendered with an action */
+  act('registry rows',function(){
+    world8Open('pros');
+    var rows=document.querySelectorAll('#svcGrid .shellSvcRow');
+    if(rows.length!==SVC.length)
+      fault('registry rows '+rows.length+'/'+SVC.length);
+    services+=rows.length;
+  });
+
+  /* every department + every service, in chunks so the page
+     stays responsive; each service panel must show its own
+     name, a form and order/cart actions. */
+  var jobs=[];
+  W8_CENTERS.forEach(function(c){
+    w8Depts(c).forEach(function(x){
+      jobs.push({kind:x.kind,dept:x.d,center:c.key,svc:null});
+      x.d.services.forEach(function(s){
+        jobs.push({kind:x.kind,dept:x.d,center:c.key,svc:s});
+      });
+    });
+  });
+  var i=0;
+  function chunk(){
+    var end=Math.min(jobs.length,i+40);
+    for(;i<end;i++){
+      (function(job){
+        if(!job.svc){
+          act('dept '+job.dept.id,function(){
+            w8OpenDept(job.kind,job.dept.id,job.center);depts++;
+            var root=shellEl('worldRoot');
+            if(shellHost!==job.center)
+              fault('dept '+job.dept.id+' host '+shellHost);
+            if(!root||root.textContent.indexOf(
+                 worldDeptName(job.dept))<0)
+              fault('dept '+job.dept.id+' title missing');
+          });
+        }else{
+          act('svc '+job.kind+' '+job.svc.n,function(){
+            if(job.kind==='move')moveOpenSvc(job.svc.n);
+            else worldOpenSvc(job.svc.n);
+            services++;
+            var panel=shellEl(job.kind==='move'
+              ?'moveSvcPanel':'worldSvcPanel');
+            if(!panel){
+              fault('service '+job.kind+' '+job.svc.n+' no panel');
+              return;
+            }
+            if(panel.textContent.indexOf(
+                 worldSvcName(job.svc))<0)
+              fault('service '+job.kind+' '+job.svc.n+' title mismatch');
+            if(panel.querySelectorAll('input').length<2)
+              fault('service '+job.kind+' '+job.svc.n+' no form');
+            var req=panel.querySelector(
+              'button[onclick*="RequestSvc('+job.svc.n+')"]');
+            var cart=panel.querySelector(
+              'button[onclick*="AddSvcToCart('+job.svc.n+')"]');
+            if(!req||!cart)
+              fault('service '+job.kind+' '+job.svc.n+' actions missing');
+            if(shellHost!==job.center)
+              fault('service '+job.kind+' '+job.svc.n+
+                ' wrong center '+shellHost);
+          });
+        }
+      })(jobs[i]);
+    }
+    if(out)out.innerHTML='<p class="sub" style="margin:12px 0 0">⏳ '+
+      t('בודק בפועל…','Checking for real…','جارٍ الفحص…')+' '+
+      i+'/'+jobs.length+'</p>';
+    if(i<jobs.length){setTimeout(chunk,0);return;}
+    finish();
+  }
+  function finish(){
+    /* search actions */
+    act('center search',function(){
+      world8Open('vacation');
+      var el=shellEl('w8Q-vacation');
+      el.value=t('מלון','hotel','فندق');
+      w8SearchSubmit({preventDefault:function(){}},'vacation');
+      var res=shellEl('w8Res-vacation');
+      if(!res||!res.querySelectorAll('button').length)
+        fault('vacation center search: no results');
+    });
+    act('global search toll roads',function(){
+      var ask=shellEl('ask');ask.value='כבישי אגרה';
+      doIt();
+      if(shellHost!=='raider'||moveState.dept!=='mv-toll')
+        fault('toll search host/dept: '+shellHost+'/'+moveState.dept);
+    });
+    act('shopping search',function(){
+      world8Open('shopping');
+      shellEl('prodSearch').value=t('אוזניות','headphones','سماعات');
+      shopSearch();
+      var rb=shellEl('iscResultsBox');
+      if(!rb||!(rb.textContent||'').trim())
+        fault('shopping search: no state/results');
+    });
+    act('shopping cart+info',function(){
+      world8Open('shopping');
+      shopGoCart();
+      var wrap=shellEl('shopCartWrap');
+      if(!wrap||wrap.hidden)fault('cart did not open');
+      shopGoCart();
+      if(wrap&&!wrap.hidden)fault('cart did not close');
+      shopOpenInfo();
+      if(shellEl('shopInfoSheet').hidden)fault('info did not open');
+      shopCloseInfo();
+    });
+    /* order + cancel + cart, restored afterwards */
+    act('order/cancel/cart',function(){
+      var ordersBefore=(typeof exLoad==='function')?exLoad():[];
+      var cartBefore=(typeof lsGet==='function')
+        ?lsGet(WORLD_CART_KEY):null;
+      w8OpenDept('world','hotels','vacation');
+      var svc=worldDept('hotels').services[0];
+      worldOpenSvc(svc.n);
+      var panel=shellEl('worldSvcPanel');
+      var notes=shellEl('worldF_notes');
+      if(notes)notes.value='בדיקת גימור '+Date.now();
+      panel.querySelector(
+        'button[onclick*="worldAddSvcToCart"]').click();
+      var cartNow=worldLoad(WORLD_CART_KEY,[]);
+      if(!cartNow.length)fault('add to cart failed');
+      panel=shellEl('worldSvcPanel')||panel;
+      worldOpenSvc(svc.n);
+      notes=shellEl('worldF_notes');
+      if(notes)notes.value='בדיקת גימור '+Date.now();
+      shellEl('worldSvcPanel').querySelector(
+        'button[onclick*="worldRequestSvc"]').click();
+      var after=exLoad();
+      var mine=after.filter(function(o){
+        return !ordersBefore.some(function(b){return b.id===o.id;});
+      })[0];
+      if(!mine)fault('order request not created');
+      else{
+        world8Open('orders');
+        if(shellEl('view-orders').textContent.indexOf(mine.id)<0&&
+           shellEl('view-orders').textContent.indexOf(
+             worldSvcName(svc))<0)
+          fault('order not shown in My orders');
+        worldCancelOrder(mine.id);
+        var cancelled=exLoad().filter(function(o){
+          return o.id===mine.id;})[0];
+        if(!cancelled||!/cancel/.test(
+             String(cancelled.orderStatus)+' '+
+             String(cancelled.cancelStatus||'')))
+          fault('cancel not recorded');
+      }
+      exSave(ordersBefore);
+      if(cartBefore==null){
+        try{localStorage.removeItem(WORLD_CART_KEY);}catch(e){}
+      }else lsSet(WORLD_CART_KEY,cartBefore);
+    });
+    act('vacation dates',function(){
+      if(typeof svShift==='function'&&svShift('2026-12-30',1)!=='2026-12-31')
+        fault('vacation date shift loses a day');
+      if(typeof svState!=='undefined'){
+        var keep={dest:svState.dest,from:svState.from,to:svState.to,
+          searched:svState.searched};
+        w8Render('vacation');
+        var d=shellEl('svDest'),f=shellEl('svFrom'),to=shellEl('svTo');
+        if(!d||!f||!to)fault('vacation date fields missing');
+        else{
+          d.value='London';f.value='2027-03-10';to.value='2027-03-09';
+          svDatesChanged();
+          if(!(svState.to>svState.from))
+            fault('return not after departure: '+svState.from+'/'+svState.to);
+          if(svNights()!==1)fault('nights wrong: '+svNights());
+          var sum=shellEl('svLiveSummary');
+          if(!sum||sum.textContent.indexOf(svState.from)<0||
+             sum.textContent.indexOf(svState.to)<0)
+            fault('date summary does not match form');
+          if(typeof hcState!=='undefined'&&
+             (hcState.checkin!==svState.from||hcState.checkout!==svState.to))
+            fault('hotel dates not synced');
+        }
+        svState.dest=keep.dest;svState.from=keep.from;
+        svState.to=keep.to;svState.searched=keep.searched;
+        svSave();svPushToProviders();w8Render('vacation');
+      }
+    });
+    act('compact vacation results',function(){
+      if(typeof svState!=='undefined'){
+        var keep2={dest:svState.dest,from:svState.from,to:svState.to,
+          searched:svState.searched};
+        svState.dest='London';svState.from='2027-03-10';
+        svState.to='2027-03-13';svState.searched=true;
+        w8Render('vacation');
+        ['svFlights','svHotels','svTransfers','svActivities',
+         'svPackages','svBuild','svPlanner','svMine'].forEach(function(id){
+          var el=shellEl(id);
+          if(!el)fault('vacation section missing '+id);
+          else if(el.className.indexOf('worldPanel')<0)
+            fault('vacation section not uniform '+id);
+        });
+        var acts=document.querySelectorAll('#svActivities .worldDept');
+        if(acts.length!==4)fault('activities rows '+acts.length+' != 4');
+        svState.dest=keep2.dest;svState.from=keep2.from;
+        svState.to=keep2.to;svState.searched=keep2.searched;
+        svSave();w8Render('vacation');
+      }
+    });
+    /* back + home */
+    act('back',function(){
+      w8OpenDept('world','hotels','vacation');
+      goBack();
+      if(shellHost)fault('back did not leave workspace');
+      if(!shellEl('view-vacation').classList.contains('on'))
+        fault('back did not return to vacation');
+    });
+    act('home',function(){
+      goHome();
+      if(!document.body.classList.contains('splash-open'))
+        fault('home did not open');
+    });
+    act('narrow no sideways scroll',function(){
+      if(document.documentElement.scrollWidth>
+         document.documentElement.clientWidth+1)
+        fault('sideways overflow: '+
+          document.documentElement.scrollWidth+'/'+
+          document.documentElement.clientWidth);
+    });
+    window.__shellFinish={services:services,actions:actions,
+      centers:centers,depts:depts,screens:screens,faults:faults};
+    if(typeof closeSplash==='function')closeSplash();
+    go('admin');
+    var rep=shellEl('shellReport');
+    if(rep)rep.scrollIntoView({behavior:'smooth',block:'start'});
+    var out2=shellEl('shellFinishOut');
+    if(out2)out2.innerHTML=
+      '<p style="margin:12px 0 6px"><b>🏁 '+
+      t('בדיקת גימור','Finishing test','فحص الإنهاء')+': '+
+      services+' '+t('שירותים נבדקו','services checked','خدمات')+
+      ' · '+actions+' '+t('פעולות נבדקו','actions checked','إجراءات')+
+      ' · '+centers+' '+t('מרכזים','centers','مراكز')+
+      ' · '+depts+' '+t('מחלקות','departments','أقسام')+
+      '</b></p>'+
+      (faults.length
+        ?'<p class="sub" style="margin:0">⚠️ '+
+          t('תקלות פתוחות','Open faults','أعطال مفتوحة')+' ('+
+          faults.length+'):<br>'+faults.map(esc).join('<br>')+'</p>'
+        :'<p class="sub" style="margin:0">✅ '+
+          t('אין תקלות פתוחות בבדיקה זו.',
+            'No open faults in this test.','لا أعطال مفتوحة.')+'</p>');
+  }
+  setTimeout(chunk,0);
+}
+
 /* ---------- one-time DOM restructure ---------- */
 function shellInit(){
   /* breadcrumb bar at the top of the content column */
@@ -778,6 +1437,64 @@ function shellInit(){
   /* logo goes home */
   var logo=document.querySelector('header.top .logo');
   if(logo){logo.style.cursor='pointer';logo.onclick=function(){goHome();};}
+
+  /* finishing: literally one bottom navigation in the DOM — the
+     retired splash bar, top menu and floating back/AI buttons are
+     removed, not just hidden. Their actions live on the one
+     bottom bar (חזרה · בית · Ai). */
+  document.querySelectorAll('.hpNav').forEach(function(n){
+    shellRemove(n,'duplicate splash bottom nav');});
+  var topNav=shellEl('topnav');
+  if(topNav)shellRemove(topNav,'duplicate top menu');
+  ['backFab','aiFab'].forEach(function(id){
+    var fab=shellEl(id);
+    if(fab)shellRemove(fab,'duplicate floating button: '+id);
+  });
+  /* compact Amazon card: name + status + the affiliate link and
+     its disclosure in one small card (the link/disclosure nodes
+     were missing from the loaded DOM, so the card showed a status
+     with no action). Status stays honest: link connected, the
+     in-app API still waiting. */
+  var amz=shellEl('amzCard');
+  if(amz&&!shellEl('amzBtn')){
+    amz.classList.add('shellAmzCompact');
+    var href=(typeof amazonAffiliateUrl==='function')
+      ?amazonAffiliateUrl(''):'https://www.amazon.com/?tag=doitabdullah2-20';
+    amz.insertAdjacentHTML('beforeend',
+      '<p class="amzText" id="amzText"></p>'+
+      '<a class="amzBtn" id="amzBtn" href="'+esc(href)+
+      '" target="_blank" rel="noopener sponsored">'+
+      '<span id="amzBtnText"></span> <span aria-hidden="true">↗</span></a>'+
+      '<p class="amzDisclosure" id="amzDisclosure"></p>');
+    if(typeof amazonRenderTexts==='function')amazonRenderTexts();
+    /* the affiliate script is not loaded by index.html, so its
+       text filler never runs — fill the same honest texts here */
+    var amzText=shellEl('amzText'),amzBtnText=shellEl('amzBtnText'),
+        amzDisc=shellEl('amzDisclosure'),amzBtn=shellEl('amzBtn');
+    if(amzText&&!amzText.textContent)amzText.textContent=t(
+      'חפש וקנה ישירות ב-Amazon דרך הקישור של DO IT. אם כתבת מוצר למעלה, החיפוש ייפתח עליו.',
+      'Search and buy directly on Amazon through the DO IT link. If you typed a product above, the search opens on it.',
+      'ابحث واشترِ مباشرة في Amazon عبر رابط DO IT.');
+    if(amzBtnText&&!amzBtnText.textContent)amzBtnText.textContent=t(
+      'חפש וקנה ב-Amazon','Search & buy on Amazon',
+      'ابحث واشترِ في Amazon');
+    if(amzDisc&&!amzDisc.textContent)amzDisc.textContent=t(
+      'גילוי נאות: כשותף Amazon, DO IT עשויה להרוויח מעמלות על רכישות מזכות דרך קישור זה. הקנייה, התשלום והמשלוח מתבצעים באתר Amazon. חיפוש מוצרים בתוך DO IT דרך ה-API של Amazon עדיין ממתין לאישור Amazon.',
+      'Disclosure: As an Amazon Associate, DO IT may earn from qualifying purchases made through this link. Buying, payment and shipping happen on Amazon itself. In-app product search through the Amazon API still waits for Amazon approval.',
+      'إفصاح: بصفتها شريك Amazon، قد تربح DO IT عمولات على المشتريات المؤهلة عبر هذا الرابط.');
+    if(amzBtn)amzBtn.setAttribute('aria-label',t(
+      'חפש וקנה ב-Amazon','Search & buy on Amazon',
+      'ابحث واشترِ في Amazon'));
+    document.addEventListener('input',function(e){
+      if(!e.target||e.target.id!=='prodSearch')return;
+      var btn=shellEl('amzBtn');if(!btn)return;
+      var q=e.target.value.trim();
+      btn.href=q?'https://www.amazon.com/s?k='+
+        encodeURIComponent(q)+'&tag=doitabdullah2-20'
+        :'https://www.amazon.com/?tag=doitabdullah2-20';
+    });
+  }
+  shellDedupeEntries();
 
   /* --- dismantle the second home (view-home) --- */
   var home=shellEl('view-home');
@@ -937,15 +1654,20 @@ var _shellRenderAll=(typeof renderAll==='function')?renderAll:null;
 if(_shellRenderAll){
   renderAll=function(){
     var r=_shellRenderAll.apply(this,arguments);
+    shellDedupeEntries();
     var rep=shellEl('shellReport');
     if(rep){
       var keep=shellEl('shellTestOut');
       var keepHtml=keep?keep.innerHTML:'';
+      var keepF=shellEl('shellFinishOut');
+      var keepFHtml=keepF?keepF.innerHTML:'';
       var tmp=document.createElement('div');
       tmp.innerHTML=shellReportHtml();
       rep.replaceWith(tmp.firstChild);
       var out=shellEl('shellTestOut');
       if(out&&keepHtml)out.innerHTML=keepHtml;
+      var outF=shellEl('shellFinishOut');
+      if(outF&&keepFHtml)outF.innerHTML=keepFHtml;
     }
     renderNav();
     return r;
