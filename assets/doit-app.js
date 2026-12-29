@@ -13594,7 +13594,9 @@ function vacationHtml(){
           (alloc?'<p style="font-weight:800;margin:6px 0">💰 '+t('חלוקה מוצעת מהתקציב שלך: עד '+alloc.toLocaleString()+' ₪ ('+sec.pct+'%) — לא מחיר.',
             'Suggested split of your budget: up to ₪'+alloc.toLocaleString()+' ('+sec.pct+'%) — not a price.')+'</p>':'')+
           '<div class="bizActions">'+
-          (ok?'<a target="_blank" rel="noopener" href="'+esc(vacExtUrl(sec))+'">🔍 '+t('מידע חיצוני בלבד ↗ — ההזמנה עדיין לא ניתנת להשלמה בתוך DO IT','External information only ↗ — booking cannot yet be completed inside DO IT')+'</a>'
+          (ok?(sec.id==='flights'
+             ?'<button type="button" class="mini" onclick="vacOpenFlightCenter()">✈️ '+t('חיפוש טיסות בתוך DO IT','Search flights inside DO IT')+'</button>'
+             :'<a target="_blank" rel="noopener" href="'+esc(vacExtUrl(sec))+'">🔍 '+t('מידע חיצוני בלבד ↗ — ההזמנה עדיין לא ניתנת להשלמה בתוך DO IT','External information only ↗ — booking cannot yet be completed inside DO IT')+'</a>')
              :'<button type="button" class="mini" onclick="vacApprove(\''+sec.id+'\')">✓ '+t('אני מאשר חלק זה','I approve this part')+'</button>')+
           (inApp?'<button type="button" onclick="runCorrectedSearch(decodeURIComponent(\''+encodeURIComponent(sec.appQ+v.dest).replace(/'/g,'%27')+'\'))">'+t('חפש ב-DO IT ב'+v.dest,'Search in DO IT in '+v.dest)+'</button>':'')+
           (ok?'<button type="button" onclick="vacApprove(\''+sec.id+'\')">'+t('בטל אישור','Undo approval')+'</button>':'')+
@@ -20672,9 +20674,8 @@ function vacSmartHtml(){
   }).join('');
   html+='<div class="card" style="margin-top:14px"><h3 style="margin-top:0">✈️ '+t('השוואת טיסות','Flight comparison')+
     (v.origin?' · '+esc(v.origin)+' ← '+esc(place):' · '+esc(place))+'</h3>'+
-    '<p class="sub" style="margin-top:0">'+t('חיבור ספק טיסות: Pending Integration — אין עדיין API טיסות מחובר ל-DO IT, ולכן ההשוואה נעשית במקורות החיצוניים ורושמים כאן את מה שהמקור הציג. מחיר, כבודה, שעות, עצירות ותנאי ביטול מוצגים רק כפי שהמקור החיצוני מציג אותם. DO IT לא ממציאה טיסות או מחירים, ושום הזמנה לא מתבצעת בלי האישור שלך בחלק הטיסות למעלה.','Flight provider connection: Pending Integration — no flight API is connected to DO IT yet, so comparison happens at the external sources and you record what the source showed here. Price, baggage, times, stops and cancellation terms appear only as the external source shows them — open a source, then record what you saw here to compare and choose. DO IT invents no flights or prices, and nothing is booked without your approval in the Flights part above.')+'</p>'+
-    '<div class="chips">'+vacFlightLinks(v).map(function(l){
-      return '<a class="chip" target="_blank" rel="noopener" href="'+esc(l[1])+'">🔍 '+esc(l[0])+' ↗ '+t('מידע בלבד','info only')+'</a>';}).join('')+'</div>'+
+    '<p class="sub" style="margin-top:0">'+t('חיפוש והזמנת טיסות פנימיים ממתינים לחיבור ספק מורשה. כשתוצאות אמיתיות יגיעו מהספק הן יוצגו כאן עם חברה, שעות, משך, עצירות, מחיר כולל, כבודה, תנאי ביטול, מקור ועדכניות. DO IT לא ממציאה טיסות או מחירים, ושום הזמנה לא מתבצעת בלי אימות מול הספק והאישור המפורש שלך.','Internal flight search & booking are waiting for an authorized provider. Real provider results will appear here with airline, times, duration, stops, total price, baggage, cancellation terms, source and freshness. DO IT invents no flights or prices, and nothing is booked without provider verification and your explicit approval.')+'</p>'+
+    '<div class="note" style="margin:8px 0">⏳ <b>'+t('חיפוש והזמנת טיסות פנימיים ממתינים לחיבור ספק','Internal flight search & booking are waiting for a provider connection')+'.</b> '+t('החיפוש מתבצע בתוך DO IT בלבד — בלי הפניה לאתרים חיצוניים ובלי תוצאות דמה.','Search happens inside DO IT only — no external sites, no dummy results.')+'</div>'+
     (flightRows||'<p class="sub">'+t('עדיין לא נרשמה טיסה מהמקורות.','No flight recorded from the sources yet.')+'</p>')+
     '<div class="grid g2 vacForm" style="margin-top:10px">'+
     '<div class="field"><label>'+t('חברת תעופה','Airline')+'</label><input id="vfAirline"></div>'+
@@ -20683,7 +20684,7 @@ function vacSmartHtml(){
     '<div class="field"><label>'+t('שעות המראה/נחיתה','Departure/landing times')+'</label><input id="vfTimes" placeholder="08:30 ← 13:45"></div>'+
     '<div class="field"><label>'+t('עצירות','Stops')+'</label><input id="vfStops" placeholder="'+t('ישיר / עצירה אחת','Direct / 1 stop')+'"></div>'+
     '<div class="field"><label>'+t('תנאי ביטול','Cancellation terms')+'</label><input id="vfCancel"></div>'+
-    '<div class="field" style="grid-column:1/-1"><label>'+t('מקור (איפה ראית)','Source (where you saw it)')+'</label><input id="vfSource" placeholder="Google Flights"></div></div>'+
+    '<div class="field" style="grid-column:1/-1"><label>'+t('מקור (איפה ראית)','Source (where you saw it)')+'</label><input id="vfSource" placeholder="'+t('מקור המחיר','Price source')+'"></div></div>'+
     '<div class="bizActions"><button type="button" class="mini" onclick="vacAddFlight()">＋ '+t('הוסף להשוואה','Add to comparison')+'</button></div></div>';
   /* Hotels + real places */
   var hotelsHtml='';
@@ -21483,7 +21484,7 @@ var EX_CONNECTORS=[
  {id:'photon',name:'Photon Geocoding',kind:'REST',role:'Location',status:'working',note:'גיאוקודינג וחיפוש מקומות; Nominatim לגיאוקודינג בלבד'},
  {id:'booking',name:'Booking.com Demand API',kind:'REST · OAuth/API key בשרת',role:'Hotels Execution',status:'pending',note:'ממתין לחיבור ספק: הסכם שותפות + הרשאות Search/Look/Book/Orders/Payments'},
  {id:'payments',name:'Payment Processor',kind:'REST · Webhooks',role:'Payment Orchestration',status:'pending',note:'ממתין לחיבור ספק: ספק סליקה וחשבון סוחר מאושר, החזרים ומחלוקות'},
- {id:'flights',name:'Flight Provider API',kind:'REST',role:'Flights Execution',status:'pending',note:'ממתין לחיבור ספק: השוואה במקורות חיצוניים ורישום הצעות בינתיים'},
+ {id:'flights',name:'Flight Provider API',kind:'REST',role:'Flights Execution',status:'pending',note:'ממתין לחיבור ספק: חיפוש והזמנת טיסות פנימיים ב-DO IT, בלי הפניה החוצה ובלי תוצאות דמה'},
  {id:'marketplace',name:'DO IT Marketplace Providers',kind:'REST · Webhooks · OAuth',role:'Provider Execution',status:'pending',note:'ממתין לחיבור ספק: ספקים רשומים עם חיבור מורשה; בינתיים בקשה ידנית בוואטסאפ/טלפון'},
  {id:'whatsapp',name:'WhatsApp / Phone (manual)',kind:'ידני',role:'Manual Completion',status:'manual',note:'נדרשת השלמה ידנית: בקשה מוכנה לשליחה, אישור רק מהספק עצמו'}];
 function exConnectorLabel(c){
