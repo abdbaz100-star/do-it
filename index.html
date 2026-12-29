@@ -20,7 +20,7 @@
 <!-- XLSX is lazy-loaded only when the user imports an Excel file (full-repair performance pass). -->
 <link rel="stylesheet" href="assets/doit.css">
 
-<link rel="stylesheet" id="doit-simple" href="assets/doit-simple.css">
+<link rel="stylesheet" id="doit-simple" href="assets/doit-simple.css?v=20261229-amz">
 </head>
 <body class="splash-open">
 
@@ -257,13 +257,20 @@
          shown here, so nothing is invented. The search term typed
          above is carried into the Amazon search by
          assets/doit-amazon-affiliate.js. -->
-    <div class="amzCard" id="amzCard" data-amazon-affiliate="1">
+    <!-- Inline styles + inline open handler on purpose (29.12.2026 fix):
+         on the owner's phone the updated CSS/JS files were stale or
+         missing, so the button rendered as a tiny plain text link and
+         tapping it showed nothing. Everything this card needs to look
+         like a big button and to open Amazon now lives in index.html
+         itself, so re-uploading this one file fixes it. -->
+    <div class="amzCard" id="amzCard" data-amazon-affiliate="1" style="margin:12px 0 4px;border:1px solid rgba(255,153,0,.55);border-radius:16px;padding:14px">
       <div class="amzHead">
         <span class="amzName" dir="ltr">📦 Amazon</span>
         <span class="iscStatus active amzBadge" id="amzBadge" data-he="● קישור מחובר" data-en="● Link connected">● קישור מחובר</span>
       </div>
       <p class="amzText" id="amzText" data-he="חפש וקנה ישירות ב-Amazon דרך הקישור של DO IT. אם כתבת מוצר למעלה, החיפוש ייפתח עליו." data-en="Search and buy directly on Amazon through the DO IT link. If you typed a product above, the search opens on it.">חפש וקנה ישירות ב-Amazon דרך הקישור של DO IT. אם כתבת מוצר למעלה, החיפוש ייפתח עליו.</p>
-      <a class="amzBtn" id="amzBtn" href="https://www.amazon.com/?tag=doitabdullah2-20" target="_blank" rel="noopener sponsored"><span id="amzBtnText" data-he="חפש וקנה ב-Amazon" data-en="Search &amp; buy on Amazon">חפש וקנה ב-Amazon</span> <span aria-hidden="true">↗</span></a>
+      <a class="amzBtn" id="amzBtn" href="https://www.amazon.com/?tag=doitabdullah2-20" target="_blank" rel="noopener sponsored" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:60px;padding:14px 22px;border-radius:14px;background:#ff9900;color:#14100a;font-size:18px;font-weight:900;text-decoration:none;text-align:center;-webkit-tap-highlight-color:transparent" onclick="var q=(document.getElementById('prodSearch')||{}).value||'';q=q.trim();var u=q?'https://www.amazon.com/s?k='+encodeURIComponent(q)+'&amp;tag=doitabdullah2-20':'https://www.amazon.com/?tag=doitabdullah2-20';this.href=u;var s=document.getElementById('amzOpenStatus');if(s){s.style.display='block';s.textContent=q?('פותח את Amazon: '+q+' …'):'פותח את Amazon …';}var w=null;try{w=window.open(u,'_blank');}catch(e){}if(!w){window.location.href=u;}return false;"><span id="amzBtnText" data-he="חפש וקנה ב-Amazon" data-en="Search &amp; buy on Amazon">חפש וקנה ב-Amazon</span> <span aria-hidden="true">↗</span></a>
+      <p id="amzOpenStatus" role="status" style="display:none;margin:10px 0 0;color:#34d399;font-size:15px;font-weight:800;text-align:center"></p>
       <p class="amzDisclosure" id="amzDisclosure" data-he="גילוי נאות: כשותף Amazon, DO IT עשויה להרוויח מעמלות על רכישות מזכות דרך קישור זה. הקנייה, התשלום והמשלוח מתבצעים באתר Amazon. חיפוש מוצרים בתוך DO IT דרך ה-API של Amazon עדיין ממתין לאישור Amazon." data-en="Disclosure: As an Amazon Associate, DO IT may earn from qualifying purchases made through this link. Buying, payment and shipping happen on Amazon itself. In-app product search through the Amazon API still waits for Amazon approval.">גילוי נאות: כשותף Amazon, DO IT עשויה להרוויח מעמלות על רכישות מזכות דרך קישור זה. הקנייה, התשלום והמשלוח מתבצעים באתר Amazon. חיפוש מוצרים בתוך DO IT דרך ה-API של Amazon עדיין ממתין לאישור Amazon.</p>
     </div>
     <div id="shopSuppliers" aria-live="polite"></div>
@@ -644,7 +651,7 @@
 <script src="assets/doit-commerce-intl.js"></script>
 <script src="assets/doit-shop-clean.js"></script>
 <script src="assets/doit-unified.js"></script>
-<script src="assets/doit-amazon-affiliate.js"></script>
+<script src="assets/doit-amazon-affiliate.js?v=20261229-amz"></script>
 
 
 <script src="assets/doit-audit.js"></script>
