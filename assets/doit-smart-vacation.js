@@ -497,25 +497,25 @@ function svHtml(){
     ageFields+='<label>'+t('גיל ילד ','Child age ','عمر طفل ')+(i+1)+
       '<input id="svAge'+i+'" type="number" min="0" max="17" inputmode="numeric" value="'+
       worldEsc(v.childAges[i]==null?'':v.childAges[i])+'" oninput="svFormChanged()"></label>';
+  /* Short form (29.12.2026): no title, no step headings — four
+     uniform rows only (destination+origin / dates / travelers+
+     rooms / budget+type), same fields, ids and handlers. */
   var h='<div class="worldPanel svPanel" id="svPanel">'+
-    '<h3>🧳 <span dir="ltr">DO IT SMART VACATION</span></h3>'+
-    /* step 1: central search form — reorganized into 4 clear groups
-       (destination / dates / travelers / budget), one live summary */
-    '<div class="svGroup svG1"><h4>1 · '+t('יעד','Destination','الوجهة')+'</h4>'+
+    '<div class="svGroup svG1">'+
     '<div class="worldForm">'+
     '<label>'+t('יעד','Destination','الوجهة')+
       '<input id="svDest" type="text" autocomplete="off" value="'+worldEsc(v.dest)+
       '" oninput="svFormChanged()" placeholder="'+t('לונדון, דובאי…','London, Dubai…','لندن، دبي…')+'"></label>'+
-    '<label>'+t('עיר יציאה','Departure city','مدينة المغادرة')+
+    '<label>'+t('יציאה מ־','From','من')+
       '<input id="svOrigin" type="text" autocomplete="off" value="'+worldEsc(v.origin)+
       '" oninput="svFormChanged()" placeholder="'+t('תל אביב / נתב״ג','Tel Aviv','تل أبيب')+'"></label>'+
     '</div></div>'+
-    '<div class="svGroup svG2"><h4>2 · '+t('תאריכים','Dates','التواريخ')+'</h4>'+
+    '<div class="svGroup svG2">'+
     '<div class="worldForm svDates">'+
-    '<label>'+t('תאריך יציאה','Departure date','تاريخ المغادرة')+
+    '<label>'+t('יציאה','Departure','المغادرة')+
       '<input id="svFrom" type="date" value="'+worldEsc(v.from)+
       '" onchange="svDatesChanged()" oninput="svDatesChanged()"></label>'+
-    '<label>'+t('תאריך חזרה','Return date','تاريخ العودة')+
+    '<label>'+t('חזרה','Return','العودة')+
       '<input id="svTo" type="date" value="'+worldEsc(v.to)+'"'+
       (v.from?' min="'+worldEsc(svShift(v.from,1))+'"':'')+
       ' onchange="svDatesChanged()" oninput="svDatesChanged()"></label>'+
@@ -526,7 +526,7 @@ function svHtml(){
       t('תאריכים גמישים (±יום)','Flexible dates (±1 day)','تواريخ مرنة (±يوم)')+
       ' <span class="sub" id="svFlexRange">'+(v.flex?svFlexRange():'')+'</span></label>'+
     '</div>'+
-    '<div class="svGroup svG3"><h4>3 · '+t('נוסעים וחדרים','Travelers & rooms','المسافرون والغرف')+'</h4>'+
+    '<div class="svGroup svG3">'+
     '<div class="worldForm">'+
     '<label>'+t('מבוגרים','Adults','بالغون')+
       '<input id="svAdults" type="number" min="1" max="20" inputmode="numeric" value="'+v.adults+
@@ -539,9 +539,9 @@ function svHtml(){
       '<input id="svRooms" type="number" min="1" max="10" inputmode="numeric" value="'+v.rooms+
       '" oninput="svFormChanged()"></label>'+
     '</div></div>'+
-    '<div class="svGroup svG4"><h4>4 · '+t('תקציב וסוג חופשה','Budget & vacation type','الميزانية ونوع الإجازة')+'</h4>'+
+    '<div class="svGroup svG4">'+
     '<div class="worldForm">'+
-    '<label>'+t('סוג תקציב','Budget type','نوع الميزانية')+
+    '<label>'+t('תקציב','Budget','الميزانية')+
       '<select id="svBudgetScope" onchange="svFormChanged()">'+
       '<option value="total"'+(v.budgetScope!=='hotel'?' selected':'')+'>'+
         t('תקציב כולל','Total budget','ميزانية إجمالية')+'</option>'+
@@ -551,7 +551,7 @@ function svHtml(){
     '<label><span id="svBudgetLabel">'+svBudgetLabel()+'</span>'+
       '<input id="svBudget" type="number" min="0" inputmode="numeric" value="'+
       worldEsc(v.budget)+'" placeholder="8000" oninput="svFormChanged()"></label>'+
-    '<label>'+t('סוג חופשה','Type','النوع')+
+    '<label>'+t('סוג','Type','النوع')+
       '<select id="svType" onchange="svFormChanged()">'+typeOpts+'</select></label>'+
     '</div></div>'+
     '<p class="svSummary" id="svLiveSummary" aria-live="polite">'+svSummaryHtml()+'</p>'+
@@ -562,10 +562,7 @@ function svHtml(){
       t('מתכנן החופשה','Vacation planner','مخطط الإجازة')+'</button>'+
     '</div>';
   if(!v.searched){
-    h+='<p class="sub svAfter">'+t(
-      'אחרי החיפוש: טיסות, מלונות, הסעות, פעילויות, חבילות ומתכנן יומי.',
-      'After searching: flights, hotels, transfers, activities, packages and a day planner.',
-      'بعد البحث: رحلات، فنادق، نقل، أنشطة، باقات ومخطط يومي.')+'</p></div>';
+    h+='</div>';
     return h;
   }
   var dest=v.dest;

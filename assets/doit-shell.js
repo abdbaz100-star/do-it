@@ -758,11 +758,13 @@ function shellCompactVacation(){
     }
     dup.remove();
   }
-  /* one collapsible summary */
+  /* one collapsible summary, closed by default (short form
+     29.12.2026): tap "סיכום החופשה" to open; it still updates
+     live from the form fields */
   var live=shellEl('svLiveSummary');
   if(live&&!live.closest('details')){
     var sd=document.createElement('details');
-    sd.className='shellSumDetails';sd.open=true;
+    sd.className='shellSumDetails';
     var ss=document.createElement('summary');
     ss.textContent=t('סיכום החופשה','Vacation summary','ملخص الإجازة');
     live.parentNode.insertBefore(sd,live);
