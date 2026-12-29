@@ -379,6 +379,96 @@ main.wrap{padding-bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--
 #view-results .mcLine2{font-size:11.5px!important}
 #view-results .compactActions{padding-top:2px!important;margin-top:0!important}
 #view-results .compactActions .mcLink{min-height:32px!important;padding:4px!important;font-size:12.5px!important}
+/* Acceptance fix 29.12.2026: the one bottom navigation (בית · Ai on
+   Home, חזרה · בית · Ai inside) must also show on the mobile home
+   screen — a narrower rule hid it there while desktop showed it. */
+body.splash-open .bnav{display:block!important;z-index:230}
+/* ===== Global Information Engine (מנוע מידע עולמי) ===== */
+.giHomeBtn{display:flex;align-items:center;gap:10px;width:100%;
+  background:var(--card);border:1px solid var(--line);color:var(--ink);
+  border-radius:16px;padding:11px 14px;min-height:52px;text-align:start;
+  font:inherit;cursor:pointer}
+.giHomeBtn b{font-size:15.5px}
+.giHomeBtn small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.giHomeBtn .giGo{margin-inline-start:auto;color:var(--muted);font-size:18px}
+#giPanel{position:fixed;inset:0;z-index:400;display:none;
+  background:rgba(3,6,20,.72);padding:14px;
+  padding-bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#giPanel.open{display:flex;align-items:flex-start;justify-content:center}
+.giCard{background:var(--bg,#0a1230);color:var(--ink);width:100%;
+  max-width:640px;max-height:100%;overflow-y:auto;border:1px solid var(--line);
+  border-radius:20px;padding:16px 14px}
+.giHead{display:flex;align-items:center;gap:10px}
+.giHead h2{margin:0;font-size:19px;flex:1}
+.giClose{background:var(--card);border:1px solid var(--line);color:var(--ink);
+  width:40px;height:40px;border-radius:12px;font-size:16px;cursor:pointer}
+.giSub{color:var(--muted);font-size:13.5px;line-height:1.45;margin:8px 0 12px}
+.giForm{display:flex;gap:8px}
+.giForm input{flex:1;min-width:0;border:1.5px solid var(--line);
+  background:var(--card);color:var(--ink);border-radius:14px;
+  padding:12px 14px;font-size:16px;font-family:inherit}
+.giForm button{flex:0 0 auto;border:0;border-radius:14px;padding:12px 18px;
+  background:var(--accent,#2563eb);color:#fff;font-weight:800;font-size:15px;
+  cursor:pointer;min-height:48px}
+.giChips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.giChips button{background:var(--card);border:1px solid var(--line);
+  color:var(--ink);border-radius:999px;padding:7px 13px;font-weight:700;
+  min-height:36px;cursor:pointer;font-family:inherit}
+.giGroup{font-size:15px;margin:16px 0 6px}
+.giRow{border:1px solid var(--line);background:var(--card);
+  border-radius:14px;margin-top:6px;overflow:hidden}
+.giRow>summary{display:flex;align-items:center;gap:10px;cursor:pointer;
+  list-style:none;padding:11px 12px;min-height:52px}
+.giRow>summary::-webkit-details-marker{display:none}
+.giIc{font-size:19px;flex:0 0 auto;width:28px;text-align:center}
+.giMain{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.giMain b{font-size:15px;line-height:1.3;overflow-wrap:break-word}
+.giMain small{color:var(--muted);font-size:12.5px;line-height:1.4;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.giGo{color:var(--muted);font-size:17px;flex:0 0 auto}
+.giDetail{padding:0 12px 12px;font-size:13.5px;line-height:1.5}
+.giDetail p{margin:6px 0}
+.giAct{display:inline-flex;align-items:center;min-height:40px;
+  background:var(--accent,#2563eb);color:#fff!important;border:0;
+  border-radius:12px;padding:8px 14px;font-weight:800;font-size:13.5px;
+  text-decoration:none;cursor:pointer;font-family:inherit;margin-top:6px}
+.giSrc{color:var(--muted);font-size:12px;margin:8px 2px 0}
+.giEmpty{color:var(--muted);font-size:13.5px;line-height:1.5;margin:10px 2px}
+/* Vacation planner days: compact rows, edit field opens on tap */
+.svDay>summary{cursor:pointer;list-style:none;display:flex;
+  align-items:center;gap:8px;min-height:44px}
+.svDay>summary::-webkit-details-marker{display:none}
+.svDay>summary::after{content:'▾';margin-inline-start:auto;opacity:.7}
+.svDay[open]>summary::after{content:'▴'}
+/* Short vacation form (29.12.2026): same fields and functions,
+   tighter rhythm so the whole form fits with far less scrolling. */
+#svPanel{padding:10px 12px!important}
+#svPanel>h3{font-size:15.5px!important;margin:0 0 2px!important}
+#svPanel>p.sub{font-size:12.5px!important;line-height:1.35!important;margin:0!important}
+#svPanel .svGroup{margin-top:7px!important}
+#svPanel .svGroup h4{font-size:13px!important;margin:0 0 4px!important}
+#svPanel .worldForm{gap:6px!important}
+#svPanel .worldForm label{font-size:12.5px!important;gap:3px!important}
+#svPanel .worldForm input,#svPanel .worldForm select{
+  min-height:40px!important;padding:7px 10px!important;font-size:14.5px!important}
+#svPanel .svFlex{display:block;margin-top:5px;font-size:13px;line-height:1.4}
+#svPanel #svFlexRange{display:block;font-size:12px;margin-top:2px}
+#svPanel .svErr{margin:2px 0 0!important;font-size:12.5px}
+#svPanel .worldActions{margin-top:8px!important}
+#svPanel .worldActions button{min-height:42px!important;padding:8px 14px!important}
+/* Compact vacation form (29.12.2026): travelers in ONE row,
+   budget scope + amount in ONE row, type compact beside them,
+   one-line intro — same fields, far less height. */
+#svPanel>p.sub{display:-webkit-box!important;-webkit-line-clamp:1;
+  -webkit-box-orient:vertical;overflow:hidden}
+#svPanel .svG3 .worldForm{grid-template-columns:1fr 1fr 1fr!important}
+#svPanel .svG4 .worldForm{grid-template-columns:1fr 1fr!important}
+#svPanel .svG4 .worldForm label:last-child{grid-column:1/-1}
+#svPanel .svSummary{margin:7px 0 0!important;font-size:12.5px!important}
+@media(max-width:380px){
+  #svPanel .svG3 .worldForm{grid-template-columns:1fr 1fr 1fr!important}
+  #svPanel .worldForm input,#svPanel .worldForm select{font-size:13.5px!important;padding:7px 8px!important}
+}
 </style>
 
 </head>
@@ -403,6 +493,7 @@ main.wrap{padding-bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--
     </form>
     <div id="splashSuggest" class="suggestRow" aria-live="polite"></div>
     <div class="uniHint" aria-hidden="true"><span data-he="📍 תוצאות בקרבתך" data-en="📍 Results near you">📍 תוצאות בקרבתך</span><span data-he="🌍 מוצרים מכל העולם" data-en="🌍 Products from all over the world">🌍 מוצרים מכל העולם</span></div>
+    <button type="button" class="giHomeBtn" onclick="openGlobalInfo()"><span aria-hidden="true" style="font-size:22px">🌍</span><span><b data-he="מנוע מידע עולמי" data-en="Global Information Engine">מנוע מידע עולמי</b><small data-he="מקומות, מזג אוויר, שעה מקומית ומידע מכל העולם" data-en="Places, weather, local time and knowledge worldwide">מקומות, מזג אוויר, שעה מקומית ומידע מכל העולם</small></span><span class="giGo" aria-hidden="true">‹</span></button>
     <button type="button" class="sosBtn" onclick="openSos()" aria-label="SOS — עזרה דחופה">
       <span class="sosIc" aria-hidden="true">🆘</span>
       <span><b><span dir="ltr">SOS</span> · <span data-he="עזרה דחופה" data-en="Urgent help">עזרה דחופה</span></b>
@@ -1035,7 +1126,7 @@ main.wrap{padding-bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--
 <script src="assets/doit-world.js?v=20261229-world2"></script>
 <script src="assets/doit-move.js?v=20261229-move2"></script>
 <script src="assets/doit-world8.js?v=20261229-home8"></script>
-<script src="assets/doit-smart-vacation.js?v=20261229-svdates3"></script>
+<script src="assets/doit-smart-vacation.js?v=20261229-accept1"></script>
 <script src="assets/doit-hotel-connect.js?v=20261229-svdates3"></script>
 
 
@@ -1051,7 +1142,8 @@ main.wrap{padding-bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--
 <script src="assets/doit-v111-audit.js"></script>
 <script src="assets/doit-v112-audit.js"></script>
 <script src="assets/doit-qa-audit.js?v=20261229-qa1"></script>
-<script src="assets/doit-shell.js?v=20261229-finish5"></script>
+<script src="assets/doit-shell.js?v=20261229-accept1"></script>
+<script src="assets/doit-global-info.js?v=20261229-gi1"></script>
 
 </body>
 </html>
