@@ -1,4 +1,11 @@
 // DO IT do-it-booking — Supabase Edge Function (version 11.2, 2026-12-29).
+// Fix 29.12.2026: sync_legacy_orders returned HTTP 500
+// (database_http_400) on insert into public.orders. The sync now
+// sends only columns that exist in the live schema, sets
+// customer_id from the authenticated user, omits business_id/
+// service_id/total_amount (never invented), de-duplicates the
+// batch, and inserts/updates without on_conflict (the live schema
+// does not guarantee a unique (owner, order_id) index).
 // Single booking server for DO IT: request, customer approval, change,
 // cancel and tracking. Deploy as Edge Function named "do-it-booking"
 // only after owner approval + backup + booking.sql. Secrets stay
@@ -66,7 +73,8 @@ async function userFromRequest(req: Request) {
   // The public anon key is not a user: require a real account id.
   return u && u.id && u.role === "authenticated" ? u : null;
 }
-async function rest(path: string, method: string, body?: unknown) {
+async function rest(path: string, method: string, body?: unknown,
+  prefer = "return=representation,resolution=merge-duplicates") {
   const url = env("SUPABASE_URL"), key = env("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !key) throw new Error("server_secrets_missing");
   const r = await fetch(url + "/rest/v1/" + path, {
@@ -74,12 +82,20 @@ async function rest(path: string, method: string, body?: unknown) {
     headers: {
       apikey: key, Authorization: "Bearer " + key,
       "Content-Type": "application/json",
-      Prefer: "return=representation,resolution=merge-duplicates",
+      Prefer: prefer,
     },
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await r.json().catch(() => null);
-  if (!r.ok) throw new Error("database_http_" + r.status);
+  if (!r.ok) {
+    // Keep the PostgREST/Postgres code in the server log only (the
+    // client still gets a generic internal_error): a bare
+    // database_http_400 hid whether the cause was a missing unique
+    // index for ON CONFLICT (42P10), a check violation (23514) or a
+    // not-null column (23502).
+    const code = data && typeof data.code === "string" ? data.code : "";
+    throw new Error("database_http_" + r.status + (code ? "_" + code : ""));
+  }
   return data;
 }
 async function logEvent(orderId: string, owner: string, event: string, detail: unknown) {
@@ -230,34 +246,59 @@ export async function handler(req: Request) {
         return json(req, { success: false,
           error: "invalid_legacy_orders" }, 400);
       }
-      // Preserve a server-granted confirmation: a later client sync
-      // must never downgrade provider_confirmed or a confirmed status.
-      const ids = list.map((o) => text(o.orderId, 128));
+      // owner/customer_id are uuid columns: never write a non-uuid
+      // identity into them (that insert is a database_http_400).
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+          .test(String(user.id))) {
+        return json(req, { success: false,
+          error: "authentication_required" }, 401);
+      }
+      // One row per order_id: the same id twice in one batch made
+      // the old upsert fail (ON CONFLICT cannot affect a row twice).
+      // Last occurrence wins, matching the client's latest state.
+      const byId = new Map<string, any>();
+      for (const o of list) byId.set(text(o.orderId, 128), o);
+      const ids = [...byId.keys()];
+      // Existing rows of THIS owner only. No .catch(() => []) here:
+      // silently treating a failed read as "no rows" turned a read
+      // error into a duplicate insert error.
       const existing = await rest("orders?owner=eq." +
         encodeURIComponent(user.id) + "&order_id=in.(" +
-        ids.map((i) => '"' + i.replace(/"/g, "") + '"').join(",") +
-        ")&select=order_id,status,provider_confirmed", "GET")
-        .catch(() => []);
-      const kept = new Map((Array.isArray(existing) ? existing : [])
-        .filter((r: any) => r.provider_confirmed)
-        .map((r: any) => [r.order_id, r]));
-      const rows = list.map((o: any) => {
-        const orderId = text(o.orderId, 128);
+        ids.map((i) => '"' + i.replace(/\\/g, "\\\\")
+          .replace(/"/g, '\\"') + '"').join(",") +
+        ")&select=id,order_id,status,provider_confirmed", "GET");
+      const existingById = new Map((Array.isArray(existing)
+        ? existing : []).map((r: any) => [r.order_id, r]));
+      const synced: string[] = [];
+      for (const [orderId, o] of byId) {
         const claimed = text(o.status, 32);
-        const server = kept.get(orderId);
-        return {
-          // Real live orders schema (29.12.2026): id/customer_id/
-          // business_id/service_id are uuid. customer_id is the
-          // authenticated customer, same as owner; business_id and
-          // service_id stay null (no verified uuid to write), and
-          // total_amount is never invented from client price text.
+        const server = existingById.get(orderId);
+        // Preserve a server-granted confirmation: a later client
+        // sync must never downgrade provider_confirmed or a
+        // confirmed status.
+        const confirmed = !!(server && server.provider_confirmed);
+        // Real live orders schema (29.12.2026): id/customer_id/
+        // business_id/service_id uuid, status text, total_amount
+        // numeric, note text, created_at, plus owner/order_id/biz/
+        // what/when_text/price_text/location_text/
+        // provider_confirmed/history/payload/updated_at. Send ONLY
+        // columns that exist: customer_id is the authenticated
+        // customer (same as owner); business_id/service_id are
+        // omitted (no verified uuid to write — never invented);
+        // total_amount is omitted (never derived from client price
+        // text; the text itself goes to price_text); id/created_at
+        // keep their database defaults; note/history are left
+        // untouched so a sync cannot erase server-side history.
+        const row = {
           owner: user.id, customer_id: user.id, order_id: orderId,
           biz: text(o.biz, 200), what: text(o.what, 500),
           when_text: text(o.when, 200),
-          status: server ? server.status
+          price_text: text(o.price, 100),
+          location_text: text(o.location, 200),
+          status: confirmed ? server.status
             : (LEGACY_CLIENT_STATUSES.includes(claimed)
               ? claimed : "waiting"),
-          provider_confirmed: !!server,
+          provider_confirmed: confirmed,
           payload: {
             biz: text(o.biz, 200), what: text(o.what, 500),
             when: text(o.when, 200), price: text(o.price, 100),
@@ -267,12 +308,40 @@ export async function handler(req: Request) {
           },
           updated_at: new Date().toISOString(),
         };
-      });
-      const saved = await rest("orders?on_conflict=owner,order_id",
-        "POST", rows);
-      const savedIds = (Array.isArray(saved) ? saved : [])
-        .map((r: any) => r.order_id);
-      return json(req, { success: true, synced: savedIds,
+        // No on_conflict upsert: the live schema guarantees the
+        // columns above, not a unique (owner, order_id) index, and
+        // PostgREST answers an unmatched ON CONFLICT with HTTP 400
+        // (42P10) — the reported database_http_400. Select-then-
+        // insert/update works with or without that index.
+        if (server) {
+          await rest("orders?id=eq." + encodeURIComponent(server.id) +
+            "&owner=eq." + encodeURIComponent(user.id), "PATCH", row,
+            "return=representation");
+        } else {
+          try {
+            await rest("orders", "POST", row, "return=representation");
+          } catch (e) {
+            // Concurrent sync inserted the same order first (unique
+            // index present): update that row instead of failing.
+            if (!/database_http_(400|409)/.test(String((e as Error).message))) throw e;
+            const again = await rest("orders?owner=eq." +
+              encodeURIComponent(user.id) + "&order_id=eq." +
+              encodeURIComponent(orderId) +
+              "&select=id,provider_confirmed,status", "GET")
+              .catch(() => null);
+            if (!Array.isArray(again) || !again.length) throw e;
+            const raced = again[0];
+            await rest("orders?id=eq." + encodeURIComponent(raced.id) +
+              "&owner=eq." + encodeURIComponent(user.id), "PATCH", {
+              ...row,
+              status: raced.provider_confirmed ? raced.status : row.status,
+              provider_confirmed: !!raced.provider_confirmed,
+            }, "return=representation");
+          }
+        }
+        synced.push(orderId);
+      }
+      return json(req, { success: true, synced,
         providerConfirmed: false, charged: false });
     }
     if (action === "list_orders") {
