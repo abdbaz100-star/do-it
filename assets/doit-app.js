@@ -27860,6 +27860,12 @@ function s3bHtml(){
    t('שלב 3 — השלמה: הזמנות, אזורים, קניות, תשלומים ודוח',
     'Stage 3 — completion: orders, areas, shopping, payments & report')+'</h2>'+
    '<p class="sub"><b>'+esc(s3CommerceStatusText())+'</b></p>'+
+   '<p class="sub" role="status" style="border:1px solid #29436a;border-radius:12px;padding:10px;margin:8px 0">'+
+     (s3CommerceVerified()
+       ?t('סטטוס: אומת מול שרת המסחר בתשובת הצלחה מאומתת.',
+         'Status: verified against the commerce server with a verified success response.')
+       :t('סטטוס: בדיקה נדרשת. סימון הצלחה יופיע רק לאחר אישור מאומת מהשרת; פתיחת המסך או בדיקה מקומית אינן אישור.',
+         'Status: verification required. Success is shown only after a verified server response; opening this screen or passing local checks is not confirmation.'))+'</p>'+
    '<p class="sub">'+t('תוספת בלבד על הקיים: '+md.services+' שירותים, '+md.centers+' מרכזים, '+md.cn.total+' חיבורים. הלקוח נשאר בתוך DO IT; שום חיבור/הזמנה/תשלום/אישור לא מוצגים כהושלמו בלי תגובה אמיתית ומאומתת מהמערכת החיצונית.',
      'Additive only: '+md.services+' services, '+md.centers+' centers, '+md.cn.total+' connections. The customer stays inside DO IT; no connection/order/payment/confirmation is shown completed without a real verified external response.')+'</p>'+
    s3bCard('🧾 '+t('תהליך הזמנה פנימי — כל סוגי השירותים','Internal order flow — every service type'),s3bFlowHtml())+
