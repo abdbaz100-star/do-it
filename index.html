@@ -388,6 +388,10 @@ body.on-world #backFab{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),va
 <div class="view" id="view-orders">
   <div id="ordersPage"></div>
   <section><div id="w8-orders"></div></section>
+  <!-- Hotel bookings/requests (HOTEL CONNECT + Hotelbeds Adapter):
+       rendered by assets/doit-hotel-connect.js with separate
+       booking/payment/provider/cancellation statuses. -->
+  <div id="hcOrdersMount"></div>
 </div>
 
 <!-- ===== SERVICES ===== -->
@@ -841,7 +845,7 @@ body.on-world #backFab{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),va
 <script src="assets/doit-move.js?v=20261229-move2"></script>
 <script src="assets/doit-world8.js?v=20261229-home8"></script>
 <script src="assets/doit-smart-vacation.js?v=20261229-smartvac"></script>
-<script src="assets/doit-hotel-connect.js?v=20261229-hotel1"></script>
+<script src="assets/doit-hotel-connect.js?v=20261229-hotelbeds1"></script>
 
 
 <script src="assets/doit-audit.js"></script>
