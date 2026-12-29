@@ -7,7 +7,11 @@
       the transparent DO IT price (incl. the 10% commission).
    External supplier/store names, logos and outbound store links
    are NOT shown to the customer: every connection runs behind
-   the scenes and the interface shows DO IT only. Supplier
+   the scenes and the interface shows DO IT only — with one
+   explicit exception added 29.12.2026 at the owner's request:
+   the Amazon affiliate link (Tracking ID doitabdullah2-20) in
+   the DO IT store, labeled as Amazon with the Associates
+   disclosure (see doit-amazon-affiliate.js). Supplier
    details stay in the internal admin area (view-admin /
    view-connections / view-master / view-bizdb) for control.
    Nothing is deleted: all 15 centers, every service/category,
@@ -45,9 +49,19 @@ function uniScrubText(s){
 function uniIsInternal(el){
   return !!(el&&el.closest&&el.closest(UNI_INTERNAL));
 }
+/* The one explicit exception (29.12.2026, user request): the
+   Amazon affiliate link connected to the DO IT store with the
+   owner's Tracking ID. It is labeled as Amazon on purpose, with
+   the Associates disclosure, so its name and tagged link are
+   never scrubbed. Every other external store name/link stays
+   hidden exactly as before. */
+function uniIsAmazonAffiliate(el){
+  return !!(el&&el.closest&&el.closest('[data-amazon-affiliate]'));
+}
 function uniScrubNode(root){
-  if(!root||uniIsInternal(root))return;
+  if(!root||uniIsInternal(root)||uniIsAmazonAffiliate(root))return;
   if(root.nodeType===3){
+    if(uniIsAmazonAffiliate(root.parentNode))return;
     if(UNI_STORE_RE.test(root.nodeValue||''))
       root.nodeValue=uniScrubText(root.nodeValue);
     UNI_STORE_RE.lastIndex=0;
@@ -75,7 +89,8 @@ function uniScrubNode(root){
       var p=n.parentNode;
       if(!p||p.tagName==='SCRIPT'||p.tagName==='STYLE'||
          p.tagName==='TEXTAREA')return NodeFilter.FILTER_REJECT;
-      if(uniIsInternal(p))return NodeFilter.FILTER_REJECT;
+      if(uniIsInternal(p)||uniIsAmazonAffiliate(p))
+        return NodeFilter.FILTER_REJECT;
       return NodeFilter.FILTER_ACCEPT;
     }});
   var texts=[],n;
@@ -86,7 +101,7 @@ function uniScrubNode(root){
     UNI_STORE_RE.lastIndex=0;
   });
   root.querySelectorAll('a[href]').forEach(function(a){
-    if(uniIsInternal(a))return;
+    if(uniIsInternal(a)||uniIsAmazonAffiliate(a))return;
     if(UNI_STORE_HREF_RE.test(a.getAttribute('href')||'')){
       a.removeAttribute('href');
       a.setAttribute('aria-disabled','true');
@@ -95,7 +110,7 @@ function uniScrubNode(root){
   });
   root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(
     function(el){
-      if(uniIsInternal(el))return;
+      if(uniIsInternal(el)||uniIsAmazonAffiliate(el))return;
       ['placeholder','aria-label','title'].forEach(function(a){
         var v=el.getAttribute(a);
         if(v&&UNI_STORE_RE.test(v))
@@ -212,10 +227,14 @@ shopSuppliersHtml=function(){
 /* Info screen: commission + waiting state, still no supplier names. */
 shopSuppliersLongHtml=function(){
   return '<div class="shopSupTitle">🌍 '+
-    t('חיפוש אחד בכל המקורות הבינלאומיים המחוברים והמורשים — הכול בתוך DO IT, בלי מעבר לחנויות חיצוניות.',
-      'One search across every connected, authorized international source — all inside DO IT, with no jump to external stores.',
-      'بحث واحد في كل المصادر الدولية المتصلة والمصرحة — كل شيء داخل DO IT.')+
-    '</div><p class="sub" style="margin:6px 0 0">'+
+    t('חיפוש אחד בכל המקורות הבינלאומיים המחוברים והמורשים — בתוך DO IT.',
+      'One search across every connected, authorized international source — inside DO IT.',
+      'بحث واحد في كل المصادر الدولية المتصلة والمصرحة — داخل DO IT.')+
+    '</div><p class="sub" style="margin:6px 0 0" data-amazon-affiliate="1">📦 '+
+    t('קישור Amazon מחובר לחנות DO IT: קנייה דרכו מתבצעת באתר Amazon עצמו, וכשותף Amazon, DO IT עשויה להרוויח מעמלות על רכישות מזכות. חיפוש מוצרים בתוך DO IT דרך ה-API של Amazon עדיין ממתין לאישור Amazon.',
+      'An Amazon link is connected to the DO IT store: buying through it happens on Amazon itself, and as an Amazon Associate, DO IT may earn from qualifying purchases. In-app product search through the Amazon API still waits for Amazon approval.',
+      'رابط Amazon متصل بمتجر DO IT: الشراء عبره يتم في موقع Amazon نفسه، وبصفتها شريك Amazon قد تربح DO IT عمولات على المشتريات المؤهلة. بحث المنتجات داخل DO IT عبر واجهة Amazon ما زال بانتظار موافقة Amazon.')+
+    '</p><p class="sub" style="margin:6px 0 0">'+
     t('מקור שממתין להסכם או להרשאה לא מחזיר תוצאות עד החיבור המורשה — לא מוצגים מוצרים, מחירים או זמינות מומצאים.',
       'A source waiting for an agreement or permission returns no results until the authorized connection exists — no invented products, prices or availability are shown.',
       'المصدر الذي ينتظر اتفاقًا أو تصريحًا لا يعيد نتائج حتى الاتصال المصرح — لا تُعرض منتجات أو أسعار أو توفر مخترع.')+
@@ -576,11 +595,18 @@ function uniRunTests(){
     !UNI_STORE_RE.test(strip)&&!UNI_STORE_RE.test(info));
   UNI_STORE_RE.lastIndex=0;
   var market=$('view-market');
-  check(t('אין קישורי חנויות חיצוניות במסך הקניות',
-      'No external store links on the shopping screen'),
-    !(market&&market.querySelector('a[data-uni-external]')&&
-      market.querySelector('a[href*="amazon."],a[href*="temu."],'+
-        'a[href*="shein."],a[href*="aliexpress."]')));
+  /* Only the owner's tagged Amazon affiliate link may point out;
+     every other external store link stays blocked. */
+  var extLinks=market?Array.prototype.slice.call(
+    market.querySelectorAll('a[href*="amazon."],a[href*="temu."],'+
+      'a[href*="shein."],a[href*="aliexpress."]')):[];
+  check(t('רק קישור Amazon עם Tracking ID יוצא החוצה, בלי חנויות אחרות',
+      'Only the tagged Amazon link points out, no other stores'),
+    extLinks.length>0&&extLinks.every(function(a){
+      return /amazon\.com/.test(a.getAttribute('href')||'')&&
+        /[?&]tag=doitabdullah2-20\b/.test(a.getAttribute('href')||'')&&
+        uniIsAmazonAffiliate(a);
+    }));
   check(t('פרטי ספקים רק באזור הניהול הפנימי',
       'Supplier details only in the internal admin area'),
     !$('view-market').querySelector('.iscTech')&&
