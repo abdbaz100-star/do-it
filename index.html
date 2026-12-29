@@ -495,6 +495,12 @@ body.splash-open .bnav{display:block!important;z-index:230}
 #svPanel .worldActions .ghost{flex:1!important;font-size:13px!important}
 #svPanel>p.sub.svAfter{display:block!important;font-size:12px!important;
   margin:6px 0 0!important;line-height:1.35!important}
+.tidyQuick .giGo{display:none!important}
+.tidyQuick b{font-size:13px!important}
+.view input:not([type=checkbox]):not([type=radio]):not([type=file]),
+.view select,.view textarea{background:#0b1a38;color:var(--ink);border:1px solid var(--line)}
+.view input::placeholder,.view textarea::placeholder{color:var(--muted);opacity:.85}
+.routebox input{background:#0b1a38!important;color:var(--ink)!important;border:1px solid var(--line)!important}
 @media(max-width:380px){
   #svPanel .worldForm input,#svPanel .worldForm select{
     font-size:13px!important;padding:6px 7px!important}
@@ -502,6 +508,91 @@ body.splash-open .bnav{display:block!important;z-index:230}
 }
 </style>
 
+
+<style id="doit-tidy">
+/* ===== Tidy pass (29.12.2026): fewer visible fields, one rhythm =====
+   Whole app: duplicate hint rows step aside, GI+SOS share one row,
+   tiles shrink, every multi-field form pairs fields two per row,
+   optional business fields collapse, one input/button height.
+   Nothing deleted: every field, service and function stays. */
+/* home: one search, one quick row, 8 compact tiles */
+#splash .hpSub,#splash .uniHint{display:none!important}
+#splash .homePremium{gap:9px!important}
+#splash .hpTitle{margin:6px 0 2px!important}
+.tidyQuick{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+.tidyQuick .giHomeBtn,.tidyQuick .sosBtn{min-height:50px!important;padding:8px 11px!important;margin:0!important;width:100%}
+.tidyQuick small{display:none!important}
+.tidyQuick b{font-size:14px;line-height:1.25}
+#splash .hpLabel{margin:2px 0 0!important;font-size:13px}
+#splash .hpTiles{gap:8px!important}
+#splash .hpTile{aspect-ratio:auto!important;min-height:80px!important;padding:10px 4px!important;gap:4px!important;border-radius:15px!important}
+#splash .hpTile .ti{font-size:25px!important;line-height:1}
+#splash .hpTile b{font-size:13.5px!important}
+#splash .hpTile small{font-size:11px!important}
+@media(max-width:699px){#splash .hpTile{min-height:72px!important}#splash .hpTile b{font-size:11.5px!important;letter-spacing:-.2px}}
+/* one rhythm everywhere */
+section{margin-top:16px!important}
+.view h2{font-size:21px!important;margin:0 0 6px!important;line-height:1.25}
+.view h3{font-size:16px!important}
+.grid{gap:8px!important}
+.card{padding:11px 12px!important}
+.note{padding:9px 11px!important;font-size:13px!important;line-height:1.45!important}
+.kv{padding:6px 0!important;font-size:14px}
+.chips,.fchips{gap:6px!important}
+.chip,.fchip{min-height:34px!important;padding:6px 12px!important;font-size:13px!important}
+.shellCrumb{padding:8px 2px 0!important}
+/* fields: shorter, paired, clear focus */
+.field{margin-bottom:0!important;min-width:0}
+.field label{font-size:12px!important;font-weight:700!important;margin-bottom:3px!important;color:var(--muted)}
+.view input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),
+.view select,.worldForm input,.worldForm select{
+  min-height:42px!important;padding:8px 11px!important;border-radius:11px!important;
+  font-size:16px!important;width:100%;min-width:0;box-sizing:border-box}
+.view textarea{border-radius:11px!important;padding:9px 11px!important;font-size:16px!important}
+#importText,#dbImportText{min-height:76px!important}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{
+  outline:2px solid var(--accent,#2f7bff);outline-offset:1px}
+.tidyForm{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:9px 8px;align-items:end}
+.tidyForm>*{min-width:0}
+.tidyForm>br{display:none}
+.tidyForm>*:not(.field):not(.kv){grid-column:1/-1}
+.tidyMore{border:1px solid var(--line);border-radius:12px;padding:2px 11px}
+.tidyMore>summary{cursor:pointer;font-weight:700;font-size:13.5px;
+  min-height:40px;display:flex;align-items:center;color:var(--muted)}
+.tidyMore[open]{padding-bottom:11px}
+.tidyMore .field{margin-top:8px!important}
+.worldForm{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:8px!important}
+.worldForm label:has(textarea){grid-column:1/-1}
+.worldForm label{font-size:12px!important;gap:3px!important;min-width:0}
+.bigbtn{min-height:46px!important;padding:10px 16px!important;border-radius:13px!important;font-size:15.5px!important}
+.ghost,.mini{min-height:40px!important;padding:8px 14px!important;border-radius:11px!important}
+/* search / route / location rows stay on one line */
+.searchrow{flex-wrap:nowrap!important;gap:7px!important;margin-bottom:9px!important;align-items:stretch}
+.searchrow>input{flex:2 1 0;min-width:0}
+.searchrow>select{flex:1 1 0;min-width:0}
+.searchrow>button{flex:0 0 auto}
+#view-market .searchrow{flex-direction:row!important}
+#view-bizdb .searchrow{flex-wrap:wrap!important}
+#view-bizdb .searchrow>input{flex:1 1 100%}
+#view-bizdb .searchrow>select{flex:1 1 40%}
+.routebox{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:7px!important;margin-top:10px!important}
+.routebox>button{grid-column:1/-1;min-height:44px}
+@media(min-width:700px){.routebox{grid-template-columns:1fr 1fr auto!important}.routebox>button{grid-column:auto}}
+.locrow{gap:7px!important}
+.locrow input{flex:1 1 160px;min-width:0;min-height:42px!important}
+.locbtn{min-height:42px!important;padding:8px 13px!important}
+.raiderHero{padding:14px!important}
+.hero{padding-top:10px!important}
+.askbox textarea{min-height:48px!important}
+.stats{gap:8px!important}
+.stat{padding:9px 11px!important}
+footer{padding:18px 0 8px!important;font-size:13px}
+@media(max-width:380px){
+  .tidyQuick b{font-size:12.5px}
+  .view h2{font-size:19px!important}
+}
+</style>
 </head>
 <body class="splash-open">
 
@@ -524,12 +615,13 @@ body.splash-open .bnav{display:block!important;z-index:230}
     </form>
     <div id="splashSuggest" class="suggestRow" aria-live="polite"></div>
     <div class="uniHint" aria-hidden="true"><span data-he="📍 תוצאות בקרבתך" data-en="📍 Results near you">📍 תוצאות בקרבתך</span><span data-he="🌍 מוצרים מכל העולם" data-en="🌍 Products from all over the world">🌍 מוצרים מכל העולם</span></div>
-    <button type="button" class="giHomeBtn" onclick="openGlobalInfo()"><span aria-hidden="true" style="font-size:22px">🌍</span><span><b data-he="מנוע מידע עולמי" data-en="Global Information Engine">מנוע מידע עולמי</b><small data-he="מקומות, מזג אוויר, שעה מקומית ומידע מכל העולם" data-en="Places, weather, local time and knowledge worldwide">מקומות, מזג אוויר, שעה מקומית ומידע מכל העולם</small></span><span class="giGo" aria-hidden="true">‹</span></button>
+    <div class="tidyQuick"><button type="button" class="giHomeBtn" onclick="openGlobalInfo()"><span aria-hidden="true" style="font-size:22px">🌍</span><span><b data-he="מנוע מידע עולמי" data-en="Global Information Engine">מנוע מידע עולמי</b><small data-he="מקומות, מזג אוויר, שעה מקומית ומידע מכל העולם" data-en="Places, weather, local time and knowledge worldwide">מקומות, מזג אוויר, שעה מקומית ומידע מכל העולם</small></span><span class="giGo" aria-hidden="true">‹</span></button>
     <button type="button" class="sosBtn" onclick="openSos()" aria-label="SOS — עזרה דחופה">
       <span class="sosIc" aria-hidden="true">🆘</span>
       <span><b><span dir="ltr">SOS</span> · <span data-he="עזרה דחופה" data-en="Urgent help">עזרה דחופה</span></b>
       <small data-he="גרר · מנעולן · חשמלאי · אינסטלטור · רופא · מספרי חירום" data-en="Towing · Locksmith · Electrician · Plumber · Doctor · Emergency numbers">גרר · מנעולן · חשמלאי · אינסטלטור · רופא · מספרי חירום</small></span>
     </button>
+    </div>
     <!-- Most-important squares (28.12.2026, user-marked): replaces the
          quick-category chips and the DO IT AI card on the opening
          screen. Nothing was deleted from the app — every service and
@@ -840,8 +932,10 @@ body.splash-open .bnav{display:block!important;z-index:230}
         <div class="field"><label data-he="כתובת העסק" data-en="Business address">כתובת העסק</label><input id="bizAddress" placeholder="למשל: רחוב הרצל 12"></div>
         <div class="field"><label data-he="עיר" data-en="City">עיר</label><input id="bizCity" placeholder="למשל: באר שבע"></div>
         <div class="field"><label data-he="טלפון ליצירת קשר" data-en="Contact phone">טלפון ליצירת קשר</label><input id="bizPhone" inputmode="tel" placeholder="05X-XXXXXXX"></div>
+        <details class="tidyMore"><summary data-he="פרטים נוספים (אופציונלי)" data-en="More details (optional)">פרטים נוספים (אופציונלי)</summary>
         <div class="field"><label data-he="אתר אינטרנט (אם קיים)" data-en="Website (if any)">אתר אינטרנט (אם קיים)</label><input id="bizWebsite" inputmode="url" placeholder="https://…"></div>
         <div class="field"><label data-he="תחומי שירות (מופרדים בפסיק)" data-en="Services (comma-separated)">תחומי שירות (מופרדים בפסיק)</label><input id="bizServices" placeholder="למשל: תיקון מזגנים, התקנת מזגנים"></div>
+        </details>
         <button class="bigbtn" onclick="registerBiz()" data-he="צור פרופיל עסק והוסף למאגר" data-en="Create profile & add to database">צור פרופיל עסק והוסף למאגר</button>
         <p class="sub" style="margin:12px 0 0;font-size:13.5px" data-he="העסק מתווסף ל-DO IT BUSINESS DATABASE — ISRAEL & REGION + LIVE WORLDWIDE SEARCH במפגש זה במכשיר, בסטטוס ״ממתין לאימות״, ויופיע בחיפושים רלוונטיים. שמירה קבועה ומשותפת לכל המשתמשים תופעל עם חיבור שרת המאגר." data-en="The business is added to the DO IT BUSINESS DATABASE — ISRAEL & REGION + LIVE WORLDWIDE SEARCH for this session on this device, as “pending verification”, and appears in relevant searches. Permanent shared storage activates when the database server is connected.">העסק מתווסף ל-DO IT BUSINESS DATABASE — ISRAEL & REGION + LIVE WORLDWIDE SEARCH במפגש זה במכשיר, בסטטוס ״ממתין לאימות״, ויופיע בחיפושים רלוונטיים. שמירה קבועה ומשותפת לכל המשתמשים תופעל עם חיבור שרת המאגר.</p>
         <br><button class="ghost" style="width:100%" onclick="go('bizdb')" data-he="לוח ניהול מאגר העסקים" data-en="Business database dashboard">לוח ניהול מאגר העסקים</button>
@@ -1176,5 +1270,104 @@ body.splash-open .bnav{display:block!important;z-index:230}
 <script src="assets/doit-shell.js?v=20261229-short3"></script>
 <script src="assets/doit-global-info.js?v=20261229-gi1"></script>
 
+
+<script>
+/* ===== Tidy pass: form transfers that keep what the user typed =====
+   1) Multi-field forms pair up (tidyForm) instead of one long column.
+   2) The same value typed in one form appears in its twin form:
+      home search <-> inner search, vacation destination/origin <->
+      Raider destination/origin, WORLD service form -> vacation/Raider.
+   3) Drafts survive re-renders and moving between forms (in memory
+      only, this session): a form that re-renders empty gets the
+      typed value back instead of losing it.
+   4) Enter moves to the next field; Enter on the last field runs
+      the form's main action. Search boxes keep their own Enter. */
+(function(){
+  var drafts={},pending={};
+  function el(id){return document.getElementById(id)}
+  function pairForms(){
+    document.querySelectorAll('.card').forEach(function(c){
+      var n=0;c.querySelectorAll(':scope > .field').forEach(function(){n++});
+      if(n>=3)c.classList.add('tidyForm');
+    });
+  }
+  function applyPending(){
+    Object.keys(pending).forEach(function(id){
+      var e=el(id);if(!e)return;
+      if(e.value!==pending[id]){e.value=pending[id];
+        e.dispatchEvent(new Event('input',{bubbles:true}));
+        e.dispatchEvent(new Event('change',{bubbles:true}));}
+      delete pending[id];
+    });
+  }
+  function restoreDrafts(){
+    Object.keys(drafts).forEach(function(id){
+      var e=el(id);if(!e||e===document.activeElement)return;
+      var d=drafts[id];
+      /* Only a re-rendered (new) element gets its draft back. The
+         same element emptied by the app is an intentional reset
+         (new search) and must stay blank. */
+      if(d.el===e){if(e.value!==d.v)delete drafts[id];return}
+      if(e.type==='checkbox')return;
+      if(e.value===''&&d.v!==''){e.value=d.v;d.el=e}
+      else if(e.type==='number'&&e.value==='1'&&d.v!=='1'&&d.v!==''){e.value=d.v;d.el=e}
+    });
+    applyPending();
+  }
+  var SYNC={splashAsk:'ask',ask:'splashAsk',svDest:'rTo',rTo:'svDest',
+            svOrigin:'rFrom',rFrom:'svOrigin'};
+  var WORLD_TO={worldF_dest:['svDest','rTo'],worldF_date:['svFrom'],
+                worldF_to:['svTo'],worldF_count:['svAdults']};
+  document.addEventListener('input',function(ev){
+    var e=ev.target;
+    if(!e||!e.id||e.type==='password'||e.type==='file')return;
+    if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)){
+      if(e.value==='')delete drafts[e.id];
+      else drafts[e.id]={v:e.value,el:e};
+    }
+    var twin=SYNC[e.id];
+    if(twin){var t=el(twin);
+      if(t&&t.value!==e.value)t.value=e.value;
+      else if(!t&&e.value)pending[twin]=e.value;
+      if(!e.value){delete pending[twin];delete drafts[twin];}}
+    var targets=WORLD_TO[e.id];
+    if(targets&&e.value)targets.forEach(function(id){
+      var t=el(id);
+      if(t){if(t.value!==e.value){t.value=e.value;
+        t.dispatchEvent(new Event('change',{bubbles:true}));}}
+      else pending[id]=e.value;
+    });
+  },true);
+  document.addEventListener('keydown',function(ev){
+    if(ev.key!=='Enter'||ev.shiftKey||ev.isComposing)return;
+    var e=ev.target;
+    if(!e||e.tagName==='TEXTAREA'||e.tagName==='BUTTON')return;
+    if(!/^(INPUT|SELECT)$/.test(e.tagName))return;
+    if(e.type==='checkbox'||e.type==='radio'||e.type==='file')return;
+    var box=e.closest('#svPanel,#worldSvcPanel,.tidyForm,.worldForm');
+    if(!box)return;
+    var fields=[].slice.call(box.querySelectorAll(
+      'input:not([type=hidden]):not([type=checkbox]):not([type=file]),select,textarea'))
+      .filter(function(f){return !f.disabled&&f.offsetParent!==null});
+    if(fields.length<2)return;
+    var i=fields.indexOf(e);if(i<0)return;
+    ev.preventDefault();
+    if(i<fields.length-1){fields[i+1].focus();
+      if(fields[i+1].select)try{fields[i+1].select()}catch(_){}}
+    else{
+      var scope=box.closest('.worldPanel,.card')||box;
+      var btn=scope.querySelector('.worldActions .bigbtn,.bigbtn');
+      if(btn)btn.click();else e.blur();
+    }
+  },true);
+  var timer=null;
+  new MutationObserver(function(){
+    if(timer)return;
+    timer=setTimeout(function(){timer=null;pairForms();restoreDrafts()},60);
+  }).observe(document.body,{childList:true,subtree:true});
+  pairForms();restoreDrafts();
+  window.__tidyDrafts=drafts;
+})();
+</script>
 </body>
 </html>
