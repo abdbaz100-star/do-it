@@ -72,7 +72,16 @@ with required_raw(table_name, cols) as (
     ('commerce_audit_log', 'id:numeric:0,actor:uuid:1,action:text:1,entity:text:1,entity_id:text:1,detail:jsonb:1,created_at:timestamptz:1'),
     ('booking_orders', 'id:uuid:0,owner:uuid:1,reference:text:1,idempotency_key:text:1,provider_id:text:1,service:text:1,status:text:1,payload:jsonb:1,created_at:timestamptz:1,updated_at:timestamptz:1'),
     ('booking_events', 'id:uuid:0,order_id:uuid:1,owner:uuid:1,event:text:1,detail:jsonb:1,created_at:timestamptz:1'),
-    ('orders', 'id:numeric:0,owner:uuid:1,business_id:numeric:1,order_id:text:1,biz:text:1,what:text:1,when_text:text:1,price_text:text:1,location_text:text:1,status:text:1,provider_confirmed:boolean:1,history:jsonb:1,payload:jsonb:1,created_at:timestamptz:1,updated_at:timestamptz:1')
+    -- Real live public.orders shape (verified 29.12.2026):
+    -- id uuid, customer_id uuid, business_id uuid, service_id uuid,
+    -- status text, total_amount numeric, note text,
+    -- created_at timestamptz. The earlier numeric id/business_id
+    -- expectation was wrong and failed PREFLIGHT on the real table.
+    -- owner/order_id/biz/what/when_text/price_text/location_text/
+    -- provider_confirmed/history/payload/updated_at are the missing
+    -- columns orders-security.sql adds (repairable=1 => WARN here,
+    -- never a type change, never a data delete).
+    ('orders', 'id:uuid:0,customer_id:uuid:1,business_id:uuid:1,service_id:uuid:1,status:text:1,total_amount:numeric:1,note:text:1,created_at:timestamptz:1,owner:uuid:1,order_id:text:1,biz:text:1,what:text:1,when_text:text:1,price_text:text:1,location_text:text:1,provider_confirmed:boolean:1,history:jsonb:1,payload:jsonb:1,updated_at:timestamptz:1')
 ), required as (
   select r.table_name,
          split_part(c, ':', 1) as column_name,

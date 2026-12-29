@@ -246,7 +246,12 @@ export async function handler(req: Request) {
         const claimed = text(o.status, 32);
         const server = kept.get(orderId);
         return {
-          owner: user.id, order_id: orderId,
+          // Real live orders schema (29.12.2026): id/customer_id/
+          // business_id/service_id are uuid. customer_id is the
+          // authenticated customer, same as owner; business_id and
+          // service_id stay null (no verified uuid to write), and
+          // total_amount is never invented from client price text.
+          owner: user.id, customer_id: user.id, order_id: orderId,
           biz: text(o.biz, 200), what: text(o.what, 500),
           when_text: text(o.when, 200),
           status: server ? server.status
