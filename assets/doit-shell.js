@@ -566,6 +566,13 @@ function shellMergeDeptRows(key){
       shellRemoved.push('duplicate department merged: '+target);
     }
   });
+  /* Acceptance fix 29.12.2026: the count pill must match the rows
+     actually shown after WORLD/MOVE merging (it said 17 in
+     Vacation while 11 merged rows were displayed, 2 in Fast food
+     while 1 was shown). Services total stays the full sum. */
+  var pill=box.querySelector('.worldPill.info');
+  if(pill)pill.textContent=grid.querySelectorAll('.shellRow').length+' '+
+    t('תתי-מחלקות','sub-departments','أقسام فرعية');
 }
 /* vacation center: the smart-vacation form is the one search;
    the duplicate quick-action row steps aside */
@@ -845,6 +852,21 @@ function shellOpenUni(id){
 var _shellW8Render=w8Render;
 w8Render=function(key){
   var r=_shellW8Render.apply(this,arguments);
+  /* Global Information Engine serves every center: one compact
+     row at the end of the center, same engine as on Home. */
+  var giBox=shellEl('w8-'+key);
+  if(giBox&&!giBox.querySelector('.giCenterBtn')){
+    giBox.insertAdjacentHTML('beforeend',
+      '<button type="button" class="shellRow giCenterBtn" '+
+      'onclick="openGlobalInfo()" style="margin-top:10px;border:1px solid var(--line);border-radius:14px;background:var(--card)">'+
+      '<span class="shellRowIc" aria-hidden="true">🌍</span>'+
+      '<span class="shellRowMain"><b>'+
+      t('מנוע מידע עולמי','Global Information Engine','محرك المعلومات العالمي')+
+      '</b><small>'+t('מקומות, מזג אוויר, שעה מקומית ומידע מכל העולם',
+        'Places, weather, local time and knowledge worldwide',
+        'أماكن وطقس ووقت محلي ومعلومات من كل العالم')+
+      '</small></span><span class="shellRowGo" aria-hidden="true">‹</span></button>');
+  }
   if(key==='shopping'){shellCompactShopping();return r;}
   shellMergeDeptRows(key);
   if(key==='vacation'){
@@ -900,6 +922,15 @@ function shellAccountMenuHtml(){
       'מאגר שירותים, דוחות, ספקים ואבטחה','Registry, reports, providers, security')+
     row("go('bizdb')",'🗄️','מאגר עסקים','Business database',
       'סריקה, ייבוא, אימות ואיכות נתונים','Scan, import, verification, data quality')+
+    '<a class="shellRow" href="assets/acceptance-2026-12-29/REPORT.md" '+
+    'download style="text-decoration:none">'+
+    '<span class="shellRowIc" aria-hidden="true">✅</span>'+
+    '<span class="shellRowMain"><b>'+
+    t('דוח בדיקת קבלה מלאה','Full acceptance test report','تقرير اختبار القبول')+
+    '</b><small>'+t('29.12.2026 · עבר / נכשל / לא נבדק / ממתין להרשאות + צילומי בית ושמונת המרכזים',
+      '29.12.2026 · passed / failed / untested / waiting for permissions + home & 8-center screenshots',
+      '29.12.2026')+'</small></span>'+
+    '<span class="shellRowGo" aria-hidden="true">‹</span></a>'+
     '</div></section>';
 }
 

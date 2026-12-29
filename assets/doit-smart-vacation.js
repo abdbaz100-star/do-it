@@ -93,8 +93,19 @@ function svShift(iso,days){
   return d.toISOString().slice(0,10);
 }
 function svFlexRange(){
+  /* Flexible means EACH date may move ±1 day on its own — it is
+     NOT one expanded trip. The chosen form dates stay the truth
+     (30.12.2026–05.01.2027 = 6 nights); flexibility is only a
+     search window around them, stated separately so it can never
+     be read as changed dates (user screenshot 29.12.2026). */
   if(!svState.flex||!svState.from||!svState.to)return '';
-  return svShift(svState.from,-1)+' ← '+svShift(svState.to,1);
+  return t('חלון חיפוש גמיש: יציאה ','Flexible search window: departure ',
+      'نافذة بحث مرنة: المغادرة ')+
+    svShift(svState.from,-1)+'–'+svShift(svState.from,1)+
+    t(', חזרה ',', return ','، العودة ')+
+    svShift(svState.to,-1)+'–'+svShift(svState.to,1)+
+    t(' · התאריכים הנבחרים נשארים ',' · chosen dates stay ',' · التواريخ المختارة تبقى ')+
+    svState.from+' ← '+svState.to;
 }
 function svBudgetLabel(){
   return svState.budgetScope==='hotel'
@@ -195,7 +206,7 @@ function svDatesChanged(){
   var to=document.getElementById('svTo');
   if(to){to.value=v.to;if(v.from)to.min=svShift(v.from,1);}
   var flex=document.getElementById('svFlexRange');
-  if(flex)flex.textContent=v.flex&&svFlexRange()?'('+svFlexRange()+')':'';
+  if(flex)flex.textContent=v.flex?svFlexRange():'';
   svSave();svPushToProviders();svRefreshLive();
 }
 function svFormChanged(){
@@ -462,13 +473,17 @@ function svItineraryHtml(){
       (i===days-1&&n?
         t('צ׳ק-אאוט · הסעה לשדה התעופה · טיסת חזרה','Check-out · transfer to airport · flight home','مغادرة · نقل إلى المطار · رحلة العودة'):
         mid[(i-1)%mid.length]);
-    rows+='<div class="worldRow"><div class="wrMain"><b>'+
-      t('יום ','Day ','يوم ')+(i+1)+'<span data-sv-day="'+i+'">'+date+'</span></b><small>'+worldEsc(plan)+'</small>'+
+    /* Compact day rows (acceptance fix 29.12.2026): one row per
+       day; the edit field opens only when the day is tapped.
+       Notes still auto-save on input via svDayNote. */
+    rows+='<details class="worldRow svDay"><summary><span class="wrMain"><b>'+
+      t('יום ','Day ','يوم ')+(i+1)+'<span data-sv-day="'+i+'">'+date+'</span></b><small>'+worldEsc(plan)+'</small></span></summary>'+
       '<input type="text" value="'+worldEsc(svState.dayNotes[i]||'')+'" '+
       'placeholder="'+t('שנה את התוכנית ליום זה…','Edit this day plan…','عدّل خطة هذا اليوم…')+'" '+
+      'aria-label="'+t('תכנון יום ','Day plan ','خطة اليوم ')+(i+1)+'" '+
       'oninput="svDayNote('+i+',this.value)" '+
       'style="margin-top:6px;width:100%;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 11px;font-size:14px">'+
-      '</div></div>';
+      '</details>';
   }
   return rows+'<p class="sub" style="margin-top:10px">'+t(
     'המסלול מתחשב בתאריכים ובסוג החופשה. שעות פעילות, מרחקים, זמני נסיעה ושעות טיסה יאומתו מול הספקים המחוברים לפני הזמנה — אפשר לשנות כל יום בשדה שמתחתיו.',
@@ -494,7 +509,7 @@ function svHtml(){
     '</p>'+
     /* step 1: central search form — reorganized into 4 clear groups
        (destination / dates / travelers / budget), one live summary */
-    '<div class="svGroup"><h4>1 · '+t('יעד','Destination','الوجهة')+'</h4>'+
+    '<div class="svGroup svG1"><h4>1 · '+t('יעד','Destination','الوجهة')+'</h4>'+
     '<div class="worldForm">'+
     '<label>'+t('יעד החופשה','Vacation destination','وجهة الإجازة')+
       '<input id="svDest" type="text" autocomplete="off" value="'+worldEsc(v.dest)+
@@ -503,7 +518,7 @@ function svHtml(){
       '<input id="svOrigin" type="text" autocomplete="off" value="'+worldEsc(v.origin)+
       '" oninput="svFormChanged()" placeholder="'+t('למשל: תל אביב / נתב״ג','e.g. Tel Aviv / Ben Gurion','مثلًا: تل أبيب')+'"></label>'+
     '</div></div>'+
-    '<div class="svGroup"><h4>2 · '+t('תאריכים','Dates','التواريخ')+'</h4>'+
+    '<div class="svGroup svG2"><h4>2 · '+t('תאריכים','Dates','التواريخ')+'</h4>'+
     '<div class="worldForm svDates">'+
     '<label>'+t('תאריך יציאה','Departure date','تاريخ المغادرة')+
       '<input id="svFrom" type="date" value="'+worldEsc(v.from)+
@@ -517,9 +532,9 @@ function svHtml(){
     '<label class="svFlex"><input id="svFlex" type="checkbox"'+(v.flex?' checked':'')+
       ' onchange="svDatesChanged()"> '+
       t('תאריכים גמישים — יום לפני או אחרי','Flexible dates — a day before or after','تواريخ مرنة — يوم قبل أو بعد')+
-      ' <span class="sub" id="svFlexRange">'+(v.flex&&svFlexRange()?'('+svFlexRange()+')':'')+'</span></label>'+
+      ' <span class="sub" id="svFlexRange">'+(v.flex?svFlexRange():'')+'</span></label>'+
     '</div>'+
-    '<div class="svGroup"><h4>3 · '+t('נוסעים וחדרים','Travelers & rooms','المسافرون والغرف')+'</h4>'+
+    '<div class="svGroup svG3"><h4>3 · '+t('נוסעים וחדרים','Travelers & rooms','المسافرون والغرف')+'</h4>'+
     '<div class="worldForm">'+
     '<label>'+t('מבוגרים','Adults','بالغون')+
       '<input id="svAdults" type="number" min="1" max="20" inputmode="numeric" value="'+v.adults+
@@ -532,7 +547,7 @@ function svHtml(){
       '<input id="svRooms" type="number" min="1" max="10" inputmode="numeric" value="'+v.rooms+
       '" oninput="svFormChanged()"></label>'+
     '</div></div>'+
-    '<div class="svGroup"><h4>4 · '+t('תקציב וסוג חופשה','Budget & vacation type','الميزانية ونوع الإجازة')+'</h4>'+
+    '<div class="svGroup svG4"><h4>4 · '+t('תקציב וסוג חופשה','Budget & vacation type','الميزانية ونوع الإجازة')+'</h4>'+
     '<div class="worldForm">'+
     '<label>'+t('התקציב הוא','Budget is','الميزانية هي')+
       '<select id="svBudgetScope" onchange="svFormChanged()">'+
