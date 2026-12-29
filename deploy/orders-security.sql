@@ -9,7 +9,10 @@
 -- claimed confirmed/paid status as a claim, and never sets
 -- provider_confirmed from the client. Read-back stays a SELECT of
 -- the owner's own rows, which this file preserves.
--- No data is deleted or rewritten by this file.
+-- No data is deleted or rewritten by this file. A pre-existing
+-- orders table missing columns (the real 29.12.2026 case:
+-- provider_confirmed absent, PREFLIGHT ERROR 42703) gets them
+-- added below before the policy, guard trigger and index use them.
 
 create table if not exists public.orders (
   id bigint generated always as identity primary key,
@@ -23,6 +26,53 @@ create table if not exists public.orders (
   updated_at timestamptz default now(),
   unique (owner, order_id)
 );
+
+-- Existing-table repair (29.12.2026): CREATE TABLE IF NOT EXISTS
+-- does not add columns to a table that already exists with an older
+-- shape (the legacy orders table lacked provider_confirmed and
+-- PREFLIGHT died with 42703). Add every missing non-primary-key
+-- column before anything below references it. Added columns are
+-- nullable (defaults kept), so existing rows are never rewritten
+-- or rejected; no data is deleted.
+alter table public.orders
+  add column if not exists owner uuid references auth.users on delete set null,
+  add column if not exists business_id bigint,
+  add column if not exists order_id text,
+  add column if not exists biz text,
+  add column if not exists what text,
+  add column if not exists when_text text,
+  add column if not exists price_text text,
+  add column if not exists location_text text,
+  add column if not exists status text,
+  add column if not exists provider_confirmed boolean default false,
+  add column if not exists history jsonb default '[]'::jsonb,
+  add column if not exists payload jsonb,
+  add column if not exists created_at timestamptz default now(),
+  add column if not exists updated_at timestamptz default now();
+
+-- The legacy sync upserts ON CONFLICT (owner, order_id), which
+-- needs a unique index/constraint on exactly (owner, order_id); create one only if none exists yet. If duplicate
+-- rows already violate it, this fails loudly: stop and inspect
+-- those rows, never force it.
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_index i
+    join pg_class rel on rel.oid = i.indrelid
+    join pg_namespace ns on ns.oid = rel.relnamespace
+    where ns.nspname = 'public' and rel.relname = 'orders'
+      and i.indisunique and i.indpred is null and i.indnatts = 2
+      and (select string_agg(att.attname, ',' order by att.attname)
+           from unnest(i.indkey) as key(attnum)
+           join pg_attribute att
+             on att.attrelid = rel.oid and att.attnum = key.attnum)
+          = 'order_id,owner'
+  ) then
+    create unique index orders_owner_order_uidx
+      on public.orders (owner, order_id);
+  end if;
+end $$;
 
 alter table public.orders enable row level security;
 

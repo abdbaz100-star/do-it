@@ -15,6 +15,42 @@ create table if not exists public.commerce_profiles (
   updated_at timestamptz not null default now()
 );
 
+-- Existing-table repair (29.12.2026): CREATE TABLE IF NOT EXISTS
+-- does not add columns to a table that already exists with an older
+-- shape (the legacy orders table lacked provider_confirmed and
+-- PREFLIGHT died with 42703). Add every missing non-primary-key
+-- column before anything below references it. Added columns are
+-- nullable (defaults kept), so existing rows are never rewritten
+-- or rejected; no data is deleted.
+alter table public.commerce_profiles
+  add column if not exists role text default 'customer',
+  add column if not exists display_name text,
+  add column if not exists created_at timestamptz default now(),
+  add column if not exists updated_at timestamptz default now();
+
+-- Primary-key columns cannot be added to a pre-existing table by
+-- this file. If one is missing, stop with a clear message instead
+-- of failing later with 42703 inside a policy/index/function.
+-- (PREFLIGHT.sql reports this as FAIL before installation.)
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['commerce_profiles']
+  loop
+    if not exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = t
+        and column_name = 'id'
+    ) then
+      raise exception
+        'STOP: public.% exists without its id column; % cannot '
+        'repair it - inspect PREFLIGHT.sql output', t, 'commerce.sql';
+    end if;
+  end loop;
+end $$;
+
+
 create table if not exists public.commerce_settings (
   id text primary key default 'default',
   markup_pct numeric(6,2) not null default 10 check (markup_pct >= 0 and markup_pct <= 200),
@@ -23,6 +59,60 @@ create table if not exists public.commerce_settings (
   updated_by uuid references auth.users(id) on delete set null,
   updated_at timestamptz not null default now()
 );
+
+alter table public.commerce_settings
+  add column if not exists markup_pct numeric(6,2) default 10,
+  add column if not exists payment_enabled boolean default false,
+  add column if not exists supplier_payment_enabled boolean default false,
+  add column if not exists updated_by uuid references auth.users(id) on delete set null,
+  add column if not exists updated_at timestamptz default now();
+
+-- Primary-key columns cannot be added to a pre-existing table by
+-- this file. If one is missing, stop with a clear message instead
+-- of failing later with 42703 inside a policy/index/function.
+-- (PREFLIGHT.sql reports this as FAIL before installation.)
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['commerce_settings']
+  loop
+    if not exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = t
+        and column_name = 'id'
+    ) then
+      raise exception
+        'STOP: public.% exists without its id column; % cannot '
+        'repair it - inspect PREFLIGHT.sql output', t, 'commerce.sql';
+    end if;
+  end loop;
+end $$;
+
+-- The settings seed below upserts ON CONFLICT (id), which
+-- needs a unique index/constraint on exactly (id); create
+-- one only if none exists yet. If duplicate rows already violate
+-- it, this fails loudly: stop and inspect those rows, never force.
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_index i
+    join pg_class rel on rel.oid = i.indrelid
+    join pg_namespace ns on ns.oid = rel.relnamespace
+    where ns.nspname = 'public' and rel.relname = 'commerce_settings'
+      and i.indisunique and i.indpred is null and i.indnatts = 1
+      and (select string_agg(att.attname, ',' order by att.attname)
+           from unnest(i.indkey) as key(attnum)
+           join pg_attribute att
+             on att.attrelid = rel.oid and att.attnum = key.attnum)
+          = 'id'
+  ) then
+    create unique index commerce_settings_id_uidx
+      on public.commerce_settings (id);
+  end if;
+end $$;
+
 insert into public.commerce_settings (id) values ('default')
 on conflict (id) do nothing;
 
@@ -38,6 +128,40 @@ create table if not exists public.commerce_supplier_accounts (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.commerce_supplier_accounts
+  add column if not exists user_id uuid references auth.users(id) on delete cascade,
+  add column if not exists store_id text default 'doit',
+  add column if not exists display_name text,
+  add column if not exists payout_provider text,
+  add column if not exists payout_account_id text,
+  add column if not exists credit_arrangement boolean default false,
+  add column if not exists is_active boolean default true,
+  add column if not exists created_at timestamptz default now(),
+  add column if not exists updated_at timestamptz default now();
+
+-- Primary-key columns cannot be added to a pre-existing table by
+-- this file. If one is missing, stop with a clear message instead
+-- of failing later with 42703 inside a policy/index/function.
+-- (PREFLIGHT.sql reports this as FAIL before installation.)
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['commerce_supplier_accounts']
+  loop
+    if not exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = t
+        and column_name = 'id'
+    ) then
+      raise exception
+        'STOP: public.% exists without its id column; % cannot '
+        'repair it - inspect PREFLIGHT.sql output', t, 'commerce.sql';
+    end if;
+  end loop;
+end $$;
+
 
 create table if not exists public.commerce_products (
   id uuid primary key default gen_random_uuid(),
@@ -60,6 +184,48 @@ create table if not exists public.commerce_products (
   updated_at timestamptz not null default now(),
   unique (supplier_id, sku)
 );
+
+alter table public.commerce_products
+  add column if not exists supplier_id uuid references public.commerce_supplier_accounts(id) on delete cascade,
+  add column if not exists sku text,
+  add column if not exists name text,
+  add column if not exists description text,
+  add column if not exists image_url text,
+  add column if not exists variant text,
+  add column if not exists price_minor bigint,
+  add column if not exists currency text,
+  add column if not exists shipping_minor bigint,
+  add column if not exists tax_rate_bps integer,
+  add column if not exists stock_quantity integer,
+  add column if not exists delivery_days_min integer,
+  add column if not exists delivery_days_max integer,
+  add column if not exists terms text,
+  add column if not exists is_active boolean default true,
+  add column if not exists created_at timestamptz default now(),
+  add column if not exists updated_at timestamptz default now();
+
+-- Primary-key columns cannot be added to a pre-existing table by
+-- this file. If one is missing, stop with a clear message instead
+-- of failing later with 42703 inside a policy/index/function.
+-- (PREFLIGHT.sql reports this as FAIL before installation.)
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['commerce_products']
+  loop
+    if not exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = t
+        and column_name = 'id'
+    ) then
+      raise exception
+        'STOP: public.% exists without its id column; % cannot '
+        'repair it - inspect PREFLIGHT.sql output', t, 'commerce.sql';
+    end if;
+  end loop;
+end $$;
+
 create index if not exists commerce_products_active_name_idx
   on public.commerce_products (is_active, lower(name));
 
@@ -87,6 +253,48 @@ create table if not exists public.commerce_orders (
   updated_at timestamptz not null default now(),
   unique (owner, idempotency_key)
 );
+
+alter table public.commerce_orders
+  add column if not exists reference text,
+  add column if not exists owner uuid references auth.users(id) on delete cascade,
+  add column if not exists client_order_id text,
+  add column if not exists idempotency_key text,
+  add column if not exists stage text default 'request',
+  add column if not exists order_status text default 'pending_send',
+  add column if not exists payment_status text default 'not_charged',
+  add column if not exists cancel_status text,
+  add column if not exists refund_status text,
+  add column if not exists quote jsonb,
+  add column if not exists quote_hash text,
+  add column if not exists approval jsonb,
+  add column if not exists supplier_confirmation jsonb,
+  add column if not exists tracking jsonb,
+  add column if not exists exception_detail text,
+  add column if not exists created_at timestamptz default now(),
+  add column if not exists updated_at timestamptz default now();
+
+-- Primary-key columns cannot be added to a pre-existing table by
+-- this file. If one is missing, stop with a clear message instead
+-- of failing later with 42703 inside a policy/index/function.
+-- (PREFLIGHT.sql reports this as FAIL before installation.)
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['commerce_orders']
+  loop
+    if not exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = t
+        and column_name = 'id'
+    ) then
+      raise exception
+        'STOP: public.% exists without its id column; % cannot '
+        'repair it - inspect PREFLIGHT.sql output', t, 'commerce.sql';
+    end if;
+  end loop;
+end $$;
+
 create index if not exists commerce_orders_owner_idx
   on public.commerce_orders (owner, created_at desc);
 
@@ -104,6 +312,42 @@ create table if not exists public.commerce_order_items (
   verified jsonb,
   created_at timestamptz not null default now()
 );
+
+alter table public.commerce_order_items
+  add column if not exists order_id uuid references public.commerce_orders(id) on delete cascade,
+  add column if not exists supplier_account_id uuid references public.commerce_supplier_accounts(id) on delete set null,
+  add column if not exists store_id text,
+  add column if not exists product_id text,
+  add column if not exists supplier_ref text,
+  add column if not exists name text,
+  add column if not exists variant text,
+  add column if not exists quantity integer,
+  add column if not exists requested jsonb default '{}'::jsonb,
+  add column if not exists verified jsonb,
+  add column if not exists created_at timestamptz default now();
+
+-- Primary-key columns cannot be added to a pre-existing table by
+-- this file. If one is missing, stop with a clear message instead
+-- of failing later with 42703 inside a policy/index/function.
+-- (PREFLIGHT.sql reports this as FAIL before installation.)
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['commerce_order_items']
+  loop
+    if not exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = t
+        and column_name = 'id'
+    ) then
+      raise exception
+        'STOP: public.% exists without its id column; % cannot '
+        'repair it - inspect PREFLIGHT.sql output', t, 'commerce.sql';
+    end if;
+  end loop;
+end $$;
+
 create index if not exists commerce_order_items_order_idx
   on public.commerce_order_items (order_id);
 create index if not exists commerce_order_items_supplier_idx
@@ -122,6 +366,41 @@ create table if not exists public.commerce_evidence (
   payload_sha256 text,
   created_at timestamptz not null default now()
 );
+
+alter table public.commerce_evidence
+  add column if not exists order_id uuid references public.commerce_orders(id) on delete cascade,
+  add column if not exists owner uuid references auth.users(id) on delete set null,
+  add column if not exists store_id text,
+  add column if not exists kind text,
+  add column if not exists external_ref text,
+  add column if not exists verified boolean default false,
+  add column if not exists detail text,
+  add column if not exists payload jsonb default '{}'::jsonb,
+  add column if not exists payload_sha256 text,
+  add column if not exists created_at timestamptz default now();
+
+-- Primary-key columns cannot be added to a pre-existing table by
+-- this file. If one is missing, stop with a clear message instead
+-- of failing later with 42703 inside a policy/index/function.
+-- (PREFLIGHT.sql reports this as FAIL before installation.)
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['commerce_evidence']
+  loop
+    if not exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = t
+        and column_name = 'id'
+    ) then
+      raise exception
+        'STOP: public.% exists without its id column; % cannot '
+        'repair it - inspect PREFLIGHT.sql output', t, 'commerce.sql';
+    end if;
+  end loop;
+end $$;
+
 create index if not exists commerce_evidence_order_idx
   on public.commerce_evidence (order_id, created_at desc);
 
@@ -143,6 +422,46 @@ create table if not exists public.commerce_payments (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.commerce_payments
+  add column if not exists order_id uuid references public.commerce_orders(id) on delete cascade,
+  add column if not exists owner uuid references auth.users(id) on delete cascade,
+  add column if not exists provider text,
+  add column if not exists mode text default 'sandbox',
+  add column if not exists external_id text,
+  add column if not exists idempotency_key text,
+  add column if not exists status text default 'requested',
+  add column if not exists amount_minor bigint,
+  add column if not exists currency text,
+  add column if not exists quote_hash text,
+  add column if not exists webhook_verified boolean default false,
+  add column if not exists evidence_ref text,
+  add column if not exists payload jsonb default '{}'::jsonb,
+  add column if not exists created_at timestamptz default now(),
+  add column if not exists updated_at timestamptz default now();
+
+-- Primary-key columns cannot be added to a pre-existing table by
+-- this file. If one is missing, stop with a clear message instead
+-- of failing later with 42703 inside a policy/index/function.
+-- (PREFLIGHT.sql reports this as FAIL before installation.)
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['commerce_payments']
+  loop
+    if not exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = t
+        and column_name = 'id'
+    ) then
+      raise exception
+        'STOP: public.% exists without its id column; % cannot '
+        'repair it - inspect PREFLIGHT.sql output', t, 'commerce.sql';
+    end if;
+  end loop;
+end $$;
+
 create unique index if not exists commerce_payments_external_idx
   on public.commerce_payments (provider, external_id)
   where external_id is not null;
@@ -165,6 +484,45 @@ create table if not exists public.commerce_supplier_payments (
   updated_at timestamptz not null default now()
 );
 
+alter table public.commerce_supplier_payments
+  add column if not exists order_id uuid references public.commerce_orders(id) on delete cascade,
+  add column if not exists supplier_account_id uuid references public.commerce_supplier_accounts(id) on delete set null,
+  add column if not exists store_id text,
+  add column if not exists provider text,
+  add column if not exists external_id text,
+  add column if not exists external_order_id text,
+  add column if not exists idempotency_key text,
+  add column if not exists status text default 'requested',
+  add column if not exists amount_minor bigint,
+  add column if not exists currency text,
+  add column if not exists evidence_ref text,
+  add column if not exists payload jsonb default '{}'::jsonb,
+  add column if not exists created_at timestamptz default now(),
+  add column if not exists updated_at timestamptz default now();
+
+-- Primary-key columns cannot be added to a pre-existing table by
+-- this file. If one is missing, stop with a clear message instead
+-- of failing later with 42703 inside a policy/index/function.
+-- (PREFLIGHT.sql reports this as FAIL before installation.)
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['commerce_supplier_payments']
+  loop
+    if not exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = t
+        and column_name = 'id'
+    ) then
+      raise exception
+        'STOP: public.% exists without its id column; % cannot '
+        'repair it - inspect PREFLIGHT.sql output', t, 'commerce.sql';
+    end if;
+  end loop;
+end $$;
+
+
 create table if not exists public.commerce_provider_connections (
   id text primary key,
   state text not null,
@@ -175,6 +533,37 @@ create table if not exists public.commerce_provider_connections (
   updated_at timestamptz not null default now()
 );
 
+alter table public.commerce_provider_connections
+  add column if not exists state text,
+  add column if not exists capabilities jsonb default '{}'::jsonb,
+  add column if not exists last_checked_at timestamptz,
+  add column if not exists last_success_at timestamptz,
+  add column if not exists last_error text,
+  add column if not exists updated_at timestamptz default now();
+
+-- Primary-key columns cannot be added to a pre-existing table by
+-- this file. If one is missing, stop with a clear message instead
+-- of failing later with 42703 inside a policy/index/function.
+-- (PREFLIGHT.sql reports this as FAIL before installation.)
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['commerce_provider_connections']
+  loop
+    if not exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = t
+        and column_name = 'id'
+    ) then
+      raise exception
+        'STOP: public.% exists without its id column; % cannot '
+        'repair it - inspect PREFLIGHT.sql output', t, 'commerce.sql';
+    end if;
+  end loop;
+end $$;
+
+
 create table if not exists public.commerce_webhook_events (
   id text primary key,
   provider text not null,
@@ -184,11 +573,47 @@ create table if not exists public.commerce_webhook_events (
   processed_at timestamptz not null default now()
 );
 
+alter table public.commerce_webhook_events
+  add column if not exists provider text,
+  add column if not exists event_type text,
+  add column if not exists order_id uuid references public.commerce_orders(id) on delete set null,
+  add column if not exists payload_sha256 text,
+  add column if not exists processed_at timestamptz default now();
+
+-- Primary-key columns cannot be added to a pre-existing table by
+-- this file. If one is missing, stop with a clear message instead
+-- of failing later with 42703 inside a policy/index/function.
+-- (PREFLIGHT.sql reports this as FAIL before installation.)
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['commerce_webhook_events']
+  loop
+    if not exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = t
+        and column_name = 'id'
+    ) then
+      raise exception
+        'STOP: public.% exists without its id column; % cannot '
+        'repair it - inspect PREFLIGHT.sql output', t, 'commerce.sql';
+    end if;
+  end loop;
+end $$;
+
+
 create table if not exists public.commerce_rate_limits (
   bucket text primary key,
   window_start timestamptz not null,
   hits integer not null default 0
 );
+
+alter table public.commerce_rate_limits
+  add column if not exists bucket text,
+  add column if not exists window_start timestamptz,
+  add column if not exists hits integer default 0;
+
 
 create table if not exists public.commerce_audit_log (
   id bigint generated always as identity primary key,
@@ -199,6 +624,109 @@ create table if not exists public.commerce_audit_log (
   detail jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
+
+alter table public.commerce_audit_log
+  add column if not exists actor uuid references auth.users(id) on delete set null,
+  add column if not exists action text,
+  add column if not exists entity text,
+  add column if not exists entity_id text,
+  add column if not exists detail jsonb default '{}'::jsonb,
+  add column if not exists created_at timestamptz default now();
+
+-- Primary-key columns cannot be added to a pre-existing table by
+-- this file. If one is missing, stop with a clear message instead
+-- of failing later with 42703 inside a policy/index/function.
+-- (PREFLIGHT.sql reports this as FAIL before installation.)
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['commerce_audit_log']
+  loop
+    if not exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = t
+        and column_name = 'id'
+    ) then
+      raise exception
+        'STOP: public.% exists without its id column; % cannot '
+        'repair it - inspect PREFLIGHT.sql output', t, 'commerce.sql';
+    end if;
+  end loop;
+end $$;
+
+
+-- The rate-limit function upserts ON CONFLICT (bucket), which
+-- needs a unique index/constraint on exactly (bucket); create one only if none exists yet. If duplicate
+-- rows already violate it, this fails loudly: stop and inspect
+-- those rows, never force it.
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_index i
+    join pg_class rel on rel.oid = i.indrelid
+    join pg_namespace ns on ns.oid = rel.relnamespace
+    where ns.nspname = 'public' and rel.relname = 'commerce_rate_limits'
+      and i.indisunique and i.indpred is null and i.indnatts = 1
+      and (select string_agg(att.attname, ',' order by att.attname)
+           from unnest(i.indkey) as key(attnum)
+           join pg_attribute att
+             on att.attrelid = rel.oid and att.attnum = key.attnum)
+          = 'bucket'
+  ) then
+    create unique index commerce_rate_limits_bucket_uidx
+      on public.commerce_rate_limits (bucket);
+  end if;
+end $$;
+
+-- The commerce server upserts provider connections ON CONFLICT (id), which
+-- needs a unique index/constraint on exactly (id); create
+-- one only if none exists yet. If duplicate rows already violate
+-- it, this fails loudly: stop and inspect those rows, never force.
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_index i
+    join pg_class rel on rel.oid = i.indrelid
+    join pg_namespace ns on ns.oid = rel.relnamespace
+    where ns.nspname = 'public' and rel.relname = 'commerce_provider_connections'
+      and i.indisunique and i.indpred is null and i.indnatts = 1
+      and (select string_agg(att.attname, ',' order by att.attname)
+           from unnest(i.indkey) as key(attnum)
+           join pg_attribute att
+             on att.attrelid = rel.oid and att.attnum = key.attnum)
+          = 'id'
+  ) then
+    create unique index commerce_provider_connections_id_uidx
+      on public.commerce_provider_connections (id);
+  end if;
+end $$;
+
+-- The commerce server upserts supplier payments ON CONFLICT (idempotency_key), which
+-- needs a unique index/constraint on exactly (idempotency_key); create
+-- one only if none exists yet. If duplicate rows already violate
+-- it, this fails loudly: stop and inspect those rows, never force.
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_index i
+    join pg_class rel on rel.oid = i.indrelid
+    join pg_namespace ns on ns.oid = rel.relnamespace
+    where ns.nspname = 'public' and rel.relname = 'commerce_supplier_payments'
+      and i.indisunique and i.indpred is null and i.indnatts = 1
+      and (select string_agg(att.attname, ',' order by att.attname)
+           from unnest(i.indkey) as key(attnum)
+           join pg_attribute att
+             on att.attrelid = rel.oid and att.attnum = key.attnum)
+          = 'idempotency_key'
+  ) then
+    create unique index commerce_supplier_payments_idem_uidx
+      on public.commerce_supplier_payments (idempotency_key);
+  end if;
+end $$;
 
 create or replace function public.commerce_is_admin()
 returns boolean

@@ -31,6 +31,46 @@ create table if not exists public.booking_orders (
   unique (owner, idempotency_key)
 );
 
+-- Existing-table repair (29.12.2026): CREATE TABLE IF NOT EXISTS
+-- does not add columns to a table that already exists with an older
+-- shape (the legacy orders table lacked provider_confirmed and
+-- PREFLIGHT died with 42703). Add every missing non-primary-key
+-- column before anything below references it. Added columns are
+-- nullable (defaults kept), so existing rows are never rewritten
+-- or rejected; no data is deleted.
+alter table public.booking_orders
+  add column if not exists owner uuid,
+  add column if not exists reference text,
+  add column if not exists idempotency_key text,
+  add column if not exists provider_id text,
+  add column if not exists service text,
+  add column if not exists status text default 'pending_send',
+  add column if not exists payload jsonb default '{}'::jsonb,
+  add column if not exists created_at timestamptz default now(),
+  add column if not exists updated_at timestamptz default now();
+
+-- Primary-key columns cannot be added to a pre-existing table by
+-- this file. If one is missing, stop with a clear message instead
+-- of failing later with 42703 inside a policy/index/function.
+-- (PREFLIGHT.sql reports this as FAIL before installation.)
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['booking_orders']
+  loop
+    if not exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = t
+        and column_name = 'id'
+    ) then
+      raise exception
+        'STOP: public.% exists without its id column; % cannot '
+        'repair it - inspect PREFLIGHT.sql output', t, 'booking.sql';
+    end if;
+  end loop;
+end $$;
+
 create table if not exists public.booking_events (
   id uuid primary key default gen_random_uuid(),
   order_id uuid references public.booking_orders(id) on delete cascade,
@@ -39,6 +79,35 @@ create table if not exists public.booking_events (
   detail jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
+
+alter table public.booking_events
+  add column if not exists order_id uuid references public.booking_orders(id) on delete cascade,
+  add column if not exists owner uuid,
+  add column if not exists event text,
+  add column if not exists detail jsonb default '{}'::jsonb,
+  add column if not exists created_at timestamptz default now();
+
+-- Primary-key columns cannot be added to a pre-existing table by
+-- this file. If one is missing, stop with a clear message instead
+-- of failing later with 42703 inside a policy/index/function.
+-- (PREFLIGHT.sql reports this as FAIL before installation.)
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['booking_events']
+  loop
+    if not exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public' and table_name = t
+        and column_name = 'id'
+    ) then
+      raise exception
+        'STOP: public.% exists without its id column; % cannot '
+        'repair it - inspect PREFLIGHT.sql output', t, 'booking.sql';
+    end if;
+  end loop;
+end $$;
 
 -- Only known lifecycle states may ever be stored. If an existing table
 -- holds another status, adding this constraint fails loudly: stop,
