@@ -20,14 +20,30 @@
      amount. No product, price, shipping, delivery or stock is
      invented, and no charge or supplier order is sent here. */
 var INTL_API_NEED={
-  amazon:{he:'Amazon Creators API (Associates מאושר) לחיפוש קטלוג; הזמנה בתוך DO IT — הסכם מסחרי נפרד',
-    en:'Amazon Creators API (approved Associates) for catalog search; in-app ordering needs a separate commercial agreement'},
-  temu:{he:'אין API ציבורי — הסכם שותפות מסחרי ונקודת קצה רשמית של Temu',
-    en:'No public API — a Temu commercial partnership agreement and official endpoint'},
-  shein:{he:'אין API ציבורי לחיפוש/קופה — הסכם שותפות מסחרי ונקודת קצה רשמית של SHEIN',
-    en:'No public search/checkout API — a SHEIN commercial partnership agreement and official endpoint'},
-  aliexpress:{he:'AliExpress Affiliate/Open Platform (אישור אפליקציה) לחיפוש קטלוג; הזמנה בתוך DO IT — הרשאת מסחר/דרופשיפינג מאושרת',
-    en:'AliExpress Affiliate/Open Platform (app approval) for catalog search; in-app ordering needs approved commerce/dropshipping permission'}
+  amazon:{he:'Amazon Creators API: Associates עם קבלה סופית, 10 מכירות מזכות ב־30 הימים האחרונים, רישום Creators API, Credential ID/Secret/Version ו־Partner Tag בשרת בלבד. חיפוש קטלוג שותפים בלבד; הזמנה/תשלום בתוך DO IT דורשים הסכם מסחרי נפרד. לפני הפעלה חובה לבדוק תנאי תצוגה/קישור/מיתוג. בינתיים קישור שותפים עם Tracking ID doitabdullah2-20 מחובר לחנות DO IT (קנייה באתר Amazon, עם גילוי עמלה) — זה חיבור קישור בלבד, לא חיבור API.',
+    en:'Amazon Creators API: finally accepted Associates account, 10 qualifying sales in the past 30 days, Creators API registration, Credential ID/Secret/Version and Partner Tag on the server only. Affiliate catalog search only; in-app ordering/payment needs a separate commercial agreement. Display/link/branding terms must be checked before activation. Meanwhile an affiliate link with Tracking ID doitabdullah2-20 is connected to the DO IT store (buying on Amazon, with commission disclosure) — a link connection only, not an API connection.'},
+  temu:{he:'Temu Partner Platform מיועד למוכרים/ISV מורשים לניהול חנות (App Key/Secret ו־Access Token של המוכר), לא לחיפוש כל הקטלוג או קופה חיצונית. תוכנית השותפים היא הפניה בלבד. נדרשים הסכם מסחרי חתום, הרשאה מפורשת ונקודת קצה רשמית.',
+    en:'Temu Partner Platform is for authorized sellers/ISVs managing a shop (App Key/Secret and the seller Access Token), not full-catalog search or external checkout. The affiliate program is referral only. A signed commercial agreement, explicit permission and an official endpoint are required.'},
+  shein:{he:'SHEIN Developer/Open Platform מיועד למוכר עצמי, ISV או עסק מוזמן, עם אימות סוג מפתח, אפליקציה, הרשאת מוכר ומפתח חנות חתום — לנתוני חנות המוכר, לא לחיפוש כל הקטלוג או קופה חיצונית. נדרשים הסכם/הזמנה רשמיים והרשאה מפורשת.',
+    en:'SHEIN Developer/Open Platform is for seller self-developed, ISV or platform-invited businesses, with developer-type verification, an app, seller authorization and a signed store key — for seller store data, not full-catalog search or external checkout. An official agreement/invitation and explicit permission are required.'},
+  aliexpress:{he:'AliExpress Portals Affiliate + Open Platform: חשבון שותף, פרופיל מפתח ואפליקציה מאושרים, App Key/Secret ו־Tracking ID בשרת בלבד, קריאות חתומות. חיפוש קטלוג שותפים בלבד; הזמנה בתוך DO IT דורשת הרשאת Dropshipping/מסחר נפרדת וטוקן מתאים.',
+    en:'AliExpress Portals Affiliate + Open Platform: partner account, approved developer profile and app, App Key/Secret and Tracking ID on the server only, signed calls. Affiliate catalog search only; in-app ordering needs separate approved dropshipping/commerce permission and the matching token.'}
+};
+/* Separate provider-connection layer (internal/admin only):
+   every supplier is activated through its own official route,
+   with secrets on the server only. No scraping, no mock data,
+   and no supplier is "connected" before a real successful
+   server check. Customer screens stay anonymous (DO IT only). */
+var INTL_PROVIDER_LAYER={
+  amazon:{route:'creators_api',catalog:'affiliate_search',
+    order:'separate_agreement',secretsServerOnly:true},
+  aliexpress:{route:'affiliate_open_platform',
+    catalog:'affiliate_search',order:'separate_permission',
+    secretsServerOnly:true},
+  temu:{route:'partner_agreement',catalog:'agreement_only',
+    order:'agreement_only',secretsServerOnly:true},
+  shein:{route:'partner_agreement',catalog:'agreement_only',
+    order:'agreement_only',secretsServerOnly:true}
 };
 function intlCap(id){
   return (typeof CM!=='undefined'&&CM.caps&&CM.caps.stores)
@@ -35,8 +51,14 @@ function intlCap(id){
 }
 function intlStoreLine(st){
   var cap=intlCap(st.id);
-  var searchOk=!!(cap&&cap.search&&cap.state==='active');
-  var orderOk=!!(cap&&cap.order&&cap.state==='active');
+  /* Catalog success never proves ordering: each capability is
+     active only after its own successful server check. Older
+     server payloads without per-capability states fall back to
+     search-only, never to a guessed order connection. */
+  var searchOk=!!(cap&&(cap.searchState
+    ?cap.searchState==='active'
+    :cap.search&&cap.state==='active'));
+  var orderOk=!!(cap&&cap.orderState==='active');
   var state=cap?cap.state:null;
   var pill;
   if(searchOk)pill='<span class="iscStatus active">● '+
@@ -298,10 +320,27 @@ if(typeof cmRunTests==='function'){
         'A waiting store is never shown as connected'),
       ISC_STORES.every(function(st){
         var cap=intlCap(st.id);
-        var active=!!(cap&&cap.search&&cap.state==='active');
+        var active=!!(cap&&(cap.searchState
+          ?cap.searchState==='active'
+          :cap.search&&cap.state==='active'));
         var html=intlStoreLine(st);
         return active||html.indexOf('חיפוש פעיל')<0&&
           html.indexOf('Search active')<0;
+      }));
+    check(t('שכבת חיבור נפרדת לכל ספק, מפתחות בשרת בלבד',
+        'Separate connection layer per supplier, server-only secrets'),
+      ISC_STORES.every(function(st){
+        var layer=INTL_PROVIDER_LAYER[st.id];
+        return !!layer&&layer.secretsServerOnly===true&&
+          !!layer.route&&!!layer.catalog&&!!layer.order;
+      }));
+    check(t('חיפוש פעיל לא מוכיח הזמנה פעילה',
+        'Active search does not prove active ordering'),
+      ISC_STORES.every(function(st){
+        var cap=intlCap(st.id);
+        return !cap||cap.orderState==='active'||
+          intlStoreLine(st).indexOf('הזמנה בתוך DO IT: ✅')<0&&
+          intlStoreLine(st).indexOf('In-app order: ✅')<0;
       }));
     CM.tests={at:new Date().toLocaleString(),rows:rows,
       liveProbe:CM.lastProbe,evidence:CM.evidence};
