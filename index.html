@@ -15200,9 +15200,10 @@ function vacInitFromPlan(){
 }
 function vacExtUrl(sec){
   var place=vacState.area||vacState.dest;
+  var flightPlace=vacState.destAirport||place;
   var q=(sec.id==='flights'&&vacState.origin)
-    ?t('טיסות מ','flights from ')+vacState.origin+t(' ל',' to ')+place
-    :t(sec.extHe,sec.extEn)+place;
+    ?t('טיסות מ','flights from ')+vacState.origin+t(' ל',' to ')+flightPlace
+    :t(sec.extHe,sec.extEn)+(sec.id==='flights'?flightPlace:place);
   q+=(vacState.from?' '+vacState.from:'')+(vacState.to?' '+vacState.to:'')+
     (sec.id==='flights'&&vacState.travelers?' '+vacState.travelers+' נוסעים':'')+
     (sec.id==='hotels'&&vacState.travelers?' '+vacState.travelers+' אורחים':'');
@@ -15258,11 +15259,11 @@ function vacationHtml(){
   var html='<div class="card" style="margin-top:12px"><h3 style="margin-top:0">✈️ '+
     t('תוכנית חופשה','Vacation plan')+(v.dest?' · '+esc(v.dest):'')+'</h3>'+
     '<div class="grid g2 vacForm">'+
-    '<div class="field" style="grid-column:1/-1"><label>'+t('מה היעד?','What is the destination?','ما هي الوجهة؟')+'</label><input id="vacDest" value="'+esc(v.dest)+'" placeholder="'+t('למשל: דובאי, אילת, יוון','e.g. Dubai, Eilat, Greece')+'"></div>'+
+    '<div class="field" style="grid-column:1/-1"><label>'+t('מה היעד?','What is the destination?','ما هي الوجهة؟')+'</label><input id="vacDest" value="'+esc(v.dest)+'" oninput="vacAirportSuggest()" placeholder="'+t('למשל: דובאי, אילת, יוון','e.g. Dubai, Eilat, Greece')+'"></div>'+
     '<div class="field"><label>'+t('תאריך יציאה','Departure date')+'</label><input id="vacFrom" type="date" value="'+esc(v.from)+'" oninput="vacSyncNights()" onchange="vacSyncNights()"></div>'+
     '<div class="field"><label>'+t('תאריך חזרה','Return date')+'</label><input id="vacTo" type="date" value="'+esc(v.to)+'"'+(v.from?' min="'+esc(v.from)+'"':'')+' oninput="vacSyncNights()" onchange="vacSyncNights()"></div>'+
-    '<div class="field"><label>'+t('עיר או אזור מדויק','Exact city or area')+'</label><input id="vacArea" value="'+esc(v.area||'')+'" placeholder="'+t('למשל: אתונה, דאונטאון דובאי','e.g. Athens, Downtown Dubai')+'"></div>'+
-    '<div class="field"><label>'+t('שדה תעופה / עיר יציאה','Departure airport / city')+'</label><input id="vacOrigin" value="'+esc(v.origin||'')+'" placeholder="'+t('למשל: נתב״ג, תל אביב','e.g. Ben Gurion, Tel Aviv')+'"></div>'+
+    '<div class="field"><label>'+t('עיר או אזור מדויק','Exact city or area')+'</label><input id="vacArea" value="'+esc(v.area||'')+'" oninput="vacAirportSuggest()" placeholder="'+t('למשל: אתונה, דאונטאון דובאי','e.g. Athens, Downtown Dubai')+'"></div>'+
+    '<div class="field"><label>'+t('שדה תעופה / עיר יציאה','Departure airport / city')+'</label><input id="vacOrigin" list="vacOriginList" autocomplete="off" value="'+esc(v.origin||'')+'" oninput="vacAirportSuggest()" placeholder="'+t('בחר מההצעות או כתוב','Pick from the suggestions or type')+'"><datalist id="vacOriginList">'+(typeof vacOriginDatalistHtml==='function'?vacOriginDatalistHtml(v):'')+'</datalist><div id="vacOriginAirports">'+(typeof vacOriginAirportsHtml==='function'?vacOriginAirportsHtml(v):'')+'</div></div>'+
     '<div class="field"><label>'+t('סגנון','Style')+'</label><select id="vacStyle">'+
       [['',t('בחר סגנון','Choose style')],[t('רגוע','Relaxed'),t('רגוע','Relaxed')],
        [t('משפחתי','Family'),t('משפחתי','Family')],[t('זוגי','Couple'),t('זוגי','Couple')],
@@ -15273,6 +15274,7 @@ function vacationHtml(){
     '<div class="field"><label>'+t('נוסעים','Travelers')+'</label><input id="vacTravelers" type="number" min="1" max="20" value="'+esc(v.travelers)+'"></div>'+
     '<div class="field"><label>'+t('תקציב כולל (₪, לא חובה)','Total budget (₪, optional)')+'</label><input id="vacBudget" type="number" min="0" value="'+esc(v.budget)+'" placeholder="5000"></div>'+
     '</div>'+
+    '<div id="vacDestAirports">'+(typeof vacDestAirportsHtml==='function'?vacDestAirportsHtml(v):'')+'</div>'+
     (typeof vacPrefsHtml==='function'?vacPrefsHtml(v):'')+
     (v.restored?'<div class="note" style="margin-top:10px">💾 '+t('נטענה התוכנית השמורה שלך'+(v.savedAt?' מ-'+v.savedAt:'')+' — אפשר להמשיך מאיפה שעצרת. שינוי ובנייה מחדש יעדכנו את השמירה.','Your saved plan was loaded'+(v.savedAt?' from '+v.savedAt:'')+' — continue where you left off. Editing and rebuilding updates the save.')+
       ' <button type="button" class="mini" onclick="vacDeleteSaved()">'+t('מחק תוכנית שמורה','Delete saved plan')+'</button></div>':'')+
@@ -15282,7 +15284,7 @@ function vacationHtml(){
     '<button type="button" class="bigbtn" onclick="vacBuild()">✦ '+t('בנה תוכנית חופשה','Build my vacation plan')+'</button>';
   if(v.built){
     html+='<div class="note" style="margin-top:14px"><b>'+
-      esc(v.dest)+(v.area?' · '+esc(v.area):'')+(v.origin?' · '+t('יציאה מ','from ')+esc(v.origin):'')+' · '+v.nights+' '+t('לילות','nights')+' · '+v.travelers+' '+t('נוסעים','travelers')+
+      esc(v.dest)+(v.area?' · '+esc(v.area):'')+(v.origin?' · '+t('יציאה מ','from ')+esc(v.origin):'')+(v.destAirport?' · ✈️ '+esc(v.destAirport):'')+' · '+v.nights+' '+t('לילות','nights')+' · '+v.travelers+' '+t('נוסעים','travelers')+
       (v.from?' · '+esc(v.from)+(v.to?' ← '+esc(v.to):''):'')+
       (v.style?' · '+esc(v.style):'')+'</b><br>'+
       t('אושרו '+approvedCount+' מתוך '+VAC_SECTIONS.length+' חלקים. שום הזמנה לא בוצעה — כל חלק נפתח להזמנה רק אחרי האישור שלך.',
@@ -15334,6 +15336,12 @@ function vacBuild(){
   v.travelers=Math.max(1,parseInt($('vacTravelers').value,10)||2);
   v.budget=parseInt($('vacBudget').value,10)||'';
   v.style=$('vacStyle').value||'';
+  if(typeof vacAirportCountryFor==='function'){
+    var destCountry=vacAirportCountryFor(v.area||v.dest)||vacAirportCountryFor(v.dest);
+    if(v.destAirport&&(!destCountry||!destCountry.list.some(function(a){
+        return normalizeSearch(vacAirportLabel(a))===normalizeSearch(v.destAirport);})))
+      v.destAirport='';
+  }
   /* Validation (dates / nights / travelers / origin) before any
      detailed plan; a country without an exact city gets one short
      question first — never a silently assumed city. */
@@ -19982,6 +19990,202 @@ function vacCountryCities(dest){
   for(var name in VAC_COUNTRIES){if(normalizeSearch(name)===k)return VAC_COUNTRIES[name];}
   return null;
 }
+/* ---------- Airport suggestions by country (29.12.2026) ----------
+   The departure field must OFFER the airports in the country to pick
+   from — the user should not have to type "נתבג" by hand. Departure
+   suggestions follow the user's own country (GPS country code when
+   known, Israel by default) and switch if a country name is typed in
+   the departure field. Destination suggestions follow the destination
+   country/city typed above (דובאי -> UAE airports, יוון/אתונה ->
+   Greece airports). Real major airports only, with IATA codes; the
+   free-text fields stay editable for anything not listed. */
+var VAC_AIRPORT_DATA=[
+ {cc:'IL',he:'ישראל',en:'Israel',keys:['ישראל','israel'],list:[
+  ['נתב״ג – תל אביב','Ben Gurion – Tel Aviv','TLV'],
+  ['רמון – אילת','Ramon – Eilat','ETM'],
+  ['חיפה','Haifa','HFA']]},
+ {cc:'AE',he:'איחוד האמירויות',en:'UAE',keys:['איחוד האמירויות','אמירויות','uae','emirates'],list:[
+  ['דובאי הבינלאומי','Dubai International','DXB'],
+  ['דובאי אל מקטום','Dubai Al Maktoum','DWC'],
+  ['אבו דאבי זאיד','Abu Dhabi Zayed','AUH'],
+  ['שארג׳ה','Sharjah','SHJ'],
+  ['ראס אל-ח׳יימה','Ras Al Khaimah','RKT']]},
+ {cc:'GR',he:'יוון',en:'Greece',keys:['יוון','greece'],list:[
+  ['אתונה','Athens','ATH'],['סלוניקי','Thessaloniki','SKG'],
+  ['הרקליון – כרתים','Heraklion – Crete','HER'],['חאניה – כרתים','Chania – Crete','CHQ'],
+  ['רודוס','Rhodes','RHO'],['קורפו','Corfu','CFU'],
+  ['מיקונוס','Mykonos','JMK'],['סנטוריני','Santorini','JTR']]},
+ {cc:'TR',he:'טורקיה',en:'Turkey',keys:['טורקיה','turkey','turkiye'],list:[
+  ['איסטנבול','Istanbul','IST'],['איסטנבול סביהה גקצ׳ן','Istanbul Sabiha Gokcen','SAW'],
+  ['אנטליה','Antalya','AYT'],['איזמיר','Izmir','ADB'],
+  ['בודרום','Bodrum','BJV'],['דלמאן','Dalaman','DLM']]},
+ {cc:'IT',he:'איטליה',en:'Italy',keys:['איטליה','italy'],list:[
+  ['רומא פיומיצ׳ינו','Rome Fiumicino','FCO'],['מילאנו מלפנסה','Milan Malpensa','MXP'],
+  ['ונציה','Venice','VCE'],['נאפולי','Naples','NAP'],['פירנצה','Florence','FLR']]},
+ {cc:'FR',he:'צרפת',en:'France',keys:['צרפת','france'],list:[
+  ['פריז שארל דה גול','Paris Charles de Gaulle','CDG'],['פריז אורלי','Paris Orly','ORY'],
+  ['ניס','Nice','NCE'],['ליון','Lyon','LYS']]},
+ {cc:'ES',he:'ספרד',en:'Spain',keys:['ספרד','spain'],list:[
+  ['מדריד','Madrid','MAD'],['ברצלונה','Barcelona','BCN'],
+  ['ולנסיה','Valencia','VLC'],['פלמה דה מיורקה','Palma de Mallorca','PMI'],
+  ['מלאגה','Malaga','AGP']]},
+ {cc:'TH',he:'תאילנד',en:'Thailand',keys:['תאילנד','thailand'],list:[
+  ['בנגקוק סוברנבהומי','Bangkok Suvarnabhumi','BKK'],['בנגקוק דון מואנג','Bangkok Don Mueang','DMK'],
+  ['פוקט','Phuket','HKT'],['קו סמוי','Koh Samui','USM'],['צ׳אנג מאי','Chiang Mai','CNX']]},
+ {cc:'EG',he:'מצרים',en:'Egypt',keys:['מצרים','egypt'],list:[
+  ['קהיר','Cairo','CAI'],['שארם א-שייח','Sharm El Sheikh','SSH'],['הורגאדה','Hurghada','HRG']]},
+ {cc:'JO',he:'ירדן',en:'Jordan',keys:['ירדן','jordan'],list:[
+  ['עמאן המלכה עאליה','Amman Queen Alia','AMM'],['עקבה','Aqaba','AQJ']]},
+ {cc:'CY',he:'קפריסין',en:'Cyprus',keys:['קפריסין','cyprus'],list:[
+  ['לרנקה','Larnaca','LCA'],['פאפוס','Paphos','PFO']]},
+ {cc:'GE',he:'גאורגיה',en:'Georgia',keys:['גאורגיה','georgia'],list:[
+  ['טביליסי','Tbilisi','TBS'],['בטומי','Batumi','BUS'],['כותאיסי','Kutaisi','KUT']]},
+ {cc:'BG',he:'בולגריה',en:'Bulgaria',keys:['בולגריה','bulgaria'],list:[
+  ['סופיה','Sofia','SOF'],['ורנה','Varna','VAR'],['בורגס','Burgas','BOJ']]},
+ {cc:'RO',he:'רומניה',en:'Romania',keys:['רומניה','romania'],list:[
+  ['בוקרשט אוטופני','Bucharest Otopeni','OTP'],['קלוז׳','Cluj','CLJ'],['יאשי','Iasi','IAS']]},
+ {cc:'HU',he:'הונגריה',en:'Hungary',keys:['הונגריה','hungary'],list:[
+  ['בודפשט','Budapest','BUD']]},
+ {cc:'CZ',he:'צ׳כיה',en:'Czechia',keys:['צ׳כיה','צכיה','czech','czechia'],list:[
+  ['פראג','Prague','PRG']]},
+ {cc:'AT',he:'אוסטריה',en:'Austria',keys:['אוסטריה','austria'],list:[
+  ['וינה','Vienna','VIE'],['זלצבורג','Salzburg','SZG']]},
+ {cc:'DE',he:'גרמניה',en:'Germany',keys:['גרמניה','germany'],list:[
+  ['ברלין ברנדנבורג','Berlin Brandenburg','BER'],['מינכן','Munich','MUC'],
+  ['פרנקפורט','Frankfurt','FRA'],['המבורג','Hamburg','HAM']]},
+ {cc:'GB',he:'בריטניה',en:'United Kingdom',keys:['בריטניה','אנגליה','uk','england','britain'],list:[
+  ['לונדון הית׳רו','London Heathrow','LHR'],['לונדון גטוויק','London Gatwick','LGW'],
+  ['לונדון לוטון','London Luton','LTN'],['לונדון סטנסטד','London Stansted','STN'],
+  ['מנצ׳סטר','Manchester','MAN'],['אדינבורו','Edinburgh','EDI']]},
+ {cc:'US',he:'ארה״ב',en:'USA',keys:['ארה״ב','ארצות הברית','usa','america'],list:[
+  ['ניו יורק JFK','New York JFK','JFK'],['ניוארק','Newark','EWR'],
+  ['לוס אנג׳לס','Los Angeles','LAX'],['מיאמי','Miami','MIA'],
+  ['לאס וגאס','Las Vegas','LAS'],['שיקגו או׳הייר','Chicago O\u2019Hare','ORD']]},
+ {cc:'MA',he:'מרוקו',en:'Morocco',keys:['מרוקו','morocco'],list:[
+  ['מרקש','Marrakech','RAK'],['קזבלנקה','Casablanca','CMN'],['אגאדיר','Agadir','AGA']]},
+ {cc:'PT',he:'פורטוגל',en:'Portugal',keys:['פורטוגל','portugal'],list:[
+  ['ליסבון','Lisbon','LIS'],['פורטו','Porto','OPO'],['פארו','Faro','FAO']]},
+ {cc:'NL',he:'הולנד',en:'Netherlands',keys:['הולנד','netherlands','holland'],list:[
+  ['אמסטרדם סכיפהול','Amsterdam Schiphol','AMS'],['רוטרדם','Rotterdam','RTM'],
+  ['איינדהובן','Eindhoven','EIN']]}
+];
+function vacAirportLabel(a){return t(a[0],a[1])+' ('+a[2]+')';}
+function vacAirportCountryByCc(cc){
+  cc=String(cc||'').toUpperCase();
+  for(var i=0;i<VAC_AIRPORT_DATA.length;i++)
+    if(VAC_AIRPORT_DATA[i].cc===cc)return VAC_AIRPORT_DATA[i];
+  return null;
+}
+/* Resolve typed text (country name, known city, or a 3+ letter prefix
+   of one — "דובא" still finds Dubai) to its country's airports. */
+function vacAirportCountryFor(text){
+  var k=normalizeSearch(text||'');
+  if(!k)return null;
+  var i,j;
+  for(i=0;i<VAC_AIRPORT_DATA.length;i++)
+    for(j=0;j<VAC_AIRPORT_DATA[i].keys.length;j++)
+      if(normalizeSearch(VAC_AIRPORT_DATA[i].keys[j])===k)return VAC_AIRPORT_DATA[i];
+  for(var name in VAC_COUNTRIES){
+    var cities=VAC_COUNTRIES[name];
+    for(j=0;j<cities.length;j++)
+      if(normalizeSearch(cities[j])===k){
+        var byName=vacAirportCountryFor(name);
+        if(byName)return byName;
+      }
+  }
+  if(k.length>=3){
+    for(i=0;i<VAC_AIRPORT_DATA.length;i++)
+      for(j=0;j<VAC_AIRPORT_DATA[i].keys.length;j++){
+        var key=normalizeSearch(VAC_AIRPORT_DATA[i].keys[j]);
+        if(key.indexOf(k)===0||k.indexOf(key)===0)return VAC_AIRPORT_DATA[i];
+      }
+    for(var n2 in VAC_COUNTRIES){
+      var cs=VAC_COUNTRIES[n2];
+      for(j=0;j<cs.length;j++){
+        var city=normalizeSearch(cs[j]);
+        if(city.indexOf(k)===0||k.indexOf(city)===0){
+          var hit=vacAirportCountryFor(n2);
+          if(hit)return hit;
+        }
+      }
+    }
+  }
+  return null;
+}
+function vacHomeAirportCountry(){
+  var cc=(typeof userLoc!=='undefined'&&userLoc&&userLoc.countryCode)||'';
+  return vacAirportCountryByCc(cc)||VAC_AIRPORT_DATA[0]; /* Israel default */
+}
+function vacAirportChips(country,selected,onclickFn){
+  return '<div class="chips" style="margin-top:6px;gap:6px">'+country.list.map(function(a){
+    var label=vacAirportLabel(a);
+    var on=normalizeSearch(selected||'')===normalizeSearch(label);
+    return '<button type="button" class="chip" aria-pressed="'+on+'" style="padding:7px 11px;font-size:13px'+
+      (on?';background:#16a34a;color:#fff;border-color:#16a34a':'')+
+      '" onclick="'+onclickFn+'(decodeURIComponent(\''+
+      encodeURIComponent(label).replace(/'/g,'%27')+'\'))">✈️ '+esc(label)+'</button>';
+  }).join('')+'</div>';
+}
+function vacOriginCountry(v){
+  /* A country name typed in the departure field switches the offered
+     airports to that country; otherwise the user's own country. */
+  var typed=vacAirportCountryFor(v&&v.origin);
+  var isCountryName=typed&&typed.keys.some(function(key){
+    return normalizeSearch(key)===normalizeSearch(v.origin);});
+  return isCountryName?typed:vacHomeAirportCountry();
+}
+function vacOriginAirportsHtml(v){
+  var country=vacOriginCountry(v);
+  return '<p class="sub" style="margin:8px 0 0"><b>'+
+    t('שדות תעופה ב'+country.he+' — בחר:','Airports in '+country.en+' — pick one:','مطارات في '+country.he+' — اختر:')+
+    '</b></p>'+vacAirportChips(country,v.origin,'vacPickOrigin');
+}
+function vacOriginDatalistHtml(v){
+  return vacOriginCountry(v).list.map(function(a){
+    return '<option value="'+esc(vacAirportLabel(a))+'"></option>';}).join('');
+}
+function vacDestAirportsHtml(v){
+  var place=(v.area||'').trim()||(v.dest||'').trim();
+  if(!place)return '';
+  var country=vacAirportCountryFor(place)||vacAirportCountryFor(v.dest);
+  if(!country)
+    return '<p class="sub" style="margin:10px 0 0">'+
+      t('כתוב מדינה או עיר מוכרת ביעד ונציע את שדות התעופה במדינה.',
+        'Type a known country or city as the destination and we will offer its airports.',
+        'اكتب دولة أو مدينة معروفة في الوجهة وسنقترح مطاراتها.')+'</p>';
+  return '<p class="sub" style="margin:10px 0 0"><b>'+
+    t('שדה תעופה ביעד — שדות תעופה ב'+country.he+':',
+      'Destination airport — airports in '+country.en+':',
+      'مطار الوجهة — مطارات في '+country.he+':')+
+    '</b></p>'+vacAirportChips(country,v.destAirport,'vacPickDestAirport');
+}
+/* Live refresh while typing — updates only the suggestion rows, so
+   the field being typed in never loses focus. */
+function vacAirportSuggest(){
+  if(!vacState)return;
+  var v=vacState;
+  if($('vacDest'))v.dest=($('vacDest').value||'').trim();
+  if($('vacArea'))v.area=($('vacArea').value||'').trim();
+  if($('vacOrigin'))v.origin=($('vacOrigin').value||'').trim();
+  var destCountry=vacAirportCountryFor(v.area||v.dest)||vacAirportCountryFor(v.dest);
+  if(v.destAirport&&(!destCountry||!destCountry.list.some(function(a){
+      return normalizeSearch(vacAirportLabel(a))===normalizeSearch(v.destAirport);})))
+    v.destAirport='';
+  var oBox=$('vacOriginAirports');if(oBox)oBox.innerHTML=vacOriginAirportsHtml(v);
+  var dl=$('vacOriginList');if(dl)dl.innerHTML=vacOriginDatalistHtml(v);
+  var dBox=$('vacDestAirports');if(dBox)dBox.innerHTML=vacDestAirportsHtml(v);
+}
+function vacPickOrigin(label){
+  vacCaptureForm();vacState.origin=label;
+  if($('vacOrigin'))$('vacOrigin').value=label;
+  vacAirportSuggest();
+}
+function vacPickDestAirport(label){
+  vacCaptureForm();
+  vacState.destAirport=(normalizeSearch(vacState.destAirport||'')===normalizeSearch(label))?'':label;
+  if(vacState.built)vacSave();
+  vacAirportSuggest();
+}
 var VAC_PREFS=[['beach','🏖️ חוף','🏖️ Beach'],['food','🍽️ אוכל','🍽️ Food'],
  ['shopping','🛍️ קניות','🛍️ Shopping'],['culture','🏛️ תרבות ומוזיאונים','🏛️ Culture & museums'],
  ['nature','🌿 טבע','🌿 Nature'],['kids','🧒 ילדים','🧒 Kids'],
@@ -20115,7 +20319,7 @@ function vacClearRecorded(id){
 }
 /* ---------- Flights: external comparison + recorded offers ---------- */
 function vacFlightLinks(v){
-  var place=v.area||v.dest,from=v.origin||'';
+  var place=v.destAirport||v.area||v.dest,from=v.origin||'';
   var q=(from?from+' ':'')+place+' '+(v.from||'')+' '+(v.to||'');
   return [
    ['Google Flights','https://www.google.com/travel/flights?q='+encodeURIComponent(t('טיסות מ','flights from ')+(from||'Tel Aviv')+t(' ל',' to ')+place+' '+(v.from||'')+' '+(v.to||''))],
@@ -20310,6 +20514,7 @@ function vacPlanText(){
   lines.push('✈️ '+t('תוכנית חופשה — DO IT','Vacation plan — DO IT'));
   lines.push(t('יעד: ','Destination: ')+v.dest+(v.area?' · '+v.area:''));
   if(v.origin)lines.push(t('יציאה מ: ','Departure: ')+v.origin);
+  if(v.destAirport)lines.push(t('שדה תעופה ביעד: ','Destination airport: ')+v.destAirport);
   if(v.from||v.to)lines.push(t('תאריכים: ','Dates: ')+(v.from||'?')+' ← '+(v.to||'?'));
   lines.push(v.nights+' '+t('לילות','nights')+' · '+v.travelers+' '+t('נוסעים','travelers')+(v.style?' · '+v.style:''));
   if(v.hotel)lines.push(t('מלון (בסיס): ','Hotel (base): ')+v.hotel.name);
@@ -20375,6 +20580,15 @@ function vacSelfTest(){
   check(t('מדינה בלי עיר מזוהה לשאלה קצרה (יוון)','Country without a city is detected for the short question (Greece)'),
     !!vacCountryCities('יוון')&&vacCountryCities('יוון').indexOf('אתונה')>-1);
   check(t('עיר אינה מדינה (דובאי)','A city is not a country (Dubai)'),!vacCountryCities('דובאי'));
+  check(t('הצעות שדות תעופה ביעד: דובאי ← DXB/DWC/AUH','Destination airport suggestions: Dubai → DXB/DWC/AUH'),
+    (function(){var c=vacAirportCountryFor('דובאי');return !!c&&c.cc==='AE'&&
+      c.list.some(function(a){return a[2]==='DXB';})&&c.list.some(function(a){return a[2]==='AUH';});})());
+  check(t('הצעות שדות תעופה במדינה: יוון ואתונה ← ATH','Airports in the country: Greece and Athens → ATH'),
+    (function(){var g=vacAirportCountryFor('יוון'),a=vacAirportCountryFor('אתונה');
+      return !!g&&g.cc==='GR'&&!!a&&a.cc==='GR'&&g.list.some(function(x){return x[2]==='ATH';});})());
+  check(t('שדות תעופה ליציאה במדינה של המשתמש (ברירת מחדל ישראל ← TLV)','Departure airports in the user country (default Israel → TLV)'),
+    vacHomeAirportCountry().list.length>0&&
+    vacOriginAirportsHtml({origin:''}).indexOf('TLV')>-1||vacHomeAirportCountry().cc!=='IL');
   var v=vacState;
   check(t('חלוקת תקציב מסתכמת ל-'+vacSplitTotal(v)+'%','Budget split sums to '+vacSplitTotal(v)+'%'),
     vacSplitTotal(v)===100,'flights/hotels/transport/food/attractions/insurance');
