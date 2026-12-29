@@ -177,6 +177,13 @@ body.on-world #backFab{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),va
       <span><b dir="ltr">DO IT WORLD</b><small data-he="מרכז בינלאומי · 16 מחלקות · 221 שירותים — טיסות, מלונות, כרטיסים, קניות ועוד" data-en="International center · 16 departments · 221 services — flights, hotels, tickets, shopping and more">מרכז בינלאומי · 16 מחלקות · 221 שירותים — טיסות, מלונות, כרטיסים, קניות ועוד</small></span>
       <span class="wbGo" aria-hidden="true">‹</span>
     </button>
+    <!-- MOVE, TRAVEL & EXPERIENCE (29.12.2026, stage 1): 18 departments
+         inside DO IT WORLD — added below, nothing removed. -->
+    <button type="button" class="worldBanner" onclick="moveOpen()" aria-label="MOVE, TRAVEL &amp; EXPERIENCE">
+      <span class="wbIc" aria-hidden="true">🧭</span>
+      <span><b dir="ltr">MOVE, TRAVEL &amp; EXPERIENCE</b><small data-he="18 מחלקות · 257 שירותים — חניה, כבישי אגרה, מוניות, טיסות, משחקים ועוד" data-en="18 departments · 257 services — parking, toll roads, taxis, flights, matches and more">18 מחלקות · 257 שירותים — חניה, כבישי אגרה, מוניות, טיסות, משחקים ועוד</small></span>
+      <span class="wbGo" aria-hidden="true">‹</span>
+    </button>
   </div>
   <!-- Bottom menu, user-marked 28.12.2026: בית + Ai only.
        שירותים / Raider / קניות / עוד were removed from the bottom
@@ -247,6 +254,11 @@ body.on-world #backFab{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),va
     <button type="button" class="worldBanner" onclick="go('world')" aria-label="DO IT WORLD">
       <span class="wbIc" aria-hidden="true">🌍</span>
       <span><b dir="ltr">DO IT WORLD</b><small data-he="מרכז בינלאומי · 16 מחלקות · 221 שירותים בכל העולם" data-en="International center · 16 departments · 221 services worldwide">מרכז בינלאומי · 16 מחלקות · 221 שירותים בכל העולם</small></span>
+      <span class="wbGo" aria-hidden="true">‹</span>
+    </button>
+    <button type="button" class="worldBanner" onclick="moveOpen()" aria-label="MOVE, TRAVEL &amp; EXPERIENCE">
+      <span class="wbIc" aria-hidden="true">🧭</span>
+      <span><b dir="ltr">MOVE, TRAVEL &amp; EXPERIENCE</b><small data-he="18 מחלקות נסיעה ותחבורה בתוך DO IT WORLD — חניה חכמה, כבישי אגרה, מוניות, רכבים, שדות תעופה ועוד" data-en="18 travel &amp; transport departments inside DO IT WORLD — smart parking, toll roads, taxis, cars, airports and more">18 מחלקות נסיעה ותחבורה בתוך DO IT WORLD — חניה חכמה, כבישי אגרה, מוניות, רכבים, שדות תעופה ועוד</small></span>
       <span class="wbGo" aria-hidden="true">‹</span>
     </button>
     <div id="liveTrack"></div>
@@ -774,6 +786,7 @@ body.on-world #backFab{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),va
 <script src="assets/doit-shop-clean.js"></script>
 <script src="assets/doit-unified.js"></script>
 <script src="assets/doit-world.js?v=20261229-world2"></script>
+<script src="assets/doit-move.js?v=20261229-move2"></script>
 
 
 <script src="assets/doit-audit.js"></script>
