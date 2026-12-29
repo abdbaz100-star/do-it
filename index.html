@@ -34,14 +34,15 @@
       <button type="button" class="hpLang langPickBtn" id="splashLangBtn" onclick="openLangMenu()" aria-haspopup="dialog" aria-label="שפת המערכת / System language"><span class="lpFlag">🇮🇱</span><span class="lpName">עברית</span><span class="lpChev">▾</span></button>
     </div>
     <h1 class="hpTitle"><span data-he="מה אתה צריך" data-en="What do you need">מה אתה צריך</span> <span class="hl" data-he="היום?" data-en="today?">היום?</span></h1>
-    <p class="hpSub" data-he="כל השירותים, העסקים והפתרונות במקום אחד" data-en="All services, businesses and solutions in one place">כל השירותים, העסקים והפתרונות במקום אחד</p>
+    <p class="hpSub" data-he="עסקים בקרבתך ומוצרים מכל העולם — בחיפוש אחד, הכול בתוך DO IT" data-en="Businesses near you and products from all over the world — one search, all inside DO IT">עסקים בקרבתך ומוצרים מכל העולם — בחיפוש אחד, הכול בתוך DO IT</p>
     <form class="hpSearch" onsubmit="return splashSubmit(event)">
-      <textarea id="splashAsk" rows="1" dir="rtl" placeholder="מה אתה צריך?" aria-label="מה אתה צריך?" autocomplete="off" enterkeyhint="search" oninput="resetSplashPlaceholder();autoGrowSearch(this);onSearchInput('splashAsk','splashSuggest')" onkeydown="splashKey(event)" onpaste="handleSearchPaste(event,'splashAsk')"></textarea>
+      <textarea id="splashAsk" rows="1" dir="rtl" placeholder="מה אתה צריך? מוצר, שירות או עסק קרוב…" aria-label="מה אתה צריך?" autocomplete="off" enterkeyhint="search" oninput="resetSplashPlaceholder();autoGrowSearch(this);onSearchInput('splashAsk','splashSuggest')" onkeydown="splashKey(event)" onpaste="handleSearchPaste(event,'splashAsk')"></textarea>
       <button type="button" class="micBtn" id="splashVoiceBtn" onclick="voice('splashAsk','splashVoiceBtn',true)" aria-label="חיפוש קולי" title="חיפוש קולי"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15zm6-3.5a6 6 0 0 1-11.3 2.8H5.1A7.5 7.5 0 0 0 11 20.9V23h2v-2.1a7.5 7.5 0 0 0 5.9-6.6h-1.6A6 6 0 0 1 18 11.5z"/></svg></button>
       <button type="button" class="voiceLangBtn" onclick="cycleVoiceLang()" aria-label="שפת חיפוש קולי: עברית. לחץ להחלפה לערבית או אנגלית" title="שפת חיפוש קולי: עברית / عربي / EN">עב</button>
       <button type="submit" class="hpSearchBtn" data-he="חיפוש" data-en="Search">חיפוש</button>
     </form>
     <div id="splashSuggest" class="suggestRow" aria-live="polite"></div>
+    <div class="uniHint" aria-hidden="true"><span data-he="📍 תוצאות בקרבתך" data-en="📍 Results near you">📍 תוצאות בקרבתך</span><span data-he="🌍 מוצרים מכל העולם" data-en="🌍 Products from all over the world">🌍 מוצרים מכל העולם</span></div>
     <button type="button" class="sosBtn" onclick="openSos()" aria-label="SOS — עזרה דחופה">
       <span class="sosIc" aria-hidden="true">🆘</span>
       <span><b><span dir="ltr">SOS</span> · <span data-he="עזרה דחופה" data-en="Urgent help">עזרה דחופה</span></b>
@@ -624,6 +625,7 @@
 <script src="assets/doit-shop-entry.js"></script>
 <script src="assets/doit-commerce-intl.js"></script>
 <script src="assets/doit-shop-clean.js"></script>
+<script src="assets/doit-unified.js"></script>
 
 
 <script src="assets/doit-audit.js"></script>
