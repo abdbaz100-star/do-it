@@ -102,6 +102,8 @@
 
 /* --- anti-overlap fixes (29.12.2026): text never glues or covers --- */
 #view-world{padding-bottom:110px}
+.w8Bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.w8WorldTag{font-size:13px;font-weight:800;color:var(--violet);white-space:nowrap}
 body.on-world #backFab{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 .worldHero .sub{display:block;-webkit-line-clamp:unset;overflow:visible;line-height:1.55}
 .worldStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -161,29 +163,19 @@ body.on-world #backFab{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),va
          on the bottom Ai button. -->
     <div class="hpLabel" data-he="הדברים הכי חשובים" data-en="The most important things">הדברים הכי חשובים</div>
     <div class="hpTiles">
-      <button type="button" class="hpTile" onclick="splashQuick(t('אוכל מהיר','fast food','وجبات سريعة'))"><span class="ti" aria-hidden="true">🍔</span><b data-he="אוכל מהיר" data-en="Fast food">אוכל מהיר</b><small data-he="קרוב אליך" data-en="Near you">קרוב אליך</small></button>
-      <button type="button" class="hpTile" onclick="splashGo('raider')"><span class="ti" aria-hidden="true">🚗</span><b>Raider</b><small data-he="ניווט ודרך" data-en="Navigation">ניווט ודרך</small></button>
-      <button type="button" class="hpTile" onclick="splashGo('services')"><span class="ti" aria-hidden="true">🔧</span><b data-he="בעלי מקצוע" data-en="Professionals">בעלי מקצוע</b><small data-he="כל השירותים" data-en="All services">כל השירותים</small></button>
-      <button type="button" class="hpTile" onclick="splashQuick(t('רופא','doctor','طبيب'))"><span class="ti" aria-hidden="true">🏥</span><b data-he="בריאות" data-en="Health">בריאות</b><small data-he="רופא קרוב" data-en="Doctor near you">רופא קרוב</small></button>
-      <button type="button" class="hpTile" onclick="splashQuick(t('תארגן לי חופשה','organize my vacation','نظّم لي إجازة'))"><span class="ti" aria-hidden="true">✈️</span><b data-he="חופשה" data-en="Vacation">חופשה</b><small data-he="טיסות ומלונות" data-en="Flights &amp; hotels">טיסות ומלונות</small></button>
-      <button type="button" class="hpTile" onclick="splashGo('market')"><span class="ti" aria-hidden="true">🛍️</span><b data-he="קניות" data-en="Shopping">קניות</b><small data-he="מוצרים ומחירים" data-en="Products &amp; prices">מוצרים ומחירים</small></button>
-      <button type="button" class="hpTile" onclick="splashGo('orders')"><span class="ti" aria-hidden="true">📋</span><b data-he="ההזמנות שלי" data-en="My orders">ההזמנות שלי</b><small data-he="מעקב ובקשות" data-en="Tracking &amp; requests">מעקב ובקשות</small></button>
-      <button type="button" class="hpTile" onclick="splashGo('profile')"><span class="ti" aria-hidden="true">👤</span><b data-he="החשבון שלי" data-en="My account">החשבון שלי</b><small data-he="פרופיל והגדרות" data-en="Profile &amp; settings">פרופיל והגדרות</small></button>
+      <button type="button" class="hpTile" onclick="world8Open('food')"><span class="ti" aria-hidden="true">🍔</span><b data-he="אוכל מהיר" data-en="Fast food">אוכל מהיר</b><small data-he="מסעדות ואוכל" data-en="Food &amp; restaurants">מסעדות ואוכל</small></button>
+      <button type="button" class="hpTile" onclick="world8Open('raider')"><span class="ti" aria-hidden="true">🚗</span><b>Raider</b><small data-he="ניווט ומוניות" data-en="Navigation &amp; taxis">ניווט ומוניות</small></button>
+      <button type="button" class="hpTile" onclick="world8Open('pros')"><span class="ti" aria-hidden="true">🔧</span><b data-he="בעלי מקצוע" data-en="Professionals">בעלי מקצוע</b><small data-he="שירותים וסיוע" data-en="Services &amp; help">שירותים וסיוע</small></button>
+      <button type="button" class="hpTile" onclick="world8Open('health')"><span class="ti" aria-hidden="true">🏥</span><b data-he="בריאות" data-en="Health">בריאות</b><small data-he="רופא וביטוח" data-en="Doctor &amp; insurance">רופא וביטוח</small></button>
+      <button type="button" class="hpTile" onclick="world8Open('vacation')"><span class="ti" aria-hidden="true">✈️</span><b data-he="חופשה" data-en="Vacation">חופשה</b><small data-he="טיסות וכרטיסים" data-en="Flights &amp; tickets">טיסות וכרטיסים</small></button>
+      <button type="button" class="hpTile" onclick="world8Open('shopping')"><span class="ti" aria-hidden="true">🛍️</span><b data-he="קניות" data-en="Shopping">קניות</b><small data-he="חנויות בעולם" data-en="World stores">חנויות בעולם</small></button>
+      <button type="button" class="hpTile" onclick="world8Open('orders')"><span class="ti" aria-hidden="true">📋</span><b data-he="ההזמנות שלי" data-en="My orders">ההזמנות שלי</b><small data-he="כל ההזמנות" data-en="All orders">כל ההזמנות</small></button>
+      <button type="button" class="hpTile" onclick="world8Open('account')"><span class="ti" aria-hidden="true">👤</span><b data-he="החשבון שלי" data-en="My account">החשבון שלי</b><small data-he="פרופיל ותשלומים" data-en="Profile &amp; payments">פרופיל ותשלומים</small></button>
     </div>
-    <!-- DO IT WORLD (29.12.2026, stage 1): new international center,
-         added below the 8 most-important squares — nothing removed. -->
-    <button type="button" class="worldBanner" onclick="splashGo('world')" aria-label="DO IT WORLD">
-      <span class="wbIc" aria-hidden="true">🌍</span>
-      <span><b dir="ltr">DO IT WORLD</b><small data-he="מרכז בינלאומי · 16 מחלקות · 221 שירותים — טיסות, מלונות, כרטיסים, קניות ועוד" data-en="International center · 16 departments · 221 services — flights, hotels, tickets, shopping and more">מרכז בינלאומי · 16 מחלקות · 221 שירותים — טיסות, מלונות, כרטיסים, קניות ועוד</small></span>
-      <span class="wbGo" aria-hidden="true">‹</span>
-    </button>
-    <!-- MOVE, TRAVEL & EXPERIENCE (29.12.2026, stage 1): 18 departments
-         inside DO IT WORLD — added below, nothing removed. -->
-    <button type="button" class="worldBanner" onclick="moveOpen()" aria-label="MOVE, TRAVEL &amp; EXPERIENCE">
-      <span class="wbIc" aria-hidden="true">🧭</span>
-      <span><b dir="ltr">MOVE, TRAVEL &amp; EXPERIENCE</b><small data-he="18 מחלקות · 257 שירותים — חניה, כבישי אגרה, מוניות, טיסות, משחקים ועוד" data-en="18 departments · 257 services — parking, toll roads, taxis, flights, matches and more">18 מחלקות · 257 שירותים — חניה, כבישי אגרה, מוניות, טיסות, משחקים ועוד</small></span>
-      <span class="wbGo" aria-hidden="true">‹</span>
-    </button>
+    <!-- DO IT WORLD inside the 8 cards (29.12.2026, owner structure
+         update): no extra home cards — all 16 WORLD departments, 18
+         MOVE departments and 221 international services live inside
+         the eight centers above (assets/doit-world8.js). -->
   </div>
   <!-- Bottom menu, user-marked 28.12.2026: בית + Ai only.
        שירותים / Raider / קניות / עוד were removed from the bottom
@@ -251,16 +243,6 @@ body.on-world #backFab{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),va
     <h2 data-he="מרכזי DO IT" data-en="DO IT Centers">מרכזי DO IT</h2>
     <p class="sub" data-he="חופשה, משפחה, חירום, בריאות, בית, למידה ועוד — 15 מרכזים, כל אחד עם פעולות אמיתיות וסטטוס כנה." data-en="Vacation, Family, Emergency, Health, Home, Learning and more — 15 centers, each with real actions and an honest status.">חופשה, משפחה, חירום, בריאות, בית, למידה ועוד — 15 מרכזים, כל אחד עם פעולות אמיתיות וסטטוס כנה.</p>
     <div class="chips" id="homeHubs" style="margin-top:4px"></div>
-    <button type="button" class="worldBanner" onclick="go('world')" aria-label="DO IT WORLD">
-      <span class="wbIc" aria-hidden="true">🌍</span>
-      <span><b dir="ltr">DO IT WORLD</b><small data-he="מרכז בינלאומי · 16 מחלקות · 221 שירותים בכל העולם" data-en="International center · 16 departments · 221 services worldwide">מרכז בינלאומי · 16 מחלקות · 221 שירותים בכל העולם</small></span>
-      <span class="wbGo" aria-hidden="true">‹</span>
-    </button>
-    <button type="button" class="worldBanner" onclick="moveOpen()" aria-label="MOVE, TRAVEL &amp; EXPERIENCE">
-      <span class="wbIc" aria-hidden="true">🧭</span>
-      <span><b dir="ltr">MOVE, TRAVEL &amp; EXPERIENCE</b><small data-he="18 מחלקות נסיעה ותחבורה בתוך DO IT WORLD — חניה חכמה, כבישי אגרה, מוניות, רכבים, שדות תעופה ועוד" data-en="18 travel &amp; transport departments inside DO IT WORLD — smart parking, toll roads, taxis, cars, airports and more">18 מחלקות נסיעה ותחבורה בתוך DO IT WORLD — חניה חכמה, כבישי אגרה, מוניות, רכבים, שדות תעופה ועוד</small></span>
-      <span class="wbGo" aria-hidden="true">‹</span>
-    </button>
     <div id="liveTrack"></div>
   </section>
 
@@ -310,6 +292,15 @@ body.on-world #backFab{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),va
   </section>
 </div>
 
+<!-- ===== The 8 home centers host DO IT WORLD (29.12.2026) =====
+     Food, Health and Vacation are centers of their own; Raider,
+     Professionals, Shopping, My orders and My account keep their
+     existing screens and gain a WORLD section inside them. All
+     sections render from assets/doit-world8.js. -->
+<div class="view" id="view-food"><section><div id="w8-food"></div></section></div>
+<div class="view" id="view-health"><section><div id="w8-health"></div></section></div>
+<div class="view" id="view-vacation"><section><div id="w8-vacation"></div></section></div>
+
 <!-- ===== HUBS: the 15 DO IT centers =====
      Vacation, Control, Family, Emergency, Smart Deals, Marketplace,
      Business, Learning, Health, Home, Travel, Translate, Documents,
@@ -319,11 +310,6 @@ body.on-world #backFab{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),va
   <section>
     <h2 data-he="מרכזי DO IT" data-en="DO IT Centers">מרכזי DO IT</h2>
     <p class="sub" data-he="15 מרכזים במקום אחד. כל מרכז מחובר לפעולות אמיתיות באפליקציה, עם סטטוס כנה: מה עובד עכשיו ומה ממתין לחיבור." data-en="15 centers in one place. Each center connects to real actions in the app, with an honest status: what works now and what waits for a connection.">15 מרכזים במקום אחד. כל מרכז מחובר לפעולות אמיתיות באפליקציה, עם סטטוס כנה: מה עובד עכשיו ומה ממתין לחיבור.</p>
-    <button type="button" class="worldBanner" style="margin:0 0 14px" onclick="go('world')" aria-label="DO IT WORLD">
-      <span class="wbIc" aria-hidden="true">🌍</span>
-      <span><b dir="ltr">DO IT WORLD</b><small data-he="המרכז הבינלאומי החדש · 16 מחלקות · 221 שירותים — בנוסף ל-15 המרכזים" data-en="The new international center · 16 departments · 221 services — in addition to the 15 centers">המרכז הבינלאומי החדש · 16 מחלקות · 221 שירותים — בנוסף ל-15 המרכזים</small></span>
-      <span class="wbGo" aria-hidden="true">‹</span>
-    </button>
     <div class="grid g3" id="hubGrid"></div>
     <div id="hubDetail" style="margin-top:16px"></div>
     <h3 style="margin:22px 0 6px" data-he="יכולות גלובליות" data-en="Global capabilities">יכולות גלובליות</h3>
@@ -340,6 +326,7 @@ body.on-world #backFab{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),va
      sending it never triggers a search. -->
 <div class="view" id="view-orders">
   <div id="ordersPage"></div>
+  <section><div id="w8-orders"></div></section>
 </div>
 
 <!-- ===== SERVICES ===== -->
@@ -360,6 +347,7 @@ body.on-world #backFab{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),va
     <div class="fchips" id="catChips"></div>
     <div class="bizGrid" id="svcGrid"></div>
   </section>
+  <section><div id="w8-pros"></div></section>
 </div>
 
 <!-- ===== RAIDER ===== -->
@@ -384,6 +372,7 @@ body.on-world #backFab{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),va
     <h2 data-he="שירותי דרך" data-en="On-the-road services">שירותי דרך</h2>
     <div class="grid g4" id="roadGrid"></div>
   </section>
+  <section><div id="w8-raider"></div></section>
 </div>
 
 <!-- ===== MARKET ===== -->
@@ -409,6 +398,7 @@ body.on-world #backFab{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),va
       <button type="button" class="mini" id="shopInfoBtn" onclick="shopOpenInfo()">ℹ️ מידע</button>
     </div>
   </section>
+  <section><div id="w8-shopping"></div></section>
   <details class="iscMore" id="shopListMore">
     <summary data-he="📝 רשימת הקניות שלי ועוד" data-en="📝 My shopping list &amp; more">📝 רשימת הקניות שלי ועוד</summary>
     <section>
@@ -516,6 +506,7 @@ body.on-world #backFab{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),va
       </div>
     </div>
   </section>
+  <section style="padding-top:0"><div id="w8-account"></div></section>
 </div>
 
 <!-- ===== ADMIN ===== -->
@@ -787,6 +778,7 @@ body.on-world #backFab{bottom:calc(14px + max(env(safe-area-inset-bottom,0px),va
 <script src="assets/doit-unified.js"></script>
 <script src="assets/doit-world.js?v=20261229-world2"></script>
 <script src="assets/doit-move.js?v=20261229-move2"></script>
+<script src="assets/doit-world8.js?v=20261229-world8"></script>
 
 
 <script src="assets/doit-audit.js"></script>
