@@ -17981,11 +17981,16 @@ function muSyncOrders(){
   if(!MU.auth){muAuthMsg(t('התחבר קודם.','Sign in first.'));return;}
   muProbeTables().then(function(){
     if(!muTableReady('orders')){muAuthMsg(t('טבלת ההזמנות בשרת עדיין לא הופעלה (ראה SQL בדוח MASTER). ההזמנות נשמרות במפגש זה בלבד — לא סונכרנו.','The server orders table is not enabled yet (see SQL in the MASTER report). Orders stay in this session only — not synced.'));return;}
-    var rows=(typeof myOrders!=='undefined'?myOrders:[]).map(function(o){return {owner:MU.auth.user.id,order_id:o.id,biz:o.biz||'',what:o.what||'',when_text:o.when||'',status:o.status,provider_confirmed:!!o.providerConfirmed,payload:o};});
+    /* v11.2: legacy orders sync goes ONLY through the authorized
+       do-it-booking server (sync_legacy_orders). The client sends
+       descriptive fields; status beyond client-safe states, provider
+       confirmation and payment state are decided server-side. There
+       is deliberately no direct-write fallback to public.orders. */
+    var rows=(typeof myOrders!=='undefined'?myOrders:[]).map(function(o){return {orderId:String(o.id||''),biz:o.biz||'',what:o.what||'',when:o.when||'',price:o.price||'',location:o.location||'',status:o.status||''};}).filter(function(o){return o.orderId;});
     if(!rows.length){muAuthMsg(t('אין הזמנות לסנכרון.','No orders to sync.'));return;}
-    muFetch(MU_SB+'/rest/v1/orders',{method:'POST',headers:Object.assign(muSbHeaders(MU.auth.access_token),{'Prefer':'resolution=merge-duplicates'}),body:JSON.stringify(rows)},20000)
+    muFetch(MU_SB+'/functions/v1/do-it-booking',{method:'POST',headers:muSbHeaders(MU.auth.access_token),body:JSON.stringify({action:'sync_legacy_orders',orders:rows.slice(0,50)})},20000)
      .then(function(r){
-       if(!r.ok){muAuthMsg(t('הסנכרון נכשל (HTTP '+r.status+').','Sync failed (HTTP '+r.status+').'));return;}
+       if(!r.ok){muAuthMsg(t('שרת הסנכרון המאובטח עדיין לא פרוס (HTTP '+r.status+'). ההזמנות נשמרות במפגש זה בלבד — לא סונכרנו ולא נכתבו ישירות לטבלה.','The secure sync server is not deployed yet (HTTP '+r.status+'). Orders stay in this session only — not synced and never written directly to the table.'));return;}
        return muFetch(MU_SB+'/rest/v1/orders?select=order_id&owner=eq.'+MU.auth.user.id,
          {headers:muSbHeaders(MU.auth.access_token)},15000)
         .then(function(r2){return r2.json();})
@@ -18065,13 +18070,22 @@ var MU_SQL=[
 "drop policy if exists requests_own on public.customer_requests;",
 "create policy requests_own on public.customer_requests for all using (auth.uid()=owner or public.is_admin()) with check (auth.uid()=owner or public.is_admin());",
 "drop policy if exists orders_own on public.orders;",
-"create policy orders_own on public.orders for all using (auth.uid()=owner or public.is_admin()) with check (auth.uid()=owner or public.is_admin());",
+"drop policy if exists orders_select on public.orders;",
+"-- v11.2: legacy orders are READ-OWN only for clients. All writes go",
+"-- through the authorized do-it-booking server (service_role), which",
+"-- alone may set status/provider_confirmed/payment state.",
+"create policy orders_select on public.orders for select using (auth.uid()=owner or public.is_admin());",
+"create or replace function public.guard_orders_sensitive() returns trigger language plpgsql security definer set search_path=public as $$ begin if current_user in ('anon','authenticated') then if new.provider_confirmed is distinct from coalesce(old.provider_confirmed,false) then raise exception 'provider confirmation is server-only'; end if; if new.status in ('confirmed','onway','started','done','paid','completed') and new.status is distinct from old.status then raise exception 'order status is server-only'; end if; end if; new.updated_at=now(); return new; end $$;",
+"drop trigger if exists orders_guard_sensitive on public.orders;",
+"create trigger orders_guard_sensitive before insert or update on public.orders for each row execute function public.guard_orders_sensitive();",
 "drop policy if exists activity_own on public.activity_log;",
 "create policy activity_own on public.activity_log for all using (auth.uid()=owner or public.is_admin()) with check (auth.uid()=owner or public.is_admin());",
 "drop policy if exists documents_own on public.documents_meta;",
 "create policy documents_own on public.documents_meta for all using (auth.uid()=owner or public.is_admin()) with check (auth.uid()=owner or public.is_admin());",
 "grant select on public.businesses, public.categories, public.services to anon, authenticated;",
-"grant select, insert, update, delete on public.profiles, public.businesses, public.customer_requests, public.orders, public.activity_log, public.documents_meta to authenticated;",
+"grant select, insert, update, delete on public.profiles, public.businesses, public.customer_requests, public.activity_log, public.documents_meta to authenticated;",
+"revoke all on public.orders from anon, authenticated;",
+"grant select on public.orders to authenticated;",
 "grant select, insert, update, delete on public.categories, public.services to authenticated;",
 "-- After running: sign up in DO IT, then run the in-app storage test.",
 "-- To make yourself admin (Dashboard only, never from the app):",
