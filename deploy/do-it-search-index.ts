@@ -18,7 +18,7 @@ const DEADLINE_MS = 8000;
 // Stage 5 (30.12.2026): every response carries this marker so the
 // deployed version can be proven from a live POST, not assumed.
 // Bump it on every server change; the app/report quote it verbatim.
-const SERVER_VERSION = "stage6-2026-12-30";
+const SERVER_VERSION = "stage7-2026-12-30";
 const cache = new Map<string, { at: number; ttl: number; body: unknown }>();
 let activeProviderCalls = 0;
 const MAX_PROVIDER_CALLS = 12;
@@ -347,29 +347,33 @@ async function fetchFoursquare(query: string, radius: number, lat: number, lon: 
     })];
   });
 }
-async function fetchPhoton(query: string, radius: number, lat: number, lon: number, timeoutMs: number, limit: number): Promise<Place[]> {
+async function fetchPhoton(query: string, lat: number, lon: number, timeoutMs: number, limit: number, lang: string): Promise<Place[]> {
   // Photon (OpenStreetMap) needs no key; it is the fourth source and
   // its rows merge/dedupe with Geoapify, Foursquare and Overpass.
-  // Stage 6 diagnosis (30.12.2026): photon.komoot.io is a public
-  // demo instance for light use; it rejects/hangs datacenter egress
-  // (verified from the build network: connection closed after ~15s,
-  // and from Supabase: fast failure on every live search), while it
-  // answers residential/device IPs — so the app also queries Photon
-  // directly from the user's device and merges/dedupes there. The
-  // server attempt stays, with a short budget so a blocked Photon
-  // never eats the 8s deadline, a bbox constraining results to the
-  // requested radius, and PHOTON_BASE_URL so the owner can point at
-  // a self-hosted Photon later without a code change. Photon is
+  // Stage 7 fix (30.12.2026, live probes): the request now sends
+  // ONLY q, limit, lang — lat/lon/bbox were removed. Measured from
+  // the build network: the old lat/lon/bbox form timed out (12s),
+  // while q/limit/lang answered HTTP 200 in ~5.7s; rapid repeat
+  // calls then throttled into 12s timeouts (public demo instance,
+  // light use, datacenter egress). So: one Photon call per search
+  // (reused across radius steps, never re-asked), a 6s budget
+  // inside the 8s deadline, and local distance filtering after the
+  // results arrive (the handler keeps only rows within the current
+  // radius; distance_m is computed here). The query text already
+  // carries the city word from the app, which is what localises a
+  // bias-free Photon search. PHOTON_BASE_URL still lets the owner
+  // point at a self-hosted Photon without a code change. Photon is
   // reported "failed" until a live server call actually succeeds —
-  // never marked active on configuration alone.
+  // never marked active on configuration alone, and the app also
+  // queries Photon directly from the user's device and merges there.
   const base = (env("PHOTON_BASE_URL") || "https://photon.komoot.io").replace(/\/+$/, "");
-  const dLat = radius / 111320;
-  const dLon = radius / Math.max(1, 111320 * Math.cos(lat * Math.PI / 180));
-  const bbox = [lon - dLon, lat - dLat, lon + dLon, lat + dLat]
-    .map((n) => n.toFixed(6)).join(",");
+  // Photon only supports these result languages; anything else
+  // (e.g. he/ar from the app) falls back to en instead of erroring.
+  const photonLang = ["en", "de", "fr", "it"].includes(lang) ? lang : "en";
   const url = base + "/api/?" + new URLSearchParams({
-    q: query, lat: String(lat), lon: String(lon), bbox,
-    limit: String(Math.min(30, limit * 2)), lang: "en",
+    q: query,
+    limit: String(Math.min(50, Math.max(20, limit * 2))),
+    lang: photonLang,
   });
   const res = await providerFetch(url, {
     headers: {
@@ -384,8 +388,9 @@ async function fetchPhoton(query: string, radius: number, lat: number, lon: numb
     const pLat = coords[1], pLon = coords[0];
     const name = cleanText(p.name, 160);
     if (!name || !Number.isFinite(pLat) || !Number.isFinite(pLon)) return [];
+    // No radius cut here: the handler filters locally per radius
+    // step, so one Photon answer serves every step of the search.
     const distance = haversine(lat, lon, pLat, pLon);
-    if (distance > radius) return [];
     const street = [p.street, p.housenumber].filter(Boolean).join(" ");
     return [place({
       name, address: cleanText([street, p.city].filter(Boolean).join(", "), 240),
@@ -486,17 +491,53 @@ async function handler(req: Request) {
   let results: Place[] = [], radiusUsed: number | null = null;
   const radii = [5000, 10000, 25000, 50000].filter((r) => r <= v.radius);
   if (!radii.length || radii[radii.length - 1] !== v.radius) radii.push(v.radius);
+  // Stage 7: Photon is asked ONCE per search (q/limit/lang only, 6s
+  // budget inside the 8s deadline — it measured ~5.7s to answer
+  // from a datacenter IP and throttles rapid repeats). The same
+  // answer is re-filtered locally at each radius step instead of
+  // re-calling Photon per step.
+  let photonCall: Promise<Place[]> | null = null;
+  const photonState = { settled: false, ok: false, value: [] as Place[], error: null as unknown };
   for (const radius of radii) {
     const remaining = DEADLINE_MS - (Date.now() - started);
     if (remaining < 500) break;
     radiusUsed = radius;
+    if (!photonCall) {
+      photonCall = fetchPhoton(v.query, v.lat!, v.lon!, Math.min(6000, remaining), v.limit, v.lang);
+      photonCall.then(
+        (value) => { photonState.settled = true; photonState.ok = true; photonState.value = value; },
+        (error) => { photonState.settled = true; photonState.error = error; },
+      );
+    }
     const calls: Array<[string, Promise<Place[]>]> = [
       ["geoapify", fetchGeoapify(v.query, radius, v.lat!, v.lon!, Math.min(5000, remaining), v.limit)],
       ["foursquare", fetchFoursquare(v.query, radius, v.lat!, v.lon!, Math.min(5000, remaining), v.limit)],
       ["overpass", fetchOverpass(v.query, radius, v.lat!, v.lon!, Math.min(6500, remaining), v.limit)],
-      ["photon", fetchPhoton(v.query, radius, v.lat!, v.lon!, Math.min(3000, remaining), v.limit)],
     ];
     const settled = await Promise.allSettled(calls.map(([, p]) => p));
+    // Soft wait for Photon: it runs in parallel from the start, but
+    // a throttled Photon must not hold a full page of real results
+    // hostage — when the other sources already filled the page, wait
+    // for Photon only until 4s from search start; when results are
+    // scarce, wait for its full budget (still inside the 8s target).
+    if (!photonState.settled) {
+      let provisional = results;
+      settled.forEach((result) => {
+        if (result.status === "fulfilled") {
+          provisional = dedupeSort([...provisional, ...result.value], v.limit);
+        }
+      });
+      const waitUntil = provisional.length >= v.limit
+        ? started + 4000
+        : started + DEADLINE_MS - 500;
+      const waitMs = waitUntil - Date.now();
+      if (waitMs > 0) {
+        await Promise.race([
+          photonCall.catch(() => undefined),
+          new Promise((resolve) => setTimeout(resolve, waitMs)),
+        ]);
+      }
+    }
     settled.forEach((result, i) => {
       const name = calls[i][0];
       if (result.status === "fulfilled") {
@@ -509,6 +550,24 @@ async function handler(req: Request) {
           reason: cleanText(result.reason?.message || result.reason, 120) }));
       }
     });
+    if (photonState.settled && photonState.ok) {
+      providers.photon = "ok";
+      // Photon rows arrive unfiltered (no lat/lon/bbox was sent):
+      // keep only those inside the current radius, locally.
+      results = dedupeSort(
+        [...results, ...photonState.value.filter((p) => p.distance_m <= radius)],
+        v.limit,
+      );
+    } else if (providers.photon !== "ok") {
+      // Settled-and-failed, or still hanging past the soft wait:
+      // either way Photon did not contribute to this reply and is
+      // honestly reported failed, never active.
+      providers.photon = "failed";
+      console.log(JSON.stringify({ event: "do_it_search_provider_failed", provider: "photon",
+        reason: photonState.settled
+          ? cleanText((photonState.error as any)?.message || photonState.error, 120)
+          : "photon_soft_timeout" }));
+    }
     if (results.length >= Math.min(6, v.limit)) break;
   }
   // Stage 5 honesty: a reply where some providers failed is PARTIAL
