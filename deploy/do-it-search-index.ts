@@ -18,8 +18,8 @@ const DEADLINE_MS = 8000;
 // Stage 5 (30.12.2026): every response carries this marker so the
 // deployed version can be proven from a live POST, not assumed.
 // Bump it on every server change; the app/report quote it verbatim.
-const SERVER_VERSION = "stage5-2026-12-30";
-const cache = new Map<string, { at: number; body: unknown }>();
+const SERVER_VERSION = "stage6-2026-12-30";
+const cache = new Map<string, { at: number; ttl: number; body: unknown }>();
 let activeProviderCalls = 0;
 const MAX_PROVIDER_CALLS = 12;
 
@@ -186,55 +186,113 @@ function overpassClauses(query: string, radius: number, lat: number, lon: number
   ];
   return templates.map((t) => `${t}${around};`).join("");
 }
-async function providerFetch(url: string, init: RequestInit, timeoutMs: number, counted = true) {
-  // Stage 5: Overpass races 3 mirrors for ONE logical provider; counting
+async function providerFetch(url: string, init: RequestInit, timeoutMs: number, counted = true, extraSignal?: AbortSignal) {
+  // Stage 5: Overpass races mirrors for ONE logical provider; counting
   // each mirror separately exhausted the capacity cap under parallel
   // searches and made every provider fail (measured 30.12.2026: one of
   // three parallel searches returned count=0, all providers failed).
   if (counted && activeProviderCalls >= MAX_PROVIDER_CALLS) throw new Error("provider_capacity");
   if (counted) activeProviderCalls++;
   try {
-    return await fetch(url, { ...init, signal: AbortSignal.timeout(Math.max(250, timeoutMs)) });
+    const timeout = AbortSignal.timeout(Math.max(250, timeoutMs));
+    const signal = extraSignal && typeof (AbortSignal as any).any === "function"
+      ? (AbortSignal as any).any([timeout, extraSignal]) : timeout;
+    return await fetch(url, { ...init, signal });
   } finally { if (counted) activeProviderCalls--; }
 }
 function place(base: Omit<Place, "updated_at" | "verification_status">): Place {
   return { ...base, updated_at: new Date().toISOString(), verification_status: "external_unverified" };
 }
 async function fetchOverpass(query: string, radius: number, lat: number, lon: number, timeoutMs: number, limit: number): Promise<Place[]> {
-  const qlTimeout = Math.max(2, Math.min(6, Math.floor(timeoutMs / 1000)));
+  // Stage 6 diagnosis (30.12.2026, live probes): the old mirror set
+  // raced overpass-api.de + overpass.kumi.systems +
+  // overpass.private.coffee simultaneously; kumi and private.coffee
+  // answer HTTP 504, and overpass-api.de intermittently rejects the
+  // shared Supabase egress IP (5 of 6 live searches failed fast,
+  // ~1s — an HTTP rejection, not a timeout). The client diagnosed
+  // the same dead mirrors on 27.12.2026. Fix: the four mirrors that
+  // answer HTTP 200 (overpass-api.de, lz4, z, maps.mail.ru), hedged
+  // with a stagger instead of a simultaneous race (less rate-limit
+  // pressure), POST form body as Overpass recommends, the QL
+  // timeout kept below the fetch budget, and an Overpass
+  // "runtime error" remark treated as failure, never empty success.
+  const qlTimeout = Math.max(2, Math.min(7, Math.floor(timeoutMs / 1000) - 1));
   const ql = `[out:json][timeout:${qlTimeout}];(${overpassClauses(query, radius, lat, lon)});out center ${Math.min(30, limit * 2)};`;
   const endpoints = [
     "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
-    "https://overpass.private.coffee/api/interpreter",
+    "https://lz4.overpass-api.de/api/interpreter",
+    "https://z.overpass-api.de/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
   ];
   if (activeProviderCalls >= MAX_PROVIDER_CALLS) throw new Error("provider_capacity");
   activeProviderCalls++;
-  let data: any;
   try {
-    data = await Promise.any(endpoints.map(async (endpoint) => {
-    const res = await providerFetch(`${endpoint}?data=${encodeURIComponent(ql)}`, {
-      headers: { Accept: "application/json", "User-Agent": "DO-IT-Search/2.0" },
-    }, timeoutMs, false);
-    if (!res.ok) throw new Error(`overpass_http_${res.status}`);
-    const body = await res.json();
-    if (!Array.isArray(body.elements)) throw new Error("overpass_bad_response");
-    return body;
-    }));
+    const data: any = await new Promise((resolve, reject) => {
+      let done = false, next = 0, settled = 0;
+      const errors: string[] = [];
+      const ctrls: AbortController[] = [];
+      const timers: ReturnType<typeof setTimeout>[] = [];
+      const finish = (fn: () => void) => {
+        if (done) return; done = true;
+        timers.forEach(clearTimeout);
+        ctrls.forEach((c) => { try { c.abort(); } catch { /* already settled */ } });
+        fn();
+      };
+      const launch = () => {
+        if (done || next >= endpoints.length) return;
+        const i = next++;
+        const ctrl = new AbortController(); ctrls.push(ctrl);
+        const budget = Math.max(800, timeoutMs - i * 1200);
+        providerFetch(endpoints[i], {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/x-www-form-urlencoded",
+            "User-Agent": "DO-IT-Search/2.1 (+https://abdbaz100-star.github.io/do-it/)",
+          },
+          body: "data=" + encodeURIComponent(ql),
+        }, budget, false, ctrl.signal)
+          .then(async (res) => {
+            if (!res.ok) throw new Error(`overpass_http_${res.status}`);
+            const body = await res.json();
+            if (!Array.isArray(body.elements)) throw new Error("overpass_bad_response");
+            if (body.remark && /runtime error/i.test(String(body.remark))) {
+              throw new Error("overpass_runtime_error");
+            }
+            return body;
+          })
+          .then((body) => finish(() => resolve(body)))
+          .catch((e) => {
+            settled++;
+            errors.push(`${new URL(endpoints[i]).hostname}:${cleanText(e?.message || e, 60)}`);
+            if (!done && settled >= endpoints.length) {
+              finish(() => reject(new Error("overpass_all_mirrors_failed:" + errors.join(","))));
+            } else if (!done && settled >= next && next < endpoints.length) {
+              // Every launched mirror already failed: start the next
+              // one now instead of waiting out its stagger.
+              launch();
+            }
+          });
+      };
+      launch();
+      for (let i = 1; i < endpoints.length; i++) {
+        timers.push(setTimeout(launch, i * 1200));
+      }
+    });
+    return data.elements.flatMap((el: any) => {
+      const pLat = el.lat ?? el.center?.lat, pLon = el.lon ?? el.center?.lon, tags = el.tags || {};
+      const name = cleanText(tags.name || tags["name:he"] || tags["name:en"] || tags["name:ar"], 160);
+      if (!name || !Number.isFinite(pLat) || !Number.isFinite(pLon)) return [];
+      const city = cleanText(tags["addr:city"] || tags["addr:town"] || tags["addr:village"], 80);
+      const street = [tags["addr:street"], tags["addr:housenumber"]].filter(Boolean).join(" ");
+      return [place({
+        name, address: cleanText([street, city].filter(Boolean).join(", "), 240), city,
+        country: cleanText(tags["addr:country"], 60),
+        phone: cleanText(tags.phone || tags["contact:phone"], 60),
+        lat: pLat, lon: pLon, distance_m: haversine(lat, lon, pLat, pLon), source: "Overpass",
+      })];
+    });
   } finally { activeProviderCalls--; }
-  return data.elements.flatMap((el: any) => {
-    const pLat = el.lat ?? el.center?.lat, pLon = el.lon ?? el.center?.lon, tags = el.tags || {};
-    const name = cleanText(tags.name || tags["name:he"] || tags["name:en"] || tags["name:ar"], 160);
-    if (!name || !Number.isFinite(pLat) || !Number.isFinite(pLon)) return [];
-    const city = cleanText(tags["addr:city"] || tags["addr:town"] || tags["addr:village"], 80);
-    const street = [tags["addr:street"], tags["addr:housenumber"]].filter(Boolean).join(" ");
-    return [place({
-      name, address: cleanText([street, city].filter(Boolean).join(", "), 240), city,
-      country: cleanText(tags["addr:country"], 60),
-      phone: cleanText(tags.phone || tags["contact:phone"], 60),
-      lat: pLat, lon: pLon, distance_m: haversine(lat, lon, pLat, pLon), source: "Overpass",
-    })];
-  });
 }
 async function fetchGeoapify(query: string, radius: number, lat: number, lon: number, timeoutMs: number, limit: number): Promise<Place[]> {
   const key = env("GEOAPIFY_API_KEY");
@@ -292,12 +350,32 @@ async function fetchFoursquare(query: string, radius: number, lat: number, lon: 
 async function fetchPhoton(query: string, radius: number, lat: number, lon: number, timeoutMs: number, limit: number): Promise<Place[]> {
   // Photon (OpenStreetMap) needs no key; it is the fourth source and
   // its rows merge/dedupe with Geoapify, Foursquare and Overpass.
-  const url = "https://photon.komoot.io/api/?" + new URLSearchParams({
-    q: query, lat: String(lat), lon: String(lon),
+  // Stage 6 diagnosis (30.12.2026): photon.komoot.io is a public
+  // demo instance for light use; it rejects/hangs datacenter egress
+  // (verified from the build network: connection closed after ~15s,
+  // and from Supabase: fast failure on every live search), while it
+  // answers residential/device IPs — so the app also queries Photon
+  // directly from the user's device and merges/dedupes there. The
+  // server attempt stays, with a short budget so a blocked Photon
+  // never eats the 8s deadline, a bbox constraining results to the
+  // requested radius, and PHOTON_BASE_URL so the owner can point at
+  // a self-hosted Photon later without a code change. Photon is
+  // reported "failed" until a live server call actually succeeds —
+  // never marked active on configuration alone.
+  const base = (env("PHOTON_BASE_URL") || "https://photon.komoot.io").replace(/\/+$/, "");
+  const dLat = radius / 111320;
+  const dLon = radius / Math.max(1, 111320 * Math.cos(lat * Math.PI / 180));
+  const bbox = [lon - dLon, lat - dLat, lon + dLon, lat + dLat]
+    .map((n) => n.toFixed(6)).join(",");
+  const url = base + "/api/?" + new URLSearchParams({
+    q: query, lat: String(lat), lon: String(lon), bbox,
     limit: String(Math.min(30, limit * 2)), lang: "en",
   });
   const res = await providerFetch(url, {
-    headers: { Accept: "application/json", "User-Agent": "DO-IT-Search/2.0" },
+    headers: {
+      Accept: "application/json",
+      "User-Agent": "DO-IT-Search/2.1 (+https://abdbaz100-star.github.io/do-it/)",
+    },
   }, timeoutMs);
   if (!res.ok) throw new Error(`photon_http_${res.status}`);
   const data = await res.json();
@@ -403,7 +481,7 @@ async function handler(req: Request) {
     v.radius, v.limit, v.type, v.lang, v.country.toLocaleLowerCase(),
     v.city.toLocaleLowerCase()].join("|");
   const cached = cache.get(cacheKey);
-  if (cached && Date.now() - cached.at < 60000) return json(req, cached.body);
+  if (cached && Date.now() - cached.at < cached.ttl) return json(req, cached.body);
   const providers: Record<string, string> = { geoapify: "skipped", foursquare: "skipped", overpass: "skipped", photon: "skipped" };
   let results: Place[] = [], radiusUsed: number | null = null;
   const radii = [5000, 10000, 25000, 50000].filter((r) => r <= v.radius);
@@ -415,8 +493,8 @@ async function handler(req: Request) {
     const calls: Array<[string, Promise<Place[]>]> = [
       ["geoapify", fetchGeoapify(v.query, radius, v.lat!, v.lon!, Math.min(5000, remaining), v.limit)],
       ["foursquare", fetchFoursquare(v.query, radius, v.lat!, v.lon!, Math.min(5000, remaining), v.limit)],
-      ["overpass", fetchOverpass(v.query, radius, v.lat!, v.lon!, Math.min(6000, remaining), v.limit)],
-      ["photon", fetchPhoton(v.query, radius, v.lat!, v.lon!, Math.min(5000, remaining), v.limit)],
+      ["overpass", fetchOverpass(v.query, radius, v.lat!, v.lon!, Math.min(6500, remaining), v.limit)],
+      ["photon", fetchPhoton(v.query, radius, v.lat!, v.lon!, Math.min(3000, remaining), v.limit)],
     ];
     const settled = await Promise.allSettled(calls.map(([, p]) => p));
     settled.forEach((result, i) => {
@@ -454,8 +532,13 @@ async function handler(req: Request) {
     elapsed_ms: elapsedMs,
   };
   // Cache only answers at least one provider actually produced, so a
-  // transient outage is not replayed for a minute.
-  if (anyOk) cache.set(cacheKey, { at: Date.now(), body: response });
+  // transient outage is not replayed for a minute. Stage 6: a
+  // PARTIAL answer (some provider failed) is cached for 10s only —
+  // replaying it for 60s made a recovered Overpass keep reporting
+  // "failed" (measured live 30.12.2026 in parallel searches).
+  if (anyOk) cache.set(cacheKey, {
+    at: Date.now(), ttl: failedProviders.length ? 10000 : 60000, body: response,
+  });
   if (cache.size > 200) cache.delete(cache.keys().next().value);
   console.log(JSON.stringify({ event: "do_it_search", role: auth.role, count: results.length, providers, elapsed_ms: response.elapsed_ms }));
   return json(req, response);
