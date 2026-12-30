@@ -15,6 +15,10 @@ const MAX_QUERY = 80;
 const MAX_LIMIT = 20;
 const MAX_RADIUS = 50000;
 const DEADLINE_MS = 8000;
+// Stage 5 (30.12.2026): every response carries this marker so the
+// deployed version can be proven from a live POST, not assumed.
+// Bump it on every server change; the app/report quote it verbatim.
+const SERVER_VERSION = "stage5-2026-12-30";
 const cache = new Map<string, { at: number; body: unknown }>();
 let activeProviderCalls = 0;
 const MAX_PROVIDER_CALLS = 12;
@@ -182,12 +186,16 @@ function overpassClauses(query: string, radius: number, lat: number, lon: number
   ];
   return templates.map((t) => `${t}${around};`).join("");
 }
-async function providerFetch(url: string, init: RequestInit, timeoutMs: number) {
-  if (activeProviderCalls >= MAX_PROVIDER_CALLS) throw new Error("provider_capacity");
-  activeProviderCalls++;
+async function providerFetch(url: string, init: RequestInit, timeoutMs: number, counted = true) {
+  // Stage 5: Overpass races 3 mirrors for ONE logical provider; counting
+  // each mirror separately exhausted the capacity cap under parallel
+  // searches and made every provider fail (measured 30.12.2026: one of
+  // three parallel searches returned count=0, all providers failed).
+  if (counted && activeProviderCalls >= MAX_PROVIDER_CALLS) throw new Error("provider_capacity");
+  if (counted) activeProviderCalls++;
   try {
     return await fetch(url, { ...init, signal: AbortSignal.timeout(Math.max(250, timeoutMs)) });
-  } finally { activeProviderCalls--; }
+  } finally { if (counted) activeProviderCalls--; }
 }
 function place(base: Omit<Place, "updated_at" | "verification_status">): Place {
   return { ...base, updated_at: new Date().toISOString(), verification_status: "external_unverified" };
@@ -200,15 +208,20 @@ async function fetchOverpass(query: string, radius: number, lat: number, lon: nu
     "https://overpass.kumi.systems/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
   ];
-  const data = await Promise.any(endpoints.map(async (endpoint) => {
+  if (activeProviderCalls >= MAX_PROVIDER_CALLS) throw new Error("provider_capacity");
+  activeProviderCalls++;
+  let data: any;
+  try {
+    data = await Promise.any(endpoints.map(async (endpoint) => {
     const res = await providerFetch(`${endpoint}?data=${encodeURIComponent(ql)}`, {
       headers: { Accept: "application/json", "User-Agent": "DO-IT-Search/2.0" },
-    }, timeoutMs);
+    }, timeoutMs, false);
     if (!res.ok) throw new Error(`overpass_http_${res.status}`);
     const body = await res.json();
     if (!Array.isArray(body.elements)) throw new Error("overpass_bad_response");
     return body;
-  }));
+    }));
+  } finally { activeProviderCalls--; }
   return data.elements.flatMap((el: any) => {
     const pLat = el.lat ?? el.center?.lat, pLon = el.lon ?? el.center?.lon, tags = el.tags || {};
     const name = cleanText(tags.name || tags["name:he"] || tags["name:en"] || tags["name:ar"], 160);
@@ -348,24 +361,18 @@ async function handler(req: Request) {
   const input = validateSearch(body);
   if ((input as any).error) return fail(req, 400, (input as any).error, "Invalid search request");
   const v = input as Exclude<ReturnType<typeof validateSearch>, { error: string }>;
-  const ip = clientIp(req);
-  // Anonymous callers share the public anon key, so they are limited
-  // per IP only (a shared "anon" bucket would let one abuser lock out
-  // everyone). Signed-in users also get their own bucket.
-  // Rate-limit buckets store hashes only, never a raw IP or user id.
-  const ipHash = await sha256Hex(ip);
-  const checks = [rateLimit(`search:ip:${ipHash}`, auth.role === "anon" ? 30 : 60, 60)];
-  if (auth.role !== "anon") {
-    checks.push(rateLimit(`search:user:${await sha256Hex(auth.userId)}`, 120, 60));
-  }
-  const [ipOk, userOk = true] = await Promise.all(checks);
-  if (!userOk || !ipOk) return fail(req, 429, "rate_limited", "Too many searches; try again shortly");
+  // Health/capabilities answer before the rate-limit RPC: warm-up
+  // pings from the app must be fast and must not consume the user's
+  // search budget. Auth above still applies, and provider detail
+  // stays admin-only. (30.12.2026: cold first POST measured >30s,
+  // warm health ~1s — the app now warms the function on load.)
   if ((v.action === "health" || v.action === "capabilities") && v.lat === null) {
     // Provider configuration detail is admin-only; anonymous and
     // regular signed-in health only proves the function answers.
     const detail = auth.role === "admin";
     return json(req, {
       success: true, service: "do-it-search", action: v.action,
+      version: SERVER_VERSION, elapsed_ms: Date.now() - started,
       results: [], count: 0, radius_m: null,
       capabilities: {
         actions: ["health", "capabilities", "search"],
@@ -380,6 +387,18 @@ async function handler(req: Request) {
       } : { search: "ok" },
     });
   }
+  const ip = clientIp(req);
+  // Anonymous callers share the public anon key, so they are limited
+  // per IP only (a shared "anon" bucket would let one abuser lock out
+  // everyone). Signed-in users also get their own bucket.
+  // Rate-limit buckets store hashes only, never a raw IP or user id.
+  const ipHash = await sha256Hex(ip);
+  const checks = [rateLimit(`search:ip:${ipHash}`, auth.role === "anon" ? 30 : 60, 60)];
+  if (auth.role !== "anon") {
+    checks.push(rateLimit(`search:user:${await sha256Hex(auth.userId)}`, 120, 60));
+  }
+  const [ipOk, userOk = true] = await Promise.all(checks);
+  if (!userOk || !ipOk) return fail(req, 429, "rate_limited", "Too many searches; try again shortly");
   const cacheKey = [v.query.toLocaleLowerCase(), v.lat?.toFixed(3), v.lon?.toFixed(3),
     v.radius, v.limit, v.type, v.lang, v.country.toLocaleLowerCase(),
     v.city.toLocaleLowerCase()].join("|");
@@ -414,15 +433,29 @@ async function handler(req: Request) {
     });
     if (results.length >= Math.min(6, v.limit)) break;
   }
+  // Stage 5 honesty: a reply where some providers failed is PARTIAL
+  // and says so; a reply where every provider failed is a failure,
+  // never an empty "success" (measured live 30.12.2026).
+  const failedProviders = Object.keys(providers).filter((k) => providers[k] === "failed");
+  const anyOk = Object.values(providers).includes("ok");
+  const elapsedMs = Date.now() - started;
   const response = {
-    success: true, action: v.action, results, count: results.length,
+    success: anyOk, action: v.action, results, count: results.length,
     radius_m: radiusUsed, providers,
+    partial: failedProviders.length > 0,
+    complete: failedProviders.length === 0,
+    failed_providers: failedProviders,
+    deadline_ms: DEADLINE_MS,
+    over_deadline: elapsedMs > DEADLINE_MS,
+    version: SERVER_VERSION,
+    ...(anyOk ? {} : { code: "all_providers_failed",
+      message: "All search providers failed; try again shortly" }),
     scope: { country: v.country || null, city: v.city || null },
-    elapsed_ms: Date.now() - started,
+    elapsed_ms: elapsedMs,
   };
   // Cache only answers at least one provider actually produced, so a
   // transient outage is not replayed for a minute.
-  if (Object.values(providers).includes("ok")) cache.set(cacheKey, { at: Date.now(), body: response });
+  if (anyOk) cache.set(cacheKey, { at: Date.now(), body: response });
   if (cache.size > 200) cache.delete(cache.keys().next().value);
   console.log(JSON.stringify({ event: "do_it_search", role: auth.role, count: results.length, providers, elapsed_ms: response.elapsed_ms }));
   return json(req, response);
