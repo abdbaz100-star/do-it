@@ -18,7 +18,7 @@ const DEADLINE_MS = 8000;
 // Stage 5 (30.12.2026): every response carries this marker so the
 // deployed version can be proven from a live POST, not assumed.
 // Bump it on every server change; the app/report quote it verbatim.
-const SERVER_VERSION = "stage9-2026-12-30";
+const SERVER_VERSION = "stage11-2026-12-30";
 const cache = new Map<string, { at: number; ttl: number; body: unknown }>();
 let activeProviderCalls = 0;
 const MAX_PROVIDER_CALLS = 12;
@@ -253,96 +253,236 @@ async function providerFetch(url: string, init: RequestInit, timeoutMs: number, 
 function place(base: Omit<Place, "updated_at" | "verification_status">): Place {
   return { ...base, updated_at: new Date().toISOString(), verification_status: "external_unverified" };
 }
-async function fetchOverpass(query: string, radius: number, lat: number, lon: number, timeoutMs: number, limit: number): Promise<Place[]> {
-  // Stage 6 diagnosis (30.12.2026, live probes): the old mirror set
-  // raced overpass-api.de + overpass.kumi.systems +
-  // overpass.private.coffee simultaneously; kumi and private.coffee
-  // answer HTTP 504, and overpass-api.de intermittently rejects the
-  // shared Supabase egress IP (5 of 6 live searches failed fast,
-  // ~1s — an HTTP rejection, not a timeout). The client diagnosed
-  // the same dead mirrors on 27.12.2026. Fix: the four mirrors that
-  // answer HTTP 200 (overpass-api.de, lz4, z, maps.mail.ru), hedged
-  // with a stagger instead of a simultaneous race (less rate-limit
-  // pressure), POST form body as Overpass recommends, the QL
-  // timeout kept below the fetch budget, and an Overpass
-  // "runtime error" remark treated as failure, never empty success.
+/* ===== Stage 11 (30.12.2026): Overpass stabilization under parallel
+   searches. Measured problem: 3 parallel searches each hedged up to
+   4 public mirrors from one shared Supabase egress IP, so the public
+   instances intermittently answered 429/504 and Overpass reported
+   failed (readiness run) even though it works in single searches.
+   Fix, without touching Geoapify/Foursquare/Photon:
+   1. Identical in-flight Overpass queries are coalesced into ONE
+      upstream call (parallel identical searches share the answer).
+   2. Successful answers are cached 5 min; if every mirror fails, a
+      stale answer up to 30 min old is served and honestly marked
+      stale in provider_details.overpass (never dressed as fresh).
+   3. Per-mirror circuit breaker: HTTP 429/503/504 cools that mirror
+      for 60s (Retry-After respected, capped 120s); cooled mirrors
+      are skipped, and the start mirror rotates so parallel searches
+      do not all hit overpass-api.de first.
+   4. At most 2 logical Overpass calls run at once per isolate; the
+      rest queue inside their own deadline or fail honestly
+      (partial), instead of flooding the public instances.
+   5. Hedge stagger widened 1.2s -> 2.5s: the next mirror starts on
+      failure, or only if the first is genuinely slow. */
+type OverpassDiagnostic = {
+  status: "ok" | "failed";
+  mirror: string | null;
+  attempts: number;
+  elapsed_ms: number;
+  cached: boolean;
+  stale: boolean;
+  coalesced: boolean;
+  queued_ms: number;
+  mirrors_cooled: string[];
+  error: string | null;
+};
+const OVERPASS_ENDPOINTS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://lz4.overpass-api.de/api/interpreter",
+  "https://z.overpass-api.de/api/interpreter",
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+];
+const OVERPASS_CACHE_FRESH_MS = 5 * 60 * 1000;
+const OVERPASS_CACHE_STALE_MS = 30 * 60 * 1000;
+const OVERPASS_MIRROR_COOL_MS = 60 * 1000;
+const OVERPASS_MAX_CONCURRENT = 2;
+const overpassCache = new Map<string, { at: number; places: Place[] }>();
+const overpassInflight = new Map<string, Promise<{ places: Place[]; diagnostic: OverpassDiagnostic }>>();
+const overpassMirrorCoolUntil = new Map<string, number>();
+let overpassRotate = 0;
+let overpassActive = 0;
+const overpassWaiters: Array<() => void> = [];
+function overpassAcquire(deadlineMs: number): Promise<number> {
+  const queuedAt = Date.now();
+  if (overpassActive < OVERPASS_MAX_CONCURRENT) {
+    overpassActive++;
+    return Promise.resolve(0);
+  }
+  return new Promise((resolve, reject) => {
+    let done = false;
+    const timer = setTimeout(() => {
+      if (done) return; done = true;
+      const i = overpassWaiters.indexOf(grant);
+      if (i >= 0) overpassWaiters.splice(i, 1);
+      reject(new Error("overpass_queue_timeout"));
+    }, Math.max(100, deadlineMs));
+    const grant = () => {
+      if (done) { overpassRelease(); return; }
+      done = true; clearTimeout(timer);
+      resolve(Date.now() - queuedAt);
+    };
+    overpassWaiters.push(grant);
+  });
+}
+function overpassRelease() {
+  const next = overpassWaiters.shift();
+  if (next) next(); // slot transfers; overpassActive unchanged
+  else overpassActive = Math.max(0, overpassActive - 1);
+}
+function overpassOrderedEndpoints(): { endpoints: string[]; cooled: string[] } {
+  const now = Date.now();
+  const rotated = OVERPASS_ENDPOINTS.map(
+    (_, i) => OVERPASS_ENDPOINTS[(overpassRotate + i) % OVERPASS_ENDPOINTS.length]);
+  overpassRotate = (overpassRotate + 1) % OVERPASS_ENDPOINTS.length;
+  const cooled = rotated.filter((e) => (overpassMirrorCoolUntil.get(e) || 0) > now);
+  const warm = rotated.filter((e) => (overpassMirrorCoolUntil.get(e) || 0) <= now);
+  // If every mirror is cooling, still try the one cooling longest —
+  // a real attempt beats a guaranteed failure, and it is reported.
+  return { endpoints: warm.length ? warm : rotated.slice(0, 1), cooled };
+}
+async function fetchOverpassOnce(query: string, radius: number, lat: number, lon: number, timeoutMs: number, limit: number): Promise<{ places: Place[]; diagnostic: OverpassDiagnostic }> {
+  const started = Date.now();
   const qlTimeout = Math.max(2, Math.min(7, Math.floor(timeoutMs / 1000) - 1));
   const ql = `[out:json][timeout:${qlTimeout}];(${overpassClauses(query, radius, lat, lon)});out center ${Math.min(30, limit * 2)};`;
-  const endpoints = [
-    "https://overpass-api.de/api/interpreter",
-    "https://lz4.overpass-api.de/api/interpreter",
-    "https://z.overpass-api.de/api/interpreter",
-    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
-  ];
-  if (activeProviderCalls >= MAX_PROVIDER_CALLS) throw new Error("provider_capacity");
-  activeProviderCalls++;
-  try {
-    const data: any = await new Promise((resolve, reject) => {
-      let done = false, next = 0, settled = 0;
-      const errors: string[] = [];
-      const ctrls: AbortController[] = [];
-      const timers: ReturnType<typeof setTimeout>[] = [];
-      const finish = (fn: () => void) => {
-        if (done) return; done = true;
-        timers.forEach(clearTimeout);
-        ctrls.forEach((c) => { try { c.abort(); } catch { /* already settled */ } });
-        fn();
-      };
-      const launch = () => {
-        if (done || next >= endpoints.length) return;
-        const i = next++;
-        const ctrl = new AbortController(); ctrls.push(ctrl);
-        const budget = Math.max(800, timeoutMs - i * 1200);
-        providerFetch(endpoints[i], {
-          method: "POST",
-          headers: {
-            Accept: "application/json",
-            "Content-Type": "application/x-www-form-urlencoded",
-            "User-Agent": "DO-IT-Search/2.1 (+https://abdbaz100-star.github.io/do-it/)",
-          },
-          body: "data=" + encodeURIComponent(ql),
-        }, budget, false, ctrl.signal)
-          .then(async (res) => {
-            if (!res.ok) throw new Error(`overpass_http_${res.status}`);
-            const body = await res.json();
-            if (!Array.isArray(body.elements)) throw new Error("overpass_bad_response");
-            if (body.remark && /runtime error/i.test(String(body.remark))) {
-              throw new Error("overpass_runtime_error");
-            }
-            return body;
-          })
-          .then((body) => finish(() => resolve(body)))
-          .catch((e) => {
-            settled++;
-            errors.push(`${new URL(endpoints[i]).hostname}:${cleanText(e?.message || e, 60)}`);
-            if (!done && settled >= endpoints.length) {
-              finish(() => reject(new Error("overpass_all_mirrors_failed:" + errors.join(","))));
-            } else if (!done && settled >= next && next < endpoints.length) {
-              // Every launched mirror already failed: start the next
-              // one now instead of waiting out its stagger.
-              launch();
-            }
-          });
-      };
-      launch();
-      for (let i = 1; i < endpoints.length; i++) {
-        timers.push(setTimeout(launch, i * 1200));
+  const cached = overpassCache.get(ql);
+  if (cached && Date.now() - cached.at < OVERPASS_CACHE_FRESH_MS) {
+    return { places: cached.places, diagnostic: {
+      status: "ok", mirror: null, attempts: 0,
+      elapsed_ms: Date.now() - started, cached: true, stale: false,
+      coalesced: false, queued_ms: 0, mirrors_cooled: [], error: null } };
+  }
+  const existing = overpassInflight.get(ql);
+  if (existing) {
+    const shared = await existing;
+    return { places: shared.places,
+      diagnostic: { ...shared.diagnostic, coalesced: true } };
+  }
+  const call = (async (): Promise<{ places: Place[]; diagnostic: OverpassDiagnostic }> => {
+    let queuedMs = 0;
+    const { endpoints, cooled } = overpassOrderedEndpoints();
+    const cooledHosts = cooled.map((e) => new URL(e).hostname);
+    try {
+      queuedMs = await overpassAcquire(Math.max(500, timeoutMs - 1500));
+    } catch (e) {
+      if (cached && Date.now() - cached.at < OVERPASS_CACHE_STALE_MS) {
+        return { places: cached.places, diagnostic: {
+          status: "ok", mirror: null, attempts: 0,
+          elapsed_ms: Date.now() - started, cached: true, stale: true,
+          coalesced: false, queued_ms: Date.now() - started,
+          mirrors_cooled: cooledHosts, error: "overpass_queue_timeout_stale_served" } };
       }
-    });
-    return data.elements.flatMap((el: any) => {
-      const pLat = el.lat ?? el.center?.lat, pLon = el.lon ?? el.center?.lon, tags = el.tags || {};
-      const name = cleanText(tags.name || tags["name:he"] || tags["name:en"] || tags["name:ar"], 160);
-      if (!name || !Number.isFinite(pLat) || !Number.isFinite(pLon)) return [];
-      const city = cleanText(tags["addr:city"] || tags["addr:town"] || tags["addr:village"], 80);
-      const street = [tags["addr:street"], tags["addr:housenumber"]].filter(Boolean).join(" ");
-      return [place({
-        name, address: cleanText([street, city].filter(Boolean).join(", "), 240), city,
-        country: cleanText(tags["addr:country"], 60),
-        phone: cleanText(tags.phone || tags["contact:phone"], 60),
-        lat: pLat, lon: pLon, distance_m: haversine(lat, lon, pLat, pLon), source: "Overpass",
-      })];
-    });
-  } finally { activeProviderCalls--; }
+      throw e;
+    }
+    if (activeProviderCalls >= MAX_PROVIDER_CALLS) {
+      overpassRelease();
+      throw new Error("provider_capacity");
+    }
+    activeProviderCalls++;
+    let attempts = 0;
+    try {
+      const budgetLeft = Math.max(800, timeoutMs - (Date.now() - started));
+      const data: any = await new Promise((resolve, reject) => {
+        let done = false, next = 0, settled = 0;
+        const errors: string[] = [];
+        const ctrls: AbortController[] = [];
+        const timers: ReturnType<typeof setTimeout>[] = [];
+        const finish = (fn: () => void) => {
+          if (done) return; done = true;
+          timers.forEach(clearTimeout);
+          ctrls.forEach((c) => { try { c.abort(); } catch { /* already settled */ } });
+          fn();
+        };
+        const launch = () => {
+          if (done || next >= endpoints.length) return;
+          const i = next++;
+          attempts++;
+          const ctrl = new AbortController(); ctrls.push(ctrl);
+          const budget = Math.max(800, budgetLeft - i * 2500);
+          providerFetch(endpoints[i], {
+            method: "POST",
+            headers: {
+              Accept: "application/json",
+              "Content-Type": "application/x-www-form-urlencoded",
+              "User-Agent": "DO-IT-Search/2.2 (+https://abdbaz100-star.github.io/do-it/)",
+            },
+            body: "data=" + encodeURIComponent(ql),
+          }, budget, false, ctrl.signal)
+            .then(async (res) => {
+              if (!res.ok) {
+                if ([429, 503, 504].includes(res.status)) {
+                  const retryAfter = Number(res.headers.get("retry-after") || 0);
+                  const coolMs = retryAfter > 0
+                    ? Math.min(120000, Math.max(10000, retryAfter * 1000))
+                    : OVERPASS_MIRROR_COOL_MS;
+                  overpassMirrorCoolUntil.set(endpoints[i], Date.now() + coolMs);
+                }
+                throw new Error(`overpass_http_${res.status}`);
+              }
+              const body = await res.json();
+              if (!Array.isArray(body.elements)) throw new Error("overpass_bad_response");
+              if (body.remark && /runtime error/i.test(String(body.remark))) {
+                throw new Error("overpass_runtime_error");
+              }
+              overpassMirrorCoolUntil.delete(endpoints[i]);
+              return { body, mirror: new URL(endpoints[i]).hostname };
+            })
+            .then((r) => finish(() => resolve(r)))
+            .catch((e) => {
+              settled++;
+              errors.push(`${new URL(endpoints[i]).hostname}:${cleanText(e?.message || e, 60)}`);
+              if (!done && settled >= endpoints.length) {
+                finish(() => reject(new Error("overpass_all_mirrors_failed:" + errors.join(","))));
+              } else if (!done && settled >= next && next < endpoints.length) {
+                launch(); // all launched mirrors failed: next one now
+              }
+            });
+        };
+        launch();
+        for (let i = 1; i < endpoints.length; i++) {
+          timers.push(setTimeout(launch, i * 2500));
+        }
+      });
+      const places = data.body.elements.flatMap((el: any) => {
+        const pLat = el.lat ?? el.center?.lat, pLon = el.lon ?? el.center?.lon, tags = el.tags || {};
+        const name = cleanText(tags.name || tags["name:he"] || tags["name:en"] || tags["name:ar"], 160);
+        if (!name || !Number.isFinite(pLat) || !Number.isFinite(pLon)) return [];
+        const city = cleanText(tags["addr:city"] || tags["addr:town"] || tags["addr:village"], 80);
+        const street = [tags["addr:street"], tags["addr:housenumber"]].filter(Boolean).join(" ");
+        return [place({
+          name, address: cleanText([street, city].filter(Boolean).join(", "), 240), city,
+          country: cleanText(tags["addr:country"], 60),
+          phone: cleanText(tags.phone || tags["contact:phone"], 60),
+          lat: pLat, lon: pLon, distance_m: haversine(lat, lon, pLat, pLon), source: "Overpass",
+        })];
+      });
+      overpassCache.set(ql, { at: Date.now(), places });
+      if (overpassCache.size > 200) overpassCache.delete(overpassCache.keys().next().value);
+      return { places, diagnostic: {
+        status: "ok", mirror: data.mirror, attempts,
+        elapsed_ms: Date.now() - started, cached: false, stale: false,
+        coalesced: false, queued_ms: queuedMs,
+        mirrors_cooled: cooledHosts, error: null } };
+    } catch (e) {
+      if (cached && Date.now() - cached.at < OVERPASS_CACHE_STALE_MS) {
+        return { places: cached.places, diagnostic: {
+          status: "ok", mirror: null, attempts,
+          elapsed_ms: Date.now() - started, cached: true, stale: true,
+          coalesced: false, queued_ms: queuedMs,
+          mirrors_cooled: cooledHosts,
+          error: cleanText((e as any)?.message || e, 160) + "_stale_served" } };
+      }
+      (e as any).overpassAttempts = attempts;
+      (e as any).overpassCooled = cooledHosts;
+      throw e;
+    } finally {
+      activeProviderCalls--;
+      overpassRelease();
+    }
+  })();
+  overpassInflight.set(ql, call);
+  try { return await call; }
+  finally {
+    if (overpassInflight.get(ql) === call) overpassInflight.delete(ql);
+  }
 }
 async function fetchGeoapify(query: string, radius: number, lat: number, lon: number, timeoutMs: number, limit: number): Promise<Place[]> {
   const key = env("GEOAPIFY_API_KEY");
@@ -778,6 +918,7 @@ async function handler(req: Request) {
   // answer is re-filtered locally at each radius step instead of
   // re-calling Photon per step.
   let photonCall: Promise<{ places: Place[]; diagnostic: PhotonDiagnostic }> | null = null;
+  let overpassDiagnostic: OverpassDiagnostic | null = null;
   const photonState = {
     settled: false, ok: false, value: [] as Place[],
     diagnostic: null as PhotonDiagnostic | null, error: null as unknown,
@@ -806,7 +947,16 @@ async function handler(req: Request) {
     const calls: Array<[string, Promise<Place[]>]> = [
       ["geoapify", fetchGeoapify(v.query, radius, v.lat!, v.lon!, Math.min(5000, remaining), v.limit)],
       ["foursquare", fetchFoursquare(v.query, radius, v.lat!, v.lon!, Math.min(5000, remaining), v.limit)],
-      ["overpass", fetchOverpass(v.query, radius, v.lat!, v.lon!, Math.min(6500, remaining), v.limit)],
+      ["overpass", fetchOverpassOnce(v.query, radius, v.lat!, v.lon!, Math.min(6500, remaining), v.limit)
+        .then((r) => { overpassDiagnostic = r.diagnostic; return r.places; })
+        .catch((e) => {
+          overpassDiagnostic = { status: "failed", mirror: null,
+            attempts: Number(e?.overpassAttempts || 0),
+            elapsed_ms: 0, cached: false, stale: false, coalesced: false,
+            queued_ms: 0, mirrors_cooled: e?.overpassCooled || [],
+            error: cleanText(e?.message || e, 200) };
+          throw e;
+        })],
     ];
     const settled = await Promise.allSettled(calls.map(([, p]) => p));
     // Soft wait for Photon: it runs in parallel from the start, but
@@ -882,7 +1032,7 @@ async function handler(req: Request) {
   const response = {
     success: anyOk, action: v.action, results, count: results.length,
     radius_m: radiusUsed, providers,
-    provider_details: { photon: photonState.diagnostic },
+    provider_details: { photon: photonState.diagnostic, overpass: overpassDiagnostic },
     partial: failedProviders.length > 0,
     complete: failedProviders.length === 0,
     failed_providers: failedProviders,
