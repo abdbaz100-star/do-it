@@ -18,10 +18,55 @@ const DEADLINE_MS = 8000;
 // Stage 5 (30.12.2026): every response carries this marker so the
 // deployed version can be proven from a live POST, not assumed.
 // Bump it on every server change; the app/report quote it verbatim.
-const SERVER_VERSION = "stage7-2026-12-30";
+const SERVER_VERSION = "stage8-2026-12-30";
 const cache = new Map<string, { at: number; ttl: number; body: unknown }>();
 let activeProviderCalls = 0;
 const MAX_PROVIDER_CALLS = 12;
+// Stage 8 Photon guardrails (per warm Edge isolate): successful
+// answers are cached, identical in-flight searches share one call,
+// actual calls are spaced, and repeated failures open a circuit
+// breaker instead of hammering the public demo instance. The
+// device-side Photon path is separate and keeps working when the
+// server circuit is open.
+type PhotonRaw = {
+  name: string; address: string; city: string; country: string;
+  lat: number; lon: number;
+};
+type PhotonDiagnostic = {
+  status: "ok" | "failed";
+  mode: "public_demo" | "authorized_or_self_hosted" | "invalid_config";
+  host: string | null;
+  request_params: string[];
+  attempts: number;
+  http_status: number | null;
+  elapsed_ms: number;
+  error_kind: string | null;
+  error_message: string | null;
+  response_snippet: string | null;
+  retry_after: string | null;
+  cached: boolean;
+  cache_age_ms: number | null;
+  circuit_state: "closed" | "open" | "half_open";
+  circuit_retry_at: string | null;
+  soft_timeout: boolean;
+  result_count: number | null;
+};
+const PHOTON_CACHE_TTL_MS = 10 * 60 * 1000;
+const PHOTON_CIRCUIT_FAILURES = 3;
+const PHOTON_CIRCUIT_MS = 5 * 60 * 1000;
+const photonCache = new Map<string, { at: number; rows: PhotonRaw[] }>();
+const photonInflight = new Map<string, Promise<{ rows: PhotonRaw[]; diagnostic: PhotonDiagnostic }>>();
+let photonLastStartedAt = 0;
+let photonFailStreak = 0;
+let photonCircuitUntil = 0;
+let photonHalfOpenInFlight = false;
+class PhotonError extends Error {
+  diagnostic: PhotonDiagnostic;
+  constructor(diagnostic: PhotonDiagnostic) {
+    super(diagnostic.error_kind || "photon_failed");
+    this.diagnostic = diagnostic;
+  }
+}
 
 function env(name: string) { return (globalThis as any).Deno?.env?.get(name) || (globalThis as any).process?.env?.[name] || ""; }
 export function allowedOrigins() {
@@ -347,57 +392,264 @@ async function fetchFoursquare(query: string, radius: number, lat: number, lon: 
     })];
   });
 }
-async function fetchPhoton(query: string, lat: number, lon: number, timeoutMs: number, limit: number, lang: string): Promise<Place[]> {
-  // Photon (OpenStreetMap) needs no key; it is the fourth source and
-  // its rows merge/dedupe with Geoapify, Foursquare and Overpass.
-  // Stage 7 fix (30.12.2026, live probes): the request now sends
-  // ONLY q, limit, lang — lat/lon/bbox were removed. Measured from
-  // the build network: the old lat/lon/bbox form timed out (12s),
-  // while q/limit/lang answered HTTP 200 in ~5.7s; rapid repeat
-  // calls then throttled into 12s timeouts (public demo instance,
-  // light use, datacenter egress). So: one Photon call per search
-  // (reused across radius steps, never re-asked), a 6s budget
-  // inside the 8s deadline, and local distance filtering after the
-  // results arrive (the handler keeps only rows within the current
-  // radius; distance_m is computed here). The query text already
-  // carries the city word from the app, which is what localises a
-  // bias-free Photon search. PHOTON_BASE_URL still lets the owner
-  // point at a self-hosted Photon without a code change. Photon is
-  // reported "failed" until a live server call actually succeeds —
-  // never marked active on configuration alone, and the app also
-  // queries Photon directly from the user's device and merges there.
-  const base = (env("PHOTON_BASE_URL") || "https://photon.komoot.io").replace(/\/+$/, "");
-  // Photon only supports these result languages; anything else
-  // (e.g. he/ar from the app) falls back to en instead of erroring.
+function photonConfig() {
+  const configured = env("PHOTON_BASE_URL").trim();
+  const raw = (configured || "https://photon.komoot.io").replace(/\/+$/, "");
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" || url.username || url.password ||
+        url.search || url.hash) throw new Error("invalid_photon_base_url");
+    const publicDemo = !configured || url.hostname === "photon.komoot.io";
+    const envIntervalRaw = env("PHOTON_MIN_INTERVAL_MS").trim();
+    const envInterval = envIntervalRaw ? Number(envIntervalRaw) : NaN;
+    const minIntervalMs = Number.isFinite(envInterval)
+      ? Math.max(0, Math.min(10000, Math.round(envInterval)))
+      : (publicDemo ? 1100 : 250);
+    return {
+      base: raw, host: url.hostname, publicDemo, minIntervalMs,
+      mode: publicDemo ? "public_demo" as const : "authorized_or_self_hosted" as const,
+      apiKey: publicDemo ? "" : env("PHOTON_API_KEY").trim(),
+    };
+  } catch {
+    return null;
+  }
+}
+function photonDiagnostic(
+  cfg: ReturnType<typeof photonConfig>,
+  patch: Partial<PhotonDiagnostic> = {},
+): PhotonDiagnostic {
+  const now = Date.now();
+  return {
+    status: "failed",
+    mode: cfg ? cfg.mode : "invalid_config",
+    host: cfg ? cfg.host : null,
+    request_params: ["q", "limit", "lang"],
+    attempts: 0,
+    http_status: null,
+    elapsed_ms: 0,
+    error_kind: null,
+    error_message: null,
+    response_snippet: null,
+    retry_after: null,
+    cached: false,
+    cache_age_ms: null,
+    circuit_state: now < photonCircuitUntil ? "open" :
+      (photonFailStreak >= PHOTON_CIRCUIT_FAILURES ? "half_open" : "closed"),
+    circuit_retry_at: now < photonCircuitUntil
+      ? new Date(photonCircuitUntil).toISOString() : null,
+    soft_timeout: false,
+    result_count: null,
+    ...patch,
+  };
+}
+function photonErrorKind(error: unknown, httpStatus: number | null) {
+  if (httpStatus === 429) return "rate_limit_http_429";
+  if (httpStatus === 401 || httpStatus === 403) return "forbidden_or_blocked";
+  if (httpStatus !== null) return `http_${httpStatus}`;
+  const e: any = error || {};
+  const text = `${e.name || ""} ${e.message || e} ${e.cause?.name || ""} ${e.cause?.message || ""} ${e.cause?.code || ""}`;
+  if (/AbortError|TimeoutError|timed?\s*out|deadline/i.test(text)) return "timeout";
+  if (/dns|name.*resolution|getaddrinfo|ENOTFOUND|EAI_AGAIN/i.test(text)) return "dns";
+  if (/tls|ssl|certificate|handshake/i.test(text)) return "tls";
+  if (/provider_capacity/i.test(text)) return "local_provider_capacity";
+  return "network";
+}
+function photonSnippet(text: string) {
+  const clean = cleanText(text.replace(/<[^>]*>/g, " "), 240);
+  return clean || null;
+}
+async function fetchPhoton(query: string, lat: number, lon: number, timeoutMs: number, limit: number, lang: string): Promise<{ places: Place[]; diagnostic: PhotonDiagnostic }> {
+  // Photon (OpenStreetMap) needs no key on the public demo; it is
+  // the fourth source and its rows merge/dedupe with Geoapify,
+  // Foursquare and Overpass. Stage 7 removed lat/lon/bbox: the
+  // request sends ONLY q, limit, lang, and distance filtering is
+  // local. Stage 8 adds the missing diagnosis: every server-side
+  // Photon outcome reports HTTP status/body snippet, timeout vs
+  // DNS/TLS/network, elapsed time, cache and circuit state. One
+  // attempt only — no retry burst against the public demo. A
+  // self-hosted/authorized endpoint is configured with
+  // PHOTON_BASE_URL (+ optional PHOTON_API_KEY Secret, sent only to
+  // a non-public endpoint); a proxy must be authorized by the
+  // provider's terms, never used to evade throttling/bans.
+  const started = Date.now();
+  const cfg = photonConfig();
   const photonLang = ["en", "de", "fr", "it"].includes(lang) ? lang : "en";
-  const url = base + "/api/?" + new URLSearchParams({
-    q: query,
-    limit: String(Math.min(50, Math.max(20, limit * 2))),
-    lang: photonLang,
-  });
-  const res = await providerFetch(url, {
-    headers: {
-      Accept: "application/json",
-      "User-Agent": "DO-IT-Search/2.1 (+https://abdbaz100-star.github.io/do-it/)",
-    },
-  }, timeoutMs);
-  if (!res.ok) throw new Error(`photon_http_${res.status}`);
-  const data = await res.json();
-  return (data.features || []).flatMap((f: any) => {
-    const p = f.properties || {}, coords = f.geometry?.coordinates || [];
-    const pLat = coords[1], pLon = coords[0];
-    const name = cleanText(p.name, 160);
-    if (!name || !Number.isFinite(pLat) || !Number.isFinite(pLon)) return [];
-    // No radius cut here: the handler filters locally per radius
-    // step, so one Photon answer serves every step of the search.
-    const distance = haversine(lat, lon, pLat, pLon);
-    const street = [p.street, p.housenumber].filter(Boolean).join(" ");
-    return [place({
-      name, address: cleanText([street, p.city].filter(Boolean).join(", "), 240),
-      city: cleanText(p.city, 80), country: cleanText(p.country, 60),
-      phone: "", lat: pLat, lon: pLon, distance_m: distance, source: "Photon",
-    })];
-  });
+  const requestLimit = Math.min(50, Math.max(20, limit * 2));
+  const toPlaces = (rows: PhotonRaw[]) => rows.map((r) => place({
+    name: r.name, address: r.address, city: r.city, country: r.country,
+    phone: "", lat: r.lat, lon: r.lon,
+    distance_m: haversine(lat, lon, r.lat, r.lon), source: "Photon",
+  }));
+  if (!cfg) {
+    throw new PhotonError(photonDiagnostic(null, {
+      error_kind: "invalid_config",
+      error_message: "PHOTON_BASE_URL must be an https URL without credentials, query or fragment",
+    }));
+  }
+  const cacheKey = [cfg.base, query.toLocaleLowerCase(), requestLimit, photonLang].join("|");
+  const cached = photonCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < PHOTON_CACHE_TTL_MS) {
+    return {
+      places: toPlaces(cached.rows),
+      diagnostic: photonDiagnostic(cfg, {
+        status: "ok", http_status: 200, elapsed_ms: Date.now() - started,
+        cached: true, cache_age_ms: Date.now() - cached.at,
+        result_count: cached.rows.length,
+      }),
+    };
+  }
+  if (cached) photonCache.delete(cacheKey);
+  const existing = photonInflight.get(cacheKey);
+  if (existing) {
+    const shared = await existing;
+    return { places: toPlaces(shared.rows), diagnostic: { ...shared.diagnostic } };
+  }
+  const now = Date.now();
+  if (now < photonCircuitUntil) {
+    throw new PhotonError(photonDiagnostic(cfg, {
+      error_kind: "circuit_open",
+      error_message: "Photon server circuit is open after repeated failures; device-side Photon remains separate",
+      circuit_state: "open",
+      circuit_retry_at: new Date(photonCircuitUntil).toISOString(),
+    }));
+  }
+  const halfOpen = photonFailStreak >= PHOTON_CIRCUIT_FAILURES;
+  if (halfOpen && photonHalfOpenInFlight) {
+    throw new PhotonError(photonDiagnostic(cfg, {
+      error_kind: "circuit_half_open_busy",
+      error_message: "One Photon recovery trial is already running",
+      circuit_state: "half_open",
+    }));
+  }
+  const call = (async (): Promise<{ rows: PhotonRaw[]; diagnostic: PhotonDiagnostic }> => {
+    const callStarted = Date.now();
+    if (halfOpen) photonHalfOpenInFlight = true;
+    try {
+      // Reserve the start slot synchronously so parallel searches
+      // cannot all compute the same wait and burst Photon together.
+      const previousSlotAt = photonLastStartedAt;
+      const slotAt = Math.max(Date.now(), photonLastStartedAt + cfg.minIntervalMs);
+      const waitMs = slotAt - Date.now();
+      photonLastStartedAt = slotAt;
+      if (waitMs > 0) {
+        if (waitMs > Math.max(0, timeoutMs - 500)) {
+          photonLastStartedAt = previousSlotAt;
+          throw new PhotonError(photonDiagnostic(cfg, {
+            error_kind: "local_rate_limit",
+            error_message: `Photon calls are spaced ${cfg.minIntervalMs}ms apart on this server`,
+            elapsed_ms: Date.now() - callStarted,
+          }));
+        }
+        await new Promise((resolve) => setTimeout(resolve, waitMs));
+      }
+      const url = cfg.base + "/api/?" + new URLSearchParams({
+        q: query, limit: String(requestLimit), lang: photonLang,
+      });
+      const headers: Record<string, string> = {
+        Accept: "application/json",
+        "User-Agent": "DO-IT-Search/2.1 (+https://abdbaz100-star.github.io/do-it/)",
+      };
+      if (cfg.apiKey) {
+        headers.Authorization = `Bearer ${cfg.apiKey}`;
+        headers["X-Api-Key"] = cfg.apiKey;
+      }
+      const remaining = Math.max(250, timeoutMs - (Date.now() - callStarted));
+      let res: Response;
+      try {
+        res = await providerFetch(url, { headers }, remaining);
+      } catch (error) {
+        const e: any = error || {};
+        throw new PhotonError(photonDiagnostic(cfg, {
+          attempts: 1, elapsed_ms: Date.now() - callStarted,
+          error_kind: photonErrorKind(error, null),
+          error_message: cleanText(`${e.name || "Error"}: ${e.message || e}` +
+            (e.cause ? `; cause: ${e.cause.name || ""} ${e.cause.message || e.cause} ${e.cause.code || ""}` : ""), 240),
+        }));
+      }
+      const rawBody = await res.text();
+      if (!res.ok) {
+        throw new PhotonError(photonDiagnostic(cfg, {
+          attempts: 1, http_status: res.status,
+          elapsed_ms: Date.now() - callStarted,
+          error_kind: photonErrorKind(null, res.status),
+          error_message: `Photon answered HTTP ${res.status}`,
+          response_snippet: photonSnippet(rawBody),
+          retry_after: cleanText(res.headers.get("retry-after") || "", 80) || null,
+        }));
+      }
+      let data: any;
+      try { data = JSON.parse(rawBody); } catch {
+        throw new PhotonError(photonDiagnostic(cfg, {
+          attempts: 1, http_status: res.status,
+          elapsed_ms: Date.now() - callStarted,
+          error_kind: "bad_response",
+          error_message: "Photon answered non-JSON",
+          response_snippet: photonSnippet(rawBody),
+        }));
+      }
+      if (!Array.isArray(data?.features)) {
+        throw new PhotonError(photonDiagnostic(cfg, {
+          attempts: 1, http_status: res.status,
+          elapsed_ms: Date.now() - callStarted,
+          error_kind: "bad_response",
+          error_message: "Photon JSON has no features array",
+          response_snippet: photonSnippet(rawBody),
+        }));
+      }
+      const rows: PhotonRaw[] = data.features.flatMap((f: any) => {
+        const p = f.properties || {}, coords = f.geometry?.coordinates || [];
+        const pLat = coords[1], pLon = coords[0];
+        const name = cleanText(p.name, 160);
+        if (!name || !Number.isFinite(pLat) || !Number.isFinite(pLon)) return [];
+        const street = [p.street, p.housenumber].filter(Boolean).join(" ");
+        return [{
+          name, address: cleanText([street, p.city].filter(Boolean).join(", "), 240),
+          city: cleanText(p.city, 80), country: cleanText(p.country, 60),
+          lat: pLat, lon: pLon,
+        }];
+      });
+      photonCache.set(cacheKey, { at: Date.now(), rows });
+      if (photonCache.size > 200) photonCache.delete(photonCache.keys().next().value);
+      photonFailStreak = 0;
+      photonCircuitUntil = 0;
+      return {
+        rows,
+        diagnostic: photonDiagnostic(cfg, {
+          status: "ok", attempts: 1, http_status: res.status,
+          elapsed_ms: Date.now() - callStarted, result_count: rows.length,
+          circuit_state: "closed", circuit_retry_at: null,
+        }),
+      };
+    } catch (error) {
+      const diagnostic = error instanceof PhotonError ? error.diagnostic :
+        photonDiagnostic(cfg, {
+          attempts: 1, elapsed_ms: Date.now() - callStarted,
+          error_kind: photonErrorKind(error, null),
+          error_message: cleanText((error as any)?.message || error, 240),
+        });
+      // Local spacing/capacity skips are not upstream failures and
+      // must not trip the breaker; real HTTP/timeout/network
+      // failures do. After 3, stop calling for 5 minutes.
+      if (!["local_rate_limit", "local_provider_capacity"].includes(diagnostic.error_kind || "")) {
+        photonFailStreak++;
+        if (photonFailStreak >= PHOTON_CIRCUIT_FAILURES) {
+          photonCircuitUntil = Date.now() + PHOTON_CIRCUIT_MS;
+          diagnostic.circuit_state = "open";
+          diagnostic.circuit_retry_at = new Date(photonCircuitUntil).toISOString();
+        }
+      }
+      throw error instanceof PhotonError ? error : new PhotonError(diagnostic);
+    } finally {
+      if (halfOpen) photonHalfOpenInFlight = false;
+    }
+  })();
+  photonInflight.set(cacheKey, call);
+  try {
+    const done = await call;
+    return { places: toPlaces(done.rows), diagnostic: { ...done.diagnostic } };
+  } finally {
+    if (photonInflight.get(cacheKey) === call) photonInflight.delete(cacheKey);
+  }
 }
 function normBizName(name: string) {
   return name.toLocaleLowerCase().normalize("NFKD")
@@ -466,8 +718,13 @@ async function handler(req: Request) {
       providers: detail ? {
         geoapify: env("GEOAPIFY_API_KEY") ? "configured" : "missing_key",
         foursquare: env("FOURSQUARE_API_KEY") ? "configured" : "missing_key",
-        overpass: "configured", photon: "configured",
+        overpass: "configured",
+        photon: photonConfig() ? "configured_not_proven" : "invalid_config",
       } : { search: "ok" },
+      ...(detail ? { provider_details: { photon: photonDiagnostic(photonConfig(), {
+        error_kind: "not_probed_by_health",
+        error_message: "Health does not call Photon; a real search proves it",
+      }) } } : {}),
     });
   }
   const ip = clientIp(req);
@@ -496,17 +753,30 @@ async function handler(req: Request) {
   // from a datacenter IP and throttles rapid repeats). The same
   // answer is re-filtered locally at each radius step instead of
   // re-calling Photon per step.
-  let photonCall: Promise<Place[]> | null = null;
-  const photonState = { settled: false, ok: false, value: [] as Place[], error: null as unknown };
+  let photonCall: Promise<{ places: Place[]; diagnostic: PhotonDiagnostic }> | null = null;
+  const photonState = {
+    settled: false, ok: false, value: [] as Place[],
+    diagnostic: null as PhotonDiagnostic | null, error: null as unknown,
+    startedAt: 0,
+  };
   for (const radius of radii) {
     const remaining = DEADLINE_MS - (Date.now() - started);
     if (remaining < 500) break;
     radiusUsed = radius;
     if (!photonCall) {
+      photonState.startedAt = Date.now();
       photonCall = fetchPhoton(v.query, v.lat!, v.lon!, Math.min(6000, remaining), v.limit, v.lang);
       photonCall.then(
-        (value) => { photonState.settled = true; photonState.ok = true; photonState.value = value; },
-        (error) => { photonState.settled = true; photonState.error = error; },
+        (value) => {
+          photonState.settled = true; photonState.ok = true;
+          photonState.value = value.places;
+          photonState.diagnostic = value.diagnostic;
+        },
+        (error) => {
+          photonState.settled = true; photonState.error = error;
+          photonState.diagnostic = error instanceof PhotonError
+            ? error.diagnostic : null;
+        },
       );
     }
     const calls: Array<[string, Promise<Place[]>]> = [
@@ -561,12 +831,21 @@ async function handler(req: Request) {
     } else if (providers.photon !== "ok") {
       // Settled-and-failed, or still hanging past the soft wait:
       // either way Photon did not contribute to this reply and is
-      // honestly reported failed, never active.
+      // honestly reported failed, never active. Stage 8 separates
+      // a soft timeout (call still running; other sources filled
+      // the page) from a real HTTP/timeout/network failure.
       providers.photon = "failed";
+      if (!photonState.settled) {
+        photonState.diagnostic = photonDiagnostic(photonConfig(), {
+          attempts: 1,
+          elapsed_ms: Date.now() - photonState.startedAt,
+          error_kind: "soft_timeout",
+          error_message: "Photon had not answered when the other sources filled the page; the call was not awaited",
+          soft_timeout: true,
+        });
+      }
       console.log(JSON.stringify({ event: "do_it_search_provider_failed", provider: "photon",
-        reason: photonState.settled
-          ? cleanText((photonState.error as any)?.message || photonState.error, 120)
-          : "photon_soft_timeout" }));
+        diagnostic: photonState.diagnostic }));
     }
     if (results.length >= Math.min(6, v.limit)) break;
   }
@@ -579,6 +858,7 @@ async function handler(req: Request) {
   const response = {
     success: anyOk, action: v.action, results, count: results.length,
     radius_m: radiusUsed, providers,
+    provider_details: { photon: photonState.diagnostic },
     partial: failedProviders.length > 0,
     complete: failedProviders.length === 0,
     failed_providers: failedProviders,
