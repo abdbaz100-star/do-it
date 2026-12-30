@@ -18,23 +18,28 @@ const DEADLINE_MS = 8000;
 // Stage 5 (30.12.2026): every response carries this marker so the
 // deployed version can be proven from a live POST, not assumed.
 // Bump it on every server change; the app/report quote it verbatim.
-const SERVER_VERSION = "stage8-2026-12-30";
+const SERVER_VERSION = "stage9-2026-12-30";
 const cache = new Map<string, { at: number; ttl: number; body: unknown }>();
 let activeProviderCalls = 0;
 const MAX_PROVIDER_CALLS = 12;
 // Stage 8 Photon guardrails (per warm Edge isolate): successful
 // answers are cached, identical in-flight searches share one call,
 // actual calls are spaced, and repeated failures open a circuit
-// breaker instead of hammering the public demo instance. The
-// device-side Photon path is separate and keeps working when the
-// server circuit is open.
+// breaker. Stage 9 (30.12.2026): the live stage8 search proved the
+// public demo answers HTTP 403 to Supabase egress, so server-side
+// calls to the public demo are DISABLED by default (attempts=0,
+// error_kind=public_demo_disabled) until an authorized/self-hosted
+// endpoint is configured in PHOTON_BASE_URL. The device-side Photon
+// path is separate and keeps working. PHOTON_ALLOW_PUBLIC_DEMO=true
+// exists only as an explicit owner override; it is not recommended
+// and must never be used to evade throttling or a ban.
 type PhotonRaw = {
   name: string; address: string; city: string; country: string;
   lat: number; lon: number;
 };
 type PhotonDiagnostic = {
   status: "ok" | "failed";
-  mode: "public_demo" | "authorized_or_self_hosted" | "invalid_config";
+  mode: "public_demo" | "public_demo_disabled" | "authorized_or_self_hosted" | "invalid_config";
   host: string | null;
   request_params: string[];
   attempts: number;
@@ -405,9 +410,13 @@ function photonConfig() {
     const minIntervalMs = Number.isFinite(envInterval)
       ? Math.max(0, Math.min(10000, Math.round(envInterval)))
       : (publicDemo ? 1100 : 250);
+    const allowPublicDemo = env("PHOTON_ALLOW_PUBLIC_DEMO").trim().toLowerCase() === "true";
+    const enabled = !publicDemo || allowPublicDemo;
     return {
-      base: raw, host: url.hostname, publicDemo, minIntervalMs,
-      mode: publicDemo ? "public_demo" as const : "authorized_or_self_hosted" as const,
+      base: raw, host: url.hostname, publicDemo, enabled, minIntervalMs,
+      mode: publicDemo
+        ? (enabled ? "public_demo" as const : "public_demo_disabled" as const)
+        : "authorized_or_self_hosted" as const,
       apiKey: publicDemo ? "" : env("PHOTON_API_KEY").trim(),
     };
   } catch {
@@ -459,8 +468,8 @@ function photonSnippet(text: string) {
   return clean || null;
 }
 async function fetchPhoton(query: string, lat: number, lon: number, timeoutMs: number, limit: number, lang: string): Promise<{ places: Place[]; diagnostic: PhotonDiagnostic }> {
-  // Photon (OpenStreetMap) needs no key on the public demo; it is
-  // the fourth source and its rows merge/dedupe with Geoapify,
+  // Photon (OpenStreetMap) is the fourth source and its rows
+  // merge/dedupe with Geoapify,
   // Foursquare and Overpass. Stage 7 removed lat/lon/bbox: the
   // request sends ONLY q, limit, lang, and distance filtering is
   // local. Stage 8 adds the missing diagnosis: every server-side
@@ -484,6 +493,16 @@ async function fetchPhoton(query: string, lat: number, lon: number, timeoutMs: n
     throw new PhotonError(photonDiagnostic(null, {
       error_kind: "invalid_config",
       error_message: "PHOTON_BASE_URL must be an https URL without credentials, query or fragment",
+    }));
+  }
+  if (!cfg.enabled) {
+    // Stage 9: do not keep retrying a public demo that already
+    // answered HTTP 403 to this server. No upstream call is made;
+    // Geoapify/Foursquare/Overpass and device-side Photon continue.
+    throw new PhotonError(photonDiagnostic(cfg, {
+      attempts: 0,
+      error_kind: "public_demo_disabled",
+      error_message: "Server Photon is disabled until PHOTON_BASE_URL points to a self-hosted or authorized endpoint; public demo returned HTTP 403 to Supabase egress",
     }));
   }
   const cacheKey = [cfg.base, query.toLocaleLowerCase(), requestLimit, photonLang].join("|");
@@ -719,11 +738,16 @@ async function handler(req: Request) {
         geoapify: env("GEOAPIFY_API_KEY") ? "configured" : "missing_key",
         foursquare: env("FOURSQUARE_API_KEY") ? "configured" : "missing_key",
         overpass: "configured",
-        photon: photonConfig() ? "configured_not_proven" : "invalid_config",
+        photon: !photonConfig() ? "invalid_config"
+          : photonConfig()!.enabled ? "configured_not_proven"
+          : "disabled_waiting_self_hosted",
       } : { search: "ok" },
       ...(detail ? { provider_details: { photon: photonDiagnostic(photonConfig(), {
-        error_kind: "not_probed_by_health",
-        error_message: "Health does not call Photon; a real search proves it",
+        error_kind: photonConfig()?.enabled
+          ? "not_probed_by_health" : "public_demo_disabled",
+        error_message: photonConfig()?.enabled
+          ? "Health does not call Photon; a real search proves it"
+          : "Server Photon disabled until PHOTON_BASE_URL is self-hosted/authorized; health makes no Photon call",
       }) } } : {}),
     });
   }
