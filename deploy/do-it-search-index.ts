@@ -18,7 +18,7 @@ const DEADLINE_MS = 8000;
 // Stage 5 (30.12.2026): every response carries this marker so the
 // deployed version can be proven from a live POST, not assumed.
 // Bump it on every server change; the app/report quote it verbatim.
-const SERVER_VERSION = "stage12-2026-12-30";
+const SERVER_VERSION = "stage14-2026-12-30";
 const cache = new Map<string, { at: number; ttl: number; body: unknown }>();
 let activeProviderCalls = 0;
 const MAX_PROVIDER_CALLS = 12;
@@ -519,8 +519,13 @@ async function fetchGeoapify(query: string, radius: number, lat: number, lon: nu
 async function fetchFoursquare(query: string, radius: number, lat: number, lon: number, timeoutMs: number, limit: number): Promise<Place[]> {
   const key = env("FOURSQUARE_API_KEY");
   if (!key) throw new Error("missing_foursquare_key");
+  // Stage 14: a full phrase with a city name ("pharmacy in London",
+  // Hebrew restaurant+city) made Foursquare return nearby unrelated
+  // places. Ask it for the matched category term; location is ll.
+  const cat = matchCategory(query);
+  const fsqQuery = cat ? cat[1].split(",")[0].split(".").pop()! : query;
   const url = "https://places-api.foursquare.com/places/search?" + new URLSearchParams({
-    query, ll: `${lat},${lon}`, radius: String(radius), limit: String(Math.min(30, limit * 2)),
+    query: fsqQuery, ll: `${lat},${lon}`, radius: String(radius), limit: String(Math.min(30, limit * 2)),
   });
   const res = await providerFetch(url, {
     headers: {
@@ -821,7 +826,17 @@ function normBizName(name: string) {
   return name.toLocaleLowerCase().normalize("NFKD")
     .replace(/[\u0300-\u036f"'׳״.,()\-]/g, " ").replace(/\s+/g, " ").trim();
 }
-function dedupeSort(places: Place[], limit: number) {
+const MISMATCH_RE = /מכללה|גימנסיה|בית ספר|ספריה|ספרייה|college|school|library|security company|astrologer|university|kindergarten/i;
+function relevanceRank(p: Place, query: string) {
+  // 0 = category-matched source or name matches the query category,
+  // 1 = unknown, 2 = clear other-category name for a guarded query.
+  const cat = matchCategory(query);
+  if (!cat) return 1;
+  if (/Geoapify|Overpass/.test(p.source)) return 0;
+  if (MISMATCH_RE.test(p.name)) return 2;
+  return 1;
+}
+function dedupeSort(places: Place[], limit: number, query = "") {
   // Same business from several providers: identical normalized name
   // within 150 m, or identical phone within 500 m. Distinct branches
   // of one chain farther apart stay separate.
@@ -840,7 +855,11 @@ function dedupeSort(places: Place[], limit: number) {
     }
     prev.distance_m = Math.min(prev.distance_m, p.distance_m);
   }
-  return kept.sort((a, b) => a.distance_m - b.distance_m).slice(0, limit);
+  const usable = query && matchCategory(query)
+    ? kept.filter((p) => relevanceRank(p, query) < 2) : kept;
+  return usable.sort((a, b) =>
+    relevanceRank(a, query) - relevanceRank(b, query) ||
+    a.distance_m - b.distance_m).slice(0, limit);
 }
 async function handler(req: Request) {
   const started = Date.now();
@@ -975,7 +994,7 @@ async function handler(req: Request) {
       let provisional = results;
       settled.forEach((result) => {
         if (result.status === "fulfilled") {
-          provisional = dedupeSort([...provisional, ...result.value], v.limit);
+          provisional = dedupeSort([...provisional, ...result.value], v.limit, v.query);
         }
       });
       const waitUntil = provisional.length >= v.limit
@@ -993,7 +1012,7 @@ async function handler(req: Request) {
       const name = calls[i][0];
       if (result.status === "fulfilled") {
         providers[name] = "ok";
-        results = dedupeSort([...results, ...result.value], v.limit);
+        results = dedupeSort([...results, ...result.value], v.limit, v.query);
       } else if (providers[name] !== "ok") {
         // Never leak provider/config detail (e.g. missing_key) to clients.
         providers[name] = "failed";
@@ -1007,7 +1026,7 @@ async function handler(req: Request) {
       // keep only those inside the current radius, locally.
       results = dedupeSort(
         [...results, ...photonState.value.filter((p) => p.distance_m <= radius)],
-        v.limit,
+        v.limit, v.query,
       );
     } else if (providers.photon !== "ok") {
       // Settled-and-failed, or still hanging past the soft wait:
