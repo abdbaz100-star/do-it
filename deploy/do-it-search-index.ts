@@ -18,7 +18,7 @@ const DEADLINE_MS = 8000;
 // Stage 5 (30.12.2026): every response carries this marker so the
 // deployed version can be proven from a live POST, not assumed.
 // Bump it on every server change; the app/report quote it verbatim.
-const SERVER_VERSION = "stage11-2026-12-30";
+const SERVER_VERSION = "stage12-2026-12-30";
 const cache = new Map<string, { at: number; ttl: number; body: unknown }>();
 let activeProviderCalls = 0;
 const MAX_PROVIDER_CALLS = 12;
@@ -408,7 +408,14 @@ async function fetchOverpassOnce(query: string, radius: number, lat: number, lon
           }, budget, false, ctrl.signal)
             .then(async (res) => {
               if (!res.ok) {
-                if ([429, 503, 504].includes(res.status)) {
+                // Stage 12 (30.12.2026): live stage11 run showed the
+                // overpass-api.de mirrors answering HTTP 406 to the
+                // shared Supabase egress IP (same QL returns 200 from
+                // elsewhere; maps.mail.ru still answers). 403/406 are
+                // egress blocks, not transient errors, so cool those
+                // mirrors too instead of retrying them every search
+                // and burning the 8s budget. No evasion: fewer calls.
+                if ([403, 406, 429, 503, 504].includes(res.status)) {
                   const retryAfter = Number(res.headers.get("retry-after") || 0);
                   const coolMs = retryAfter > 0
                     ? Math.min(120000, Math.max(10000, retryAfter * 1000))
